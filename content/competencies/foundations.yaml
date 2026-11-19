@@ -1,0 +1,48 @@
+# Competencies are observable outcomes: things a learner can *do*.
+# Lessons, incidents and labs point at these ids. See CONTRIBUTING.md.
+
+- id: foundations.container.explain
+  title: Explain what a container is
+  outcome: Explain a container as an ordinary Linux process isolated by namespaces and constrained by cgroups, and say what that implies for security and performance.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, architect, security, finops]
+
+- id: foundations.namespaces.inspect
+  title: Inspect namespaces and cgroup limits
+  outcome: Show which namespaces a container uses and read its CPU and memory limits from both inside and outside the container.
+  domain: foundations
+  level: beginner
+  roles: [devops, sre, platform, security]
+  requires: [foundations.container.explain]
+
+- id: foundations.resources.memory-limits
+  title: Set and verify memory limits
+  outcome: Run a container with a memory limit and confirm the limit the kernel actually enforces.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, finops]
+  requires: [foundations.container.explain]
+
+- id: foundations.exit-codes.interpret
+  title: Interpret container exit codes
+  outcome: Tell an application error exit apart from a signal termination, and work out which signal ended the process.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform]
+
+- id: foundations.shutdown.graceful
+  title: Shut down gracefully on SIGTERM
+  outcome: Make a containerized process exit cleanly when it receives SIGTERM, including when it runs as PID 1.
+  domain: foundations
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.exit-codes.interpret]
+
+- id: foundations.diagnose.oom
+  title: Diagnose a memory kill
+  outcome: Prove from runtime evidence, not from the exit code alone, whether a container was killed for exceeding its memory limit.
+  domain: foundations
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.resources.memory-limits, foundations.exit-codes.interpret]

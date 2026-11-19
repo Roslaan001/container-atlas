@@ -1,0 +1,71 @@
+/* Page metadata strip under the title. Colours reuse Starlight's tokens so light and dark themes both work. */
+.atlas-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+	margin-top: 0.75rem;
+	font-size: var(--sl-text-sm);
+}
+.atlas-status,
+.atlas-chip {
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 999px;
+	padding: 0.1rem 0.6rem;
+	color: var(--sl-color-gray-2);
+	text-decoration: none;
+}
+.atlas-status {
+	font-weight: 600;
+}
+.atlas-status--draft,
+.atlas-status--needs-revalidation {
+	border-color: var(--sl-color-orange);
+	color: var(--sl-color-orange-high);
+	background: var(--sl-color-orange-low);
+}
+.atlas-status--reviewed {
+	border-color: var(--sl-color-blue);
+	color: var(--sl-color-blue-high);
+	background: var(--sl-color-blue-low);
+}
+.atlas-status--locally-tested,
+.atlas-status--aws-verified {
+	border-color: var(--sl-color-green);
+	color: var(--sl-color-green-high);
+	background: var(--sl-color-green-low);
+}
+.atlas-reviewed {
+	color: var(--sl-color-gray-3);
+}
+.atlas-tested {
+	flex-basis: 100%;
+	color: var(--sl-color-gray-3);
+}
+.atlas-tested summary {
+	cursor: pointer;
+}
+.atlas-tested ul {
+	margin: 0.25rem 0 0;
+}
+.atlas-limitations {
+	margin-top: 1rem;
+	padding: 0.75rem 1rem;
+	border-inline-start: 4px solid var(--sl-color-orange);
+	background: var(--sl-color-orange-low);
+	font-size: var(--sl-text-sm);
+}
+.atlas-limitations ul {
+	margin: 0.25rem 0 0;
+}
+
+/* Progressive hints in incidents: make each <details> read as a deliberate step. */
+.sl-markdown-content details {
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+	padding: 0.5rem 1rem;
+}
+.sl-markdown-content details > summary {
+	cursor: pointer;
+	font-weight: 600;
+}

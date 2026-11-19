@@ -1,0 +1,63 @@
+---
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+
+const { entry } = Astro.locals.starlightRoute;
+const atlas = entry.data.atlas;
+const showMeta = atlas && atlas.type !== 'meta';
+
+const STATUS_LABEL: Record<string, string> = {
+	draft: 'Draft',
+	reviewed: 'Reviewed',
+	'locally-tested': 'Locally tested',
+	'aws-verified': 'AWS verified',
+	'needs-revalidation': 'Needs revalidation',
+};
+const ENV_LABEL: Record<string, string> = {
+	conceptual: 'Conceptual',
+	simulated: 'Simulation',
+	local: 'Runs locally, no AWS cost',
+	aws: 'Runs in AWS, costs money',
+};
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const reviewed = atlas?.last_reviewed.toISOString().slice(0, 10);
+---
+
+<Default />
+{
+	showMeta && (
+		<div class="atlas-meta">
+			<a href="/about/content-status/" class:list={['atlas-status', `atlas-status--${atlas.status}`]}>
+				{STATUS_LABEL[atlas.status]}
+			</a>
+			<span class="atlas-chip">{cap(atlas.type.replace('-', ' '))}</span>
+			{atlas.level && <span class="atlas-chip">{cap(atlas.level)}</span>}
+			<span class="atlas-chip">{ENV_LABEL[atlas.environment]}</span>
+			<span class="atlas-reviewed">
+				Last reviewed <time datetime={reviewed}>{reviewed}</time>
+			</span>
+			{atlas.tested_with.length > 0 && (
+				<details class="atlas-tested">
+					<summary>Tested with</summary>
+					<ul>
+						{atlas.tested_with.map((t) => (
+							<li>{t}</li>
+						))}
+						{atlas.aws_region && <li>AWS Region: {atlas.aws_region}</li>}
+					</ul>
+				</details>
+			)}
+		</div>
+	)
+}
+{
+	showMeta && atlas.known_limitations.length > 0 && (
+		<aside class="atlas-limitations" aria-label="Known limitations">
+			<strong>Known limitations</strong>
+			<ul>
+				{atlas.known_limitations.map((l) => (
+					<li>{l}</li>
+				))}
+			</ul>
+		</aside>
+	)
+}

@@ -1,0 +1,31 @@
+- id: ecs.concepts.task-definition
+  title: Relate task definitions, tasks and services
+  outcome: Explain how a task definition, a task and a service relate, and which one to change for a given goal.
+  domain: ecs
+  level: beginner
+  roles: [developer, devops, sre, platform, architect]
+  requires: [foundations.container.explain]
+
+- id: ecs.resources.task-memory
+  title: Size ECS task and container memory
+  outcome: Choose task-level and container-level memory settings and explain how each one is enforced.
+  domain: ecs
+  level: intermediate
+  roles: [developer, devops, sre, platform, finops]
+  requires: [ecs.concepts.task-definition, foundations.resources.memory-limits]
+
+- id: ecs.diagnose.stopped-task
+  title: Find why an ECS task stopped
+  outcome: Use the stopped reason and container exit codes to work out why an ECS task stopped.
+  domain: ecs
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [ecs.concepts.task-definition, foundations.diagnose.oom]
+
+- id: ecs.deploy.graceful-shutdown
+  title: Drain ECS tasks without dropping requests
+  outcome: Configure stop timeouts and load balancer deregistration so that deployments do not drop in-flight requests.
+  domain: ecs
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.shutdown.graceful]

@@ -1,0 +1,35 @@
+---
+title: Container Atlas
+description: The open-source field guide to container engineering on AWS.
+template: splash
+hero:
+  tagline: "The open-source field guide to container engineering on AWS. Learn. Build. Break. Diagnose. Master."
+  actions:
+    - text: Open the roadmap
+      link: /roadmap/
+      icon: right-arrow
+    - text: Start with the foundations
+      link: /foundations/what-is-a-container/
+      variant: minimal
+atlas:
+  type: meta
+  status: reviewed
+  last_reviewed: 2026-11-19
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+	<Card title="Understand" icon="open-book">
+		Mental models first. Start with [what a container actually is](/foundations/what-is-a-container/): a process, namespaces and cgroups, shown on your own machine.
+	</Card>
+	<Card title="Break and investigate" icon="warning">
+		The [Incident Library](/incidents/exit-code-137/) gives you real evidence and progressive hints instead of answers.
+	</Card>
+	<Card title="Practise with reasons" icon="approve-check">
+		[Best practices](/practices/) explain what breaks without them, the trade-offs, and how to check your own environment.
+	</Card>
+	<Card title="Trust, but verify" icon="information">
+		Every page shows its [status](/about/content-status/): draft, locally tested or AWS verified, with the date it was last reviewed.
+	</Card>
+</CardGrid>

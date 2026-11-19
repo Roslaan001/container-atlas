@@ -1,0 +1,23 @@
+- id: eks.resources.requests-limits
+  title: Set pod requests and limits
+  outcome: Set CPU and memory requests and limits, and explain which one affects scheduling and which one is enforced at runtime.
+  domain: eks
+  level: intermediate
+  roles: [developer, devops, sre, platform, finops]
+  requires: [foundations.resources.memory-limits]
+
+- id: eks.diagnose.oomkilled
+  title: Diagnose an OOMKilled pod
+  outcome: Diagnose an OOMKilled container from pod status, events and metrics, and decide whether to raise the limit or fix the workload.
+  domain: eks
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [eks.resources.requests-limits, foundations.diagnose.oom]
+
+- id: eks.deploy.graceful-termination
+  title: Terminate pods gracefully
+  outcome: Use the termination grace period and preStop hooks so that rollouts and node drains do not drop traffic.
+  domain: eks
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.shutdown.graceful]

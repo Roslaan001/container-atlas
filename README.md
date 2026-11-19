@@ -1,0 +1,48 @@
+# Container Atlas
+
+**The open-source field guide to container engineering on AWS.**
+Learn. Build. Break. Diagnose. Master.
+
+Container Atlas helps engineers move from container fundamentals to designing, operating and troubleshooting production container workloads on Amazon ECS, Amazon EKS, Lambda container images, AWS Batch and Elastic Beanstalk. It is free, has no accounts, and is built around one cycle:
+
+> **Understand → Build → Break → Investigate → Resolve → Improve**
+
+> [!NOTE]
+> Early development. The first lesson, incident and best practice are in place to prove the content format. See the [roadmap of competencies](content/competencies/) for what is planned.
+
+## What makes it different
+
+- **Competencies, not pages.** The roadmap is a graph of things you can *do*, with role-based views over the same material.
+- **An Incident Library built from real evidence.** Every log line and error in an incident was reproduced, and the page says where.
+- **Honest trust labels.** Each page shows whether it is a draft, locally tested or AWS verified, and when it was last reviewed.
+- **Safe AWS labs.** Cost, cleanup and recovery are first-class parts of every lab. Container Atlas never asks for access to your AWS account ([why](docs/adr/0002-no-hosted-account-connection.md)).
+
+## Repository layout
+
+```text
+content/                 All learning content (CC BY 4.0)
+  competencies/*.yaml    The competency graph that drives the roadmap
+  docs/                  Lessons, practices, incidents, labs (Markdown/MDX)
+apps/website/            Astro + Starlight site that renders content/
+scripts/                 Content and link checks used by CI
+docs/adr/                Architecture decision records
+```
+
+## Run locally
+
+Requires Node.js 22 or later.
+
+```console
+npm install
+npm run dev      # http://localhost:4321
+npm run check    # content checks, build and internal link check (what CI runs)
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Corrections to technical content are the most valuable contribution of all.
+
+## Licence
+
+- Code (everything outside `content/`): [Apache License 2.0](LICENSE).
+- Educational content in `content/`: [Creative Commons Attribution 4.0](content/LICENSE). Code snippets inside content are additionally available under Apache 2.0, so you can paste them into your own projects.

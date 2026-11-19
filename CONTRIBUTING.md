@@ -1,0 +1,68 @@
+# Contributing to Container Atlas
+
+Thank you for helping. Accuracy matters more than volume here: a correction to an existing page is worth more than a new page.
+
+## Ground rules
+
+1. **Never invent technical evidence.** Commands, output, logs, error messages and events must come from something you actually ran. Say where it came from (`environment`, `tested_with`, and `evidence_source` for incidents).
+2. **Never label content `aws-verified` unless you ran it in AWS**, in the Region you list, on the date you list.
+3. **Link primary sources.** Prefer official AWS, Kubernetes and Linux documentation. Every lesson, practice, incident and lab beyond `draft` needs at least one reference.
+4. **Don't copy AWS documentation or AWS best-practice guides.** Link to them and add what they don't give: why, evidence, trade-offs, how to check.
+5. **State uncertainty.** If you are not sure, say so on the page under `known_limitations`.
+
+## Page metadata
+
+Every file in `content/docs/` starts with frontmatter like this. The build and `npm run check` validate it.
+
+```yaml
+---
+title: Two containers, one exit code: 137
+description: One sentence that says what the reader gets.
+atlas:
+  type: incident          # concept | lesson | practice | incident | lab | case-study | reference | meta
+  status: locally-tested  # draft | reviewed | locally-tested | aws-verified | needs-revalidation
+  last_reviewed: 2026-11-19
+  level: intermediate     # beginner | intermediate | advanced | expert
+  environment: local      # conceptual | simulated | local | aws
+  evidence_source: reproduced-local   # incidents only
+  tested_with: [Podman 6.1.3, python:3.13-alpine image]
+  competencies: [foundations.diagnose.oom]
+  references:
+    - title: Troubleshooting Amazon ECS OutOfMemoryError errors
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/out-of-memory.html
+  known_limitations:
+    - ECS behaviour taken from documentation, not yet reproduced in AWS.
+---
+```
+
+See [Content status and trust](content/docs/about/content-status.md) for what each status means.
+
+## Adding things
+
+| You want to add | Where | Start from |
+|---|---|---|
+| A competency | `content/competencies/<domain>.yaml` | An existing entry. Write the outcome as something a learner can *do*. |
+| A lesson or concept | `content/docs/<area>/` | `foundations/what-is-a-container.md` |
+| A best practice | `content/docs/practices/` | `practices/handle-sigterm.md` |
+| An incident | `content/docs/incidents/` | `incidents/exit-code-137.mdx` |
+
+### Incidents
+
+An incident teaches investigation, not memorisation. Include: briefing, impact, evidence, questions to answer before the hints, progressive hints in `<details>`, root cause, a tested resolution, prevention, lessons learned and a senior engineer challenge. A good incident contains a plausible wrong answer, like the teammate's "both are OOM" in the exit 137 incident.
+
+### AWS labs
+
+Not accepted yet. Lab safety tooling (cost disclosure, cleanup, recovery) comes first. Open an issue to discuss a lab idea.
+
+## Before you open a pull request
+
+```console
+npm install
+npm run check
+```
+
+This runs the content checks, builds the site and checks internal links.
+
+## Licensing of contributions
+
+By contributing, you agree that your content contributions under `content/` are licensed under CC BY 4.0, and your code contributions under Apache 2.0.

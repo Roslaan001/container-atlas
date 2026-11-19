@@ -1,0 +1,223 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection } from 'astro:content';
+import { DOMAINS, LEVELS, ROLES } from '../content.config';
+
+const competencies = await getCollection('competencies');
+const docs = await getCollection('docs');
+
+const DOMAIN_LABEL: Record<string, string> = {
+	foundations: 'Foundations',
+	ecs: 'Amazon ECS',
+	eks: 'Amazon EKS',
+	lambda: 'Lambda container images',
+	batch: 'AWS Batch',
+	'elastic-beanstalk': 'Elastic Beanstalk',
+	rosa: 'Red Hat OpenShift Service on AWS',
+	security: 'Security',
+	finops: 'Cost engineering',
+	architecture: 'Architecture',
+};
+const ROLE_LABEL: Record<string, string> = {
+	developer: 'Application developer',
+	devops: 'DevOps engineer',
+	sre: 'SRE',
+	platform: 'Platform engineer',
+	architect: 'Cloud architect',
+	security: 'Security engineer',
+	finops: 'FinOps engineer',
+};
+
+// Which pages teach or exercise each competency.
+const coverage = new Map<string, { title: string; href: string; type: string }[]>();
+for (const doc of docs) {
+	for (const ref of doc.data.atlas?.competencies ?? []) {
+		const list = coverage.get(ref.id) ?? [];
+		list.push({ title: doc.data.title, href: `/${doc.id}/`, type: doc.data.atlas!.type });
+		coverage.set(ref.id, list);
+	}
+}
+const titleOf = new Map(competencies.map((c) => [c.id, c.data.title]));
+
+const groups = DOMAINS.map((domain) => ({
+	domain,
+	items: competencies
+		.filter((c) => c.data.domain === domain)
+		.sort((a, b) => LEVELS.indexOf(a.data.level) - LEVELS.indexOf(b.data.level)),
+})).filter((g) => g.items.length > 0);
+
+const total = competencies.length;
+const covered = competencies.filter((c) => coverage.has(c.id)).length;
+---
+
+<StarlightPage
+	frontmatter={{
+		title: 'Roadmap',
+		description: 'Container engineering on AWS as a map of competencies: things you can do, not pages you have read.',
+		tableOfContents: false,
+	}}
+>
+	<p>
+		Each item is a <strong>competency</strong>: something you will be able to do. Items are grouped by area
+		and ordered from beginner to expert. {covered} of {total} competencies have content so far; the others
+		are planned and open to contributions.
+	</p>
+
+	<fieldset class="roles" aria-label="Filter by role">
+		<legend>View as</legend>
+		<button type="button" data-role="" aria-pressed="true">Everyone</button>
+		{ROLES.map((r) => <button type="button" data-role={r} aria-pressed="false">{ROLE_LABEL[r]}</button>)}
+	</fieldset>
+
+	{
+		groups.map((g) => (
+			<section class="domain" data-domain={g.domain}>
+				<h2 id={g.domain}>{DOMAIN_LABEL[g.domain]}</h2>
+				<ol class="competencies">
+					{g.items.map((c) => {
+						const pages = coverage.get(c.id) ?? [];
+						return (
+							<li class="competency" id={c.id} data-roles={c.data.roles.join(' ')}>
+								<div class="head">
+									<span class:list={['level', `level--${c.data.level}`]}>{c.data.level}</span>
+									<strong>{c.data.title}</strong>
+								</div>
+								<p class="outcome">{c.data.outcome}</p>
+								{c.data.requires.length > 0 && (
+									<p class="requires">
+										Builds on:{' '}
+										{c.data.requires.map((r, i) => (
+											<>
+												{i > 0 && ', '}
+												<a href={`#${r.id}`}>{titleOf.get(r.id)}</a>
+											</>
+										))}
+									</p>
+								)}
+								{pages.length > 0 ? (
+									<ul class="pages">
+										{pages.map((p) => (
+											<li>
+												<span class="type">{p.type}</span> <a href={p.href}>{p.title}</a>
+											</li>
+										))}
+									</ul>
+								) : (
+									<p class="gap">No content yet.</p>
+								)}
+							</li>
+						);
+					})}
+				</ol>
+			</section>
+		))
+	}
+	<p class="empty" hidden>No competencies for this role yet.</p>
+</StarlightPage>
+
+<script>
+	const buttons = document.querySelectorAll<HTMLButtonElement>('.roles button');
+	const items = document.querySelectorAll<HTMLElement>('.competency');
+	const sections = document.querySelectorAll<HTMLElement>('.domain');
+	const empty = document.querySelector<HTMLElement>('.empty');
+
+	function apply(role: string) {
+		let shown = 0;
+		items.forEach((el) => {
+			const match = !role || el.dataset.roles!.split(' ').includes(role);
+			el.hidden = !match;
+			if (match) shown++;
+		});
+		sections.forEach((s) => (s.hidden = !s.querySelector('.competency:not([hidden])')));
+		buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.role === role)));
+		if (empty) empty.hidden = shown > 0;
+	}
+
+	buttons.forEach((b) =>
+		b.addEventListener('click', () => {
+			const role = b.dataset.role!;
+			const url = new URL(location.href);
+			role ? url.searchParams.set('role', role) : url.searchParams.delete('role');
+			history.replaceState(null, '', url);
+			apply(role);
+		}),
+	);
+	apply(new URL(location.href).searchParams.get('role') ?? '');
+</script>
+
+<style>
+	.roles {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		border: none;
+		padding: 0;
+		margin-block: 1.5rem;
+	}
+	.roles legend {
+		font-weight: 600;
+		margin-bottom: 0.5rem;
+	}
+	.roles button {
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		padding: 0.3rem 0.8rem;
+		border-radius: 999px;
+		border: 1px solid var(--sl-color-gray-5);
+		background: transparent;
+		color: var(--sl-color-gray-2);
+		cursor: pointer;
+	}
+	.roles button[aria-pressed='true'] {
+		background: var(--sl-color-text-accent);
+		border-color: var(--sl-color-text-accent);
+		color: var(--sl-color-black);
+	}
+	.competencies {
+		list-style: none;
+		padding: 0;
+		display: grid;
+		gap: 0.75rem;
+	}
+	.competency {
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		padding: 0.75rem 1rem;
+		margin: 0;
+		scroll-margin-top: 5rem;
+	}
+	.competency:target {
+		border-color: var(--sl-color-text-accent);
+	}
+	.head {
+		display: flex;
+		gap: 0.6rem;
+		align-items: baseline;
+		flex-wrap: wrap;
+	}
+	.level {
+		font-size: var(--sl-text-xs);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		color: var(--sl-color-gray-3);
+	}
+	.outcome,
+	.requires,
+	.gap,
+	.pages {
+		margin: 0.35rem 0 0;
+		font-size: var(--sl-text-sm);
+	}
+	.requires,
+	.gap {
+		color: var(--sl-color-gray-3);
+	}
+	.pages {
+		padding-inline-start: 1rem;
+	}
+	.type {
+		font-size: var(--sl-text-xs);
+		text-transform: uppercase;
+		color: var(--sl-color-gray-3);
+	}
+</style>

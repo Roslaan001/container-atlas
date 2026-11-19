@@ -1,0 +1,241 @@
+---
+title: "Two containers, one exit code: 137"
+description: Two services exit with code 137 in the same night. Only one of them ran out of memory. Find out which, and why the other one died.
+sidebar:
+  label: Exit code 137
+atlas:
+  type: incident
+  status: locally-tested
+  last_reviewed: 2026-11-19
+  level: intermediate
+  environment: local
+  evidence_source: reproduced-local
+  tested_with:
+    - Podman 6.1.3 (rootless, cgroup v2)
+    - Linux 7.3 (Fedora 45)
+    - python:3.13-alpine image
+  competencies:
+    - foundations.exit-codes.interpret
+    - foundations.diagnose.oom
+    - foundations.shutdown.graceful
+  references:
+    - title: signal(7), Linux manual page
+      url: https://man7.org/linux/man-pages/man7/signal.7.html
+    - title: podman-stop(1)
+      url: https://docs.podman.io/en/latest/markdown/podman-stop.1.html
+    - title: docker container run, --init option
+      url: https://docs.docker.com/reference/cli/docker/container/run/
+    - title: Troubleshooting Amazon ECS OutOfMemoryError errors
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/out-of-memory.html
+    - title: Amazon ECS task definition parameters (stopTimeout)
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html
+    - title: Kubernetes, Pod lifecycle (termination of pods)
+      url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+  known_limitations:
+    - Container names were changed to match the scenario. Commands and output are otherwise unedited.
+    - All evidence was reproduced locally with Podman. The "How this looks on ECS and EKS" section is based on AWS and Kubernetes documentation and has not yet been reproduced in AWS.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="tip" title="How to work through this incident">
+Read the briefing and the evidence first. Write down your hypothesis **before** you open any hint. The hints are ordered, so open them one at a time and stop as soon as you can explain both failures.
+</Aside>
+
+## Briefing
+
+You are on call for a small team. Two containerized services run on the same platform:
+
+- **`report-worker`** loads the previous day's dataset and generates a PDF report. It has run every night for months.
+- **`api`** is a long-running HTTP service. Last night it was redeployed as part of a routine release.
+
+In the morning, two alerts are waiting:
+
+1. `report-worker` did not produce a report. Its container exited with code **137**.
+2. During the `api` release, monitoring recorded a burst of failed requests. The old `api` container also exited with code **137**.
+
+A teammate has already posted in the incident channel:
+
+> "Both are 137, so both were OOM killed. Let's double the memory on both and move on."
+
+**Impact:** no report for stakeholders; about ten seconds of errors on every `api` deployment.
+
+**Your job:** decide whether your teammate is right, for each service separately, using evidence rather than the exit code alone.
+
+## Evidence
+
+### `report-worker`
+
+Container configuration: memory limit 64 MiB, no swap.
+
+```console title="Container logs"
+report-worker starting, loading dataset
+loaded batch 1 (8 MiB in memory)
+loaded batch 2 (16 MiB in memory)
+loaded batch 3 (24 MiB in memory)
+loaded batch 4 (32 MiB in memory)
+loaded batch 5 (40 MiB in memory)
+loaded batch 6 (48 MiB in memory)
+loaded batch 7 (56 MiB in memory)
+```
+
+```console title="Runtime state"
+$ podman inspect report-worker --format 'ExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}}'
+ExitCode=137 OOMKilled=true
+```
+
+### `api`
+
+Container configuration: no memory limit set. The deployment tool stops the old container with a 10-second timeout.
+
+```console title="Deployment tool output"
+$ podman stop -t 10 api
+time="2026-11-19T19:02:21+01:00" level=warning msg="StopSignal SIGTERM failed to stop container api in 10 seconds, resorting to SIGKILL"
+api
+```
+
+```console title="Runtime state"
+$ podman inspect api --format 'ExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}}'
+ExitCode=137 OOMKilled=false
+```
+
+```console title="Process list inside the old api container"
+PID   USER     TIME  COMMAND
+    1 root      0:00 python -c import time; time.sleep(300)
+```
+
+The process list is simplified: the real `api` runs an HTTP server, but the process tree has the same shape.
+
+## Investigate
+
+Before you open a hint, answer these for yourself:
+
+1. What does exit code 137 tell you, and what does it **not** tell you?
+2. For each container, which single piece of evidence best confirms or rules out a memory kill?
+3. If `api` was not killed for memory, who sent the signal, and why didn't the process exit sooner?
+
+<details>
+<summary>Hint 1: decode the number</summary>
+
+Exit codes above 128 usually mean "terminated by signal (code − 128)". 137 − 128 = 9, and signal 9 is `SIGKILL`. So 137 tells you **that** the process was killed with `SIGKILL`. It does not tell you **who** sent it. The kernel's OOM killer sends `SIGKILL`, but so does `podman stop`, `docker stop`, the ECS agent, and the kubelet when a process ignores the polite request to stop.
+
+</details>
+
+<details>
+<summary>Hint 2: compare the OOMKilled field</summary>
+
+`report-worker` shows `OOMKilled=true`. `api` shows `OOMKilled=false`, **and** `api` has no memory limit at all, so there was no cgroup limit for it to exceed. The runtime is telling you that the two 137s have different causes.
+
+Now look at `report-worker`'s last log line: 56 MiB loaded, and the next batch would take it past 64 MiB.
+
+</details>
+
+<details>
+<summary>Hint 3: look at the stop sequence and at PID 1</summary>
+
+The deployment tool's warning says it sent `SIGTERM`, waited 10 seconds, then sent `SIGKILL`. Why would a Python process ignore `SIGTERM`?
+
+Look at the PID column. The application runs as **PID 1** in its PID namespace. The Linux kernel treats PID 1 specially: a signal that the process has not installed a handler for is **not** given its default action. For an ordinary process the default action of `SIGTERM` is to terminate. For PID 1 without a handler, nothing happens.
+
+</details>
+
+<details>
+<summary>Root cause</summary>
+
+**`report-worker`: a genuine memory kill.** The dataset has grown, and the worker loads all of it into memory before processing it. It crossed the 64 MiB cgroup limit and the kernel's OOM killer ended it (`OOMKilled=true`, exit 137). Doubling memory would make the error go away tonight and come back when the dataset doubles again.
+
+**`api`: not a memory problem.** The application runs as PID 1 and installs no `SIGTERM` handler, so the kernel ignores the stop request. The deployment tool waits out its 10-second timeout and then sends `SIGKILL` (exit 137, `OOMKilled=false`). For those 10 seconds the old container keeps receiving traffic but is never shut down cleanly, and then it is killed with requests still in flight, which matches the burst of errors.
+
+Your teammate's fix would have spent money on `api` without changing anything.
+
+</details>
+
+## Resolution
+
+Every fix below was run and checked on the same setup as the evidence.
+
+### `api`: handle SIGTERM
+
+**Option A, handle the signal in the application** (preferred, because the application knows how to finish in-flight work):
+
+```python title="api.py"
+import signal, sys, time
+
+def on_sigterm(signum, frame):
+    print("SIGTERM received, finishing in-flight work and exiting", flush=True)
+    sys.exit(0)
+
+signal.signal(signal.SIGTERM, on_sigterm)
+print("api ready", flush=True)
+while True:
+    time.sleep(1)
+```
+
+```console title="Result"
+$ podman stop -t 10 api        # returned in 0.36 s instead of 10.3 s
+$ podman logs api
+api ready
+SIGTERM received, finishing in-flight work and exiting
+$ podman inspect api --format 'ExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}}'
+ExitCode=0 OOMKilled=false
+```
+
+**Option B, run a minimal init process as PID 1.** `podman run --init` and `docker run --init` start a tiny init that forwards signals to your application. The application is then not PID 1, so the default `SIGTERM` action applies again. No code changes are needed:
+
+```console title="Result with --init and the unchanged application"
+$ podman stop -t 10 api        # returned in 0.19 s
+$ podman inspect api --format 'ExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}}'
+ExitCode=143 OOMKilled=false
+```
+
+Exit 143 is 128 + 15 (`SIGTERM`): the process was ended by the signal you sent, not by the force-kill fallback. Option B is a good safety net, but it does not finish in-flight work for you. Only the application can do that, which is why Option A is preferred.
+
+<Aside type="caution">
+A shell-form `CMD` in a Dockerfile (`CMD python app.py`) starts `/bin/sh -c` as PID 1, and that shell may not forward `SIGTERM` to your application. Use the exec form (`CMD ["python", "app.py"]`), or `exec` your application from an entrypoint script.
+</Aside>
+
+### `report-worker`: fix the workload, then size the limit
+
+1. **Short term:** raise the limit enough to produce today's report, based on measured peak memory rather than a guess.
+2. **Real fix:** process the dataset in a stream or in chunks, so memory use stays flat as data grows.
+3. **Prevent a repeat:** alert on memory use approaching the limit, not only on the kill itself.
+
+## How this looks on ECS and EKS
+
+<Aside type="note" title="Documented, not yet reproduced in AWS">
+This section is based on the AWS and Kubernetes documentation linked in the references. It has not been reproduced in an AWS account for this incident yet.
+</Aside>
+
+| | Memory kill | Ignored SIGTERM |
+|---|---|---|
+| **Amazon ECS** | The stopped task shows an `OutOfMemoryError` stop reason with the message *container killed due to memory usage*. The container's exit code is 137. | ECS sends `SIGTERM`, waits for the container's `stopTimeout`, then sends `SIGKILL`. On Fargate, `stopTimeout` defaults to 30 seconds and can be at most 120 seconds. |
+| **Amazon EKS** | The container's last state shows `reason: OOMKilled` and `exitCode: 137`. | The kubelet sends `SIGTERM`, waits for `terminationGracePeriodSeconds` (30 seconds by default), then sends `SIGKILL`. |
+
+On ECS and EKS, an ignored `SIGTERM` makes every deployment and every scale-in event **slower** and **dirtier**: each old task or pod hangs around for the full timeout and is then killed mid-request.
+
+## Prevention
+
+- Treat exit code 137 as "killed by `SIGKILL`, cause unknown" until the runtime evidence (`OOMKilled`, the ECS stop reason, the Kubernetes termination reason) says otherwise.
+- Make `SIGTERM` handling part of your service template, and test it: `stop` the container and check that it exits in well under the timeout.
+- Use exec-form `CMD` and `ENTRYPOINT`, or an init process.
+- Size memory from measured peaks and alert before the limit, not after the kill.
+
+## Lessons learned
+
+- **An exit code is a symptom, not a diagnosis.** The same 137 had two unrelated causes.
+- **PID 1 is special.** Code that behaves correctly on your laptop can ignore `SIGTERM` once it runs as PID 1 in a container.
+- **"Add more memory" is a cost decision.** Make it only when the evidence shows memory is the problem.
+
+## Senior engineer challenge
+
+<details>
+<summary>The api fix shipped, but deployments behind a load balancer still drop a few requests. What else is involved?</summary>
+
+Exiting quickly on `SIGTERM` is only half of a clean shutdown. The load balancer may keep sending requests to the target until deregistration completes, so the application should stop accepting **new** connections, finish in-flight requests, and only then exit, all within the stop timeout. Look at how the target group's deregistration delay, the container's stop timeout, and the application's drain logic fit together. On Kubernetes, a short `preStop` delay is a common way to let endpoint removal propagate before the application stops accepting traffic. Work out why that delay is needed.
+
+</details>
+
+## Related
+
+- [What a container actually is](/foundations/what-is-a-container/): namespaces, cgroups and why `memory.max` kills.
+- [Handle SIGTERM in every container](/practices/handle-sigterm/), the best practice behind this incident.

@@ -1,0 +1,20 @@
+{
+  "name": "container-atlas",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @container-atlas/website",
+    "build": "npm run build -w @container-atlas/website",
+    "check:content": "node scripts/check-content.mjs",
+    "check:links": "node scripts/check-links.mjs",
+    "check": "npm run check:content && npm run build && npm run check:links"
+  },
+  "devDependencies": {
+    "yaml": "^2.9.1"
+  }
+}
