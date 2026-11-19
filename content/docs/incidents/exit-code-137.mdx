@@ -14,6 +14,8 @@ atlas:
     - Podman 6.1.3 (rootless, cgroup v2)
     - Linux 7.3 (Fedora 45)
     - python:3.13-alpine image
+    - Amazon ECS on AWS Fargate, platform version 1.4.0, X86_64, 0.25 vCPU / 512 MiB task (ECS section)
+  aws_region: eu-west-2
   competencies:
     - foundations.exit-codes.interpret
     - foundations.diagnose.oom
@@ -33,7 +35,8 @@ atlas:
       url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
   known_limitations:
     - Container names were changed to match the scenario. Commands and output are otherwise unedited.
-    - All evidence was reproduced locally with Podman. The "How this looks on ECS and EKS" section is based on AWS and Kubernetes documentation and has not yet been reproduced in AWS.
+    - The main evidence was reproduced locally with Podman. The ECS evidence was reproduced on Fargate in eu-west-2 on 2026-11-19.
+    - The EKS row is based on Kubernetes documentation and has not yet been reproduced on EKS.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -200,22 +203,70 @@ A shell-form `CMD` in a Dockerfile (`CMD python app.py`) starts `/bin/sh -c` as 
 2. **Real fix:** process the dataset in a stream or in chunks, so memory use stays flat as data grows.
 3. **Prevent a repeat:** alert on memory use approaching the limit, not only on the kill itself.
 
-## How this looks on ECS and EKS
+## How this looks on Amazon ECS
 
-<Aside type="note" title="Documented, not yet reproduced in AWS">
-This section is based on the AWS and Kubernetes documentation linked in the references. It has not been reproduced in an AWS account for this incident yet.
+<Aside type="note" title="Reproduced on AWS Fargate">
+Everything in this section was reproduced on Amazon ECS with AWS Fargate (platform version 1.4.0, eu-west-2) on 2026-11-19, using the same Python code as the local evidence.
 </Aside>
 
-| | Memory kill | Ignored SIGTERM |
-|---|---|---|
-| **Amazon ECS** | The stopped task shows an `OutOfMemoryError` stop reason with the message *container killed due to memory usage*. The container's exit code is 137. | ECS sends `SIGTERM`, waits for the container's `stopTimeout`, then sends `SIGKILL`. On Fargate, `stopTimeout` defaults to 30 seconds and can be at most 120 seconds. |
-| **Amazon EKS** | The container's last state shows `reason: OOMKilled` and `exitCode: 137`. | The kubelet sends `SIGTERM`, waits for `terminationGracePeriodSeconds` (30 seconds by default), then sends `SIGKILL`. |
+### The memory kill: look at the container, not the task
 
-On ECS and EKS, an ignored `SIGTERM` makes every deployment and every scale-in event **slower** and **dirtier**: each old task or pod hangs around for the full timeout and is then killed mid-request.
+The `report-worker` task had a 512 MiB task and a 128 MiB hard limit on the container. Its logs stopped at the same kind of point as they did locally:
+
+```text title="CloudWatch Logs, last lines"
+loaded batch 14 (112 MiB in memory)
+loaded batch 15 (120 MiB in memory)
+```
+
+Here is what `aws ecs describe-tasks` returned, trimmed to the relevant fields:
+
+```json title="Task level"
+{
+  "lastStatus": "STOPPED",
+  "stopCode": "EssentialContainerExited",
+  "stoppedReason": "Essential container in task exited"
+}
+```
+
+```json title="Container level (containers[0])"
+{
+  "name": "worker-container-limit",
+  "exitCode": 137,
+  "reason": "OutOfMemoryError: container killed due to memory usage",
+  "memory": "128"
+}
+```
+
+**The task-level `stoppedReason` does not mention memory at all.** It only says that an essential container exited. The diagnosis lives one level down, in the container's `reason`. Engineers who stop reading at the task level miss it.
+
+A second task with **no container-level limit**, only the 512 MiB task size, reached `loaded batch 63 (504 MiB in memory)` and stopped with exactly the same task-level and container-level output. In both cases ECS reports the same reason, whether the container hit its own limit or the task's.
+
+### The ignored SIGTERM: a user-initiated stop that still ends in 137
+
+Three versions of `api` ran with `stopTimeout: 10` and were stopped with `aws ecs stop-task`. In all three the task shows `stopCode: UserInitiated` and the reason passed to `stop-task`:
+
+| Version | Container `exitCode` | Time from `stoppingAt` to `executionStoppedAt` |
+|---|---|---|
+| No `SIGTERM` handler | **137** | **21.4 s** |
+| `SIGTERM` handler (Option A) | 0 | 12.4 s |
+| `initProcessEnabled: true` (ECS's equivalent of `--init`, Option B) | 143 | 12.6 s |
+
+A second run gave 21.4 s, 11.7 s and 13.0 s, so expect a second or so of variation. The handled versions are not instant, because about 12 seconds of each stop is ECS and Fargate tearing the task down. The broken version takes about 9 seconds longer, which matches waiting out the 10-second `stopTimeout`, and then it is killed. Its container has no `reason` at all. On ECS, **exit code 137 with no container reason after a user- or deployment-initiated stop is the signature of an ignored `SIGTERM`.**
+
+On Fargate, `stopTimeout` defaults to 30 seconds and can be at most 120 seconds ([task definition parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html)). With the default, every task that ignores `SIGTERM` adds about 30 seconds to each deployment and each scale-in.
+
+## How this looks on Amazon EKS
+
+<Aside type="note" title="Documented, not yet reproduced on EKS">
+This section is based on the Kubernetes documentation linked in the references.
+</Aside>
+
+- **Memory kill:** the container's last state shows `reason: OOMKilled` and `exitCode: 137`.
+- **Ignored `SIGTERM`:** the kubelet sends `SIGTERM`, waits for `terminationGracePeriodSeconds` (30 seconds by default), then sends `SIGKILL`.
 
 ## Prevention
 
-- Treat exit code 137 as "killed by `SIGKILL`, cause unknown" until the runtime evidence (`OOMKilled`, the ECS stop reason, the Kubernetes termination reason) says otherwise.
+- Treat exit code 137 as "killed by `SIGKILL`, cause unknown" until the runtime evidence (`OOMKilled` locally, the **container-level** `reason` on ECS, the termination reason on Kubernetes) says otherwise.
 - Make `SIGTERM` handling part of your service template, and test it: `stop` the container and check that it exits in well under the timeout.
 - Use exec-form `CMD` and `ENTRYPOINT`, or an init process.
 - Size memory from measured peaks and alert before the limit, not after the kill.

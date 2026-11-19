@@ -25,6 +25,7 @@ content/                 All learning content (CC BY 4.0)
   docs/                  Lessons, practices, incidents, labs (Markdown/MDX)
 apps/website/            Astro + Starlight site that renders content/
 scripts/                 Content and link checks used by CI
+evidence/                Scripts that reproduce incident evidence, locally and in AWS
 docs/adr/                Architecture decision records
 ```
 

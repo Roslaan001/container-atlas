@@ -10,6 +10,8 @@ atlas:
   tested_with:
     - Podman 6.1.3 (rootless, cgroup v2)
     - python:3.13-alpine image
+    - Amazon ECS on AWS Fargate, platform version 1.4.0 (eu-west-2)
+  aws_region: eu-west-2
   competencies:
     - foundations.shutdown.graceful
     - ecs.deploy.graceful-shutdown
@@ -22,7 +24,7 @@ atlas:
     - title: signal(7), Linux manual page
       url: https://man7.org/linux/man-pages/man7/signal.7.html
   known_limitations:
-    - The local behaviour was reproduced with Podman. The ECS and EKS stop sequences are taken from their documentation and have not been reproduced in AWS for this page yet.
+    - Reproduced locally with Podman and on ECS Fargate (eu-west-2, 2026-11-19). The EKS behaviour is taken from Kubernetes documentation and has not been reproduced on EKS yet.
 ---
 
 ## The practice
@@ -41,7 +43,10 @@ The most common cause is surprising: **an application running as PID 1 ignores `
 
 ## Evidence
 
-Reproduced in the [Exit code 137 incident](/incidents/exit-code-137/): with a 10-second timeout, an unmodified Python process took 10.3 s to stop and exited with 137. With a `SIGTERM` handler, it stopped in 0.36 s with exit code 0.
+Reproduced in the [Exit code 137 incident](/incidents/exit-code-137/):
+
+- **Locally,** with a 10-second timeout, an unmodified Python process took 10.3 s to stop and exited with 137. With a `SIGTERM` handler, it stopped in 0.36 s with exit code 0.
+- **On ECS Fargate,** with `stopTimeout: 10`, the unhandled version took 21.4 s from `stoppingAt` to `executionStoppedAt` and exited with 137. The handled version took 12.4 s and exited with 0. `initProcessEnabled: true` took 12.6 s and exited with 143.
 
 ## How to check
 
@@ -62,7 +67,7 @@ Exit code 0 or 143 means the process honoured `SIGTERM`. Exit code 137 after a s
 
 | | Stop sequence | Setting |
 |---|---|---|
-| **Amazon ECS** | `SIGTERM`, wait, `SIGKILL` | `stopTimeout` in the container definition. On Fargate it defaults to 30 seconds, with a maximum of 120 seconds. |
+| **Amazon ECS** | `SIGTERM`, wait, `SIGKILL` | `stopTimeout` in the container definition. On Fargate it defaults to 30 seconds, with a maximum of 120 seconds. `linuxParameters.initProcessEnabled: true` runs an init process as PID 1 (verified on Fargate). |
 | **Amazon EKS** | `preStop` hook (if any), `SIGTERM`, wait, `SIGKILL` | `terminationGracePeriodSeconds` on the pod (30 seconds by default). |
 
 ## Trade-offs
