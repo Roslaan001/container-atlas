@@ -1,0 +1,187 @@
+---
+title: "Migration day: three services won't start"
+description: Three ECS services fail to start on the same morning with three different image-related errors. Match each error to its cause, and learn where ECS reports each one.
+sidebar:
+  label: Image pull failures
+atlas:
+  type: incident
+  status: aws-verified
+  last_reviewed: 2026-11-19
+  level: beginner
+  environment: aws
+  evidence_source: reproduced-aws
+  aws_region: eu-west-2
+  tested_with:
+    - Amazon ECS on AWS Fargate, platform version 1.4.0, X86_64, 0.25 vCPU / 512 MiB tasks
+    - Amazon ECR private repository
+    - AWS CLI 2.36
+  competencies:
+    - ecs.diagnose.image-pull
+    - ecs.diagnose.stopped-task
+  references:
+    - title: Amazon ECS stopped task errors
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/stopped-task-errors.html
+    - title: Amazon ECS task execution IAM role
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html
+    - title: Amazon ECR interface VPC endpoints (AWS PrivateLink)
+      url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html
+  known_limitations:
+    - Each failure was reproduced on its own, in its own task. The scenario puts them in three different services so that every piece of evidence is exactly what AWS returned.
+    - The AWS account ID is replaced with 111122223333, and IAM role and task IDs are shortened.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="tip" title="How to work through this incident">
+For each service, decide what is wrong **before** opening its hint. Then compare the three: the most useful skill here is recognising each error family on sight.
+</Aside>
+
+## Briefing
+
+Last night the platform team finished a migration:
+
+- new VPC subnets for some workloads,
+- new "least privilege" task execution roles,
+- a new release pipeline that tags images by version.
+
+This morning three services won't start. Each new task stops before the application runs, and the services keep retrying. Nobody changed application code.
+
+| Service | What changed last night |
+|---|---|
+| `catalog` | Moved to the new **private** subnets |
+| `orders` | Switched to the new execution role `orders-exec` |
+| `payments` | Deployed release `1.4.3` from the new pipeline |
+
+All three use an image from the team's private Amazon ECR repository, and a fourth service, deployed the old way, is healthy.
+
+## Evidence
+
+For each service you have the stopped task from `aws ecs describe-tasks` and how long the task existed before it stopped (from `createdAt` to `stoppedAt`). None of them produced any application logs.
+
+### `catalog`, stopped after 289 seconds
+
+```text
+stopCode:      TaskFailedToStart
+stoppedReason: ResourceInitializationError: unable to pull secrets or registry auth: The task cannot pull
+               registry auth from Amazon ECR: There is a connection issue between the task and Amazon ECR.
+               Check your task network configuration. operation error ECR: GetAuthorizationToken, exceeded
+               maximum number of attempts, 3, https response error StatusCode: 0, RequestID: , request send
+               failed, Post "https://api.ecr.eu-west-2.amazonaws.com/": dial tcp 3.8.168.109:443: i/o timeout
+```
+
+### `orders`, stopped after 44 seconds
+
+```text
+stopCode:      TaskFailedToStart
+stoppedReason: ResourceInitializationError: unable to pull secrets or registry auth: execution resource
+               retrieval failed: unable to retrieve ecr registry auth: service call has been retried 1 time(s):
+               operation error ECR: GetAuthorizationToken, https response error StatusCode: 400, RequestID: …,
+               api error AccessDeniedException: User: arn:aws:sts::111122223333:assumed-role/orders-exec/…
+               is not authorized to perform: ecr:GetAuthorizationToken on resource: * because no
+               identity-based policy allows the ecr:GetAuthorizationToken action
+```
+
+### `payments`, stopped after 106 seconds
+
+```text
+stopCode:      TaskFailedToStart
+stoppedReason: CannotPullContainerError: pull image manifest has been retried 7 time(s): failed to resolve ref
+               111122223333.dkr.ecr.eu-west-2.amazonaws.com/payments:1.4.3:
+               111122223333.dkr.ecr.eu-west-2.amazonaws.com/payments:1.4.3: not found
+```
+
+The line breaks are added for reading. Each `stoppedReason` is one string.
+
+## Investigate
+
+1. All three tasks stopped with `TaskFailedToStart`. What does that tell you about whether your application code ran?
+2. Two errors begin with `ResourceInitializationError` and one with `CannotPullContainerError`. What step of task startup does each family belong to?
+3. For each service, which words in the message point at the cause?
+4. Why did `catalog` take more than six times as long to fail as `orders`?
+
+<details>
+<summary>Hint 1: the order of task startup</summary>
+
+Before Fargate can start your container, it has to:
+
+1. get credentials for the registry (for ECR, `ecr:GetAuthorizationToken`) using the **task execution role**, over the **network**,
+2. fetch the image manifest for the tag or digest,
+3. download the layers,
+4. start the container.
+
+`TaskFailedToStart` means it never reached step 4, so your code never ran. That is also why there are no application logs. `ResourceInitializationError: unable to pull secrets or registry auth` is a step 1 failure. `CannotPullContainerError … failed to resolve ref` is a step 2 failure.
+
+</details>
+
+<details>
+<summary>Hint 2: network errors look different from permission errors</summary>
+
+Compare `catalog` and `orders`. Both fail at `GetAuthorizationToken`, but:
+
+- `catalog` never got an answer: `StatusCode: 0`, `request send failed`, `dial tcp …:443: i/o timeout`.
+- `orders` got a clear answer from AWS: `StatusCode: 400`, `AccessDeniedException`, `is not authorized to perform`.
+
+A timeout means the request could not reach ECR. A denial means it reached ECR and was refused.
+
+</details>
+
+<details>
+<summary>Hint 3: why the timings differ</summary>
+
+A refusal comes back immediately, so `orders` failed in under a minute. A timeout only happens after waiting, and the client retried three times, so `catalog` took almost five minutes. `payments` sits in between: ECR answered "not found" quickly, but the pull was retried seven times.
+
+</details>
+
+<details>
+<summary>Root causes</summary>
+
+**`catalog`: no network path to ECR.** The new private subnets have no route to the internet (no NAT gateway) and no VPC endpoints for ECR. The task cannot even reach `api.ecr.eu-west-2.amazonaws.com`.
+
+**`orders`: the execution role has no ECR permissions.** The new role trusts `ecs-tasks.amazonaws.com` but has no policy attached, so `ecr:GetAuthorizationToken` is denied. "Least privilege" went all the way to *no* privilege.
+
+**`payments`: the tag doesn't exist.** The pipeline deployed `1.4.3` to ECS before an image with that tag had been pushed to ECR. Nothing is wrong with the network or IAM: ECR answered, and the answer was "not found".
+
+</details>
+
+## Resolution
+
+| Service | Fix | Verify |
+|---|---|---|
+| `catalog` | Give the private subnets a path to ECR. Either add interface VPC endpoints for `ecr.api` and `ecr.dkr`, a gateway endpoint for S3 (ECR stores layers in S3) and an endpoint for CloudWatch Logs, or route through a NAT gateway. | The task reaches `RUNNING`. |
+| `orders` | Attach `AmazonECSTaskExecutionRolePolicy` to `orders-exec`, or an equivalent policy that allows `ecr:GetAuthorizationToken`, `ecr:BatchGetImage`, `ecr:GetDownloadUrlForLayer`, and the CloudWatch Logs actions it needs. | `aws iam simulate-principal-policy` for `ecr:GetAuthorizationToken` returns `allowed`. |
+| `payments` | Make the pipeline deploy only after the push succeeds, and deploy by **digest** returned from the push. | `aws ecr describe-images --image-ids imageTag=1.4.3` finds the image before the deploy step runs. |
+
+<Aside type="caution" title="Choosing between endpoints and NAT is a cost decision">
+A NAT gateway and interface VPC endpoints both have an hourly charge per Availability Zone plus per-GB data processing. Which is cheaper depends on how many AZs you use and how much traffic goes through. Price both for your Region before choosing. This is covered in the cost engineering path.
+</Aside>
+
+## The control
+
+The same image, the working execution role and a public subnet with a public IP started normally and logged `orders-api starting on x86_64`. Testing the known-good path alongside the failures is what proves that each failure has a single cause.
+
+## Prevention
+
+- **Deploy by digest**, taken from the output of the push, so a deploy can't reference an image that doesn't exist.
+- **Test new IAM roles before they are used**, for example with `aws iam simulate-principal-policy`, or by running one task with the new role in a staging environment.
+- **Treat network changes as dependency changes.** Moving to private subnets changes how tasks reach ECR, CloudWatch Logs, Secrets Manager and anything else they call at startup.
+- **Alert on `TaskFailedToStart`** using EventBridge events for ECS task state changes, rather than waiting for a service to look unhealthy.
+
+## Lessons learned
+
+- **The prefix tells you the step:** `ResourceInitializationError` is the task's setup (credentials, secrets, networking), `CannotPullContainerError` is the image pull, and an `exitCode` means the container actually started.
+- **A timeout and a denial are different problems.** A timeout is a network path problem; a denial is an IAM problem.
+- **Time to failure is evidence too.** Fast failures are answers; slow failures are usually timeouts.
+
+## Senior engineer challenge
+
+<details>
+<summary>The team chooses VPC endpoints for <code>catalog</code>. Tasks now pull the image but still fail before the application starts. What else might the tasks need to reach, and how would you find out quickly?</summary>
+
+Typical startup dependencies besides ECR are the S3 gateway endpoint (ECR layer storage), CloudWatch Logs (if the `awslogs` driver is used, the task can fail to start if it cannot create its log stream), Secrets Manager or SSM Parameter Store (for `secrets` in the task definition), and STS for some SDK configurations. The `stoppedReason` names the step that failed. Read it before changing anything, and add one endpoint at a time.
+
+</details>
+
+## Related
+
+- [Works on my laptop: exec format error](/incidents/exec-format-error/): when the pull *succeeds* but the image can't run.
+- [Images, layers and platforms](/foundations/images-layers-platforms/): what a manifest is and what "resolve ref" means.

@@ -1,0 +1,221 @@
+---
+title: "Works on my laptop: exec format error"
+description: A hotfix built on a developer laptop breaks the Fargate service and the Lambda function that share the same image pipeline. The "fix" then breaks the Lambda deploy in a new way.
+sidebar:
+  label: Exec format error
+atlas:
+  type: incident
+  status: aws-verified
+  last_reviewed: 2026-11-19
+  level: intermediate
+  environment: aws
+  evidence_source: reproduced-aws
+  aws_region: eu-west-2
+  tested_with:
+    - Amazon ECS on AWS Fargate, platform version 1.4.0, X86_64 task, 0.25 vCPU / 512 MiB
+    - AWS Lambda, x86_64 function, image built from public.ecr.aws/lambda/python:3.13
+    - Amazon ECR private repository
+    - Images built with Podman 6.1.3 on x86_64, no arm64 emulation
+  competencies:
+    - foundations.diagnose.exec-format
+    - foundations.images.platforms
+    - ecs.diagnose.image-pull
+    - lambda.images.requirements
+    - lambda.diagnose.image-errors
+  references:
+    - title: Create a Lambda function using a container image
+      url: https://docs.aws.amazon.com/lambda/latest/dg/images-create.html
+    - title: Troubleshoot Lambda container image errors (AWS Knowledge Center)
+      url: https://repost.aws/knowledge-center/lambda-ecr-image-errors
+    - title: Amazon ECS task definition parameters (runtimePlatform)
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html
+    - title: Amazon ECS stopped task errors
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/stopped-task-errors.html
+    - title: OCI Image Index Specification
+      url: https://github.com/opencontainers/image-spec/blob/main/image-index.md
+  known_limitations:
+    - The Apple Silicon laptop is part of the scenario. The images were built on an x86_64 host with `--platform linux/arm64`, which produces the same arm64 image a laptop would.
+    - Docker Buildx's default provenance attestations are a documented cause of the Lambda "media type is not supported" error, but this incident reproduced that error with plain multi-platform indexes built by Podman, not with Buildx.
+    - The developer's laptop is narrative only; no output on this page claims to come from it. Every AWS output was produced in AWS in eu-west-2 on 2026-11-19. The AWS account ID is replaced with 111122223333.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="tip" title="How to work through this incident">
+Read the briefing and evidence, then form a hypothesis before opening any hint. There are two failures in Part 1 and a third in Part 2.
+</Aside>
+
+## Briefing
+
+Your team ships one Python codebase in two ways:
+
+- **`orders-api`** runs as an ECS service on **Fargate**. The task definition doesn't set `runtimePlatform`.
+- **`orders-fn`** is a **Lambda** function packaged as a container image, built from the same repository. It was created with the default settings.
+
+Normally CI builds and pushes both images. On Friday evening, CI was down, so a developer built the hotfix on their MacBook (Apple Silicon) with a plain `docker build`, ran it locally to check it, and pushed both images to ECR by hand.
+
+"It ran fine on my machine," they write in the channel. Twenty minutes later, alerts fire for both services.
+
+**Impact:** `orders-api` cannot start new tasks, so every deployment and scale-out fails. Every invocation of `orders-fn` errors.
+
+## Part 1: evidence
+
+### `orders-api` on Fargate
+
+```json title="aws ecs describe-tasks (trimmed)"
+{
+  "taskDefinitionArn": "…:task-definition/orders-api:1",
+  "lastStatus": "STOPPED",
+  "stopCode": "EssentialContainerExited",
+  "stoppedReason": "Essential container in task exited",
+  "containers": [
+    { "name": "orders-api", "exitCode": 255 }
+  ]
+}
+```
+
+```text title="CloudWatch Logs for the task"
+exec /usr/local/bin/python: exec format error
+```
+
+Nothing else appears in the logs. The task ran for well under a second.
+
+### `orders-fn` on Lambda
+
+The image update succeeded, and the function's state is `Active`. Every invocation returns:
+
+```json title="aws lambda invoke response"
+{"errorType":"Runtime.InvalidEntrypoint","errorMessage":"RequestId: 03ab3e43-ff30-4a2d-a0de-79cb362bce8a Error: ProcessSpawnFailed"}
+```
+
+```text title="CloudWatch Logs for the function"
+INIT_REPORT Init Duration: 8.96 ms  Phase: init    Status: error  Error Type: Runtime.InvalidEntrypoint
+INIT_REPORT Init Duration: 3.30 ms  Phase: invoke  Status: error  Error Type: Runtime.InvalidEntrypoint
+START RequestId: 03ab3e43-ff30-4a2d-a0de-79cb362bce8a Version: $LATEST
+END RequestId: 03ab3e43-ff30-4a2d-a0de-79cb362bce8a
+REPORT RequestId: 03ab3e43-ff30-4a2d-a0de-79cb362bce8a  Duration: 20.67 ms  Billed Duration: 21 ms  Memory Size: 128 MB  Max Memory Used: 7 MB  Status: error  Error Type: Runtime.InvalidEntrypoint
+```
+
+The log lines are shown one per event. CloudWatch shows the same fields on separate lines.
+
+### Questions
+
+1. Neither service has changed its code path in a way that could break startup. What do the two failures have in common?
+2. What does `exec format error` mean, and why didn't the developer see it?
+3. Why did the Lambda deploy *succeed* even though the function can never start?
+
+<details>
+<summary>Hint 1: who prints "exec format error"?</summary>
+
+Not Python. Python never started. The message comes from the container runtime trying to `exec` the entrypoint binary, and the kernel refusing it because the file isn't machine code for this CPU. Compare it with the local reproduction in [Images, layers and platforms](/foundations/images-layers-platforms/#every-image-is-built-for-one-platform).
+
+</details>
+
+<details>
+<summary>Hint 2: what CPU does each side have?</summary>
+
+The developer's laptop is an Apple Silicon Mac. It builds `linux/arm64` images unless told otherwise. Now look up the defaults: a Fargate task definition without `runtimePlatform` runs on `X86_64`, and a Lambda function created without `Architectures` is `x86_64`.
+
+</details>
+
+<details>
+<summary>Hint 3: why Lambda accepted it</summary>
+
+Lambda checked that the image was a single-platform image in a supported manifest format, which it was. It did not refuse an `arm64` image for an `x86_64` function at deploy time. In our reproduction the function became `Active`, and the mismatch only surfaced when Lambda tried to start the runtime process.
+
+</details>
+
+<details>
+<summary>Root cause</summary>
+
+The hotfix images were built for `linux/arm64` on the developer's laptop and deployed to platforms that run `x86_64`. When the runtime tried to execute `/usr/local/bin/python` (on Fargate) or the Lambda runtime entrypoint, the kernel rejected the binary: `exec format error`. It surfaced as exit code 255 on Fargate and as `Runtime.InvalidEntrypoint` / `ProcessSpawnFailed` on Lambda.
+
+The developer didn't see it because their laptop *is* `arm64`. The image was correct for the machine it was tested on, and wrong for every machine it was deployed to.
+
+</details>
+
+## Part 2: the quick fix that broke the deploy
+
+A teammate knows about multi-platform images. They rebuild both images for `linux/amd64` **and** `linux/arm64` and push each as a single multi-platform tag, so that "it works everywhere". `orders-api` recovers. Re-creating the Lambda function from the new tag fails before anything runs:
+
+```text title="aws lambda create-function"
+An error occurred (InvalidParameterValueException) when calling the CreateFunction operation:
+The image manifest, config or layer media type for the source image
+111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-evidence/orders-api:lambda-index is not supported.
+```
+
+<details>
+<summary>Why did this work for ECS and fail for Lambda?</summary>
+
+A multi-platform tag points at an **image index** (manifest list). The Fargate runtime reads the index and pulls the `amd64` entry. Lambda does not support multi-architecture images: according to the [Lambda documentation](https://docs.aws.amazon.com/lambda/latest/dg/images-create.html), "the image you build for your function must target only one of the architectures". We reproduced the rejection with both an OCI image index and a Docker manifest list. Single-platform images in either format were accepted.
+
+The same error also hits teams who never meant to build multi-platform images: recent Docker Buildx versions attach provenance attestations by default, and an image with attestations is stored as an index. The documented workaround is building with `--provenance=false`. We have not reproduced the Buildx case ourselves.
+
+</details>
+
+## Resolution
+
+1. **Build for the target, explicitly, in CI.** Never rely on the builder's own architecture:
+   ```console
+   podman build --platform linux/amd64 -t orders-api:1.4.2-amd64 .
+   ```
+2. **Make the target explicit on the AWS side too.** Set `runtimePlatform.cpuArchitecture` in the task definition and `Architectures` on the Lambda function, even when you use the defaults, so the intent is visible in code review.
+3. **Lambda: push one single-platform image per architecture.** Use tags such as `-amd64` and `-arm64`. Don't point Lambda at a multi-platform tag.
+4. **ECS: an index is fine**, as long as it contains an entry for the task's platform.
+5. **Gate the deploy on a check.** Inspect the pushed image's architecture and media type and compare it with the target before you update the service or function:
+   ```console
+   aws ecr describe-images --repository-name orders-api --image-ids imageTag=1.4.2-amd64 \
+     --query 'imageDetails[0].imageManifestMediaType'
+   podman image inspect orders-api:1.4.2-amd64 --format '{{.Os}}/{{.Architecture}}'
+   ```
+
+<Aside type="note" title="Or move to Arm on purpose">
+The opposite fix is also valid: run Fargate with `cpuArchitecture: ARM64` and Lambda with `arm64`, both backed by AWS Graviton and priced lower than their x86 equivalents. Check current pricing for your Region. Make that a deliberate decision, with every image built for it, not an accident of whoever's laptop built the release.
+</Aside>
+
+## The same mistake, three different symptoms
+
+All of these were reproduced on 2026-11-19 in eu-west-2 against an `X86_64` / `x86_64` target:
+
+| What was pushed | ECS on Fargate | Lambda |
+|---|---|---|
+| Single-platform `amd64` image (control) | Runs; logs `orders-api starting on x86_64` | Runs; returns `"machine": "x86_64"` |
+| Single-platform `arm64` image | Pulled, then exits **255**; log: `exec /usr/local/bin/python: exec format error` | Deploys and goes `Active`; every invoke fails with `Runtime.InvalidEntrypoint` / `ProcessSpawnFailed` |
+| Index containing **only** `arm64` | Never starts. `stopCode: TaskFailedToStart`, `CannotPullContainerError: pull image manifest has been retried 7 time(s): image Manifest does not contain descriptor matching platform 'linux/amd64'` | Not tested |
+| Index containing `amd64` **and** `arm64` (OCI or Docker format) | Not tested here. Expected to pull the `amd64` entry, the same way the multi-platform Python base image is resolved | Rejected at create: `The image manifest, config or layer media type … is not supported` |
+
+The architecture mismatch is the same in every case. What changes is **when** it surfaces (pull, start or deploy) and **where** the message is recorded (task `stoppedReason`, container logs, API error or invoke response). Knowing all four places is the real skill.
+
+## Prevention
+
+- Build release images only in CI, with an explicit `--platform`.
+- Record the target architecture in infrastructure code for every service and function.
+- Add a pipeline check that compares the image's architecture and manifest type with the target before deploying.
+- On mixed-architecture platforms such as EKS with `amd64` and `arm64` nodes, publish multi-platform images or constrain scheduling with `kubernetes.io/arch`.
+
+## Lessons learned
+
+- **"It works on my machine" can be literally true.** The image was correct for the laptop's CPU.
+- **Defaults are decisions.** Fargate and Lambda both default to x86. Unset settings still choose an architecture.
+- **Not every platform treats an image index the same way.** ECS resolves an index to the matching platform. Lambda refuses an index outright.
+
+## Senior engineer challenge
+
+<details>
+<summary>Your platform team wants to move every service to Graviton to save money, with no big-bang migration. Design the build and rollout so that no service can end up running an image for the wrong architecture at any point.</summary>
+
+Points to cover:
+
+- CI publishes per-architecture images, plus a multi-platform index for consumers that support it, such as ECS and EKS.
+- Lambda functions reference the single-platform tag that matches their `Architectures` value.
+- Each service's architecture lives in infrastructure code, and the pipeline checks image against target.
+- A service is migrated by changing the task definition's `runtimePlatform` (ECS) or the function's architecture together with its image (Lambda), then watching error rates.
+- On EKS, use node pools per architecture and labels during the transition.
+- Native dependencies (C extensions, sidecars, agents) must also exist for `arm64`. Check them first.
+
+</details>
+
+## Related
+
+- [Images, layers and platforms](/foundations/images-layers-platforms/): manifests, indexes and why binaries are CPU-specific.
+- [Two containers, one exit code: 137](/incidents/exit-code-137/): another case where the exit code alone misleads.

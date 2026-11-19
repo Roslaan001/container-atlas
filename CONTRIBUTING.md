@@ -45,6 +45,7 @@ See [Content status and trust](content/docs/about/content-status.md) for what ea
 | A lesson or concept | `content/docs/<area>/` | `foundations/what-is-a-container.md` |
 | A best practice | `content/docs/practices/` | `practices/handle-sigterm.md` |
 | An incident | `content/docs/incidents/` | `incidents/exit-code-137.mdx` |
+| An AWS lab | `content/docs/<service>/` and `labs/<lab>/` | `ecs/express-first-deployment.mdx` |
 
 ### Incidents
 
@@ -52,7 +53,11 @@ An incident teaches investigation, not memorisation. Include: briefing, impact, 
 
 ### AWS labs
 
-Not accepted yet. Lab safety tooling (cost disclosure, cleanup, recovery) comes first. Open an issue to discuss a lab idea.
+Every AWS lab must meet the [lab safety standard](content/docs/about/lab-safety.md), and the build enforces the metadata part of it: a priced cost disclosure, a resource inventory, the permissions needed, and a cleanup verification command. Start from `labs/ecs-express-first-deployment/`, which has a CloudFormation stack, `cleanup.sh`, a read-only `verify-cleanup.sh`, and a `lab-test.sh` that runs the whole lab end to end so it can be re-verified. Open an issue before starting a new lab, because labs are expensive to maintain.
+
+### Evidence scripts
+
+Incidents and labs that show AWS output keep the script that produced it in `evidence/<incident>/`. Scripts must clean up after themselves on exit, including on failure, and state their cost in a header comment.
 
 ## Before you open a pull request
 

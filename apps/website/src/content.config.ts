@@ -54,6 +54,45 @@ export const CONTENT_TYPES = [
 	'meta', // pages about the project itself
 ] as const;
 
+/**
+ * Lab metadata. Required on every page with `type: lab`. The rules for AWS labs encode the
+ * lab safety standard (content/docs/about/lab-safety.md): no AWS lab without a priced cost
+ * disclosure, a resource inventory, the permissions it needs and a way to verify cleanup.
+ */
+const labMeta = z
+	.object({
+		tier: z.enum(['browser', 'local', 'aws']),
+		duration_minutes: z.number().int().positive(),
+		cost: z
+			.object({
+				/** Plain-language estimate for completing the lab in the stated duration. */
+				estimate: z.string(),
+				/** What the lab's resources cost per hour if the learner forgets to clean up. */
+				hourly_if_left_running_usd: z.number().nonnegative(),
+				region: z.string(),
+				priced_on: z.coerce.date(),
+				drivers: z.array(z.string()).min(1),
+			})
+			.optional(),
+		permissions: z.array(z.string()).default([]),
+		resources: z.array(z.string()).default([]),
+		cleanup: z
+			.object({
+				automated: z.boolean(),
+				verify_command: z.string().optional(),
+			})
+			.optional(),
+	})
+	.superRefine((l, ctx) => {
+		if (l.tier !== 'aws') return;
+		if (!l.cost) ctx.addIssue({ code: 'custom', message: 'AWS labs must declare lab.cost' });
+		if (l.resources.length === 0) ctx.addIssue({ code: 'custom', message: 'AWS labs must list lab.resources' });
+		if (l.permissions.length === 0) ctx.addIssue({ code: 'custom', message: 'AWS labs must list lab.permissions' });
+		if (!l.cleanup?.verify_command) {
+			ctx.addIssue({ code: 'custom', message: 'AWS labs must give lab.cleanup.verify_command' });
+		}
+	});
+
 const atlasMeta = z
 	.object({
 		type: z.enum(CONTENT_TYPES),
@@ -75,8 +114,15 @@ const atlasMeta = z
 		evidence_source: z
 			.enum(['reproduced-local', 'reproduced-aws', 'documented'])
 			.optional(),
+		lab: labMeta.optional(),
 	})
 	.superRefine((m, ctx) => {
+		if (m.type === 'lab' && !m.lab) {
+			ctx.addIssue({ code: 'custom', message: 'lab pages must declare a lab: block' });
+		}
+		if (m.lab?.cost && m.aws_region && m.lab.cost.region !== m.aws_region) {
+			ctx.addIssue({ code: 'custom', message: 'lab.cost.region must match aws_region' });
+		}
 		if (m.status === 'aws-verified' && (m.environment !== 'aws' || !m.aws_region || m.tested_with.length === 0)) {
 			ctx.addIssue({
 				code: 'custom',

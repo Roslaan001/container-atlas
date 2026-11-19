@@ -29,3 +29,19 @@
   level: intermediate
   roles: [developer, devops, sre, platform]
   requires: [foundations.shutdown.graceful]
+
+- id: ecs.diagnose.image-pull
+  title: Diagnose ECS image pull and start failures
+  outcome: Tell an image that cannot be pulled apart from one that is pulled but cannot start, using the stop code, the stopped reason and the container logs.
+  domain: ecs
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [ecs.concepts.task-definition, foundations.images.platforms]
+
+- id: ecs.deploy.express-first
+  title: Deploy a first service with Express Mode
+  outcome: Deploy a web container with ECS Express Mode, reach it over HTTPS, ship a new version safely, list everything it created and remove all of it.
+  domain: ecs
+  level: beginner
+  roles: [developer, devops, sre, platform, finops]
+  requires: [foundations.container.explain]

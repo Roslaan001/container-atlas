@@ -1,0 +1,105 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Container Atlas - temporary environment for reproducing image architecture evidence on ECS Fargate and Lambda. Delete after use.
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.99.0.0/24
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: atlas-evidence }, { Key: project, Value: container-atlas }]
+
+  Igw:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: project, Value: container-atlas }]
+
+  IgwAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw }
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.99.0.0/25
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: atlas-evidence-public }, { Key: project, Value: container-atlas }]
+
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: project, Value: container-atlas }]
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttach
+    Properties: { RouteTableId: !Ref RouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Igw }
+
+  SubnetRoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PublicSubnet, RouteTableId: !Ref RouteTable }
+
+  # No ingress rules: tasks only need outbound access to pull images and send logs.
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Container Atlas - temporary environment for reproducing image architecture evidence on ECS Fargate and Lambda. Delete after use.
+      VpcId: !Ref Vpc
+      Tags: [{ Key: project, Value: container-atlas }]
+
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: atlas-evidence
+      Tags: [{ Key: project, Value: container-atlas }]
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /container-atlas/evidence
+      RetentionInDays: 1
+      Tags: [{ Key: project, Value: container-atlas }]
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Tags: [{ Key: project, Value: container-atlas }]
+
+  Repository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: atlas-evidence/orders-api
+      EmptyOnDelete: true
+      Tags: [{ Key: project, Value: container-atlas }]
+
+  LambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Tags: [{ Key: project, Value: container-atlas }]
+
+Outputs:
+  RepositoryUri: { Value: !GetAtt Repository.RepositoryUri }
+  LambdaRoleArn: { Value: !GetAtt LambdaRole.Arn }
+  SubnetId: { Value: !Ref PublicSubnet }
+  SecurityGroupId: { Value: !Ref TaskSecurityGroup }
+  ExecutionRoleArn: { Value: !GetAtt ExecutionRole.Arn }

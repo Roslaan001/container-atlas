@@ -1,6 +1,6 @@
 ---
 title: Amazon ECS learning path
-description: The Amazon ECS learning path is being written. See the roadmap for the competencies it will cover.
+description: Learn Amazon ECS from a first deployment to production operations. The path is being written; this page lists what exists today.
 sidebar:
   order: 0
 atlas:
@@ -12,6 +12,16 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-best-practices.html
 ---
 
-This learning path is being written. The [roadmap](/roadmap/) lists the Amazon ECS competencies that are planned, and shows which ones already have content.
+The ECS path is being written. The [roadmap](/roadmap/#ecs) shows every planned ECS competency and which ones already have content.
 
-Until then, the [Amazon ECS best practices](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-best-practices.html) is the authoritative reference.
+## Available now
+
+| Page | Type | Runs |
+|---|---|---|
+| [Lab: your first deployment with ECS Express Mode](/ecs/express-first-deployment/) | Lab | Your AWS account, about US$0.10 |
+| [Migration day: three services won't start](/incidents/image-pull-failures/) | Incident | Read-only, evidence from AWS |
+| [Works on my laptop: exec format error](/incidents/exec-format-error/) | Incident | Read-only, evidence from AWS |
+| [Two containers, one exit code: 137](/incidents/exit-code-137/) | Incident | Read-only, evidence from local and AWS |
+| [Handle SIGTERM in every container](/practices/handle-sigterm/) | Best practice | |
+
+For everything else, the [Amazon ECS best practices](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-best-practices.html) in the AWS documentation are the authoritative reference.

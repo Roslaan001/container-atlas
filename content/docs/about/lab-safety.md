@@ -1,0 +1,45 @@
+---
+title: Lab safety standard
+description: The rules every Container Atlas lab follows so that learning in your own AWS account never ends in a surprise bill or a mess you can't clean up.
+atlas:
+  type: meta
+  status: draft
+  last_reviewed: 2026-11-19
+---
+
+Labs run in **your** AWS account and spend **your** money. These rules exist so that you always know what a lab will create, what it costs, and how to prove it's gone. The site's build rejects any AWS lab that doesn't declare the required parts.
+
+## Before you start any AWS lab
+
+1. **Use a sandbox account, not production.** A dedicated account (for example, a member account in AWS Organizations) keeps lab resources and their permissions away from anything that matters.
+2. **Set up a budget alert.** In AWS Budgets, create a monthly cost budget with an email alert at a low threshold, such as US$5. A budget alert does **not** stop spending. It tells you that something is still running.
+3. **Use credentials with only the permissions the lab lists,** and don't use the account's root user.
+4. **Check the Region.** Each lab states the Region it was priced and tested in. Prices differ between Regions.
+
+## What every AWS lab tells you up front
+
+| Item | Why |
+|---|---|
+| **Cost estimate** for finishing in the stated time | So you can decide before you start. |
+| **Hourly cost if you forget to clean up**, with the date prices were checked | The real risk is not the lab, it's the resources left running afterwards. |
+| **Main cost drivers** | So you understand *why* it costs money, which is part of the lesson. |
+| **Resource inventory** | Every resource the lab creates, so you can find anything left behind. |
+| **Permissions** | What your credentials need. |
+| **Cleanup command and a verification command** | Cleanup is only finished when a command confirms nothing is left. |
+
+## Rules for lab authors
+
+- **Provision with CloudFormation** (or a script that only uses read and create calls you can review). One stack per lab means one place to delete.
+- **Tag everything** with `project=container-atlas` and the lab name.
+- **Prefer the cheapest shape that still teaches the point:** no NAT gateways unless the lab is about NAT, one Availability Zone unless the service requires two, minimum task sizes, log retention of one day.
+- **Never assume automatic cleanup worked.** Some resources are created *by AWS services on your behalf* (load balancers created by ECS Express Mode, log groups created by Lambda) and are not part of your stack. The lab must list them and verify they are gone.
+- **Price from the AWS Price List API or the official pricing pages,** on a stated date, for a stated Region. Never from memory.
+- **Run the whole lab, including cleanup, in AWS before publishing.** That is what `status: aws-verified` means here.
+- **Document failure recovery:** what to do if the deploy fails halfway, and how to clean up manually if the scripted cleanup fails.
+
+## If something is left running
+
+1. Run the lab's verification command to see what remains.
+2. Search by tag in the AWS console with **Resource Groups & Tag Editor**: Region set to the lab's Region, tag `project` = `container-atlas`. The tagging API can list resources that were deleted recently, so confirm each one in its own service console.
+3. Delete the lab's CloudFormation stack. If deletion fails, open the stack's **Events** tab. The first `DELETE_FAILED` event names the resource that blocked it.
+4. Check **Billing → Bills** the next day. Most charges appear within 24 hours.

@@ -3,7 +3,7 @@ title: Content status and trust
 description: What each content status means, and how Container Atlas keeps content from going stale.
 atlas:
   type: meta
-  status: reviewed
+  status: draft
   last_reviewed: 2026-11-19
 ---
 

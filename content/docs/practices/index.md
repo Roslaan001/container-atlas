@@ -5,7 +5,7 @@ sidebar:
   order: 0
 atlas:
   type: meta
-  status: reviewed
+  status: draft
   last_reviewed: 2026-11-19
   references:
     - title: Amazon EKS Best Practices Guide

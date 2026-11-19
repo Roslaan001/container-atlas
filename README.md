@@ -26,6 +26,7 @@ content/                 All learning content (CC BY 4.0)
 apps/website/            Astro + Starlight site that renders content/
 scripts/                 Content and link checks used by CI
 evidence/                Scripts that reproduce incident evidence, locally and in AWS
+labs/                    CloudFormation, cleanup and verification scripts for AWS labs
 docs/adr/                Architecture decision records
 ```
 

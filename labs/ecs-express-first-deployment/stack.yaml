@@ -1,0 +1,99 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Container Atlas lab "ecs-express-first-deployment". Network, roles and cluster for an ECS Express
+  Mode service. The Express service itself is created with the AWS CLI. Delete the service first,
+  then this stack.
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.97.0.0/24
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: atlas-lab-express }, { Key: project, Value: container-atlas }, { Key: lab, Value: ecs-express-first-deployment }]
+
+  Igw:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: ecs-express-first-deployment }]
+
+  IgwAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw }
+
+  # Two public subnets in two Availability Zones, because an Application Load Balancer needs two.
+  # No NAT gateway: it would cost more than everything else in this lab combined.
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.97.0.0/25
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: atlas-lab-express-a }, { Key: project, Value: container-atlas }, { Key: lab, Value: ecs-express-first-deployment }]
+
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.97.0.128/25
+      AvailabilityZone: !Select [1, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: atlas-lab-express-b }, { Key: project, Value: container-atlas }, { Key: lab, Value: ecs-express-first-deployment }]
+
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: ecs-express-first-deployment }]
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttach
+    Properties: { RouteTableId: !Ref RouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Igw }
+
+  SubnetARoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetA, RouteTableId: !Ref RouteTable }
+
+  SubnetBRoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetB, RouteTableId: !Ref RouteTable }
+
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: atlas-lab-express
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: ecs-express-first-deployment }]
+
+  # Used by ECS to pull the image and write logs when tasks start.
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - { Effect: Allow, Principal: { Service: ecs-tasks.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: ecs-express-first-deployment }]
+
+  # Used by ECS to create and delete the load balancer, target groups, security groups and
+  # scaling policies that Express Mode manages for you.
+  InfrastructureRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - { Effect: Allow, Principal: { Service: ecs.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSInfrastructureRoleforExpressGatewayServices
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: ecs-express-first-deployment }]
+
+Outputs:
+  SubnetIds: { Value: !Join [',', [!Ref SubnetA, !Ref SubnetB]] }
+  VpcId: { Value: !Ref Vpc }
+  ExecutionRoleArn: { Value: !GetAtt ExecutionRole.Arn }
+  InfrastructureRoleArn: { Value: !GetAtt InfrastructureRole.Arn }

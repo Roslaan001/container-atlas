@@ -1,0 +1,303 @@
+---
+title: "Lab: your first deployment with ECS Express Mode"
+description: Deploy a web container to Amazon ECS with Express Mode, reach it over HTTPS, ship a second version with a canary deployment, then remove everything and prove it's gone.
+sidebar:
+  order: 2
+  label: "Lab: first deployment (Express Mode)"
+atlas:
+  type: lab
+  status: aws-verified
+  last_reviewed: 2026-11-19
+  level: beginner
+  environment: aws
+  aws_region: eu-west-2
+  tested_with:
+    - Amazon ECS Express Mode on AWS Fargate, platform version 1.4.0
+    - AWS CLI 2.36.44
+    - nginx 1.29.8 and 1.30.7 images from Amazon ECR Public, pinned by digest
+  competencies:
+    - ecs.deploy.express-first
+    - ecs.concepts.task-definition
+  references:
+    - title: Amazon ECS Express Mode overview
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-overview.html
+    - title: Resources created by Amazon ECS Express Mode services
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-work.html
+    - title: Creating an Amazon ECS Express Mode service
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-create-full.html
+    - title: Elastic Load Balancing pricing
+      url: https://aws.amazon.com/elasticloadbalancing/pricing/
+    - title: AWS Fargate pricing
+      url: https://aws.amazon.com/fargate/pricing/
+    - title: Amazon VPC pricing (public IPv4 addresses)
+      url: https://aws.amazon.com/vpc/pricing/
+  known_limitations:
+    - Prices were taken from the AWS Price List API for eu-west-2 on 2026-11-19. Other Regions differ.
+    - The commands use bash syntax. On Windows, use WSL or AWS CloudShell.
+  lab:
+    tier: aws
+    duration_minutes: 60
+    cost:
+      estimate: Finishing the lab in about an hour costs roughly US$0.10.
+      hourly_if_left_running_usd: 0.07
+      region: eu-west-2
+      priced_on: 2026-11-19
+      drivers:
+        - Application Load Balancer at US$0.02646 per hour plus capacity units
+        - three public IPv4 addresses at US$0.005 per hour each
+        - one Fargate task with 0.25 vCPU and 0.5 GB at about US$0.014 per hour
+    permissions:
+      - CloudFormation, to create and delete the lab stack
+      - IAM, to create two roles and pass them to ECS (iam:CreateRole, iam:AttachRolePolicy, iam:PassRole)
+      - Amazon ECS, including the Express gateway service actions
+      - EC2, to create the VPC, subnets and internet gateway
+      - CloudWatch Logs, to read and delete the service's log group
+    resources:
+      - "From the stack: a VPC, two public subnets, an internet gateway, a route table, an ECS cluster, a task execution role and an infrastructure role"
+      - "Created by Express Mode: an internet-facing Application Load Balancer with an HTTPS listener and ACM certificate, two target groups, two security groups, a task definition, an auto scaling target and policy, three CloudWatch alarms and a log group"
+      - "Created once per account if missing: service-linked roles for ECS, Elastic Load Balancing and Application Auto Scaling (no charge)"
+    cleanup:
+      automated: true
+      verify_command: ./verify-cleanup.sh
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+In this lab you deploy a public web service on Amazon ECS **without** writing a task definition, a load balancer configuration or a scaling policy. Express Mode creates all of that for you. Your job is to understand what it created, because you will own those resources, their behaviour and their bill.
+
+**You will:**
+
+1. deploy a container and reach it at an HTTPS URL,
+2. find every resource Express Mode created on your behalf,
+3. ship version 2 and watch a canary deployment roll it out with no failed requests,
+4. delete everything and **prove** it's gone.
+
+## Before you start
+
+- Read the [lab safety standard](/about/lab-safety/), and use a sandbox account with a budget alert.
+- Install the AWS CLI v2, and configure credentials with the permissions listed above. AWS CloudShell works too and already has the CLI.
+- Get the lab files from the repository: `labs/ecs-express-first-deployment/` contains `stack.yaml`, `cleanup.sh` and `verify-cleanup.sh`.
+- Set your Region. The lab was priced and tested in `eu-west-2`:
+
+```bash
+export AWS_REGION=eu-west-2
+```
+
+## Architecture
+
+```text
+            Internet
+               │  HTTPS (443)
+               ▼
+  ┌──────────────────────────────┐   created by Express Mode
+  │ Application Load Balancer     │   (shared by up to 25 Express services in the same VPC)
+  │ ACM certificate, 2 target grps│
+  └──────────────┬───────────────┘
+                 │ HTTP (80)
+     ┌───────────┴───────────┐        VPC 10.97.0.0/24 (from stack.yaml)
+     │ public subnet A       │ public subnet B      no NAT gateway
+     │  Fargate task (nginx) │  (second AZ)
+     └───────────────────────┘
+```
+
+## Step 1: create the network, roles and cluster
+
+<Steps>
+
+1. Deploy the stack. It creates the VPC, two public subnets in two Availability Zones (a load balancer needs two), a cluster, and two IAM roles:
+
+   ```bash
+   cd labs/ecs-express-first-deployment
+   aws cloudformation deploy --stack-name atlas-lab-express --template-file stack.yaml \
+     --capabilities CAPABILITY_IAM --tags project=container-atlas lab=ecs-express-first-deployment
+   ```
+
+2. Read the outputs into shell variables:
+
+   ```bash
+   out() { aws cloudformation describe-stacks --stack-name atlas-lab-express \
+     --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+   SUBNETS=$(out SubnetIds); EXEC_ROLE=$(out ExecutionRoleArn); INFRA_ROLE=$(out InfrastructureRoleArn)
+   ```
+
+</Steps>
+
+The two roles do different jobs, and confusing them is a classic source of errors:
+
+| Role | Used by | For |
+|---|---|---|
+| **Task execution role** | ECS, when it starts a task | Pulling the image and writing logs. See the [image pull incident](/incidents/image-pull-failures/) for what happens when it's wrong. |
+| **Infrastructure role** | ECS, when it manages the service | Creating and deleting the load balancer, target groups, security groups and scaling policies. Uses the AWS managed policy `AmazonECSInfrastructureRoleforExpressGatewayServices`. |
+
+## Step 2: deploy version 1
+
+We use nginx from Amazon ECR Public, **pinned by digest**:
+
+```bash
+V1=public.ecr.aws/nginx/nginx@sha256:72c9b856fee09b02f9e5ee29ab2b55ae9a3c3b59cf094baef1d05f5914d8cb17   # nginx 1.29.8
+V2=public.ecr.aws/nginx/nginx@sha256:991f8a1a4e934b6054dce54482f57b3b1e63f56b8471d5b808d927aaeed91d2e   # nginx 1.30.7
+```
+
+<Aside type="caution" title="Why a digest and not a tag?">
+While building this lab we found that the tag `public.ecr.aws/nginx/nginx:1.28-alpine` pointed at an image whose `NGINX_VERSION` was `1.30.0`, and the server answered as `nginx/1.30.0`. Tags are labels that anyone with push access can move. A digest always means exactly the same bytes. See [Images, layers and platforms](/foundations/images-layers-platforms/#the-manifest-ties-it-together).
+</Aside>
+
+Create the service:
+
+```bash
+aws ecs create-express-gateway-service \
+  --cluster atlas-lab-express --service-name hello-express \
+  --execution-role-arn "$EXEC_ROLE" --infrastructure-role-arn "$INFRA_ROLE" \
+  --primary-container "image=${V1},containerPort=80" \
+  --health-check-path / \
+  --cpu 256 --memory 512 \
+  --network-configuration "subnets=${SUBNETS}" \
+  --scaling-target minTaskCount=1,maxTaskCount=2 \
+  --tags key=project,value=container-atlas key=lab,value=ecs-express-first-deployment \
+  --query 'service.activeConfigurations[0].ingressPaths[0].endpoint' --output text
+```
+
+The command prints your URL, something like `https://he-0280….ecs.eu-west-2.on.aws`. Save it:
+
+```bash
+ENDPOINT=https://he-…ecs.eu-west-2.on.aws   # paste yours
+```
+
+<Aside type="caution" title="Always set --cpu and --memory">
+If you leave them out, Express Mode gives each task **1 vCPU and 2 GB**, which is the default in the [Express Mode developer guide](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-work.html) and what we observed. That's four times the vCPU of this lab's size, and about US$0.057 per task-hour instead of US$0.014 in eu-west-2. At the time of writing, the AWS CLI's own help text for `create-express-gateway-service` claimed the default was 256 CPU units and 512 MiB, which didn't match what the service actually did. When documentation disagrees with itself, check the resource you got.
+</Aside>
+
+Two more flags deserve a sentence each:
+
+- `--health-check-path /`: the load balancer marks a task healthy only if this path returns a success code. The default path is `/ping`, and nginx answers `/ping` with 404, so with the default the new task would not pass its health checks. (We didn't run the lab without this flag. Try it in your own account and see how the deployment reacts.)
+- `--scaling-target minTaskCount=1,maxTaskCount=2`: caps the cost of a lab. In production, you would choose these from load testing.
+
+## Step 3: wait for it, then visit it
+
+The first deployment took about four minutes in testing:
+
+```bash
+aws ecs wait services-stable --cluster atlas-lab-express --services hello-express
+curl -sI "$ENDPOINT/" | grep -iE '^(HTTP|server)'
+```
+
+Expected output:
+
+```text
+HTTP/2 200
+server: nginx/1.29.8
+```
+
+<Aside type="tip" title="&quot;Could not resolve host&quot;?">
+If you run `curl` **before** the endpoint's DNS record exists, your resolver can cache the "no such name" answer for several minutes, and `curl` keeps failing even after the service is up. We hit exactly this while testing. Wait a few minutes, or query a public resolver directly: `curl --doh-url https://1.1.1.1/dns-query "$ENDPOINT/"`.
+</Aside>
+
+## Step 4: find what Express Mode created
+
+Express Mode's convenience is that it creates resources you didn't write. Look at them, because they are in your account, on your bill:
+
+```bash
+VPC=$(out VpcId)
+aws elbv2 describe-load-balancers --query "LoadBalancers[?VpcId=='$VPC'].[LoadBalancerName,Scheme]" --output text
+aws elbv2 describe-target-groups --query "TargetGroups[?VpcId=='$VPC'].[TargetGroupName,HealthCheckPath]" --output text
+aws ec2 describe-security-groups --filters Name=vpc-id,Values=$VPC --query 'SecurityGroups[].GroupName' --output text
+aws ec2 describe-network-interfaces --filters Name=vpc-id,Values=$VPC \
+  --query 'NetworkInterfaces[].[Description,Association.PublicIp]' --output text
+aws logs describe-log-groups --log-group-name-prefix /aws/ecs/atlas-lab-express \
+  --query 'logGroups[].[logGroupName,retentionInDays]' --output text
+```
+
+What we found, and why each one matters:
+
+| Resource | Observation | Why it matters |
+|---|---|---|
+| Load balancer | Internet-facing, two AZs, **HTTPS listener only** | The largest fixed cost. Shared by up to 25 Express services in the same VPC. |
+| Target groups | **Two**, both health-checking `/` | One for the current version, one for the next. This is how canary deployments shift traffic. |
+| Public IPv4 addresses | **Three**: two for the load balancer, one for the task | Each costs US$0.005 per hour. Small, but it adds up across many services. |
+| Log group | `/aws/ecs/atlas-lab-express/hello-express-…` with retention `None` | **Never expires.** Logs are kept and billed for storage until you set a retention period or delete the group. |
+| Alarms | Two scaling alarms and a `RollbackAlarm` | The rollback alarm can roll back a bad deployment automatically. |
+
+## Step 5: ship version 2 with a canary deployment
+
+Start a loop in a second terminal that requests the page every few seconds and prints the server version:
+
+```bash
+while true; do curl -s -o /dev/null -w "%{http_code} " "$ENDPOINT/"; curl -sI "$ENDPOINT/" | grep -i '^server'; sleep 5; done
+```
+
+Then deploy version 2:
+
+```bash
+SERVICE_ARN=$(aws ecs describe-services --cluster atlas-lab-express --services hello-express \
+  --query 'services[0].serviceArn' --output text)
+aws ecs update-express-gateway-service --service-arn "$SERVICE_ARN" \
+  --primary-container "image=${V2},containerPort=80"
+```
+
+Watch the loop. In testing, the rollout took about nine minutes, every request succeeded, and the server header switched from `nginx/1.29.8` to `nginx/1.30.7`. Why so long for a one-line change? Look at the deployment configuration Express Mode chose:
+
+```bash
+aws ecs describe-services --cluster atlas-lab-express --services hello-express \
+  --query 'services[0].deploymentConfiguration.[strategy,canaryConfiguration,bakeTimeInMinutes,deploymentCircuitBreaker.rollback]'
+```
+
+```json
+[
+  "CANARY",
+  { "canaryPercent": 5.0, "canaryBakeTimeInMinutes": 3 },
+  3,
+  true
+]
+```
+
+ECS starts the new version, sends it **5%** of traffic, waits three minutes watching the rollback alarm, shifts the rest, then waits another three minutes before removing the old version. If the new version had failed its health checks or tripped the alarm, ECS would have rolled back by itself. That waiting is the price of safety, and in production it's usually worth it. Express Mode does not let you change the deployment strategy.
+
+## Step 6: clean up, and prove it
+
+```bash
+./cleanup.sh
+./verify-cleanup.sh
+```
+
+`cleanup.sh` does this, in this order, for reasons you saw in this lab:
+
+1. **Deletes the Express service, then waits.** ECS drains the task and removes the load balancer, target groups, security groups and alarms. In testing this took about eight minutes. The stack can't be deleted until it finishes, because the load balancer's network interfaces are still in the VPC.
+2. **Deletes the log group and the task definitions**, which Express Mode leaves behind when the service is deleted.
+3. **Deletes the CloudFormation stack.**
+
+`verify-cleanup.sh` only reads. It checks the stack, cluster, load balancers, VPC, log groups and task definitions, and exits with an error if anything remains. Cleanup is finished when it says `Everything from the lab is gone.`
+
+<Aside type="note" title="What stays, on purpose">
+Three **service-linked roles** (`AWSServiceRoleForECS`, `AWSServiceRoleForElasticLoadBalancing`, `AWSServiceRoleForApplicationAutoScaling_ECSService`) are created the first time an account uses these services. They are free, other services rely on them, and the lab doesn't delete them.
+</Aside>
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| Deployment never becomes healthy | The health check path doesn't return 200. Check `--health-check-path`. |
+| Task stops with `ResourceInitializationError` or `CannotPullContainerError` | Image or execution role problem. Work through the [image pull incident](/incidents/image-pull-failures/). |
+| `curl: Could not resolve host` after the service is stable | Cached negative DNS answer. See the tip in Step 3. |
+| HTTP 503 right after `services-stable` returns | In one test run the endpoint answered 503 for a few seconds after ECS reported the service stable, then 200. Wait a minute and retry before investigating. If it persists, check target health in the target groups. |
+| Stack deletion fails with `DELETE_FAILED` on the VPC or subnets | The Express service still exists or is still draining. Run `./cleanup.sh` again: it waits for the service before deleting the stack. |
+
+## Manual cleanup
+
+If the scripts can't run, do this in the console, in this order, in the lab's Region:
+
+1. **ECS → Clusters → atlas-lab-express → Services:** delete `hello-express`, and wait until it disappears from the list. Then check **EC2 → Load Balancers** until the `ecs-express-gateway-alb-…` load balancer is gone.
+2. **CloudWatch → Log groups:** delete `/aws/ecs/atlas-lab-express/hello-express-…`.
+3. **ECS → Task definitions:** deregister and delete `atlas-lab-express-hello-express`.
+4. **CloudFormation:** delete the stack `atlas-lab-express`.
+5. **Resource Groups & Tag Editor:** search for tag `lab` = `ecs-express-first-deployment` to find anything left.
+
+## What you learned
+
+- Express Mode is real ECS: a cluster, a task definition, a service and a load balancer, all created for you and all visible.
+- **Defaults are decisions:** task size, health check path, log retention and deployment strategy were all chosen for you, and two of them would have cost you money or availability if left alone.
+- **Cleanup is a skill.** Deletion order matters, services leave things behind, and "done" means a command proved it.
+
+## Next
+
+- Move one level down: write the task definition and service yourself. *(Coming in the ECS path.)*
+- [Migration day: three services won't start](/incidents/image-pull-failures/): what happens when the image pull goes wrong.

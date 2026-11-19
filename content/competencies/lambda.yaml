@@ -1,0 +1,15 @@
+- id: lambda.images.requirements
+  title: Package a Lambda function as a container image
+  outcome: Build a container image that Lambda accepts, matching the function's architecture and using a supported manifest format.
+  domain: lambda
+  level: intermediate
+  roles: [developer, devops, platform]
+  requires: [foundations.images.platforms]
+
+- id: lambda.diagnose.image-errors
+  title: Diagnose Lambda container image failures
+  outcome: Tell a deploy-time image rejection from an initialisation failure, and find the cause from the API error, the invoke response and the function's logs.
+  domain: lambda
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [lambda.images.requirements, foundations.diagnose.exec-format]

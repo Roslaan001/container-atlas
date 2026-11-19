@@ -46,3 +46,27 @@
   level: intermediate
   roles: [developer, devops, sre, platform]
   requires: [foundations.resources.memory-limits, foundations.exit-codes.interpret]
+
+- id: foundations.images.layers
+  title: Explain image layers and manifests
+  outcome: Explain how an image is built from layers, a config and a manifest, and use that to predict what gets rebuilt, cached, pulled and shared.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, finops]
+  requires: [foundations.container.explain]
+
+- id: foundations.images.platforms
+  title: Build images for the right CPU architecture
+  outcome: Build, inspect and publish images for a specific CPU architecture, and tell a single-platform image from a multi-platform index.
+  domain: foundations
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.images.layers]
+
+- id: foundations.diagnose.exec-format
+  title: Diagnose an architecture mismatch
+  outcome: Recognise an "exec format error" and its platform-specific variants, and prove which architecture an image and a runtime use.
+  domain: foundations
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.images.platforms, foundations.exit-codes.interpret]

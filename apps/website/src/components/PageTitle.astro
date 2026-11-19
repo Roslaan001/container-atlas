@@ -15,10 +15,12 @@ const STATUS_LABEL: Record<string, string> = {
 const ENV_LABEL: Record<string, string> = {
 	conceptual: 'Conceptual',
 	simulated: 'Simulation',
-	local: 'Runs locally, no AWS cost',
-	aws: 'Runs in AWS, costs money',
+	local: 'Local environment',
+	aws: 'AWS environment',
 };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const lab = atlas?.lab;
+const usd = (n: number) => `US$${n.toFixed(2)}`;
 const reviewed = atlas?.last_reviewed.toISOString().slice(0, 10);
 ---
 
@@ -59,5 +61,54 @@ const reviewed = atlas?.last_reviewed.toISOString().slice(0, 10);
 				))}
 			</ul>
 		</aside>
+	)
+}
+{
+	lab && (
+		<dl class="atlas-lab">
+			<div><dt>Runs</dt><dd>{lab.tier === 'aws' ? 'In your AWS account' : lab.tier === 'local' ? 'On your machine, no AWS account' : 'In your browser'}</dd></div>
+			<div><dt>Time</dt><dd>About {lab.duration_minutes} minutes</dd></div>
+			{lab.cleanup && <div><dt>Cleanup</dt><dd>{lab.cleanup.automated ? 'Scripted, with a verification step' : 'Manual, step by step'}</dd></div>}
+		</dl>
+	)
+}
+{
+	lab?.tier === 'aws' && lab.cost && (
+		<aside class="atlas-cost" aria-label="Cost warning">
+			<strong>This lab creates billable AWS resources.</strong>
+			<p>
+				{lab.cost.estimate} If you forget to clean up, the resources cost about{' '}
+				<strong>{usd(lab.cost.hourly_if_left_running_usd)} per hour</strong> (about{' '}
+				{usd(lab.cost.hourly_if_left_running_usd * 24)} per day) in {lab.cost.region}, based on prices checked on{' '}
+				{lab.cost.priced_on.toISOString().slice(0, 10)}.
+			</p>
+			<p>
+				Main cost drivers: {lab.cost.drivers.join('; ')}. Read the <a href="/about/lab-safety/">lab safety standard</a>{' '}
+				before you start.
+			</p>
+		</aside>
+	)
+}
+{
+	lab && (lab.resources.length > 0 || lab.permissions.length > 0) && (
+		<div class="atlas-lab-lists">
+			{lab.resources.length > 0 && (
+				<details>
+					<summary>What this lab creates ({lab.resources.length})</summary>
+					<ul>{lab.resources.map((r) => <li>{r}</li>)}</ul>
+				</details>
+			)}
+			{lab.permissions.length > 0 && (
+				<details>
+					<summary>Permissions you need ({lab.permissions.length})</summary>
+					<ul>{lab.permissions.map((p) => <li>{p}</li>)}</ul>
+				</details>
+			)}
+			{lab.cleanup?.verify_command && (
+				<p>
+					Cleanup is finished when <code>{lab.cleanup.verify_command}</code> reports that nothing is left.
+				</p>
+			)}
+		</div>
 	)
 }
