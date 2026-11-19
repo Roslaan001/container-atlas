@@ -1,0 +1,68 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Container Atlas - temporary environment for reproducing container connectivity failures on Fargate. Delete after use.
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.93.0.0/24
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: atlas-net-evidence }, { Key: project, Value: container-atlas }]
+  Igw:
+    Type: AWS::EC2::InternetGateway
+    Properties: { Tags: [{ Key: project, Value: container-atlas }] }
+  IgwAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw }
+  Subnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.93.0.0/25
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags: [{ Key: project, Value: container-atlas }]
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties: { VpcId: !Ref Vpc, Tags: [{ Key: project, Value: container-atlas }] }
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttach
+    Properties: { RouteTableId: !Ref RouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Igw }
+  SubnetRoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref Subnet, RouteTableId: !Ref RouteTable }
+  # The application's security group: allowed to talk to the database.
+  AppSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties: { GroupDescription: orders-api tasks, VpcId: !Ref Vpc, Tags: [{ Key: project, Value: container-atlas }] }
+  # A new service's security group that nobody added to the database's rules.
+  OtherSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties: { GroupDescription: reporting tasks, VpcId: !Ref Vpc, Tags: [{ Key: project, Value: container-atlas }] }
+  DbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: fake database, 5432-5433 from the app only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress: [{ IpProtocol: tcp, FromPort: 5432, ToPort: 5433, SourceSecurityGroupId: !Ref AppSecurityGroup }]
+      Tags: [{ Key: project, Value: container-atlas }]
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties: { ClusterName: atlas-net-evidence, Tags: [{ Key: project, Value: container-atlas }] }
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: /container-atlas/net-evidence, RetentionInDays: 1 }
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{ Effect: Allow, Principal: { Service: ecs-tasks.amazonaws.com }, Action: sts:AssumeRole }]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy]
+      Tags: [{ Key: project, Value: container-atlas }]
+Outputs:
+  SubnetId: { Value: !Ref Subnet }
+  AppSg: { Value: !Ref AppSecurityGroup }
+  OtherSg: { Value: !Ref OtherSecurityGroup }
+  DbSg: { Value: !Ref DbSecurityGroup }
+  ExecutionRoleArn: { Value: !GetAtt ExecutionRole.Arn }

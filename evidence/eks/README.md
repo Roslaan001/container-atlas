@@ -24,3 +24,19 @@ kubectl apply -f ../../evidence/eks/nodepool-arm64.yaml   # only for the arm64 s
 | `orders-api-arm64-image` on an amd64 node | exit code 255, `exec /usr/local/bin/python: exec format error` |
 | `orders-api-arm64-node` (nodeSelector arm64) | `Pending`: the general-purpose NodePool is amd64-only. With `nodepool-arm64.yaml` applied, a c6g.large launched and the pod ran within 40 s |
 | `billing-sync-exits-zero` / `-missing-env` / `-typo` | All `CrashLoopBackOff`; last state exit 0 `Completed`, exit 1 `Error`, exit 128 `StartError` |
+
+## Round 2 (2026-11-19): probes, CPU and Services
+
+```bash
+kubectl apply -f ../../evidence/eks/manifests-round2.yaml
+kubectl apply -f ../../evidence/eks/client-job.yaml     # after the Services exist
+```
+
+| Workload | Result after about 5 minutes |
+|---|---|
+| `probe-readiness-wrong-path` | Never ready, 0 restarts, not in the Service's endpoints |
+| `probe-liveness-wrong-path` | 5 restarts (exit 137) of a healthy app |
+| `probe-slow-liveness` (60 s startup) | 5 restarts, never ready |
+| `probe-slow-startupprobe` (60 s startup) | Ready, 0 restarts |
+
+The CPU and Service results are in `../cpu-throttling/README.md` and `../networking/README.md`.

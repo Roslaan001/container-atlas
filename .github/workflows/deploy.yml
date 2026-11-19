@@ -1,0 +1,45 @@
+name: Deploy
+
+# Deploys the site to Cloudflare after the same checks CI runs. Needs two repository secrets:
+#   CLOUDFLARE_API_TOKEN  - a token limited to "Workers Scripts: Edit" on the target account
+#   CLOUDFLARE_ACCOUNT_ID - the Cloudflare account ID
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Deploy to Cloudflare
+        working-directory: apps/website
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN is not set; skipping deploy."
+            exit 0
+          fi
+          # The Cloudflare API sometimes answers 429; retry a few times with a growing delay.
+          for i in 1 2 3 4; do
+            npx wrangler deploy && exit 0
+            sleep $((i * 30))
+          done
+          exit 1

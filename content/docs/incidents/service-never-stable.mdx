@@ -1,0 +1,165 @@
+---
+title: "Release day: the services that never become stable"
+description: Four ECS services fail their first deployment on the new platform. Users say the site works. Find out which health check is failing in each, and why one service only succeeded by luck.
+sidebar:
+  label: Service never becomes stable
+atlas:
+  type: incident
+  status: aws-verified
+  last_reviewed: 2026-11-20
+  level: intermediate
+  environment: aws
+  evidence_source: reproduced-aws
+  aws_region: eu-west-2
+  tested_with:
+    - Amazon ECS on AWS Fargate, platform version 1.4.0, behind an Application Load Balancer
+    - Target groups with a 10-second interval and thresholds of 2
+  competencies:
+    - ecs.diagnose.health-checks
+    - foundations.health.checks
+  references:
+    - title: Optimize load balancer health check parameters for Amazon ECS (AWS best practice)
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/load-balancer-healthcheck.html
+    - title: Health checks for Application Load Balancer target groups
+      url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html
+    - title: Amazon ECS service definition parameters (healthCheckGracePeriodSeconds)
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service_definition_parameters.html
+  known_limitations:
+    - Each service was reproduced once, side by side, behind one load balancer with a target group per service. Target group ARNs and task IDs are shortened.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="tip" title="How to work through this incident">
+For each service, find the **one line of evidence** that names the cause before you open the hints. Every cause is in the evidence below.
+</Aside>
+
+## Briefing
+
+The platform team moved four services to a new ECS cluster behind a shared Application Load Balancer. Each runs the same small HTTP framework: `/healthz` returns 200, unknown paths return 404. All four deployments started at the same time.
+
+| Service | What's special about it |
+|---|---|
+| `catalog` | Its target group was copied from an old service and checks `/` |
+| `search` | Uses a brand-new security group created for it |
+| `reports` | Takes about two minutes to load caches before it listens |
+| `billing` | Adds a container health check: `curl -f http://localhost:8080/healthz \|\| exit 1` |
+
+Fifteen minutes later, three deployments show `FAILED` and one shows `COMPLETED`. Meanwhile, customer support says the catalog pages work fine.
+
+## Evidence
+
+```text title="Deployment state"
+catalog   FAILED     ECS deployment circuit breaker: tasks failed to start.   failedTasks 3
+search    FAILED     ECS deployment circuit breaker: tasks failed to start.   failedTasks 3
+reports   COMPLETED  ECS deployment … completed.                               failedTasks 0
+billing   FAILED     ECS deployment circuit breaker: tasks failed to start.   failedTasks 3
+```
+
+```text title="aws elbv2 describe-target-health"
+catalog   unhealthy  Target.ResponseCodeMismatch  Health checks failed with these codes: [404]
+search    unhealthy  Target.Timeout               Request timed out
+reports   healthy
+```
+
+```text title="Stopped tasks, grouped"
+catalog  3 × ServiceSchedulerInitiated  Task failed ELB health checks in (target-group …)   exitCode 137
+search   3 × ServiceSchedulerInitiated  Task failed ELB health checks in (target-group …)   exitCode 137
+reports  2 × ServiceSchedulerInitiated  Task failed ELB health checks in (target-group …)   exitCode 137
+billing  3 × ServiceSchedulerInitiated  Task failed container health checks                healthStatus UNHEALTHY
+```
+
+```text title="reports: service events (abridged)"
+23:31:56  has started 1 tasks: (task 0b01…)
+23:32:37  has started 1 tasks: (task 5ae6…). Amazon ECS replaced 1 tasks due to an unhealthy status.
+23:33:17  (task 0b01…) (port 8080) is unhealthy in (target-group …) due to (reason Health checks failed).
+23:34:50  has started 1 tasks: (task a14a…). Amazon ECS replaced 1 tasks due to an unhealthy status.
+23:35:41  (task a14a…) (port 8080) is unhealthy in (target-group …) due to (reason Health checks failed).
+23:36:01  (deployment …) deployment completed.
+```
+
+```text title="Probing through the load balancer during the incident"
+GET /catalog/orders  →  200
+GET /search/orders   →  (no response within 4 s)
+```
+
+## Investigate
+
+1. For `catalog` and `search`, the load balancer gives a different reason code. What does each one mean?
+2. How can customers load catalog pages while `catalog` has no healthy targets?
+3. `reports` is `COMPLETED`. Is it healthy, and would you trust its next deployment?
+4. `billing` has no load balancer, yet ECS keeps replacing its tasks as unhealthy. Where does its health check run, and what can that check use?
+
+<details>
+<summary>Hint 1: reason codes</summary>
+
+`Target.ResponseCodeMismatch` with `[404]` means the load balancer reached the app, and the app answered with the wrong status code for the health check path. `Target.Timeout` means nothing answered at all.
+
+</details>
+
+<details>
+<summary>Hint 2: fail open</summary>
+
+If **every** target in a target group is unhealthy, an Application Load Balancer routes requests to all of them anyway ("fails open"). The app itself is fine, so customers get correct pages, while ECS keeps replacing the tasks because they fail their health checks.
+
+</details>
+
+<details>
+<summary>Hint 3: count the failures</summary>
+
+The circuit breaker failed the other services after **3** failed tasks. `reports` completed with **2**. Look at when each task started and when it was declared unhealthy, and compare it with the two minutes the service needs to start.
+
+</details>
+
+<details>
+<summary>Root causes</summary>
+
+| Service | Cause | Evidence |
+|---|---|---|
+| `catalog` | The target group's health check path is `/`, which the app answers with 404. | `Target.ResponseCodeMismatch`, `[404]` |
+| `search` | Its new security group has no inbound rule from the load balancer's security group on port 8080, so health checks never arrive. | `Target.Timeout` |
+| `reports` | No health check grace period for a service that needs about two minutes to start. Tasks are judged unhealthy before they can answer. It succeeded only because the second task finished starting while ECS was still replacing it, one failure short of the circuit breaker's threshold. | 2 failed tasks; a 120-second startup |
+| `billing` | The container health check runs **inside the image**, and `python:3.13-alpine` has no `curl`. The check fails every time, however healthy the app is. | `Task failed container health checks`, `UNHEALTHY` |
+
+</details>
+
+## Resolution
+
+| Service | Fix | Verified in our reproduction |
+|---|---|---|
+| `catalog` | Set the target group's health check path to `/healthz`. | The control service with `/healthz` became healthy in about 30 seconds. |
+| `search` | Allow TCP 8080 from the load balancer's security group in the task's security group. | The control service used exactly that rule. |
+| `reports` | Set `healthCheckGracePeriodSeconds` above the slowest normal start (we used 180). | Deployed with **no** replacements. |
+| `billing` | Write the health check with a tool that is in the image, for example Python's `urllib`. | Became `HEALTHY` and deployed. |
+
+<Aside type="note" title="What AWS recommends">
+The [ECS best practices for load balancer health checks](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/load-balancer-healthcheck.html) point out that a newly registered target needs only one successful check, and suggest a 5-second interval and a healthy threshold of 2 for services that start in under 10 seconds. For slow starters like `reports`, the grace period is the setting that matters.
+</Aside>
+
+## Prevention
+
+- Keep the health check path in the same repository as the application, and test it in CI.
+- Create security group rules together with the service that needs them, referencing the load balancer's security group rather than IP ranges.
+- Measure startup time and set the grace period from it, with headroom.
+- Run container health check commands locally against the exact image before deploying: `docker run --rm <image> sh -c '<your check>'`.
+- Alert on target health and on deployment failures, not only on user-facing errors: fail-open hides the problem from users until something else breaks.
+
+## Lessons learned
+
+- **Reason codes name the layer:** a mismatched response is an application or configuration problem; a timeout is a network path problem.
+- **"The site works" isn't proof:** an ALB that fails open serves unhealthy targets.
+- **A deployment that completes isn't necessarily safe:** `reports` was one failed task away from failing, and would fail again on a slow day.
+
+## Senior engineer challenge
+
+<details>
+<summary>The team proposes making <code>/healthz</code> check the database too, "so we know the whole service works". What could go wrong?</summary>
+
+If the database has a brief problem, every task's health check fails at once. ECS replaces every task, all of them restart, cold caches and connection storms hit the database just as it recovers, and the outage gets longer. Health checks should test whether **this task** can serve. Dependencies belong in alerting and dashboards, or in a separate readiness signal that removes traffic without killing tasks.
+
+</details>
+
+## Related
+
+- [Health checks that help instead of hurt](/foundations/health-checks/): the concepts, and the same mistakes as Kubernetes probes.
+- [It keeps restarting](/incidents/container-exits-immediately/): what the circuit breaker does after repeated failures.

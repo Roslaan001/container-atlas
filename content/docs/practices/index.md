@@ -1,6 +1,6 @@
 ---
 title: How best practices work here
-description: Why Container Atlas does not copy the AWS best practices guides, and what it adds on top of them.
+description: Every best practice on Container Atlas comes from official AWS documentation, cited to the exact section. What we add is evidence, trade-offs and a way to check.
 sidebar:
   order: 0
 atlas:
@@ -12,23 +12,33 @@ atlas:
       url: https://docs.aws.amazon.com/eks/latest/best-practices/introduction.html
     - title: Amazon ECS best practices
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-best-practices.html
+    - title: Optimizing performance for Amazon ECR
+      url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/performance.html
 ---
 
-AWS already publishes a detailed [Amazon EKS Best Practices Guide](https://docs.aws.amazon.com/eks/latest/best-practices/introduction.html) and [Amazon ECS best practices](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-best-practices.html). They are maintained by the service teams, and they change when the services change. **Container Atlas does not copy or reword them.** A copy would become outdated without anyone noticing.
+**Every best practice on this site comes from official AWS documentation, and each page links to the exact AWS section it's based on.** We don't invent best practices, and we don't present our own opinions as AWS guidance.
 
-Instead, each practice page here adds what a checklist cannot give you:
+AWS maintains the guidance and updates it when the services change. Container Atlas adds what a guidance page usually can't:
 
-| Section | Question it answers |
-|---|---|
-| **Why** | What actually goes wrong without this practice? |
-| **Evidence** | A reproduced failure, usually linked to an incident in the [Incident Library](/incidents/exit-code-137/). |
-| **Trade-offs** | When it is reasonable *not* to follow it, and what it costs. |
-| **How to check** | A command, a query, or a tool such as AWS Security Hub, EKS cluster insights, Trusted Advisor or kube-bench that tells you whether you comply. |
-| **ECS / EKS specifics** | How the same principle maps onto each service's settings. |
-| **Official guidance** | A deep link to the relevant section of the AWS guide. |
+| Section | What it contains | Whose words |
+|---|---|---|
+| **AWS guidance** | What the AWS page recommends, summarised and linked to the section | AWS's |
+| **Evidence** | What happens when you don't follow it, reproduced in AWS or locally, usually from an incident in the [Incident Library](/incidents/exit-code-137/) | Ours, labelled as measured |
+| **Trade-offs** | When following it costs something | Ours |
+| **How to check** | A command or tool that tells you whether you comply | Ours, tested |
 
-Practices that apply to both services, such as graceful shutdown, resource sizing or least-privilege task roles, are written once and cover both. Practices specific to one service, such as Pod IP planning with the VPC CNI, live under that service.
+If our evidence ever disagrees with an AWS page, the practice page says so explicitly, with the evidence, rather than quietly choosing one.
 
-:::note[Checking a real account]
-Container Atlas does not connect to your AWS account. To check an existing environment against best practices, use the tools AWS and the community already provide, which run with your own credentials. Each practice page lists the relevant check. The reasoning is recorded in `docs/adr/0002-no-hosted-account-connection.md` in the repository.
-:::
+## Where the guidance comes from
+
+| Service | AWS source | Notes |
+|---|---|---|
+| **Amazon ECS** | [Amazon ECS best practices](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-best-practices.html), part of the ECS Developer Guide | Covers networking, security, task sizing, capacity, load balancer health checks and connection draining, among others. |
+| **Amazon EKS** | [Amazon EKS Best Practices Guide](https://docs.aws.amazon.com/eks/latest/best-practices/introduction.html) | Separate guide with chapters on security, reliability, networking, scalability, cluster upgrades, cost optimisation, Karpenter and [EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/best-practices/automode.html). |
+| **Amazon ECR** | No single best-practices page. Guidance is spread across the ECR User Guide: [performance](https://docs.aws.amazon.com/AmazonECR/latest/userguide/performance.html), [tag immutability](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html), [lifecycle policies](https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html) and [image scanning](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning.html) | Each ECR practice page cites the specific page it relies on. |
+
+AWS documentation URLs return a normal page even when a page doesn't exist, so ordinary link checkers can't catch a broken AWS link. A weekly job (`scripts/check-aws-doc-links.mjs`) checks every AWS link on the site by its page title.
+
+## Checking a real account
+
+Container Atlas never connects to your AWS account. To check an existing environment, use the tools that run with your own credentials: AWS Security Hub (with its ECS, EKS and ECR controls), EKS cluster insights, AWS Trusted Advisor, and open-source tools such as Prowler, kube-bench and Kubescape. Each practice page lists the relevant check. The reasoning is recorded in `docs/adr/0002-no-hosted-account-connection.md` in the repository.

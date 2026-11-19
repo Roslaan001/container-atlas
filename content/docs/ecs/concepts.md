@@ -80,7 +80,7 @@ A cluster groups services and tasks. The interesting question is **what the task
 | Capacity | You manage | Typical fit |
 |---|---|---|
 | **AWS Fargate** | Nothing below the task. Each task gets its own isolated environment. | Most services and jobs. The default choice for new workloads. |
-| **Amazon ECS Managed Instances** | Instance requirements. AWS provisions, patches and replaces the EC2 instances. | When you need EC2 features such as specific instance types or GPUs without operating the instances yourself. |
+| **Amazon ECS Managed Instances** | Instance requirements. AWS provisions, patches and replaces the EC2 instances. | When you need EC2 features such as specific instance types without operating the instances yourself. |
 | **EC2 instances you manage** (Auto Scaling group capacity provider) | The instances, their AMI, patching and scaling. | Full control, or existing investment in EC2 operations. |
 
 ## The two roles

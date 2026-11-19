@@ -1,0 +1,7 @@
+- id: architecture.choose-service
+  title: Choose an AWS container service
+  outcome: Choose between ECS, EKS, Lambda container images, AWS Batch, Elastic Beanstalk and ROSA for a workload, and explain the trade-offs, the assumptions and what would change the decision.
+  domain: architecture
+  level: intermediate
+  roles: [developer, devops, sre, platform, architect, finops]
+  requires: [ecs.concepts.task-definition]

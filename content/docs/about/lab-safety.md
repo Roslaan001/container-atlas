@@ -31,6 +31,7 @@ Labs run in **your** AWS account and spend **your** money. These rules exist so 
 
 - **Provision with CloudFormation** (or a script that only uses read and create calls you can review). One stack per lab means one place to delete.
 - **Tag everything** with `project=container-atlas` and the lab name.
+- **Mind account quotas.** Each Region allows 5 VPCs by default, and every lab creates one. Running several labs or evidence scripts at once can hit the limit: CloudFormation then fails with "The maximum number of VPCs has been reached" and rolls the stack back. Run one at a time, or check `aws ec2 describe-vpcs` first.
 - **Prefer the cheapest shape that still teaches the point:** no NAT gateways unless the lab is about NAT, one Availability Zone unless the service requires two, minimum task sizes, log retention of one day.
 - **Never assume automatic cleanup worked.** Some resources are created *by AWS services on your behalf* (load balancers created by ECS Express Mode, log groups created by Lambda) and are not part of your stack. The lab must list them and verify they are gone.
 - **Price from the AWS Price List API or the official pricing pages,** on a stated date, for a stated Region. Never from memory.

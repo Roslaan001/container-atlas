@@ -20,6 +20,7 @@ export default defineConfig({
 				{ label: 'Foundations', items: [{ autogenerate: { directory: 'foundations' } }] },
 				{ label: 'Amazon ECS', items: [{ autogenerate: { directory: 'ecs' } }] },
 				{ label: 'Amazon EKS', items: [{ autogenerate: { directory: 'eks' } }] },
+				{ label: 'Architecture', items: [{ autogenerate: { directory: 'architecture' } }] },
 				{ label: 'Best practices', items: [{ autogenerate: { directory: 'practices' } }] },
 				{ label: 'Incident Library', items: [{ autogenerate: { directory: 'incidents' } }] },
 				{ label: 'About', items: [{ autogenerate: { directory: 'about' } }] },

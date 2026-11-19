@@ -45,3 +45,11 @@
   level: beginner
   roles: [developer, devops, sre, platform, finops]
   requires: [foundations.container.explain]
+
+- id: ecs.diagnose.health-checks
+  title: Diagnose failing ECS health checks
+  outcome: Find out why an ECS service never becomes stable, using target health reason codes, service events, container health status and the health check grace period.
+  domain: ecs
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.health.checks, ecs.concepts.task-definition]

@@ -70,3 +70,35 @@
   level: intermediate
   roles: [developer, devops, sre, platform]
   requires: [foundations.images.platforms, foundations.exit-codes.interpret]
+
+- id: foundations.images.dockerfile
+  title: Write an efficient, safe Dockerfile
+  outcome: Write a Dockerfile that builds fast from cache, produces a small image, ships nothing it shouldn't and runs as a non-root user, and measure the difference.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, platform, security]
+  requires: [foundations.images.layers]
+
+- id: foundations.health.checks
+  title: Design health checks
+  outcome: Choose what container, load balancer and Kubernetes health checks should test, set their timings for the application's startup, and tell from evidence which check is failing.
+  domain: foundations
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.exit-codes.interpret]
+
+- id: foundations.resources.cpu-throttling
+  title: Recognise CPU throttling
+  outcome: Explain how a CPU limit is enforced, measure throttling from the cgroup's statistics, and tell a throttled workload from a slow one.
+  domain: foundations
+  level: intermediate
+  roles: [developer, devops, sre, platform, finops]
+  requires: [foundations.resources.memory-limits]
+
+- id: foundations.networking.basics
+  title: Debug container connectivity
+  outcome: Tell a DNS failure, a refused connection and a timeout apart, and map each one to its likely cause in a VPC or a cluster.
+  domain: foundations
+  level: intermediate
+  roles: [developer, devops, sre, platform, security]
+  requires: [foundations.container.explain]

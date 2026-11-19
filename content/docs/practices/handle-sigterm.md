@@ -22,6 +22,8 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html
     - title: Kubernetes, Pod lifecycle (termination of pods)
       url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    - title: Optimize load balancer connection draining parameters for Amazon ECS (AWS best practice)
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/load-balancer-connection-draining.html
     - title: Elastic Load Balancing, target group deregistration delay
       url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html#deregistration-delay
     - title: Kubernetes, container lifecycle hooks
@@ -31,6 +33,10 @@ atlas:
   known_limitations:
     - Reproduced locally with Podman, on ECS Fargate and on EKS Auto Mode (eu-west-2, 2026-11-19). The rollout request counts come from a handful of runs, with a request every half second or so. They show the effect clearly but are not a benchmark.
 ---
+
+## AWS guidance
+
+The ECS best practices page [Optimize load balancer connection draining parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/load-balancer-connection-draining.html#sigterm-responsiveness) describes this directly. ECS first sends the stop signal (`SIGTERM` unless the image sets a different `STOPSIGNAL`), then `SIGKILL`. When an application ignores `SIGTERM`, ECS has to wait out the stop timeout before killing it. AWS recommends trapping `SIGTERM` so the application stops accepting new requests, finishes in-flight ones and exits on its own.
 
 ## The practice
 

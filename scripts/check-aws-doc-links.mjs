@@ -24,7 +24,17 @@ for await (const f of walk(ROOT)) {
 let bad = 0;
 for (const [u, files] of urls) {
 	try {
-		const res = await fetch(u, { redirect: 'follow' });
+		// Retry network errors so that one blip doesn't fail the whole run.
+		let res;
+		for (let attempt = 1; ; attempt++) {
+			try {
+				res = await fetch(u, { redirect: 'follow' });
+				break;
+			} catch (e) {
+				if (attempt === 3) throw e;
+				await new Promise((r) => setTimeout(r, 2000 * attempt));
+			}
+		}
 		const title = ((await res.text()).match(/<title>([^<]*)/) ?? [])[1]?.trim() ?? '';
 		// Real pages are titled "<Page> - <Service>". A bare service name means "not found".
 		if (!res.ok || !title.includes(' - ')) {
