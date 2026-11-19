@@ -1,0 +1,15 @@
+- id: rosa.concepts.openshift-vs-eks
+  title: Compare ROSA with EKS
+  outcome: Explain what ROSA adds on top of Kubernetes (OpenShift's developer tooling, security model and jointly operated support), what it costs, and when that is worth it compared with EKS.
+  domain: rosa
+  level: beginner
+  roles: [devops, platform, architect, finops]
+  requires: [foundations.container.explain]
+
+- id: rosa.security.scc
+  title: Work with Security Context Constraints
+  outcome: Explain why a container image that runs on EKS can be refused on OpenShift, and fix it by changing the image or choosing an appropriate Security Context Constraint.
+  domain: rosa
+  level: intermediate
+  roles: [developer, platform, security]
+  requires: [rosa.concepts.openshift-vs-eks, foundations.images.dockerfile]

@@ -1,0 +1,23 @@
+- id: batch.concepts.architecture
+  title: Explain AWS Batch's building blocks
+  outcome: Explain how compute environments, job queues and job definitions fit together, and when Batch is a better fit than plain ECS tasks or Kubernetes Jobs.
+  domain: batch
+  level: beginner
+  roles: [developer, devops, platform, architect]
+  requires: [ecs.concepts.task-definition]
+
+- id: batch.deploy.first-job
+  title: Run a first container job on AWS Batch
+  outcome: Run a containerised job on Fargate through AWS Batch, read its status and logs, and remove everything afterwards.
+  domain: batch
+  level: beginner
+  roles: [developer, devops, platform]
+  requires: [batch.concepts.architecture]
+
+- id: batch.diagnose.stuck-jobs
+  title: Diagnose jobs stuck in RUNNABLE
+  outcome: Find out why AWS Batch jobs stay in RUNNABLE, from compute environment status, capacity and job requirements.
+  domain: batch
+  level: intermediate
+  roles: [devops, sre, platform]
+  requires: [batch.deploy.first-job]

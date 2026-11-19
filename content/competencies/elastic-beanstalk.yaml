@@ -1,0 +1,23 @@
+- id: elastic-beanstalk.concepts.standard-vs-cluster
+  title: Compare Beanstalk Standard and Beanstalk Cluster
+  outcome: Explain how Beanstalk Standard (EC2 instances per environment) differs from Beanstalk Cluster (containers on a shared, Beanstalk-operated EKS cluster), and what each one hides from you.
+  domain: elastic-beanstalk
+  level: beginner
+  roles: [developer, devops, architect]
+  requires: [foundations.container.explain]
+
+- id: elastic-beanstalk.deploy.docker
+  title: Deploy a container with Elastic Beanstalk
+  outcome: Deploy a containerised application with Elastic Beanstalk, find every resource it created, and remove them all.
+  domain: elastic-beanstalk
+  level: beginner
+  roles: [developer, devops]
+  requires: [elastic-beanstalk.concepts.standard-vs-cluster]
+
+- id: elastic-beanstalk.migrate.to-ecs
+  title: Plan a move from Elastic Beanstalk to ECS
+  outcome: Map an Elastic Beanstalk environment's settings to ECS equivalents and plan a migration with no downtime.
+  domain: elastic-beanstalk
+  level: advanced
+  roles: [devops, platform, architect]
+  requires: [elastic-beanstalk.deploy.docker, ecs.deploy.express-first]

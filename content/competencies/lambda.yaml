@@ -13,3 +13,19 @@
   level: intermediate
   roles: [developer, devops, sre, platform]
   requires: [lambda.images.requirements, foundations.diagnose.exec-format]
+
+- id: lambda.concepts.when-images
+  title: Decide when Lambda should use a container image
+  outcome: Decide between a container image and a .zip package for a Lambda function, and explain the limits that apply to images (size, a single architecture, the maximum timeout).
+  domain: lambda
+  level: beginner
+  roles: [developer, devops, architect]
+  requires: [foundations.images.layers]
+
+- id: lambda.performance.cold-starts
+  title: Measure and reduce cold starts for image-based functions
+  outcome: Measure initialisation time for a container image function and reduce it with image size, dependencies and initialisation code.
+  domain: lambda
+  level: advanced
+  roles: [developer, sre, finops]
+  requires: [lambda.images.requirements]
