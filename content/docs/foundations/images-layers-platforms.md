@@ -164,7 +164,7 @@ The output is summarised: the real command prints JSON. When a runtime pulls a t
 |---|---|---|
 | **ECS on Fargate** | `runtimePlatform.cpuArchitecture` in the task definition: `X86_64` (the default) or `ARM64` | A single-platform `arm64` image is pulled and then fails to start. An index with no `amd64` entry fails to pull. See the [exec format error incident](/incidents/exec-format-error/). |
 | **Lambda** | The function's `Architectures`: `x86_64` (the default) or `arm64` | Lambda accepts single-platform images only. It rejected a multi-platform index at create time. An `arm64` image on an `x86_64` function deployed successfully and then failed on every invoke. |
-| **EKS** | Each node's CPU. A pod lands on whatever node the scheduler picks unless you constrain it. | Not yet reproduced here. A cluster with both `amd64` and `arm64` nodes needs multi-platform images, or a `nodeSelector` on `kubernetes.io/arch`. |
+| **EKS** | Each node's CPU. A pod lands on whatever node the scheduler picks unless you constrain it. | On an `amd64` node, an `arm64` image fails with the same `exec format error`. EKS Auto Mode's built-in NodePool only offers `amd64` nodes, so an `arm64` pod stays `Pending` until you add a NodePool that allows it. |
 
 **Rule of thumb:** know the architecture of every place your image will run, build for exactly that with an explicit `--platform`, and check it with `inspect` before you deploy.
 

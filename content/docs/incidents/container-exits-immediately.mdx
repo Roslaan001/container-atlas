@@ -1,0 +1,197 @@
+---
+title: "It keeps restarting: three containers that exit immediately"
+description: The same three containers, deployed on ECS and on EKS, all exit within a second of starting. ECS gives up; Kubernetes never does. Work out which failures are bugs, which are configuration, and which are a design mistake.
+sidebar:
+  label: Container exits immediately
+atlas:
+  type: incident
+  status: aws-verified
+  last_reviewed: 2026-11-19
+  level: beginner
+  environment: aws
+  evidence_source: reproduced-aws
+  aws_region: eu-west-2
+  tested_with:
+    - Amazon ECS on AWS Fargate, platform version 1.4.0, services with the deployment circuit breaker enabled
+    - Amazon EKS 1.37 with EKS Auto Mode (general-purpose NodePool, c6a.large node)
+    - python:3.13-alpine from Amazon ECR Public
+  competencies:
+    - foundations.exit-codes.interpret
+    - ecs.diagnose.stopped-task
+    - eks.diagnose.crashloop
+  references:
+    - title: How the Amazon ECS deployment circuit breaker detects failures
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html
+    - title: Amazon ECS stopped task errors
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/stopped-task-errors.html
+    - title: Kubernetes, Pod lifecycle (container restarts)
+      url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    - title: Kubernetes, CronJob
+      url: https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/
+  known_limitations:
+    - Each container was run as its own ECS service or Kubernetes Deployment. Task IDs, pod name suffixes and timestamps are from the reproduction.
+    - The ECS services had no earlier deployment, so the circuit breaker had nothing to roll back to.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="tip" title="How to work through this incident">
+For each container, decide whether the problem is in the **code**, the **configuration**, or the **choice of workload type**, before you open the hints.
+</Aside>
+
+## Briefing
+
+The data team has moved `billing-sync` to containers. Two platform teams deployed the same image in the same week:
+
+- the **ECS team** created a Fargate **service** with a desired count of 1, with the deployment circuit breaker turned on,
+- the **EKS team** created a Kubernetes **Deployment** with one replica.
+
+Each team deployed three variants on the same day:
+
+| Variant | What changed |
+|---|---|
+| `exits-zero` | The original program, with its database URL configured |
+| `missing-env` | Same program, but the `DATABASE_URL` setting was left out of the new environment |
+| `typo` | A "quick fix" to the start command, edited by hand in the deployment |
+
+Both teams report the same thing: "The container starts and immediately stops. It keeps restarting." Nobody can see the program's output in a dashboard, because nothing stays up long enough.
+
+## Evidence from ECS
+
+The services' event history (oldest first), identical in shape for `exits-zero` and `missing-env`:
+
+```text title="aws ecs describe-services … --query 'services[0].events'"
+21:59:09  (service atlas-svc-exits-zero) has started 1 tasks: (task 357440326879477f9807a8276ad2cc0a).
+22:00:00  (service atlas-svc-exits-zero) has started 1 tasks: (task ac2087aa7d074f25b45840c774aa490f).
+22:00:50  (service atlas-svc-exits-zero) has started 1 tasks: (task f7dfd760efea4f57bc3b8fed47b3fdfd).
+22:01:39  (service atlas-svc-exits-zero) has started 1 tasks: (task c755b9b969c545d898f6eca6b8ea665e).
+22:01:43  (service atlas-svc-exits-zero) (deployment ecs-svc/1279152197674133078) deployment failed: tasks failed to start.
+```
+
+After that last event, the service sat at **0 running of 1 desired** for the remaining ten minutes of the test, and started no more tasks.
+
+```text title="Deployment, and the stopped tasks grouped by result"
+exits-zero    PRIMARY  FAILED  ECS deployment circuit breaker: tasks failed to start.
+              4 × stopCode EssentialContainerExited, "Essential container in task exited", container exitCode 0
+
+missing-env   PRIMARY  FAILED  ECS deployment circuit breaker: tasks failed to start.
+              4 × stopCode EssentialContainerExited, "Essential container in task exited", container exitCode 1
+```
+
+```text title="CloudWatch Logs"
+exits-zero:   billing-sync starting
+              connected to db.internal:5432/billing
+              sync complete, 0 records changed
+
+missing-env:  billing-sync starting
+              Traceback (most recent call last):
+                File "<string>", line 3, in <module>
+                  db_url = os.environ["DATABASE_URL"]
+              KeyError: 'DATABASE_URL'
+```
+
+The `typo` variant, run as a task:
+
+```text title="aws ecs describe-tasks (trimmed)"
+stopCode:       TaskFailedToStart
+stoppedReason:  CannotStartContainerError: ResourceInitializationError: failed to create new container runtime
+                task: failed to create shim task: OCI runtime create failed: runc create failed: unable to start
+                container process: error during container init: exec: "pyhton": executable file not found in $PATH
+container:      exitCode: (none)
+```
+
+## Evidence from EKS
+
+```console title="kubectl get pods, sampled every 20 seconds"
+billing-sync-exits-zero-66d5d48ccb-zb8tf    Completed          5 (2m14s ago)
+billing-sync-missing-env-cc68f58c-pj95d     Error              5 (2m13s ago)
+billing-sync-typo-8864478c-f48pb            RunContainerError  5 (67s ago)
+
+billing-sync-exits-zero-66d5d48ccb-zb8tf    CrashLoopBackOff   5 (93s ago)
+billing-sync-missing-env-cc68f58c-pj95d     CrashLoopBackOff   5 (94s ago)
+billing-sync-typo-8864478c-f48pb            CrashLoopBackOff   5 (110s ago)
+```
+
+The columns are name, status, and restarts. The same pods, read from their container status:
+
+```text title="state.waiting.reason, restartCount, lastState.terminated"
+billing-sync-exits-zero    waiting=CrashLoopBackOff  restarts=5  lastExit=0    lastReason=Completed
+billing-sync-missing-env   waiting=CrashLoopBackOff  restarts=5  lastExit=1    lastReason=Error
+billing-sync-typo          waiting=CrashLoopBackOff  restarts=5  lastExit=128  lastReason=StartError
+```
+
+```text title="kubectl describe pod billing-sync-typo-… (event)"
+Warning  Failed  kubelet  Error: failed to create containerd task: failed to create shim task: OCI runtime create
+                          failed: runc create failed: unable to start container process: error during container
+                          init: exec: "pyhton": executable file not found in $PATH
+```
+
+## Investigate
+
+1. All six workloads "keep restarting". Which of the three variants has a program that **worked**?
+2. ECS stopped trying after about two and a half minutes. Kubernetes was still trying when the test ended. Why the difference?
+3. The ECS circuit breaker says "tasks failed to start". Is that accurate for `exits-zero`?
+4. The `typo` variant shows no exit code on ECS and exit code 128 on EKS. What does that tell you about whether `billing-sync` ran?
+
+<details>
+<summary>Hint 1: CrashLoopBackOff is a symptom, not a cause</summary>
+
+`CrashLoopBackOff` only means "this container keeps stopping, so the kubelet is waiting longer before each restart". Even a container that **succeeded**, with exit code 0 and `Completed`, ends up there. The cause is always in `lastState.terminated`: its `exitCode`, its `reason`, and the logs of that run. On ECS, the equivalent is the stopped task's container `exitCode` and the logs, not the service's events.
+
+</details>
+
+<details>
+<summary>Hint 2: what each orchestrator is designed to do</summary>
+
+Both an ECS service and a Kubernetes Deployment exist to keep a long-running process **running**. Neither can tell "the job finished" from "the job crashed". They only see that the process isn't there any more. The difference is in giving up: ECS's deployment circuit breaker treats repeated stopped tasks as a failed deployment and stops launching tasks. A Kubernetes Deployment has no such limit and backs off for ever.
+
+</details>
+
+<details>
+<summary>Root causes</summary>
+
+| Variant | Category | Cause |
+|---|---|---|
+| `exits-zero` | **Design** | The program is a **job**. It did exactly what it should and exited with 0. Running it as a service or Deployment, which must stay up, is the mistake. The circuit breaker's "tasks failed to start" is misleading: the tasks started and succeeded. |
+| `missing-env` | **Configuration** | `DATABASE_URL` isn't set in the new environment. Exit code 1 plus `KeyError: 'DATABASE_URL'` in the logs says so directly. |
+| `typo` | **Configuration** (the command) | `pyhton` doesn't exist in the image, so the container process was never started: no exit code on ECS, `StartError` with 128 on Kubernetes, and the same `executable file not found in $PATH` text from `runc` on both. |
+
+</details>
+
+## Resolution
+
+- **`exits-zero`:** run it as what it is.
+  - On ECS: a scheduled one-off task, for example an Amazon EventBridge Scheduler schedule that calls `RunTask`.
+  - On Kubernetes: a `CronJob`, or a `Job` for one-off runs.
+
+  Both report success when the container exits with 0, and both can retry failures.
+- **`missing-env`:** add the setting to the task definition or the pod spec, preferably from a secret (AWS Secrets Manager or SSM Parameter Store on ECS, a Kubernetes Secret or an external secrets integration on EKS). Better still, make the program fail with a clear message: `DATABASE_URL is not set` reads better than a `KeyError` traceback.
+- **`typo`:** fix the command, and stop editing start commands by hand in production. Run the exact command from the deployment against the image in CI, for example `docker run --rm <image> <command> --help`, before it ships.
+
+## Prevention
+
+- Choose the workload type deliberately: **service/Deployment** for things that should run for ever, **task/Job** for things that should finish.
+- Validate required configuration at startup, and fail with a message that names the missing setting.
+- Alert on restart loops: ECS deployment failures (EventBridge "ECS Deployment State Change" events) and Kubernetes container restarts or `CrashLoopBackOff`, not only on the service being down.
+- Remember that the circuit breaker **stops trying**. A failed deployment with nothing to roll back to leaves the service with zero tasks until someone acts.
+
+## Lessons learned
+
+- **"It keeps restarting" is three different problems** wearing the same symptom.
+- **The orchestrator's status is never the cause.** `CrashLoopBackOff` and "tasks failed to start" both describe what the orchestrator saw. Exit codes and logs describe what happened.
+- **ECS and Kubernetes give up differently.** ECS's circuit breaker stops after a few failures. A Kubernetes Deployment retries for ever with growing delays.
+
+## Senior engineer challenge
+
+<details>
+<summary>The ECS team asks you to turn the circuit breaker off "because it stops our service from self-healing". What do you tell them?</summary>
+
+The circuit breaker only acts during a **deployment**. It stops a bad deployment from replacing tasks for ever, and with `rollback` enabled it returns to the last deployment that worked. Here there was no earlier deployment, so the service was left with nothing running, which is the right outcome for a broken release: it surfaces as a failed deployment instead of an endless loop. Keep it on, make sure there is a known-good deployment to roll back to, and alert on deployment state changes. The real fix is a deployment pipeline that tests the image and its configuration before production.
+
+</details>
+
+## Related
+
+- [Exit codes and the container lifecycle](/foundations/exit-codes-lifecycle/): what each code means, and where it comes from.
+- [Task definitions, tasks, services and clusters](/ecs/concepts/): why a service replaces stopped tasks.
+- [Two containers, one exit code: 137](/incidents/exit-code-137/): exit codes that come from signals.

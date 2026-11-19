@@ -1,0 +1,127 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Container Atlas lab "eks-auto-first-deployment". A VPC and an Amazon EKS Auto Mode cluster.
+  Delete every Kubernetes LoadBalancer Service first, then this stack.
+
+Parameters:
+  KubernetesVersion:
+    Type: String
+    Default: '1.37'
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.96.0.0/22
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: atlas-lab-eks }, { Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+
+  Igw:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+
+  IgwAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw }
+
+  # Two public subnets: EKS needs subnets in at least two Availability Zones. No NAT gateway, so
+  # nodes get public IP addresses to reach the EKS API, ECR and other AWS endpoints.
+  # The kubernetes.io/role/elb tag tells EKS Auto Mode where to put internet-facing load balancers.
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.96.0.0/23
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: atlas-lab-eks-a }, { Key: kubernetes.io/role/elb, Value: '1' }, { Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.96.2.0/23
+      AvailabilityZone: !Select [1, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: atlas-lab-eks-b }, { Key: kubernetes.io/role/elb, Value: '1' }, { Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttach
+    Properties: { RouteTableId: !Ref RouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Igw }
+
+  SubnetARoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetA, RouteTableId: !Ref RouteTable }
+
+  SubnetBRoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetB, RouteTableId: !Ref RouteTable }
+
+  # Cluster role: EKS uses it to run the control plane and, in Auto Mode, to manage compute,
+  # storage, load balancing and networking. Auto Mode requires sts:TagSession in the trust policy.
+  ClusterRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: eks.amazonaws.com }
+            Action: [sts:AssumeRole, sts:TagSession]
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEKSClusterPolicy
+        - arn:aws:iam::aws:policy/AmazonEKSComputePolicy
+        - arn:aws:iam::aws:policy/AmazonEKSBlockStoragePolicyV2
+        - arn:aws:iam::aws:policy/AmazonEKSLoadBalancingPolicy
+        - arn:aws:iam::aws:policy/AmazonEKSNetworkingPolicy
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+
+  # Node role: the EC2 instances Auto Mode launches use it to join the cluster and pull images.
+  NodeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - { Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEKSWorkerNodeMinimalPolicy
+        - arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+
+  Cluster:
+    Type: AWS::EKS::Cluster
+    Properties:
+      Name: atlas-lab-eks
+      Version: !Ref KubernetesVersion
+      RoleArn: !GetAtt ClusterRole.Arn
+      ResourcesVpcConfig:
+        SubnetIds: [!Ref SubnetA, !Ref SubnetB]
+        EndpointPublicAccess: true
+        EndpointPrivateAccess: true
+      AccessConfig:
+        AuthenticationMode: API
+        BootstrapClusterCreatorAdminPermissions: true
+      BootstrapSelfManagedAddons: false
+      ComputeConfig:
+        Enabled: true
+        NodePools: [general-purpose]
+        NodeRoleArn: !GetAtt NodeRole.Arn
+      KubernetesNetworkConfig:
+        ElasticLoadBalancing: { Enabled: true }
+      StorageConfig:
+        BlockStorage: { Enabled: true }
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+
+Outputs:
+  ClusterName: { Value: !Ref Cluster }
+  VpcId: { Value: !Ref Vpc }

@@ -11,6 +11,7 @@ atlas:
     - Podman 6.1.3 (rootless, cgroup v2)
     - python:3.13-alpine image
     - Amazon ECS on AWS Fargate, platform version 1.4.0 (eu-west-2)
+    - Amazon EKS 1.37 with EKS Auto Mode and an Application Load Balancer Ingress (eu-west-2)
   aws_region: eu-west-2
   competencies:
     - foundations.shutdown.graceful
@@ -21,10 +22,14 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html
     - title: Kubernetes, Pod lifecycle (termination of pods)
       url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    - title: Elastic Load Balancing, target group deregistration delay
+      url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html#deregistration-delay
+    - title: Kubernetes, container lifecycle hooks
+      url: https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/
     - title: signal(7), Linux manual page
       url: https://man7.org/linux/man-pages/man7/signal.7.html
   known_limitations:
-    - Reproduced locally with Podman and on ECS Fargate (eu-west-2, 2026-11-19). The EKS behaviour is taken from Kubernetes documentation and has not been reproduced on EKS yet.
+    - Reproduced locally with Podman, on ECS Fargate and on EKS Auto Mode (eu-west-2, 2026-11-19). The rollout request counts come from a handful of runs, with a request every half second or so. They show the effect clearly but are not a benchmark.
 ---
 
 ## The practice
@@ -47,6 +52,7 @@ Reproduced in the [Exit code 137 incident](/incidents/exit-code-137/):
 
 - **Locally,** with a 10-second timeout, an unmodified Python process took 10.3 s to stop and exited with 137. With a `SIGTERM` handler, it stopped in 0.36 s with exit code 0.
 - **On ECS Fargate,** with `stopTimeout: 10`, the unhandled version took 21.4 s from `stoppingAt` to `executionStoppedAt` and exited with 137. The handled version took 12.4 s and exited with 0. `initProcessEnabled: true` took 12.6 s and exited with 143.
+- **On EKS,** with `terminationGracePeriodSeconds: 10`, `kubectl delete pod` took 12.3 s for the unhandled version and 2.8 s for the handled one.
 
 ## How to check
 
@@ -68,7 +74,33 @@ Exit code 0 or 143 means the process honoured `SIGTERM`. Exit code 137 after a s
 | | Stop sequence | Setting |
 |---|---|---|
 | **Amazon ECS** | `SIGTERM`, wait, `SIGKILL` | `stopTimeout` in the container definition. On Fargate it defaults to 30 seconds, with a maximum of 120 seconds. `linuxParameters.initProcessEnabled: true` runs an init process as PID 1 (verified on Fargate). |
-| **Amazon EKS** | `preStop` hook (if any), `SIGTERM`, wait, `SIGKILL` | `terminationGracePeriodSeconds` on the pod (30 seconds by default). |
+| **Amazon EKS** | `preStop` hook (if any), `SIGTERM`, wait, `SIGKILL` | `terminationGracePeriodSeconds` on the pod (30 seconds by default). A `preStop` sleep keeps the pod serving while load balancers deregister it. |
+
+## Exiting fast is not enough behind a load balancer
+
+Handling `SIGTERM` makes a container stop quickly. Behind a load balancer, stopping quickly can **cause** errors: the load balancer may keep sending requests to a pod or task for a few seconds after it has been told to stop.
+
+We measured this on EKS Auto Mode with nginx behind an Application Load Balancer, using a rolling update of a two-replica Deployment while sending a request about every half second:
+
+| Rollout | Requests | Failed |
+|---|---|---|
+| No `preStop` hook, first run | 23 | 7, including `502` responses from the load balancer (`Server: awselb/2.0`) |
+| No `preStop` hook, second run | 97 | 2: one `502` and one timeout |
+| No `preStop` hook, third run (fresh cluster) | 101 | 2 |
+| `preStop` sleep of 15 seconds, three runs | 299 | 0 |
+
+The fix is to keep serving for a short time after the stop begins, while the load balancer deregisters the target:
+
+```yaml
+lifecycle:
+  preStop:
+    sleep:
+      seconds: 15
+```
+
+The `sleep` action is built into Kubernetes (EKS 1.37 accepted it), so the image doesn't need a `sleep` binary. On older clusters, use `exec: { command: ["sleep", "15"] }`. Keep `preStop` delay plus shutdown time below `terminationGracePeriodSeconds` (30 seconds by default), or the kubelet sends `SIGKILL` anyway.
+
+On ECS, the service deregisters the task from the target group before it stops the container, and the target group's **deregistration delay** controls how long in-flight requests get. In our ECS Express Mode lab, a canary deployment completed with no failed requests.
 
 ## Trade-offs
 

@@ -15,9 +15,11 @@ atlas:
     - Amazon ECS on AWS Fargate, platform version 1.4.0, X86_64, 0.25 vCPU / 512 MiB tasks
     - Amazon ECR private repository
     - AWS CLI 2.36
+    - Amazon EKS 1.37 with EKS Auto Mode (EKS section, wrong tag only)
   competencies:
     - ecs.diagnose.image-pull
     - ecs.diagnose.stopped-task
+    - eks.diagnose.image-pull
   references:
     - title: Amazon ECS stopped task errors
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/stopped-task-errors.html
@@ -142,6 +144,22 @@ A refusal comes back immediately, so `orders` failed in under a minute. A timeou
 **`payments`: the tag doesn't exist.** The pipeline deployed `1.4.3` to ECS before an image with that tag had been pushed to ECR. Nothing is wrong with the network or IAM: ECR answered, and the answer was "not found".
 
 </details>
+
+## The same failure on EKS
+
+On EKS 1.37 (Auto Mode), a pod pointing at a tag that doesn't exist (`python:3.13.99-alpine` on ECR Public) never got past the pull:
+
+```text title="kubectl describe pod payments (events)"
+Normal   Pulling    kubelet  Pulling image "public.ecr.aws/docker/library/python:3.13.99-alpine"
+Warning  Failed     kubelet  Failed to pull image "public.ecr.aws/docker/library/python:3.13.99-alpine":
+                             rpc error: code = NotFound desc = failed to pull and unpack image …: failed to resolve
+                             image: public.ecr.aws/docker/library/python:3.13.99-alpine: not found
+Warning  Failed     kubelet  Error: ErrImagePull
+Normal   BackOff    kubelet  Back-off pulling image "public.ecr.aws/docker/library/python:3.13.99-alpine"
+Warning  Failed     kubelet  Error: ImagePullBackOff
+```
+
+`ErrImagePull` is a pull that just failed. `ImagePullBackOff` means the kubelet is waiting before the next attempt, and keeps trying with growing delays. The cause is in the `Failed to pull image` message, which carries the same `not found` text that ECS showed. Unlike ECS, Kubernetes never gives up on its own.
 
 ## Resolution
 

@@ -1,0 +1,20 @@
+# The built-in general-purpose NodePool only allows amd64. This NodePool lets EKS Auto Mode
+# launch Graviton (arm64) instances for pods that ask for them.
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: arm64
+spec:
+  template:
+    spec:
+      nodeClassRef:
+        group: eks.amazonaws.com
+        kind: NodeClass
+        name: default
+      requirements:
+        - { key: kubernetes.io/arch, operator: In, values: [arm64] }
+        - { key: karpenter.sh/capacity-type, operator: In, values: [on-demand] }
+        - { key: eks.amazonaws.com/instance-category, operator: In, values: [c, m, r] }
+        - { key: eks.amazonaws.com/instance-generation, operator: Gt, values: ["4"] }
+  limits:
+    cpu: "4"

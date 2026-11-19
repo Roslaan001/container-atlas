@@ -21,3 +21,35 @@
   level: intermediate
   roles: [developer, devops, sre, platform]
   requires: [foundations.shutdown.graceful]
+
+- id: eks.diagnose.crashloop
+  title: Diagnose CrashLoopBackOff
+  outcome: Find the real cause behind a CrashLoopBackOff from the container's last state, exit code and previous logs, and tell a crash from a container that should never have been a Deployment.
+  domain: eks
+  level: beginner
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.exit-codes.interpret]
+
+- id: eks.diagnose.image-pull
+  title: Diagnose ImagePullBackOff
+  outcome: Read ErrImagePull and ImagePullBackOff events and tell a missing image from an authentication or network problem.
+  domain: eks
+  level: beginner
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.images.layers]
+
+- id: eks.scheduling.node-architecture
+  title: Schedule onto the right node architecture
+  outcome: Explain why a pod stays Pending or fails with exec format error on a mixed-architecture cluster, and fix it with images, node selectors and NodePools.
+  domain: eks
+  level: intermediate
+  roles: [developer, devops, platform]
+  requires: [foundations.images.platforms]
+
+- id: eks.deploy.auto-first
+  title: Deploy a first application on EKS Auto Mode
+  outcome: Create an EKS Auto Mode cluster, deploy and expose an application, roll out a new version without dropping requests, and remove every resource the cluster created.
+  domain: eks
+  level: beginner
+  roles: [developer, devops, sre, platform, finops]
+  requires: [foundations.container.explain]

@@ -15,11 +15,13 @@ atlas:
     - Linux 7.3 (Fedora 45)
     - python:3.13-alpine image
     - Amazon ECS on AWS Fargate, platform version 1.4.0, X86_64, 0.25 vCPU / 512 MiB task (ECS section)
+    - Amazon EKS 1.37 with EKS Auto Mode, c6a.large node (EKS section)
   aws_region: eu-west-2
   competencies:
     - foundations.exit-codes.interpret
     - foundations.diagnose.oom
     - foundations.shutdown.graceful
+    - eks.diagnose.oomkilled
   references:
     - title: signal(7), Linux manual page
       url: https://man7.org/linux/man-pages/man7/signal.7.html
@@ -36,7 +38,7 @@ atlas:
   known_limitations:
     - Container names were changed to match the scenario. Commands and output are otherwise unedited.
     - The main evidence was reproduced locally with Podman. The ECS evidence was reproduced on Fargate in eu-west-2 on 2026-11-19.
-    - The EKS row is based on Kubernetes documentation and has not yet been reproduced on EKS.
+    - The EKS evidence was reproduced on EKS 1.37 with EKS Auto Mode in eu-west-2 on 2026-11-19.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -257,12 +259,26 @@ On Fargate, `stopTimeout` defaults to 30 seconds and can be at most 120 seconds 
 
 ## How this looks on Amazon EKS
 
-<Aside type="note" title="Documented, not yet reproduced on EKS">
-This section is based on the Kubernetes documentation linked in the references.
+<Aside type="note" title="Reproduced on EKS Auto Mode">
+Reproduced on Amazon EKS 1.37 with EKS Auto Mode (a c6a.large node) in eu-west-2 on 2026-11-19, using the same Python code.
 </Aside>
 
-- **Memory kill:** the container's last state shows `reason: OOMKilled` and `exitCode: 137`.
-- **Ignored `SIGTERM`:** the kubelet sends `SIGTERM`, waits for `terminationGracePeriodSeconds` (30 seconds by default), then sends `SIGKILL`.
+**The memory kill.** A pod with a 64 MiB memory limit stopped at the same point in its logs (`loaded batch 7 (56 MiB in memory)`), and Kubernetes recorded the cause on the container itself:
+
+```json title="kubectl get pod report-worker -o jsonpath='{.status.containerStatuses[0].state.terminated}'"
+{"exitCode":137,"reason":"OOMKilled","startedAt":"2026-11-19T21:23:57Z","finishedAt":"2026-11-19T21:23:58Z"}
+```
+
+Unlike ECS, the reason is plain to see: `kubectl get pods` shows `OOMKilled` in the STATUS column.
+
+**The ignored SIGTERM.** Both API versions ran with `terminationGracePeriodSeconds: 10` and were deleted with `kubectl delete pod`:
+
+| Version | Time for `kubectl delete pod` to return |
+|---|---|
+| No `SIGTERM` handler | 12.3 s |
+| `SIGTERM` handler | 2.8 s |
+
+As on ECS, the broken version waits out the whole grace period before the kubelet sends `SIGKILL`. Every rollout and every node drain pays that cost for each pod.
 
 ## Prevention
 
