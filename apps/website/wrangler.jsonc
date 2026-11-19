@@ -1,0 +1,9 @@
+// Cloudflare deployment: static assets only, no Worker code (see docs/adr/0001-static-first.md).
+{
+	"name": "container-atlas",
+	"compatibility_date": "2026-11-01",
+	"assets": {
+		"directory": "./dist",
+		"not_found_handling": "404-page"
+	}
+}

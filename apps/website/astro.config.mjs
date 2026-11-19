@@ -3,8 +3,8 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 export default defineConfig({
-	// TODO: set once hosting and domain are decided.
-	// site: 'https://example.org',
+	// Change when a custom domain is set up.
+	site: 'https://container-atlas.abdulsomad005.workers.dev',
 	integrations: [
 		starlight({
 			title: 'Container Atlas',

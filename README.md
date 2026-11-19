@@ -38,6 +38,16 @@ npm run dev      # http://localhost:4321
 npm run check    # content checks, build and internal link check (what CI runs)
 ```
 
+## Deploy
+
+The site is deployed to Cloudflare as static assets only, with no Worker code. The configuration is in `apps/website/wrangler.jsonc`.
+
+```console
+npm run deploy -w @container-atlas/website   # needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+```
+
+Live site: https://container-atlas.abdulsomad005.workers.dev
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Corrections to technical content are the most valuable contribution of all.
