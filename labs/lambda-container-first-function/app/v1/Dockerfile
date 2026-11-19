@@ -1,0 +1,4 @@
+# AWS base image for Python Lambda functions. It includes the Lambda runtime interface client.
+FROM public.ecr.aws/lambda/python:3.13
+COPY app.py ${LAMBDA_TASK_ROOT}/
+CMD ["app.handler"]

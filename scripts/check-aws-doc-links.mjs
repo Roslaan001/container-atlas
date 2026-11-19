@@ -5,6 +5,10 @@
 // Run on a schedule, not in pull requests: it depends on a third-party site.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { setDefaultResultOrder } from 'node:dns';
+
+// Prefer IPv4: on networks with broken IPv6, IPv6-first lookups make every fetch fail.
+setDefaultResultOrder('ipv4first');
 
 const ROOT = new URL('../content/', import.meta.url).pathname;
 async function* walk(dir) {

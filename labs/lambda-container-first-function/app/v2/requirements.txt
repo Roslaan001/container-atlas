@@ -1,0 +1,4 @@
+pandas==2.3.3
+# The base image's botocore needs python-dateutil < 3. Packages installed into LAMBDA_TASK_ROOT
+# come first on the import path, so without this pin pandas would pull in dateutil 4 and shadow it.
+python-dateutil<3

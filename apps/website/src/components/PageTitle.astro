@@ -20,7 +20,7 @@ const ENV_LABEL: Record<string, string> = {
 };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const lab = atlas?.lab;
-const usd = (n: number) => `US$${n.toFixed(2)}`;
+const usd = (n: number) => (n > 0 && n < 0.01 ? 'less than US$0.01' : `about US$${n.toFixed(2)}`);
 const reviewed = atlas?.last_reviewed.toISOString().slice(0, 10);
 ---
 
@@ -77,8 +77,8 @@ const reviewed = atlas?.last_reviewed.toISOString().slice(0, 10);
 		<aside class="atlas-cost" aria-label="Cost warning">
 			<strong>This lab creates billable AWS resources.</strong>
 			<p>
-				{lab.cost.estimate} If you forget to clean up, the resources cost about{' '}
-				<strong>{usd(lab.cost.hourly_if_left_running_usd)} per hour</strong> (about{' '}
+				{lab.cost.estimate} If you forget to clean up, the resources cost{' '}
+				<strong>{usd(lab.cost.hourly_if_left_running_usd)} per hour</strong> (
 				{usd(lab.cost.hourly_if_left_running_usd * 24)} per day) in {lab.cost.region}, based on prices checked on{' '}
 				{lab.cost.priced_on.toISOString().slice(0, 10)}.
 			</p>

@@ -1,9 +1,9 @@
 ---
 title: Lambda container images
-description: Running AWS Lambda functions from container images. This section is planned; here is what already exists and what is coming.
+description: Running AWS Lambda functions from container images. What exists today, what we've measured, and what's coming.
 sidebar:
   order: 0
-  label: Overview (planned)
+  label: Overview
 atlas:
   type: meta
   status: draft
@@ -17,14 +17,15 @@ atlas:
       url: https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html
 ---
 
-:::note[Planned section]
-There's no Lambda lesson or lab yet. The [roadmap](/roadmap/#lambda) lists the planned Lambda competencies, marked "No content yet" until they're written and tested.
-:::
+The Lambda section is being written. The [roadmap](/roadmap/#lambda) shows every planned Lambda competency and which ones already have content.
 
-## Already on the site
+## Available now
 
-- [Works on my laptop: exec format error](/incidents/exec-format-error/) includes Lambda evidence reproduced in AWS. An `arm64` image on an `x86_64` function deployed successfully and then failed every invocation with `Runtime.InvalidEntrypoint`. A multi-architecture image was rejected when the function was created.
-- [Choosing an AWS container service](/architecture/choosing-a-service/) explains when Lambda fits and when it doesn't.
+| Page | Type | Runs |
+|---|---|---|
+| [Lab: your first Lambda function from a container image](/lambda/container-first-function/) | Lab | Your AWS account, well under US$0.01 |
+| [Works on my laptop: exec format error](/incidents/exec-format-error/) | Incident | Read-only, evidence from Lambda, Fargate and EKS |
+| [Choosing an AWS container service](/architecture/choosing-a-service/) | Decision guide | Read-only |
 
 ## Facts we've checked
 
@@ -36,7 +37,7 @@ From the AWS documentation, checked on 2026-11-20:
 
 ## Coming next
 
-1. A lab: package and deploy a Lambda function as a container image, measure its cold start, and clean up.
-2. An incident on initialisation failures beyond architecture mismatches.
+- An incident on initialisation failures beyond architecture mismatches.
+- Cold starts in more depth: memory size, `arm64` versus `x86_64`, and lazy imports, measured.
 
-Until then, the [Lambda best practices](https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html) in the AWS documentation are the reference.
+For everything else, the [Lambda best practices](https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html) in the AWS documentation are the reference.

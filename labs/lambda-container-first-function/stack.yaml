@@ -1,0 +1,31 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Container Atlas lab "lambda-container-first-function". An ECR repository and an execution role
+  for a Lambda function packaged as a container image. The function itself is created with the
+  AWS CLI. Delete the function first, then this stack.
+
+Resources:
+  # Immutable tags: a pushed tag can never be overwritten. See the ECR immutable tags practice.
+  Repository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: atlas-lab/orders-fn
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration: { ScanOnPush: true }
+      EmptyOnDelete: true
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: lambda-container-first-function }]
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - { Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: lambda-container-first-function }]
+
+Outputs:
+  RepositoryUri: { Value: !GetAtt Repository.RepositoryUri }
+  FunctionRoleArn: { Value: !GetAtt FunctionRole.Arn }
