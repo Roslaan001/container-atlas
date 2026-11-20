@@ -1,0 +1,91 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Container Atlas - temporary environment for measuring Fargate tasks in private subnets. Delete after use.
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.99.4.0/24
+      EnableDnsSupport: true
+      EnableDnsHostnames: true   # needed for interface endpoints with private DNS
+      Tags: [{ Key: Name, Value: atlas-private }, { Key: project, Value: container-atlas }]
+  Igw:
+    Type: AWS::EC2::InternetGateway
+    Properties: { Tags: [{ Key: project, Value: container-atlas }] }
+  IgwAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw }
+  # Public subnet: only for the NAT gateway in the last phase.
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.99.4.0/25
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags: [{ Key: Name, Value: atlas-private-public }, { Key: project, Value: container-atlas }]
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties: { VpcId: !Ref Vpc, Tags: [{ Key: project, Value: container-atlas }] }
+  PublicDefault:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttach
+    Properties: { RouteTableId: !Ref PublicRouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Igw }
+  PublicAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PublicSubnet, RouteTableId: !Ref PublicRouteTable }
+  # Private subnet: its route table starts with no route out at all.
+  PrivateSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.99.4.128/25
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags: [{ Key: Name, Value: atlas-private-private }, { Key: project, Value: container-atlas }]
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties: { VpcId: !Ref Vpc, Tags: [{ Key: project, Value: container-atlas }] }
+  PrivateAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PrivateSubnet, RouteTableId: !Ref PrivateRouteTable }
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Container Atlas tasks, egress only
+      VpcId: !Ref Vpc
+      Tags: [{ Key: project, Value: container-atlas }]
+  EndpointSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Interface endpoints, HTTPS from the tasks only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, SourceSecurityGroupId: !Ref TaskSecurityGroup }
+      Tags: [{ Key: project, Value: container-atlas }]
+  Repository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: atlas-private-check
+      EmptyOnDelete: true
+      Tags: [{ Key: project, Value: container-atlas }]
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties: { ClusterName: atlas-private, Tags: [{ Key: project, Value: container-atlas }] }
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: /container-atlas/ecs-private, RetentionInDays: 1, Tags: [{ Key: project, Value: container-atlas }] }
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{ Effect: Allow, Principal: { Service: ecs-tasks.amazonaws.com }, Action: sts:AssumeRole }]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy]
+      Tags: [{ Key: project, Value: container-atlas }]
+Outputs:
+  VpcId: { Value: !Ref Vpc }
+  PublicSubnet: { Value: !Ref PublicSubnet }
+  PrivateSubnet: { Value: !Ref PrivateSubnet }
+  PrivateRouteTable: { Value: !Ref PrivateRouteTable }
+  TaskSecurityGroup: { Value: !Ref TaskSecurityGroup }
+  EndpointSecurityGroup: { Value: !Ref EndpointSecurityGroup }
+  RepositoryUri: { Value: !GetAtt Repository.RepositoryUri }
+  ExecutionRoleArn: { Value: !GetAtt ExecutionRole.Arn }

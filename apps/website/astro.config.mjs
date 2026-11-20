@@ -1,5 +1,5 @@
 // @ts-check
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { parse } from 'yaml';
@@ -12,6 +12,8 @@ const DOCS = new URL('../../content/docs/', import.meta.url);
 
 /** @param {string} dir */
 function section(dir) {
+	// A section with no folder yet just has no pages, rather than breaking the build.
+	if (!existsSync(new URL(`${dir}/`, DOCS))) return [];
 	const files = readdirSync(new URL(`${dir}/`, DOCS)).filter((f) => /\.mdx?$/.test(f) && !f.startsWith('_'));
 	const pages = files.map((file) => {
 		const text = readFileSync(new URL(`${dir}/${file}`, DOCS), 'utf8');
@@ -36,6 +38,8 @@ const SECTIONS = [
 	['Elastic Beanstalk', 'elastic-beanstalk'],
 	['ROSA', 'rosa'],
 	['Architecture', 'architecture'],
+	['Networking', 'networking'],
+	['Observability', 'observability'],
 	['Security', 'security'],
 	['Cost engineering', 'cost'],
 	['Best practices', 'practices'],

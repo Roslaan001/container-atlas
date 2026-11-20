@@ -28,6 +28,8 @@ export const DOMAINS = [
 	'rosa',
 	'security',
 	'finops',
+	'networking',
+	'observability',
 	'architecture',
 ] as const;
 

@@ -1,0 +1,33 @@
+# Networking for container workloads on AWS. Competencies are observable outcomes: things a learner can *do*.
+
+- id: networking.private.egress
+  title: Run tasks in private subnets
+  outcome: Run containers in subnets with no route to the internet, give them exactly the outbound paths they need (a NAT gateway or VPC endpoints), and diagnose the failure when one is missing.
+  domain: networking
+  level: intermediate
+  roles: [devops, platform, security, finops]
+  requires: [foundations.networking.basics]
+
+- id: networking.endpoints.choose
+  title: Choose between NAT and VPC endpoints
+  outcome: Compare a NAT gateway with VPC endpoints for a container workload by cost, by what each allows to reach, and by Availability Zones, and pick one with numbers.
+  domain: networking
+  level: intermediate
+  roles: [platform, architect, security, finops]
+  requires: [networking.private.egress]
+
+- id: networking.exposure.load-balancer-only
+  title: Expose only the load balancer
+  outcome: Put only the load balancer in public subnets, keep tasks without public IP addresses, and show that a task can't be reached directly.
+  domain: networking
+  level: intermediate
+  roles: [devops, platform, security]
+  requires: [networking.private.egress]
+
+- id: networking.sg.service-to-service
+  title: Allow traffic between services by security group
+  outcome: Allow one service to reach another by referencing its security group instead of IP ranges, and show that other traffic is refused.
+  domain: networking
+  level: intermediate
+  roles: [devops, platform, security]
+  requires: [foundations.networking.basics]

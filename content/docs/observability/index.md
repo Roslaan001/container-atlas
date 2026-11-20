@@ -1,0 +1,23 @@
+---
+title: Observability
+description: Seeing what container workloads on AWS are doing, and noticing when users are affected. Logs, metrics, alarms and platform events.
+sidebar:
+  order: 0
+  label: Overview
+atlas:
+  type: meta
+  status: draft
+  last_reviewed: 2026-11-20
+---
+
+The incidents on this site keep showing the same gap: the platform's own health view looked fine, or looked alarming, while users had a different experience. Beanstalk reported success during an outage; health turned Red for health-check traffic users never sent; Auto Mode moved a pod and nobody saw it but a synthetic check. This section is about closing that gap.
+
+## Elsewhere on the site
+
+| Topic | Where it's taught |
+|---|---|
+| Finding a container's logs | [Beanstalk Cluster lab](/elastic-beanstalk/cluster-first-environment/) (shared log groups, one stream per pod), [AWS Batch lab](/batch/first-job/) (job logs) |
+| Correlating errors with platform events | [Twenty-eight seconds nobody deployed](/incidents/eks-consolidation-timeouts/), [The release that never went live](/incidents/beanstalk-release-never-live/) |
+| Reading why a task stopped | [Migration day: three services won't start](/incidents/image-pull-failures/) |
+
+The [roadmap](/roadmap/#observability) lists every observability competency and which ones have content.

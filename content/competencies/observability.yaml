@@ -1,0 +1,33 @@
+# Observability for container workloads on AWS. Competencies are observable outcomes: things a learner can *do*.
+
+- id: observability.logs.find
+  title: Find a container's logs, including after it's gone
+  outcome: Find the logs of a running or stopped container on ECS, EKS, Lambda and Elastic Beanstalk, set a retention period, and know what's lost when there's no log driver.
+  domain: observability
+  level: beginner
+  roles: [developer, devops, sre]
+  requires: [foundations.exit-codes.interpret]
+
+- id: observability.metrics.container
+  title: Read container-level metrics
+  outcome: Turn on container-level metrics (such as CloudWatch Container Insights), find CPU and memory use per task or pod, and know what it costs.
+  domain: observability
+  level: intermediate
+  roles: [devops, sre, platform, finops]
+  requires: [observability.logs.find]
+
+- id: observability.alarms.user-impact
+  title: Alarm on what users feel
+  outcome: Create alarms on the load balancer's 5xx responses, unhealthy targets and latency, and show they fire for a failure that health dashboards average away.
+  domain: observability
+  level: intermediate
+  roles: [devops, sre, platform]
+  requires: [observability.logs.find]
+
+- id: observability.events.correlate
+  title: Correlate errors with platform events
+  outcome: Line up user-facing errors with deployments, scaling, evictions and other platform events to find the real cause.
+  domain: observability
+  level: advanced
+  roles: [sre, platform]
+  requires: [observability.alarms.user-impact]
