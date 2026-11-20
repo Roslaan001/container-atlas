@@ -15,18 +15,17 @@ run with AWS CLI 2.41.2 and Podman 6.1.3.
   10 minutes.
 
 ## Findings (all observed, with times in UTC)
-- Creation took about 14.5 minutes to "Deployment passed health checks", with the cluster assigned 11 m 57 s after
-  createEnvironment. For comparison, from the event history of earlier Cluster environments in the same account:
-  Test-app-env (2026-11-09, AWS sample image) cluster 10 m 17 s, healthy 12 m 19 s; Flask-test-two-env
-  (2026-11-03) cluster 10 m 11 s. AWS says about 10 minutes for the cluster, and 15 to 20 minutes for a first
-  environment.
+- Creation took about 14.5 minutes to "Deployment passed health checks". `create-environment` was called at
+  08:09:04, the cluster stack `beanstalk-cluster-446fae32-…` was created at 08:09:47, the cluster was assigned at
+  08:21:01 (11 m 57 s after createEnvironment), the load balancer was ready at about 08:23, and the environment was
+  Ready at about 08:24 (derived from the run log's elapsed times). The cluster runs EKS 1.36 with Auto Mode node
+  pools `system` and `general-purpose`.
+- For comparison, from the event history of earlier Cluster environments in the same account: Test-app-env
+  (2026-11-09, AWS sample image) cluster 10 m 17 s, healthy 12 m 19 s; Flask-test-two-env (2026-11-03) cluster
+  10 m 11 s. AWS says about 10 minutes for the cluster, and 15 to 20 minutes for a first environment.
 - The three-hour cluster deletion matches earlier environments in the account: Test-app-env was terminated at
   2026-11-09 16:59:50 and its cluster stack was deleted at 20:00:23 (3 h 0 m 33 s); Flask-test-env was terminated
-  at 2026-11-03 21:03:10 and its cluster stack was deleted at 2026-11-04 00:03:36 (3 h 0 m 26 s). `create-environment` was called at 08:09:04 and the cluster stack
-  `beanstalk-cluster-446fae32-…` was created at 08:09:47. Beanstalk waited for that stack until it assigned the
-  cluster at 08:21:01 (about 11 minutes after the stack was created). The load balancer was ready at about 08:23,
-  and the environment was Ready at about 08:24 (derived from the run log's elapsed times). The cluster runs EKS 1.36
-  with Auto Mode node pools `system` and `general-purpose`.
+  at 2026-11-03 21:03:10 and its cluster stack was deleted at 2026-11-04 00:03:36 (3 h 0 m 26 s).
 - Nodes: two `c6a.large` (x86_64) ran the app's pods, and a `c6g.large` (arm64) ran no app pods. A third node was
   added during the v2 rollout.
 - HTTPS only: `http://<cname>/` didn't answer.
