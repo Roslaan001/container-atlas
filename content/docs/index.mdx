@@ -14,22 +14,37 @@ hero:
 atlas:
   type: meta
   status: draft
-  last_reviewed: 2026-11-19
+  last_reviewed: 2026-11-20
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Container Atlas covers containers on AWS from first principles to production: **Amazon ECS, Amazon EKS, Lambda container images, AWS Batch, Elastic Beanstalk and ROSA**. Every command, log and error on this site comes from something we actually ran, and every page says how far you can trust it.
 
 <CardGrid>
 	<Card title="Understand" icon="open-book">
-		Mental models first. Start with [what a container actually is](/foundations/what-is-a-container/): a process, namespaces and cgroups, shown on your own machine.
+		The [foundations](/foundations/what-is-a-container/): what a container really is, images and layers, exit codes, health checks, CPU limits and networking, each shown with real output.
+	</Card>
+	<Card title="Build" icon="rocket">
+		Labs in your own AWS account, with a cost estimate, a resource list and a cleanup check that proves nothing is left: [ECS Express Mode](/ecs/express-first-deployment/), [EKS Auto Mode](/eks/auto-mode-first-deployment/), [Lambda container images](/lambda/container-first-function/) and [AWS Batch](/batch/first-job/).
 	</Card>
 	<Card title="Break and investigate" icon="warning">
-		The [Incident Library](/incidents/exit-code-137/) gives you real evidence and progressive hints instead of answers.
+		The [Incident Library](/incidents/): real failures with the evidence first and the answer last.
 	</Card>
-	<Card title="Practise with reasons" icon="approve-check">
-		[Best practices](/practices/) explain what breaks without them, the trade-offs, and how to check your own environment.
+	<Card title="Decide" icon="setting">
+		[Choosing an AWS container service](/architecture/choosing-a-service/) shows every rule it uses, the measured costs behind them, and what would change its answer.
+	</Card>
+	<Card title="Practise" icon="approve-check">
+		[Best practices](/practices/) taken from the AWS documentation, each with our own evidence and a way to check your environment.
 	</Card>
 	<Card title="Trust, but verify" icon="information">
-		Every page shows its [status](/about/content-status/): draft, locally tested or AWS verified, with the date it was last reviewed.
+		Every page shows its [status](/about/content-status/) (draft, locally tested or AWS verified) and when it was last reviewed. AWS labs follow the [lab safety standard](/about/lab-safety/).
 	</Card>
+</CardGrid>
+
+## New here?
+
+<CardGrid>
+	<LinkCard title="What a container actually is" description="Start here: a process, namespaces and cgroups, on your own machine." href="/foundations/what-is-a-container/" />
+	<LinkCard title="Lab: your first Lambda function from a container image" description="The cheapest AWS lab on the site: well under one US cent." href="/lambda/container-first-function/" />
 </CardGrid>
