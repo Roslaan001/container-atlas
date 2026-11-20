@@ -48,6 +48,10 @@ run with AWS CLI 2.41.2 and Podman 6.1.3.
 - v3 with the readiness probe on: the probe failed at 63 s. After 650 s Beanstalk logged "Application failed to start
   within the expected time: ReplicaSet … has timed out progressing", then rolled back to v2. Result: 252 requests,
   0 failures.
+- After termination: the cluster stack was deleted at 12:03:53 UTC (3 h 0 m 50 s after termination at 09:03:03), and
+  the two nodes (c6a.large and c6g.large) ran until then, about 3.1 h at about US$0.32/h, roughly US$1.00. Run 1's
+  cleanup then deleted the lab stack, and verify-cleanup.sh reported "Everything from the lab is gone." Sampling
+  missed 09:07–10:00 UTC (no network on this machine); every sample before and after shows the same two nodes.
 - Terminate: 95 s to Terminated. The load balancer and ACM certificate were gone straight away. Two nodes
   (`c6a.large`, and a `c6g.large` launched at 09:01 during termination) were still running afterwards; see
   `after-terminate.log`.

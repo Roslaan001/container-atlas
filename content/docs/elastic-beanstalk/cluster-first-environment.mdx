@@ -46,7 +46,7 @@ atlas:
     tier: aws
     duration_minutes: 90
     cost:
-      estimate: "About US$0.50 for the 90 minutes of the lab, plus up to about US$1.00 while Beanstalk keeps its cluster for about three hours after you terminate the environment."
+      estimate: "About US$0.50 for the 90 minutes of the lab, plus about US$1.00 while Beanstalk keeps its cluster, and its nodes, for about three hours after you terminate the environment."
       hourly_if_left_running_usd: 0.36
       region: eu-west-2
       priced_on: 2026-11-20
@@ -363,7 +363,15 @@ Cleanup has two phases:
 1. **Now:** terminate the environment (Beanstalk only terminates a `Ready` environment, so the script waits if it's still launching or updating), delete the application and its versions, and delete **only the lab's own** log streams and deployment logs. The `/aws/elasticbeanstalk/*` log groups are shared by every Cluster environment in the account and Region, so they stay.
 2. **About three hours later:** once Beanstalk has deleted `beanstalk-cluster-<uuid>`, delete the lab stack: VPC, repository and roles. The roles must outlive the cluster, and the VPC can't be deleted while the cluster's network interfaces are in it.
 
-Termination took 95 seconds. The load balancer and certificate were deleted with the environment. **Two nodes kept running**, and Auto Mode even launched a new arm64 node during termination; `evidence/beanstalk-cluster/` records what ran until the cluster was deleted.
+Termination took 95 seconds. The load balancer and certificate were deleted with the environment, but **the cluster and two nodes kept running for the whole wait**:
+
+```text title="Sampled after termination (09:03:03 UTC)"
+09:07  cluster=ACTIVE  c6g.large (launched 09:01, during termination), c6a.large   public IPv4: 2
+11:59  cluster=ACTIVE  c6g.large, c6a.large                                           public IPv4: 2
+12:09  cluster=GONE    no instances                                                    public IPv4: 0
+```
+
+Beanstalk deleted the cluster stack at 12:03:53, **3 hours 0 minutes 50 seconds** after termination. Two earlier clusters in the same account were deleted 3 h 0 m 26 s and 3 h 0 m 33 s after theirs. For those three hours you pay the control plane, both nodes with their Auto Mode fees, their storage and two public addresses: about **US$0.32 per hour, so about US$1.00** after you've finished, twice the cost of the lab itself.
 
 Before you delete the lab, the deployment logs are worth a look. Beanstalk uploads a zip after every create, update and terminate to `s3://elasticbeanstalk-<region>-<account>/resources/environments/logs/deployments/<environment-id>/`. Each holds the Kubernetes events for the namespace, plus each pod's events and logs. That's where the consolidation in step 7 showed up.
 
