@@ -24,6 +24,7 @@ atlas:
 | Page | Type | Runs |
 |---|---|---|
 | [Lab: your first Beanstalk Cluster environment](/elastic-beanstalk/cluster-first-environment/) | Lab (draft) | Your AWS account, about US$0.50 plus up to about US$1.00 while Beanstalk keeps its cluster |
+| [The release that never went live](/incidents/beanstalk-release-never-live/) | Incident | Read-only; evidence from AWS |
 
 ## Two kinds of environment
 

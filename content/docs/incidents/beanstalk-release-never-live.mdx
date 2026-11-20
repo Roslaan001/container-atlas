@@ -1,0 +1,188 @@
+---
+title: "The release that never went live"
+description: An Elastic Beanstalk Cluster deployment fails after twelve minutes and rolls itself back. Work out whether customers were affected, what was wrong with the release, and why it took twelve minutes to say so.
+sidebar:
+  label: Release never went live
+atlas:
+  type: incident
+  status: aws-verified
+  last_reviewed: 2026-11-20
+  level: intermediate
+  environment: aws
+  evidence_source: reproduced-aws
+  services: [Beanstalk]
+  symptoms:
+    - '`Timed out after 12m0s waiting on`'
+    - '`Deployment failed, pending rollback`'
+    - '`Target.FailedHealthChecks` during a Beanstalk deployment'
+  aws_region: eu-west-2
+  tested_with:
+    - Elastic Beanstalk Cluster environment on a Beanstalk-created EKS 1.36 cluster with Auto Mode
+    - Two replicas, default RollingUpdate (max-surge 1, max-unavailable 0), probes off
+    - AWS CLI 2.41.2
+  competencies:
+    - elastic-beanstalk.deploy.docker
+  references:
+    - title: Beanstalk Cluster configuration options
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/command-options-general-eks.html
+    - title: Deployment logs
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/environments-deployment-logs.html
+    - title: Kubernetes, Deployments (progress deadline)
+      url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#progress-deadline-seconds
+  known_limitations:
+    - Reproduced in the Beanstalk Cluster lab on 2026-11-20. The environment names are the lab's; the "checkout" story around them is invented for the exercise, but every event, log line and count comes from that run.
+    - The pod's own log line in the evidence comes from a second deployment of the same v3 image in the same run, with a readiness probe turned on. The first deployment's pod logs weren't captured because Auto Mode evicted those pods.
+    - The automatic rollback is what we observed. The Beanstalk Cluster pages we read don't describe it.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="tip" title="How to work through this incident">
+There are three questions here: did customers notice, what was wrong with the release, and why did it take twelve minutes to find out. Answer each one **before** opening the hints.
+</Aside>
+
+## Briefing
+
+The `orders` service runs on an Elastic Beanstalk **Cluster** environment with two replicas. At 08:30 UTC a developer deployed version `v3`, a small refactor of the server's start-up code. Twelve minutes later the deploy pipeline went red:
+
+```text
+ERROR: Failed to update environment. Rollback completed to previous successful deployment.
+```
+
+The environment's health is **Yellow**. The developer wants to raise Beanstalk's deployment timeout "because the new version is slower to start" and deploy again. Before anyone does that, the on-call engineer has to answer the questions above.
+
+## Evidence
+
+### Environment events (in order, times since the deploy started)
+
+```text
+[25s]  INFO:  Application resources submitted to EKS cluster. Waiting for them to become ready.
+[45s]  INFO:  Pod 'deployment-atlas-lab-ebc-orders-5f5bcb67d8-2r6fb' is running but not yet receiving traffic:
+              the load balancer is still health-checking its target.
+[45s]  WARN:  targetGroupArn='…/k8s-ebatlasl-servicea-d79591626d/…' has '1' unhealthy targets due to
+              ['target='10.97.3.229' is in state='unhealthy' due to reason='Target.FailedHealthChecks' description='Health checks failed'']
+       … the same warning every two minutes …
+[363s] INFO:  Pod 'deployment-atlas-lab-ebc-orders-5f5bcb67d8-klfjs' is running but not yet receiving traffic:
+              the load balancer is still health-checking its target.
+[729s] ERROR: Timed out after 12m0s waiting on: deployment-atlas-lab-ebc-orders, deployment-atlas-lab-ebc-orders-pod,
+              deployment-atlas-lab-ebc-orders-replicaset, ingress-atlas-lab-ebc-orders-targetgroupbinding.
+              Check DEBUG events and application logs for details.
+[729s] ERROR: Deployment failed, pending rollback
+[729s] INFO:  Rolling back with applicationName='atlas-lab-ebc' applicationVersion='v2'
+[749s] INFO:  Rollback completed successfully
+[749s] ERROR: Failed to update environment. Rollback completed to previous successful deployment.
+```
+
+### A synthetic check, requesting the site every 2 seconds for the whole deploy
+
+```text
+[1s] HTTP 200 v2
+probe: 290 requests, 0 not HTTP 200
+```
+
+### The environment's configuration
+
+The deploy didn't change any options, and the team had never set `service-port`, `env-variables` or any probe options. So they had their [documented defaults](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/command-options-general-eks.html): `service-port` is **8080**, Beanstalk passes it to the container as the **`PORT`** environment variable, and the readiness, liveness and startup probes are **off**.
+
+### The new version's pod log, from the deployment log zip in S3
+
+```text title="1-environment/deployment-atlas-lab-ebc-orders-cb684dff6-x6t7x.txt"
+=====LOGS=====
+--- container=atlas-lab-ebc previous=false ---
+orders v3 listening on port 5000
+```
+
+## Investigate
+
+1. Did customers see v3, or any errors? What in the evidence proves it either way?
+2. What was wrong with v3? Is "slower to start" consistent with the evidence?
+3. Two v3 pods appear in the events, five minutes apart. Did the rollout make progress?
+4. Why did it take 12 minutes to fail, and what would have made it fail faster and say why?
+
+<details>
+<summary>Hint 1: who decided the new pod wasn't ready?</summary>
+
+With probes off, Kubernetes considers a container ready as soon as it starts. The event says something else held the pod back: "running but not yet receiving traffic: the load balancer is still health-checking its target." The load balancer's health check is the only check that ran, and it kept failing (`Target.FailedHealthChecks`).
+
+</details>
+
+<details>
+<summary>Hint 2: compare two numbers</summary>
+
+Beanstalk tells the app to listen on `PORT=8080`, and the load balancer health-checks port 8080. Now read the pod's own log line again.
+
+</details>
+
+<details>
+<summary>Hint 3: the second v3 pod</summary>
+
+The deployment log's Kubernetes events show the first v3 pod being `Evicted pod: Underutilized` at 08:35:53, together with one of the serving v2 pods. That's EKS Auto Mode consolidating nodes, not the rollout progressing. The replacement v3 pod failed the same way.
+
+</details>
+
+<details>
+<summary>Root cause</summary>
+
+**v3 listens on port 5000 and ignores `$PORT`.** The refactor hard-coded a port. Beanstalk sets `PORT=8080` and the load balancer health-checks 8080, so the new pod never answered and never passed a health check.
+
+**Customers weren't affected.** The rolling update uses `max-surge 1` and `max-unavailable 0`: Kubernetes starts one new pod and only removes an old one when the new one is ready. The new pod never received traffic, so both v2 pods kept serving. The synthetic check saw 290 answers, all from v2. Even Auto Mode evicting a v2 pod mid-deploy didn't cause errors, because the other replica and Beanstalk's PodDisruptionBudget kept the service up.
+
+**The rollout never progressed.** One bad pod blocked it, by design.
+
+**Why 12 minutes:** with probes off, nothing inside the pod reported a problem. Beanstalk waited for its overall deployment timeout of 12 minutes, then rolled back to v2. The error names four resources it was waiting on, not the cause.
+
+**Raising the timeout would only make the next failure take longer.** The new version isn't slow. It's listening on the wrong port.
+
+</details>
+
+## Resolution
+
+1. Fix the code to read the port from `$PORT`, and test it locally with `PORT=8080`.
+2. Turn on a readiness probe, so a bad release fails from inside the pod:
+
+```bash
+aws elasticbeanstalk update-environment --environment-name atlas-lab-ebc-orders --option-settings \
+  Namespace=aws:elasticbeanstalk:eks:environment:readiness-probe,OptionName=enabled,Value=true \
+  Namespace=aws:elasticbeanstalk:eks:environment:readiness-probe,OptionName=period-seconds,Value=5
+```
+
+With the probe on, the same v3 image failed differently in our test:
+
+```text
+[63s]  WARN:  [DEBUG namespace=eb-atlas-lab-ebc-orders Pod=…-cb684dff6-x6t7x] Unhealthy - Readiness probe failed:
+              Get "http://10.97.3.96:8080/": dial tcp 10.97.3.96:8080: connect: connection refused
+[650s] ERROR: Resource failed to become ready: Application failed to start within the expected time:
+              ReplicaSet "deployment-atlas-lab-ebc-orders-cb684dff6" has timed out progressing.
+```
+
+The cause, "connection refused on 8080", appears after about a minute instead of hiding behind a generic timeout. The overall failure also came a little sooner, at 650 seconds rather than 729, with a Kubernetes error ("has timed out progressing"). That's consistent with Kubernetes' default progress deadline of 10 minutes.
+
+3. Redeploy the fixed version. Customers kept getting v2 throughout, and they will until a version passes its checks.
+
+## Prevention
+
+- **Treat `$PORT` as part of the contract** with the platform, and test it, for example by starting the container with a different `PORT` in CI.
+- **Turn on a readiness probe** on every Cluster environment. They're off by default.
+- **Run at least two replicas.** In this incident the second replica also absorbed an Auto Mode eviction that happened mid-deploy.
+- **Alert on `Deployment failed, pending rollback`**, not just on environment health. A rolled-back deploy leaves the environment healthy, which a health alert won't catch.
+
+## Lessons learned
+
+- **A red deploy isn't an outage.** Check what users got before you escalate.
+- **The load balancer health check protected users; a probe would have explained the failure.** You want both.
+- **Read the generic error's advice.** "Check DEBUG events and application logs" led straight to `listening on port 5000`.
+- **Don't fix a timeout by making it longer** until you know why it happened.
+
+## Senior engineer challenge
+
+<details>
+<summary>The team turns on a readiness probe at <code>/</code>. Next month, v4 starts fine but its database is unreachable: <code>/</code> returns 200, and every real request returns 500. What happens during the deploy, and what would you change?</summary>
+
+The probe passes because `/` doesn't touch the database, so Kubernetes and the load balancer both consider v4 ready. The rollout completes, both v2 pods are replaced, and customers get errors. Beanstalk's health, which comes from the load balancer's error rates, would only show the problem after the old version is gone. Point the readiness probe at a path that checks what the app needs to serve real requests, such as a lightweight dependency check, but keep liveness simple so a database outage doesn't restart every pod. See [Configure EKS probes](/practices/eks-probes/).
+
+</details>
+
+## Related
+
+- [Lab: your first Beanstalk Cluster environment](/elastic-beanstalk/cluster-first-environment/): where this evidence comes from, including the same deploy with the probe on.
+- [Release day: the services that never become stable](/incidents/service-never-stable/): health check failures on ECS.
