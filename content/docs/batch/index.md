@@ -1,9 +1,9 @@
 ---
 title: AWS Batch
-description: Running containerised batch jobs with AWS Batch. This section is planned; here is what already exists and what is coming.
+description: Running containerised batch jobs with AWS Batch. What exists today, what we've measured, and what's coming.
 sidebar:
   order: 0
-  label: Overview (planned)
+  label: Overview
 atlas:
   type: meta
   status: draft
@@ -17,14 +17,15 @@ atlas:
       url: https://aws.amazon.com/batch/pricing/
 ---
 
-:::note[Planned section]
-There's no AWS Batch lesson or lab yet. The [roadmap](/roadmap/#batch) lists the planned Batch competencies, marked "No content yet" until they're written and tested.
-:::
+The AWS Batch section is being written. The [roadmap](/roadmap/#batch) shows every planned Batch competency and which ones already have content.
 
-## Already on the site
+## Available now
 
-- [Choosing an AWS container service](/architecture/choosing-a-service/) explains when Batch fits: jobs that run to completion, queues, retries, and GPU work.
-- [It keeps restarting](/incidents/container-exits-immediately/) shows why a job that finishes doesn't belong in an ECS service or a Kubernetes Deployment.
+| Page | Type | Runs |
+|---|---|---|
+| [Lab: your first AWS Batch jobs on Fargate](/batch/first-job/) | Lab | Your AWS account, well under US$0.01 |
+| [Choosing an AWS container service](/architecture/choosing-a-service/) | Decision guide | Read-only |
+| [It keeps restarting](/incidents/container-exits-immediately/) | Incident | Why a job that finishes doesn't belong in an ECS service or a Kubernetes Deployment |
 
 ## Facts we've checked
 
@@ -32,7 +33,6 @@ There's no AWS Batch lesson or lab yet. The [roadmap](/roadmap/#batch) lists the
 
 ## Coming next
 
-1. A lab: run a first container job on Fargate through AWS Batch, read its status and logs, and clean up.
-2. An incident: jobs stuck in `RUNNABLE`.
+- An incident: jobs stuck in `RUNNABLE`, reproduced in AWS.
 
 Until then, the [AWS Batch best practices](https://docs.aws.amazon.com/batch/latest/userguide/best-practices.html) in the AWS documentation are the reference.

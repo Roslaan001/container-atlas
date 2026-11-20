@@ -1,6 +1,45 @@
 // @ts-check
+import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { parse } from 'yaml';
+
+// Content lives in the repository's top-level content/docs, not in src/content/docs, so
+// Starlight's `autogenerate` sidebar option can't see it (it only scans its default folder).
+// This builds each section's links from the folder instead, honouring each page's
+// `sidebar.order` and `sidebar.label` frontmatter, the same way autogenerate would.
+const DOCS = new URL('../../content/docs/', import.meta.url);
+
+/** @param {string} dir */
+function section(dir) {
+	const files = readdirSync(new URL(`${dir}/`, DOCS)).filter((f) => /\.mdx?$/.test(f) && !f.startsWith('_'));
+	const pages = files.map((file) => {
+		const text = readFileSync(new URL(`${dir}/${file}`, DOCS), 'utf8');
+		const fm = parse(text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '') ?? {};
+		const name = file.replace(/\.mdx?$/, '');
+		return {
+			slug: name === 'index' ? dir : `${dir}/${name}`,
+			label: fm.sidebar?.label ?? fm.title,
+			order: fm.sidebar?.order ?? (name === 'index' ? 0 : Number.MAX_SAFE_INTEGER),
+		};
+	});
+	pages.sort((a, b) => a.order - b.order || String(a.label).localeCompare(String(b.label)));
+	return pages.map(({ slug, label }) => ({ slug, label }));
+}
+
+const SECTIONS = [
+	['Foundations', 'foundations'],
+	['Amazon ECS', 'ecs'],
+	['Amazon EKS', 'eks'],
+	['Lambda container images', 'lambda'],
+	['AWS Batch', 'batch'],
+	['Elastic Beanstalk', 'elastic-beanstalk'],
+	['ROSA', 'rosa'],
+	['Architecture', 'architecture'],
+	['Best practices', 'practices'],
+	['Incident Library', 'incidents'],
+	['About', 'about'],
+];
 
 export default defineConfig({
 	// Change when a custom domain is set up.
@@ -17,17 +56,7 @@ export default defineConfig({
 			},
 			sidebar: [
 				{ label: 'Roadmap', link: '/roadmap/' },
-				{ label: 'Foundations', items: [{ autogenerate: { directory: 'foundations' } }] },
-				{ label: 'Amazon ECS', items: [{ autogenerate: { directory: 'ecs' } }] },
-				{ label: 'Amazon EKS', items: [{ autogenerate: { directory: 'eks' } }] },
-				{ label: 'Lambda container images', items: [{ autogenerate: { directory: 'lambda' } }] },
-				{ label: 'AWS Batch', items: [{ autogenerate: { directory: 'batch' } }] },
-				{ label: 'Elastic Beanstalk', items: [{ autogenerate: { directory: 'elastic-beanstalk' } }] },
-				{ label: 'ROSA', items: [{ autogenerate: { directory: 'rosa' } }] },
-				{ label: 'Architecture', items: [{ autogenerate: { directory: 'architecture' } }] },
-				{ label: 'Best practices', items: [{ autogenerate: { directory: 'practices' } }] },
-				{ label: 'Incident Library', items: [{ autogenerate: { directory: 'incidents' } }] },
-				{ label: 'About', items: [{ autogenerate: { directory: 'about' } }] },
+				...SECTIONS.map(([label, dir]) => ({ label, collapsed: true, items: section(dir) })),
 			],
 		}),
 	],
