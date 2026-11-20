@@ -202,7 +202,7 @@ Three attempts, exit codes 1, 1 and 0. Batch re-ran the job on a fresh container
 
 `cleanup.sh` terminates any jobs that haven't finished, then deletes the stack: queue, compute environment, job definitions, VPC and log group. Deleted job definitions stay visible as `INACTIVE`; that's normal, and they cost nothing.
 
-The first test run of this lab was interrupted by a network drop on the test machine, and the cleanup trap still removed everything: `verify-cleanup.sh` reported `Everything from the lab is gone.`
+The first test run of this lab was interrupted by a network drop on the test machine, and the cleanup trap still removed everything: `verify-cleanup.sh` reported `Everything from the lab is gone.` A later full run on 2026-11-20 completed every step and ended with the same result.
 
 ## What you learned
 
