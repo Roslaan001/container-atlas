@@ -191,7 +191,7 @@ INFO: Load balancer ready: ae4e0e1c2a44bcad-atlas-lab-ebc-o
 INFO: Deployment passed health checks
 ```
 
-In our run, the environment was healthy about **14.5 minutes** after `create-environment`, and about 11 of those were Beanstalk building its EKS cluster. That's one measurement: Beanstalk's own event says the cluster "generally takes about 10 minutes", and the AWS pages give both "about ten minutes" and "15 to 20 minutes" for a first environment, so expect anywhere in that range. A new environment on the **same subnets** reuses the existing cluster (even for about three hours after its last environment was terminated) and skips that part.
+In our run, the environment passed its health checks about **14.5 minutes** after `create-environment`, and about 12 of those were Beanstalk building its EKS cluster. Three cluster builds in the same account, from these environments' event histories, took 10–12 minutes, and the fastest environment was healthy after 12 minutes 19 seconds. Beanstalk's own event says the cluster "generally takes about 10 minutes", and the AWS pages give "about ten minutes" and "15 to 20 minutes" for a first environment. Expect roughly 12 to 20 minutes. A new environment on the **same subnets** reuses the existing cluster (even for about three hours after its last environment was terminated) and skips that part.
 
 <Aside type="note">
 Don't print the result of `create-environment` with `--query '[…,Tier]' --output text`. Text output can't print the nested `Tier` structure, and the CLI fails with `'str' object has no attribute 'items'` **after the environment has already been created**. Use `Tier.Name`.
