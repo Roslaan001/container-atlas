@@ -20,6 +20,7 @@ The ECS path is being written. The [roadmap](/roadmap/#ecs) shows every planned 
 |---|---|---|
 | [Task definitions, tasks, services and clusters](/ecs/concepts/) | Concept | Read-only |
 | [Lab: your first deployment with ECS Express Mode](/ecs/express-first-deployment/) | Lab | Your AWS account, about US$0.10 |
+| [Task memory and container memory on ECS](/ecs/task-memory/) | Lesson | Read-only; measured on Fargate |
 | [It keeps restarting: three containers that exit immediately](/incidents/container-exits-immediately/) | Incident | Read-only, evidence from ECS and EKS |
 | [Migration day: three services won't start](/incidents/image-pull-failures/) | Incident | Read-only, evidence from AWS |
 | [Works on my laptop: exec format error](/incidents/exec-format-error/) | Incident | Read-only, evidence from AWS |
