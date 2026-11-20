@@ -12,6 +12,7 @@ atlas:
     - Amazon ECR private repository with basic scan on push
   competencies:
     - foundations.images.layers
+    - security.images.scan
   references:
     - title: Scan images for software vulnerabilities in Amazon ECR (AWS documentation)
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning.html

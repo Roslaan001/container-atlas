@@ -17,6 +17,7 @@ atlas:
     - AWS CLI 2.41.2
   competencies:
     - ecs.resources.task-memory
+    - finops.rightsizing.defaults
   references:
     - title: Amazon ECS task definition parameters (task size, memory, memoryReservation)
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html

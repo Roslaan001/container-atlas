@@ -12,6 +12,8 @@ atlas:
   environment: conceptual
   competencies:
     - elastic-beanstalk.migrate.to-ecs
+    - security.iam.workload-roles
+    - finops.compare.cost-shape
   references:
     - title: Elastic Beanstalk general options for all environments
       url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/command-options-general.html

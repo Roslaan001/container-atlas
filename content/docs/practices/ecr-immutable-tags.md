@@ -12,6 +12,7 @@ atlas:
     - Amazon ECR Public (public.ecr.aws/nginx/nginx), inspected with skopeo
   competencies:
     - foundations.images.layers
+    - security.images.pin
   references:
     - title: Preventing image tags from being overwritten in Amazon ECR (AWS documentation)
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html

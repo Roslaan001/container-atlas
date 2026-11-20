@@ -36,6 +36,8 @@ const SECTIONS = [
 	['Elastic Beanstalk', 'elastic-beanstalk'],
 	['ROSA', 'rosa'],
 	['Architecture', 'architecture'],
+	['Security', 'security'],
+	['Cost engineering', 'cost'],
 	['Best practices', 'practices'],
 	['Incident Library', 'incidents'],
 	['About', 'about'],

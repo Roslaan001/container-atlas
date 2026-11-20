@@ -1,0 +1,57 @@
+# Security for container workloads on AWS. Competencies are observable outcomes: things a learner can *do*.
+
+- id: security.images.scan
+  title: Scan images, and know what the scan misses
+  outcome: Scan container images in Amazon ECR, read the findings, and explain why basic scanning can report nothing for an image with vulnerable language packages.
+  domain: security
+  level: beginner
+  roles: [developer, devops, security]
+  requires: [foundations.images.layers]
+
+- id: security.images.pin
+  title: Make what you deploy unchangeable
+  outcome: Deploy images by digest from repositories with immutable tags, and show why a mutable tag can change what runs without anyone deploying.
+  domain: security
+  level: beginner
+  roles: [developer, devops, platform, security]
+  requires: [foundations.images.layers]
+
+- id: security.iam.workload-roles
+  title: Separate what a workload can do from what starts it
+  outcome: Give a container a role with only the permissions its code needs, kept apart from the role the platform uses to pull images and write logs, and diagnose a failure caused by either.
+  domain: security
+  level: intermediate
+  roles: [developer, devops, platform, security]
+  requires: [ecs.concepts.task-definition]
+
+- id: security.iam.platform-roles
+  title: Review the roles a managed platform asks for
+  outcome: List the IAM roles a managed container platform needs (for example Elastic Beanstalk's service, instance, cluster and node roles), compare their policies with the documentation, and narrow any that grant more.
+  domain: security
+  level: intermediate
+  roles: [devops, platform, security]
+  requires: [security.iam.workload-roles]
+
+- id: security.hosts.imdsv2
+  title: Require IMDSv2 on container hosts
+  outcome: Make EC2 instances that run containers require IMDSv2, and verify it on the instances themselves.
+  domain: security
+  level: intermediate
+  roles: [devops, platform, security]
+  requires: [foundations.container.explain]
+
+- id: security.secrets.inject
+  title: Give containers secrets without baking them in
+  outcome: Pass secrets to containers from AWS Secrets Manager or Parameter Store, and show that they appear neither in the image nor in the task definition.
+  domain: security
+  level: intermediate
+  roles: [developer, devops, security]
+  requires: [ecs.concepts.task-definition]
+
+- id: security.runtime.non-root
+  title: Run containers as a non-root user
+  outcome: Build images that run as a non-root user, and explain how platforms such as OpenShift enforce it.
+  domain: security
+  level: intermediate
+  roles: [developer, devops, platform, security]
+  requires: [foundations.container.explain]

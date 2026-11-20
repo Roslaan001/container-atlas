@@ -1,0 +1,49 @@
+# Cost engineering for container workloads on AWS. Competencies are observable outcomes: things a learner can *do*.
+
+- id: finops.costs.idle
+  title: Find the costs that keep running
+  outcome: List what keeps charging when no work is running (control plane fees, load balancers, NAT gateways, public IPv4 addresses, log storage, resources a service deletes later), and find each one in an account.
+  domain: finops
+  level: beginner
+  roles: [devops, sre, platform, architect, finops]
+  requires: [foundations.container.explain]
+
+- id: finops.costs.cleanup
+  title: Prove that cleanup worked
+  outcome: Delete everything an experiment or environment created, including resources that services created on your behalf, and prove it with a read-only check.
+  domain: finops
+  level: beginner
+  roles: [developer, devops, platform, finops]
+  requires: [foundations.container.explain]
+
+- id: finops.compare.cost-shape
+  title: Compare the cost shape of container services
+  outcome: Explain the fixed and usage-based parts of each AWS container service's cost, and estimate what a small workload costs per hour on each.
+  domain: finops
+  level: intermediate
+  roles: [architect, platform, finops]
+  requires: [architecture.choose-service]
+
+- id: finops.rightsizing.defaults
+  title: Spot defaults that overprovision
+  outcome: Find the size a service chose for you (task CPU and memory, function memory, node types), measure what the workload actually uses, and size it deliberately.
+  domain: finops
+  level: intermediate
+  roles: [developer, devops, sre, finops]
+  requires: [ecs.resources.task-memory]
+
+- id: finops.quotas.plan
+  title: Plan around service quotas
+  outcome: Read the quotas that can stop a deployment (such as the EC2 vCPU quota), predict when a deployment strategy will hit them, and request an increase in time.
+  domain: finops
+  level: intermediate
+  roles: [devops, sre, platform, finops]
+  requires: [foundations.container.explain]
+
+- id: finops.budgets.alerts
+  title: Get warned before the bill does
+  outcome: Set an AWS Budgets alert and cost allocation tags for container workloads, and use them to find which workload a cost came from.
+  domain: finops
+  level: beginner
+  roles: [devops, platform, finops]
+  requires: [foundations.container.explain]

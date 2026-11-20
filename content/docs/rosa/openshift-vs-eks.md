@@ -12,6 +12,7 @@ atlas:
   environment: conceptual
   competencies:
     - rosa.concepts.openshift-vs-eks
+    - finops.compare.cost-shape
   references:
     - title: What is Red Hat OpenShift Service on AWS?
       url: https://docs.aws.amazon.com/rosa/latest/userguide/what-is-rosa.html
