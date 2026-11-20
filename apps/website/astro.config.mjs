@@ -72,6 +72,7 @@ export default defineConfig({
 				MarkdownContent: './src/components/MarkdownContent.astro',
 			},
 			sidebar: [
+				{ label: 'Learning paths', link: '/paths/' },
 				{ label: 'Roadmap', link: '/roadmap/' },
 				{ label: 'Labs', link: '/labs/' },
 				...SECTIONS.map(([label, dir]) => ({ label, collapsed: true, items: section(dir) })),

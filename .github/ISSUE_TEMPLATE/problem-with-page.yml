@@ -1,0 +1,40 @@
+name: Problem with a page
+description: Something on a page is wrong, out of date or doesn't work as described.
+title: "Problem on a page"
+labels: [documentation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. Container Atlas only publishes what was actually run or documented, so evidence helps
+        most: a link to the AWS documentation that says otherwise, or the command and output you got.
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The page's address. Filled in for you when you use the "Report a problem" link.
+      placeholder: https://container-atlas.abdulsomad005.workers.dev/...
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong or out of date?
+      description: Quote the sentence, command or output if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, or what does AWS do now?
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Links to AWS documentation, or the command you ran and its output. Remove account IDs and secrets.
+      render: text
+  - type: input
+    id: region
+    attributes:
+      label: AWS Region and tool versions (if you ran something)
+      placeholder: eu-west-2, AWS CLI 2.41.2

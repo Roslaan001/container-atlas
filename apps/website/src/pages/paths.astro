@@ -1,0 +1,154 @@
+---
+// Learning paths: one ordered route through the competency graph per role. A role's path holds every competency
+// tagged with that role plus anything they require, ordered so that prerequisites always come first.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection } from 'astro:content';
+import { DOMAINS, LEVELS, ROLES } from '../content.config';
+
+const competencies = await getCollection('competencies');
+const docs = await getCollection('docs');
+const byId = new Map(competencies.map((c) => [c.id, c]));
+
+const ROLE_LABEL: Record<string, string> = {
+	developer: 'Application developer',
+	devops: 'DevOps engineer',
+	sre: 'Site reliability engineer',
+	platform: 'Platform engineer',
+	architect: 'Cloud architect',
+	security: 'Security engineer',
+	finops: 'FinOps engineer',
+};
+const ROLE_INTRO: Record<string, string> = {
+	developer: 'Package, ship and debug your own containers on AWS.',
+	devops: 'Build, deploy and operate container services, and keep them cheap and safe.',
+	sre: 'Keep container services reliable: failures, health, capacity and evidence.',
+	platform: 'Run the platform other teams deploy to: clusters, networking, roles and defaults.',
+	architect: 'Choose between AWS container services and design around their costs and limits.',
+	security: 'Images, identities, secrets and network boundaries for containers on AWS.',
+	finops: 'What container workloads cost, what keeps charging, and how to keep it under control.',
+};
+const LEVEL_LABEL: Record<string, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', expert: 'Expert' };
+const TYPE_ORDER = ['lesson', 'lab', 'concept', 'practice', 'incident', 'decision-guide', 'case-study', 'reference', 'meta'];
+
+// The best page for each competency: a lesson or lab first, then anything else that covers it.
+const pagesFor = new Map<string, { title: string; href: string; type: string }[]>();
+for (const d of docs) {
+	for (const ref of d.data.atlas?.competencies ?? []) {
+		const list = pagesFor.get(ref.id) ?? [];
+		list.push({ title: d.data.title, href: `/${d.id}/`, type: d.data.atlas!.type });
+		pagesFor.set(ref.id, list);
+	}
+}
+for (const list of pagesFor.values()) list.sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type));
+
+const rank = (id: string) => {
+	const c = byId.get(id)!;
+	return LEVELS.indexOf(c.data.level) * 100 + DOMAINS.indexOf(c.data.domain);
+};
+
+function pathFor(role: string) {
+	// The role's competencies plus everything they depend on.
+	const wanted = new Set<string>();
+	const add = (id: string) => {
+		if (wanted.has(id) || !byId.has(id)) return;
+		wanted.add(id);
+		for (const r of byId.get(id)!.data.requires ?? []) add(r.id);
+	};
+	for (const c of competencies) if (c.data.roles.includes(role as (typeof ROLES)[number])) add(c.id);
+	// Topological order; among the ones that are ready, easier levels and earlier areas first.
+	const remaining = new Map([...wanted].map((id) => [id, new Set((byId.get(id)!.data.requires ?? []).map((r) => r.id).filter((r) => wanted.has(r)))]));
+	const order: string[] = [];
+	while (remaining.size) {
+		const ready = [...remaining].filter(([, deps]) => deps.size === 0).map(([id]) => id).sort((a, b) => rank(a) - rank(b));
+		const next = ready[0] ?? [...remaining.keys()][0];
+		order.push(next);
+		remaining.delete(next);
+		for (const deps of remaining.values()) deps.delete(next);
+	}
+	return order.map((id) => ({
+		id,
+		c: byId.get(id)!,
+		own: byId.get(id)!.data.roles.includes(role as (typeof ROLES)[number]),
+		page: pagesFor.get(id)?.[0],
+	}));
+}
+const paths = ROLES.map((role) => ({ role, steps: pathFor(role) }));
+---
+
+<StarlightPage
+	frontmatter={{
+		title: 'Learning paths',
+		description: 'An ordered route through Container Atlas for each role, built from the competency graph so prerequisites always come first.',
+		tableOfContents: false,
+	}}
+>
+	<p>
+		Pick your role and work down the list. Each step is a <a href="/roadmap/">competency</a>, something you'll be able
+		to do, with the page that teaches it. Steps marked <em>prerequisite</em> belong to another role but are needed by a
+		later step. Paths are generated from the roadmap, so they grow as content is added.
+	</p>
+
+	<nav class="atlas-path-nav" aria-label="Roles">
+		{paths.map(({ role }) => <a href={`#${role}`}>{ROLE_LABEL[role]}</a>)}
+	</nav>
+
+	{
+		paths.map(({ role, steps }) => (
+			<section class="atlas-path">
+				<h2 id={role}>{ROLE_LABEL[role]}</h2>
+				<p>
+					{ROLE_INTRO[role]} {steps.length} steps, {steps.filter((s) => s.page).length} with content.
+				</p>
+				<ol>
+					{steps.map(({ id, c, own, page }) => (
+						<li>
+							<span class="title">
+								{page ? <a href={page.href}>{c.data.title}</a> : c.data.title}
+							</span>
+							<span class="meta">
+								{LEVEL_LABEL[c.data.level]}
+								{!own && ' · prerequisite'}
+								{page ? '' : ' · planned'}
+								{' · '}
+								<a href={`/roadmap/#${id}`}>roadmap</a>
+							</span>
+						</li>
+					))}
+				</ol>
+			</section>
+		))
+	}
+</StarlightPage>
+
+<style>
+	.atlas-path-nav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-block: 1.5rem;
+	}
+	.atlas-path-nav a {
+		font-size: var(--sl-text-sm);
+		padding: 0.3rem 0.8rem;
+		border-radius: 999px;
+		border: 1px solid var(--sl-color-gray-5);
+		text-decoration: none;
+		color: var(--sl-color-gray-2);
+	}
+	.atlas-path h2 {
+		scroll-margin-top: 5rem;
+	}
+	.atlas-path ol {
+		padding-inline-start: 1.5rem;
+	}
+	.atlas-path li {
+		margin-block: 0.35rem;
+	}
+	.atlas-path .title {
+		margin-inline-end: 0.5rem;
+	}
+	.atlas-path .meta {
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+</style>

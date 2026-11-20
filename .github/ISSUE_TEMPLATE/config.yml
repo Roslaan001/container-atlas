@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Content status and trust
+    url: https://container-atlas.abdulsomad005.workers.dev/about/content-status/
+    about: What "draft", "locally tested" and "AWS verified" mean on each page.
