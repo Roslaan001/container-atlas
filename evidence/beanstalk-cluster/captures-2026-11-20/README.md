@@ -23,6 +23,11 @@ run with AWS CLI 2.41.2 and Podman 6.1.3.
 - For comparison, from the event history of earlier Cluster environments in the same account: Test-app-env
   (2026-11-09, AWS sample image) cluster 10 m 17 s, healthy 12 m 19 s; Flask-test-two-env (2026-11-03) cluster
   10 m 11 s. AWS says about 10 minutes for the cluster, and 15 to 20 minutes for a first environment.
+- Cluster stack timings, from each stack's CloudFormation events (kept 90 days after deletion), measured from the
+  stack's creation: EKS cluster resource CREATE_COMPLETE / stack CREATE_COMPLETE = 8 m 12 s / 8 m 58 s (2026-11-03
+  22:10), 8 m 09 s / 8 m 56 s (2026-11-09), 9 m 11 s / 9 m 57 s (this run). Other builds' EKS cluster resources took
+  8 m 09 s, 9 m 11 s and 10 m 11 s. Beanstalk polls the stack about every two minutes, so it noticed completion
+  1–1.3 minutes later in these runs.
 - The three-hour cluster deletion matches earlier environments in the account: Test-app-env was terminated at
   2026-11-09 16:59:50 and its cluster stack was deleted at 20:00:23 (3 h 0 m 33 s); Flask-test-env was terminated
   at 2026-11-03 21:03:10 and its cluster stack was deleted at 2026-11-04 00:03:36 (3 h 0 m 26 s).

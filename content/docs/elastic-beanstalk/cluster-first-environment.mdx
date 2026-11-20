@@ -191,7 +191,15 @@ INFO: Load balancer ready: ae4e0e1c2a44bcad-atlas-lab-ebc-o
 INFO: Deployment passed health checks
 ```
 
-In our run, the environment passed its health checks about **14.5 minutes** after `create-environment`, and about 12 of those were Beanstalk building its EKS cluster. Three cluster builds in the same account, from these environments' event histories, took 10–12 minutes, and the fastest environment was healthy after 12 minutes 19 seconds. Beanstalk's own event says the cluster "generally takes about 10 minutes", and the AWS pages give "about ten minutes" and "15 to 20 minutes" for a first environment. Expect roughly 12 to 20 minutes. A new environment on the **same subnets** reuses the existing cluster (even for about three hours after its last environment was terminated) and skips that part.
+Creation has three parts. Here they are for three cluster builds in the same account, timed from the cluster stack's own events and the environment's events:
+
+| Build | Cluster stack complete | Beanstalk notices it | Environment passed health checks |
+|---|---|---|---|
+| 2026-11-03 | 8 min 58 s | 10 min 12 s | not recorded |
+| 2026-11-09 | 8 min 56 s | 10 min 8 s | 12 min 19 s after `create-environment` |
+| This run | 9 min 57 s | 11 min 14 s | about 14.5 min after `create-environment` |
+
+**The cluster itself takes about 9 to 10 minutes.** Beanstalk then notices it up to about two minutes later, because it checks the stack roughly every two minutes (the repeated "Waiting for CloudFormation stack" events), and deploying the app and load balancer takes another two to three minutes. Expect a working environment about **12 to 15 minutes** after you start; the AWS pages say "about ten minutes" for the cluster and "15 to 20 minutes" for a first environment.
 
 <Aside type="note">
 Don't print the result of `create-environment` with `--query '[…,Tier]' --output text`. Text output can't print the nested `Tier` structure, and the CLI fails with `'str' object has no attribute 'items'` **after the environment has already been created**. Use `Tier.Name`.
