@@ -17,6 +17,7 @@ Cost engineering here means three habits: **know the cost shape** of what you ru
 | Page | What you'll learn |
 |---|---|
 | [Costs that keep running](/cost/idle-costs/) | Control plane fees, load balancers, NAT gateways, public IPv4 addresses, log storage, and deletions that happen hours later, with commands to find each one |
+| [Get warned before the bill does](/cost/budgets/) | AWS Budgets alerts on actual and forecasted spend, and the inactive-tag trap that makes a budget track nothing |
 
 ## Elsewhere on the site
 
@@ -29,6 +30,4 @@ Cost engineering here means three habits: **know the cost shape** of what you ru
 
 The [Labs page](/labs/) lists every lab with its cost to finish and its cost per hour if left running.
 
-## Coming next
-
-Budget alerts and cost allocation tags for container workloads. The [roadmap](/roadmap/#finops) lists every cost competency and which ones have content.
+The [roadmap](/roadmap/#finops) lists every cost competency and which ones have content.

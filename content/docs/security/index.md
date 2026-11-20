@@ -12,6 +12,13 @@ atlas:
 
 Container security on AWS is mostly about four things: **what's in the image**, **which image actually runs**, **what the running container is allowed to do**, and **what the platform around it is allowed to do**. These pages are spread across the site, next to the service they apply to; this overview collects them.
 
+## Pages
+
+| Page | What you'll learn |
+|---|---|
+| [Give containers secrets without baking them in](/security/secrets/) | Secrets Manager and Parameter Store with ECS: which role needs which permission, where the value appears, and what happens when it changes |
+| [Run containers as a non-root user](/security/non-root/) | What changes for a Fargate task as a non-root user and with a read-only root filesystem |
+
 ## Where each topic is taught
 
 | Competency | Where it's taught |
@@ -21,10 +28,11 @@ Container security on AWS is mostly about four things: **what's in the image**, 
 | Separate what a workload can do from what starts it | [Migration day: three services won't start](/incidents/image-pull-failures/) (an execution role with no ECR access), [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/) |
 | Review the roles a managed platform asks for | The [Beanstalk Cluster](/elastic-beanstalk/cluster-first-environment/) and [Beanstalk Standard](/elastic-beanstalk/standard-first-environment/) labs create exactly the roles AWS documents |
 | Require IMDSv2 on container hosts | [Beanstalk Standard lab](/elastic-beanstalk/standard-first-environment/) (`DisableIMDSv1`, verified on the instances) |
+| Give containers secrets without baking them in | [Secrets for containers](/security/secrets/) |
+| Run containers as a non-root user | [Non-root containers](/security/non-root/) |
 
 ## Coming next
 
-- Giving containers secrets from Secrets Manager or Parameter Store without baking them in.
-- Running containers as a non-root user, and how OpenShift enforces it.
+- How OpenShift enforces non-root users with Security Context Constraints, once we can run a ROSA cluster.
 
 The [roadmap](/roadmap/#security) lists every security competency and which ones have content.

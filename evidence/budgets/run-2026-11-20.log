@@ -1,0 +1,66 @@
+== budget 1: US$5 a month for Amazon Elastic Container Service, alerts at 80% actual and 100% forecast
+created
+== budget 2: the same, scoped to the cost allocation tag project=container-atlas
+   tag status: Inactive
+(create-budget returned)
+== reading them back
+{
+    "Name": "atlas-evidence-ecs-monthly",
+    "Filters": {
+        "Service": [
+            "Amazon Elastic Container Service"
+        ]
+    },
+    "Limit": {
+        "Amount": "<amount>",
+        "Unit": "USD"
+    },
+    "Actual": {
+        "Amount": "<amount>",
+        "Unit": "USD"
+    },
+    "Forecast": {
+        "Amount": "<amount>",
+        "Unit": "USD"
+    },
+    "Updated": "2026-11-20T15:45:53.204000+01:00"
+}
+{
+    "Name": "atlas-evidence-tag-monthly",
+    "Filters": {
+        "TagKeyValue": [
+            "user:project$container-atlas"
+        ]
+    },
+    "Limit": {
+        "Amount": "<amount>",
+        "Unit": "USD"
+    },
+    "Actual": {
+        "Amount": "<amount>",
+        "Unit": "USD"
+    },
+    "Forecast": null,
+    "Updated": "2026-11-20T15:46:00.673000+01:00"
+}
+{
+    "Notifications": [
+        {
+            "NotificationType": "ACTUAL",
+            "ComparisonOperator": "GREATER_THAN",
+            "Threshold": 80.0,
+            "NotificationState": "OK"
+        },
+        {
+            "NotificationType": "FORECASTED",
+            "ComparisonOperator": "GREATER_THAN",
+            "Threshold": 100.0,
+            "NotificationState": "OK"
+        }
+    ]
+}
+== cleanup
+deleted budget atlas-evidence-ecs-monthly
+deleted budget atlas-evidence-tag-monthly
+deleted topic
+tag-scoped budget actual spend is zero: True

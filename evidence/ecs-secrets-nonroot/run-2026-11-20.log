@@ -1,0 +1,65 @@
+== creating one secret and one SecureString parameter (values are random and never printed)
+== deploying atlas-ecs-secrets
+== the task definition holds references, not values
+[
+    {
+        "name": "DB_PASSWORD",
+        "valueFrom": "arn:aws:secretsmanager:eu-west-2:111122223333:secret:atlas-evidence/db-password-ZLhJKP"
+    },
+    {
+        "name": "API_URL",
+        "valueFrom": "arn:aws:ssm:eu-west-2:111122223333:parameter/atlas-evidence/api-url"
+    }
+]
+== running tasks
+== changing the secret while the scoped task is running
+== results
+-- task with the basic execution role:
+stopCode: TaskFailedToStart
+stoppedReason: ResourceInitializationError: unable to pull secrets or registry auth: execution resource retrieval failed: unable to retrieve secret from asm: service call has been retried 1 time(s): failed to fetch secret arn:aws:secretsmanager:eu-west-2:111122223333:secret:atlas-evidence/db-password-ZLhJKP from secrets manager: operation error Secrets Manager: GetSecretValue, https response error StatusCode: 400, RequestID: a6c1912d-06b7-4eb6-bfeb-1df624f07269, api error AccessDeniedException: User: arn:aws:sts::111122223333:assumed-role/atlas-ecs-secrets-BasicExecutionRole-yJzC9vRklsOL/b8066a15058b4d1e896c32f0623a3db4 is not authorized to perform: secretsmanager:GetSecretValue on resource: arn:aws:secretsmanager:eu-west-2:111122223333:secret:atlas-evidence/db-password-ZLhJKP because no identity-based policy allows the secretsmanager:GetSecretValue action
+-- task with the scoped role, started before the change (one line every 10 s):
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=e32e06e8; API_URL set=True sha256-prefix=7870661c
+-- a new task, started after the change:
+DB_PASSWORD set=True length=32 sha256-prefix=b31c402f; API_URL set=True sha256-prefix=7870661c
+DB_PASSWORD set=True length=32 sha256-prefix=b31c402f; API_URL set=True sha256-prefix=7870661c
+-- does any secret value appear in DescribeTasks? 0 match(es) of the first value
+-- default user:
+uid=0 gid=0 home=/root
+write /tmp/probe: ok
+write /probe: ok
+write /root/probe: ok
+bind port 80: ok
+bind port 8080: ok
+-- user 1000:1000:
+uid=1000 gid=1000 home=/
+write /tmp/probe: ok
+write /probe: PermissionError: Permission denied
+write /root/probe: PermissionError: Permission denied
+bind port 80: PermissionError: Permission denied
+bind port 8080: ok
+-- user 1000:1000, read-only root filesystem:
+uid=1000 gid=1000 home=/
+write /tmp/probe: OSError: Read-only file system
+write /probe: OSError: Read-only file system
+write /root/probe: OSError: Read-only file system
+bind port 80: PermissionError: Permission denied
+bind port 8080: ok
+== cleanup
+stack atlas-ecs-secrets deleted
+secret deleted
+parameter deleted
+Results kept in /tmp/claude-1000/-home-roslaan001-Documents-aws-container-platform/0861a097-9d16-4de3-83a5-59bfe4e459b6/scratchpad/ecs-secrets
