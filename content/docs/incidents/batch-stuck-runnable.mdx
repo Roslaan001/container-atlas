@@ -5,7 +5,7 @@ sidebar:
   label: Stuck in RUNNABLE
 atlas:
   type: incident
-  status: draft
+  status: aws-verified
   last_reviewed: 2026-11-20
   level: intermediate
   environment: aws
@@ -27,7 +27,7 @@ atlas:
     - title: JobStateTimeLimitAction (AWS Batch API Reference)
       url: https://docs.aws.amazon.com/batch/latest/APIReference/API_JobStateTimeLimitAction.html
   known_limitations:
-    - The evidence comes from one run of the Batch lab that was interrupted after its stuck-job step, so the jobs stayed up for about 6.4 hours. It was captured on 2026-11-20 and has not yet been reproduced on purpose.
+    - The overnight evidence comes from a run of the Batch lab that was interrupted after its stuck-job step, so the jobs stayed up for about 6.4 hours. It was reproduced on purpose the same day, 2026-11-20. The 8-vCPU job again stayed RUNNABLE with no statusReason for 11 minutes, past the 600-second limit, and was not cancelled.
     - We have not established why AWS Batch set no reason on the job. The AWS documentation neither includes nor excludes Fargate for the MISCONFIGURATION reasons. The page states what we saw, not a documented rule.
     - The AWS account ID is replaced with 111122223333. Raw captures are in evidence/batch-stuck-runnable/ in the repository.
 ---
@@ -142,7 +142,7 @@ Then fix what the job asked for, or what the compute environment allows:
 | Raise `maxvCpus` on the compute environment | Big jobs are expected; budget for the larger maximum |
 | Send big jobs to their own queue and compute environment | Big and small jobs shouldn't block each other |
 
-In this capture, `terminate-job` moved both jobs from `RUNNABLE` to `FAILED` within the same cleanup run.
+In the reproduction, the big job had blocked the small one for more than 11 minutes. After `terminate-job` on the big job, the small job started and finished with `SUCCEEDED` 74 seconds later.
 
 ## Prevention
 

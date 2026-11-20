@@ -1,0 +1,134 @@
+{
+    "jobs": [
+        {
+            "jobArn": "arn:aws:batch:eu-west-2:111122223333:job/d1b21cdc-e7e1-4339-8dcc-92ec7d4a36d2",
+            "jobName": "report-big",
+            "jobId": "d1b21cdc-e7e1-4339-8dcc-92ec7d4a36d2",
+            "jobQueue": "arn:aws:batch:eu-west-2:111122223333:job-queue/atlas-lab-queue",
+            "status": "RUNNABLE",
+            "attempts": [],
+            "createdAt": 1795157377840,
+            "dependsOn": [],
+            "jobDefinition": "arn:aws:batch:eu-west-2:111122223333:job-definition/atlas-lab-report:3",
+            "parameters": {},
+            "container": {
+                "image": "public.ecr.aws/docker/library/python:3.13-alpine",
+                "command": [
+                    "python",
+                    "-c",
+                    "import os, time, socket\nregions = [\"eu-west\", \"eu-north\", \"us-east\", \"us-west\", \"ap-south\"]\ni = int(os.environ.get(\"AWS_BATCH_JOB_ARRAY_INDEX\", \"0\"))\nprint(f\"report job {os.environ.get('AWS_BATCH_JOB_ID')} attempt {os.environ.get('AWS_BATCH_JOB_ATTEMPT')}\", flush=True)\nprint(f\"processing region {regions[i % len(regions)]} (array index {i}) on {socket.gethostname()}\", flush=True)\ntime.sleep(20)\nprint(\"done\", flush=True)\n"
+                ],
+                "executionRoleArn": "arn:aws:iam::111122223333:role/atlas-lab-batch-ExecutionRole-fiG4FIR61X9h",
+                "volumes": [],
+                "environment": [],
+                "mountPoints": [],
+                "ulimits": [],
+                "networkInterfaces": [],
+                "resourceRequirements": [
+                    {
+                        "value": "8",
+                        "type": "VCPU"
+                    },
+                    {
+                        "value": "16384",
+                        "type": "MEMORY"
+                    }
+                ],
+                "logConfiguration": {
+                    "logDriver": "awslogs",
+                    "options": {
+                        "awslogs-group": "/container-atlas/batch-lab",
+                        "awslogs-region": "eu-west-2",
+                        "awslogs-stream-prefix": "report"
+                    },
+                    "secretOptions": []
+                },
+                "secrets": [],
+                "networkConfiguration": {
+                    "assignPublicIp": "ENABLED"
+                },
+                "fargatePlatformConfiguration": {
+                    "platformVersion": "LATEST"
+                },
+                "runtimePlatform": {
+                    "operatingSystemFamily": "LINUX",
+                    "cpuArchitecture": "X86_64"
+                }
+            },
+            "timeout": {
+                "attemptDurationSeconds": 300
+            },
+            "tags": {},
+            "propagateTags": false,
+            "platformCapabilities": [
+                "FARGATE"
+            ],
+            "eksAttempts": []
+        },
+        {
+            "jobArn": "arn:aws:batch:eu-west-2:111122223333:job/f6718436-5679-4955-8611-ba2f6850ce19",
+            "jobName": "report-small-behind",
+            "jobId": "f6718436-5679-4955-8611-ba2f6850ce19",
+            "jobQueue": "arn:aws:batch:eu-west-2:111122223333:job-queue/atlas-lab-queue",
+            "status": "RUNNABLE",
+            "attempts": [],
+            "createdAt": 1795157439461,
+            "dependsOn": [],
+            "jobDefinition": "arn:aws:batch:eu-west-2:111122223333:job-definition/atlas-lab-report:3",
+            "parameters": {},
+            "container": {
+                "image": "public.ecr.aws/docker/library/python:3.13-alpine",
+                "command": [
+                    "python",
+                    "-c",
+                    "import os, time, socket\nregions = [\"eu-west\", \"eu-north\", \"us-east\", \"us-west\", \"ap-south\"]\ni = int(os.environ.get(\"AWS_BATCH_JOB_ARRAY_INDEX\", \"0\"))\nprint(f\"report job {os.environ.get('AWS_BATCH_JOB_ID')} attempt {os.environ.get('AWS_BATCH_JOB_ATTEMPT')}\", flush=True)\nprint(f\"processing region {regions[i % len(regions)]} (array index {i}) on {socket.gethostname()}\", flush=True)\ntime.sleep(20)\nprint(\"done\", flush=True)\n"
+                ],
+                "executionRoleArn": "arn:aws:iam::111122223333:role/atlas-lab-batch-ExecutionRole-fiG4FIR61X9h",
+                "volumes": [],
+                "environment": [],
+                "mountPoints": [],
+                "ulimits": [],
+                "networkInterfaces": [],
+                "resourceRequirements": [
+                    {
+                        "value": "0.25",
+                        "type": "VCPU"
+                    },
+                    {
+                        "value": "512",
+                        "type": "MEMORY"
+                    }
+                ],
+                "logConfiguration": {
+                    "logDriver": "awslogs",
+                    "options": {
+                        "awslogs-group": "/container-atlas/batch-lab",
+                        "awslogs-region": "eu-west-2",
+                        "awslogs-stream-prefix": "report"
+                    },
+                    "secretOptions": []
+                },
+                "secrets": [],
+                "networkConfiguration": {
+                    "assignPublicIp": "ENABLED"
+                },
+                "fargatePlatformConfiguration": {
+                    "platformVersion": "LATEST"
+                },
+                "runtimePlatform": {
+                    "operatingSystemFamily": "LINUX",
+                    "cpuArchitecture": "X86_64"
+                }
+            },
+            "timeout": {
+                "attemptDurationSeconds": 300
+            },
+            "tags": {},
+            "propagateTags": false,
+            "platformCapabilities": [
+                "FARGATE"
+            ],
+            "eksAttempts": []
+        }
+    ]
+}

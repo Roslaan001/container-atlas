@@ -1,0 +1,19 @@
+{
+    "frontOfQueue": {
+        "jobs": [
+            {
+                "jobArn": "arn:aws:batch:eu-west-2:111122223333:job/d1b21cdc-e7e1-4339-8dcc-92ec7d4a36d2",
+                "earliestTimeAtPosition": 1795157422830
+            },
+            {
+                "jobArn": "arn:aws:batch:eu-west-2:111122223333:job/f6718436-5679-4955-8611-ba2f6850ce19",
+                "earliestTimeAtPosition": 1795157483253
+            }
+        ],
+        "lastUpdatedAt": 1795158048974
+    },
+    "queueUtilization": {
+        "totalCapacityUsage": [],
+        "lastUpdatedAt": 1795158048974
+    }
+}

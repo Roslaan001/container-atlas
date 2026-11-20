@@ -25,7 +25,7 @@ The AWS Batch section is being written. The [roadmap](/roadmap/#batch) shows eve
 |---|---|---|
 | [Lab: your first AWS Batch jobs on Fargate](/batch/first-job/) | Lab | Your AWS account, well under US$0.01 |
 | [Choosing an AWS container service](/architecture/choosing-a-service/) | Decision guide | Read-only |
-| [The overnight queue that never moved](/incidents/batch-stuck-runnable/) | Incident (draft) | Read-only; evidence from AWS |
+| [The overnight queue that never moved](/incidents/batch-stuck-runnable/) | Incident | Read-only; evidence from AWS |
 | [It keeps restarting](/incidents/container-exits-immediately/) | Incident | Why a job that finishes doesn't belong in an ECS service or a Kubernetes Deployment |
 
 ## Facts we've checked
@@ -34,6 +34,4 @@ The AWS Batch section is being written. The [roadmap](/roadmap/#batch) shows eve
 
 ## Coming next
 
-- A deliberate reproduction of the stuck-in-`RUNNABLE` evidence, so the incident can move beyond draft.
-
-Meanwhile, the [AWS Batch best practices](https://docs.aws.amazon.com/batch/latest/userguide/best-practices.html) in the AWS documentation are the reference.
+More Batch competencies are listed on the [roadmap](/roadmap/#batch). Meanwhile, the [AWS Batch best practices](https://docs.aws.amazon.com/batch/latest/userguide/best-practices.html) in the AWS documentation are the reference.

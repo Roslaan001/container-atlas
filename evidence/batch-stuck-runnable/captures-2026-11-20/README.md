@@ -24,6 +24,11 @@ The AWS docs neither include nor exclude Fargate for these reasons.
 Sources: job_stuck_in_runnable_misconfiguration.html and job_stuck_in_runnable_time_limit_actions.html in the
 AWS Batch user guide.
 
+## Reproduced on purpose
+The same day, `lab-test.sh` step 5 resubmitted both jobs and watched the big job for 660 s. It stayed RUNNABLE
+with no `statusReason` and was not cancelled. After a manual `terminate-job`, the small job SUCCEEDED 74 s later.
+The captures are in `../captures-2026-11-20-lab/`.
+
 ## Files
 - `stuck-jobs.json`: `describe-jobs` for both stuck jobs
 - `queue-snapshot.json`: `get-job-queue-snapshot`

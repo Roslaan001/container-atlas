@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Maintainer script: runs the whole lab and the "stuck in RUNNABLE" evidence non-interactively,
 # including cleanup. Mirrors the commands on the lab and incident pages. About 25 minutes, most of
-# it waiting for the 10-minute automatic cancellation.
+# it watching whether the queue's 10-minute time-limit action cancels the job that can never run.
 set -euo pipefail
 cd "$(dirname "$0")"
 export AWS_REGION=${AWS_REGION:-eu-west-2}
@@ -39,9 +39,20 @@ BIG=$(aws batch submit-job --job-name report-big --job-queue $Q --job-definition
   --container-overrides 'resourceRequirements=[{type=VCPU,value=8},{type=MEMORY,value=16384}]' --query jobId --output text)
 sleep 60
 SMALL=$(aws batch submit-job --job-name report-small-behind --job-queue $Q --job-definition atlas-lab-report --query jobId --output text)
-el "big job: $(aws batch describe-jobs --jobs "$BIG" --query 'jobs[0].[status,statusReason]' --output text)"
+# Watch past the queue's 600-second time limit. On 2026-11-20 Batch set no statusReason on the big job,
+# so the CANCEL action never fired; this records whether that still happens.
+el "watching the big job for 11 minutes (the queue's time limit is 10)"
+./watch-job.sh "$BIG" 660
+el "small job: $(aws batch describe-jobs --jobs "$SMALL" --query 'jobs[0].[status,statusReason]' --output text)"
+OUT=${EVIDENCE_DIR:-../../evidence/batch-stuck-runnable/captures-$(date -u +%F)-lab}
+mkdir -p "$OUT"
+aws batch describe-jobs --jobs "$BIG" "$SMALL" > "$OUT/stuck-jobs.json"
+aws batch get-job-queue-snapshot --job-queue $Q > "$OUT/queue-snapshot.json"
+aws batch describe-job-queues --job-queues $Q > "$OUT/job-queue.json"
+{ date -u +%FT%TZ; aws --version; } > "$OUT/captured-at.txt"
+el "evidence saved to $OUT"
+el "resolution: cancel the big job ourselves; the small job should then run"
+aws batch terminate-job --job-id "$BIG" --reason "Needs 8 vCPUs; compute environment max is 4" >/dev/null
 ./watch-job.sh "$SMALL" 300
-el "waiting for the queue's 10-minute time limit action on the big job"
-./watch-job.sh "$BIG" 1200
-aws batch describe-jobs --jobs "$BIG" --query 'jobs[0].[status,statusReason,createdAt,stoppedAt]' --output text
+aws batch describe-jobs --jobs "$BIG" "$SMALL" --query 'jobs[].[jobName,status,statusReason,createdAt,startedAt,stoppedAt]' --output text
 el "step 6: cleanup (runs from the EXIT trap)"
