@@ -1,0 +1,381 @@
+---
+title: "Lab: your first Beanstalk Standard environment"
+description: Deploy the same container to a classic Elastic Beanstalk environment on EC2, see what it builds, and find out what its default deployment policy does to users when a release is healthy and when it isn't.
+sidebar:
+  order: 2
+  label: "Lab: first Standard environment"
+atlas:
+  type: lab
+  status: aws-verified
+  last_reviewed: 2026-11-20
+  level: beginner
+  environment: aws
+  aws_region: eu-west-2
+  tested_with:
+    - Elastic Beanstalk platform "64bit Amazon Linux 2023 v4.14.4 running Docker", load-balanced, two t3.micro instances
+    - Dockerrun.aws.json version 1, pointing at an amd64 image in Amazon ECR, pinned by digest
+    - AWS CLI 2.41.2, Podman 6.1.3
+  competencies:
+    - elastic-beanstalk.concepts.standard-vs-cluster
+    - elastic-beanstalk.deploy.docker
+  references:
+    - title: Deploying Elastic Beanstalk applications from Docker containers
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/create_deploy_docker.html
+    - title: Deployment policies and settings
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.rolling-version-deploy.html
+    - title: Managing Elastic Beanstalk instance profiles
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/iam-instanceprofile.html
+    - title: Managing Elastic Beanstalk service roles
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/iam-servicerole.html
+    - title: Enhanced health reporting and monitoring
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/health-enhanced.html
+    - title: Amazon EC2 instance type quotas
+      url: https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html
+    - title: Health checks for Application Load Balancer target groups
+      url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html
+    - title: Launch templates for Elastic Beanstalk environments
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/environments-cfg-autoscaling-launch-templates.html
+    - title: AWS Elastic Beanstalk pricing
+      url: https://aws.amazon.com/elasticbeanstalk/pricing/
+  known_limitations:
+    - Run twice on 2026-11-20. Steps 1–7 gave the same results both times (8 failed requests on the healthy All at once deploy in each run; 92 of 98 and 90 of 95 on the broken one). In the first run the Immutable deploy couldn't launch instances because the account's 8-vCPU limit was already used by another lab (shown in step 8); the Immutable results come from the second run.
+    - Prices were taken from the AWS Price List API for eu-west-2 on 2026-11-20.
+  lab:
+    tier: aws
+    duration_minutes: 75
+    cost:
+      estimate: Finishing the lab in about 75 minutes costs roughly US$0.10. Nothing keeps running after cleanup.
+      hourly_if_left_running_usd: 0.07
+      region: eu-west-2
+      priced_on: 2026-11-20
+      drivers:
+        - two t3.micro instances at US$0.0118 per hour each, four during an Immutable deploy
+        - an Application Load Balancer at US$0.02646 per hour plus capacity units
+        - about four public IPv4 addresses at US$0.005 per hour each
+    permissions:
+      - CloudFormation, to create and delete the lab stack
+      - IAM, to create two roles and an instance profile and pass them to Elastic Beanstalk (iam:CreateRole, iam:AttachRolePolicy, iam:CreateInstanceProfile, iam:AddRoleToInstanceProfile, iam:PassRole)
+      - Amazon ECR and Amazon S3, to push images and upload source bundles
+      - Elastic Beanstalk, to create and delete an application, versions and an environment (it then creates EC2, Auto Scaling, Elastic Load Balancing and CloudWatch resources on your behalf)
+    resources:
+      - "From the lab stack: a VPC with two public subnets, an internet gateway and a route table, an ECR repository, an S3 bucket for source bundles, an instance role and instance profile, and a service role"
+      - "Created with the CLI: an Elastic Beanstalk application, three application versions and one environment"
+      - "Created by Elastic Beanstalk, in its own stack awseb-<environment-id>-stack: an Auto Scaling group with a launch template, two scaling policies and two CloudWatch alarms, two security groups, an Application Load Balancer with a listener and a target group, and the EC2 instances"
+    cleanup:
+      automated: true
+      verify_command: ./verify-cleanup.sh
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**Beanstalk Standard** is the Elastic Beanstalk most people know: an environment is a set of EC2 instances in an Auto Scaling group, usually behind a load balancer, with your container running on each instance. This lab deploys the **same app, the same broken release and the same two replicas** as the [Beanstalk Cluster lab](/elastic-beanstalk/cluster-first-environment/), so you can compare them line by line.
+
+**You will:**
+
+1. create a load-balanced Docker environment on two EC2 instances,
+2. see everything Beanstalk builds, in one stack you can read,
+3. deploy a healthy release and a broken one with the **default** deployment policy, while requesting the app every 2 seconds,
+4. switch to **Immutable** deployments and try the broken release again,
+5. clean up and prove it.
+
+## The building blocks
+
+| Object | What it is | In this lab |
+|---|---|---|
+| **Platform** | The OS, Docker and the Beanstalk agent on each instance, versioned by AWS | `64bit Amazon Linux 2023 v4.14.4 running Docker` |
+| **Source bundle** | A zip in S3. For a prebuilt image it holds a `Dockerrun.aws.json` that names the image | One per version, `v1`, `v2` and the broken `v3` |
+| **Environment** | An Auto Scaling group, a launch template, a load balancer, security groups and alarms, all in a CloudFormation stack Beanstalk owns | `atlas-lab-ebs-orders`, two `t3.micro` instances |
+| **Deployment policy** | How a new version reaches the instances | `AllAtOnce` by default, then `Immutable` |
+
+## Before you start
+
+- Read the [lab safety standard](/about/lab-safety/).
+- The AWS CLI v2 and Podman or Docker. The lab files are in `labs/beanstalk-standard-first-environment/`.
+- **Check your EC2 vCPU quota** if you run other labs at the same time. An Immutable deploy briefly runs twice the instances. See step 8.
+
+```bash
+export AWS_REGION=eu-west-2
+cd labs/beanstalk-standard-first-environment
+```
+
+## Step 1: network, repository, bucket and roles
+
+```bash
+aws cloudformation deploy --stack-name atlas-lab-ebs --template-file stack.yaml \
+  --capabilities CAPABILITY_NAMED_IAM --tags project=container-atlas lab=beanstalk-standard-first-environment
+```
+
+The stack took about three minutes, mostly for the IAM instance profile. A Standard environment needs two roles:
+
+- an **instance profile** for the EC2 instances. Ours has `AWSElasticBeanstalkWebTier` and `AmazonEC2ContainerRegistryReadOnly`, so the instances can pull the image from ECR;
+- a **service role** that Beanstalk uses for enhanced health and managed updates.
+
+## Step 2: images
+
+The same three images as the Cluster lab, built with `--no-cache` and pushed to an immutable ECR repository. v3 listens on port 5000 instead of `$PORT`.
+
+## Step 3: create the environment
+
+A Standard Docker environment deploys a **source bundle**. For a prebuilt image, the bundle is a single `Dockerrun.aws.json`:
+
+```json title="Dockerrun.aws.json for v1"
+{
+  "AWSEBDockerrunVersion": "1",
+  "Image": { "Name": "<account>.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebs@sha256:f9ee9039…", "Update": "false" },
+  "Ports": [ { "ContainerPort": 8080, "HostPort": 80 } ]
+}
+```
+
+```bash
+for v in v1 v2 v3; do
+  # write $v/Dockerrun.aws.json with that version's digest, then:
+  (cd $v && zip bundle.zip Dockerrun.aws.json)
+  aws s3 cp $v/bundle.zip s3://$BUCKET/$v.zip
+  aws elasticbeanstalk create-application-version --application-name atlas-lab-ebs --version-label $v \
+    --source-bundle S3Bucket=$BUCKET,S3Key=$v.zip
+done
+aws elasticbeanstalk create-environment --application-name atlas-lab-ebs --environment-name atlas-lab-ebs-orders \
+  --solution-stack-name "64bit Amazon Linux 2023 v4.14.4 running Docker" --version-label v1 \
+  --option-settings file://options.json
+```
+
+`options.json` (written by `lab-test.sh`) makes it load-balanced with an Application Load Balancer, sets two `t3.micro` instances in the lab's subnets, passes the two roles, turns on enhanced health, sets `PORT=8080` for the app, and sets `DisableIMDSv1=true`.
+
+<Aside type="note" title="Why DisableIMDSv1 matters here">
+Requiring IMDSv2 is good practice anyway. It also makes Beanstalk use a **launch template** instead of a launch configuration. AWS is phasing out launch configurations, and newer accounts can't create them, so on such an account an environment that needs one fails to create ([launch templates for Beanstalk](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/environments-cfg-autoscaling-launch-templates.html)).
+</Aside>
+
+```text title="Environment events (trimmed)"
+[38s]  Created security group named: sg-0aea35c780dc1b71c
+[56s]  Created target group named: …/awseb-AWSEB-QYY8THAMEEXY/…
+[56s]  Created Auto Scaling group named: awseb-e-wrfmv2ttsg-stack-AWSEBAutoScalingGroup-…
+[56s]  Waiting for EC2 instances to launch. This may take a few minutes.
+[75s]  Created CloudWatch alarm named: awseb-e-wrfmv2ttsg-stack-AWSEBCloudwatchAlarmHigh-…
+[148s] Created load balancer named: …/awseb--AWSEB-L0kzd2FhpKR7/…
+[185s] Instance deployment completed successfully.
+[185s] Successfully launched environment: atlas-lab-ebs-orders
+```
+
+**Three minutes**, against 12–15 for a [Cluster environment](/elastic-beanstalk/cluster-first-environment/), which first has to build an EKS cluster.
+
+## Step 4: what Beanstalk built
+
+Everything is in **one CloudFormation stack**, `awseb-<environment-id>-stack`, which you can read:
+
+```text title="aws cloudformation list-stack-resources --stack-name awseb-e-wrfmv2ttsg-stack"
+AWS::AutoScaling::AutoScalingGroup            AWSEBAutoScalingGroup
+AWS::AutoScaling::ScalingPolicy               AWSEBAutoScalingScaleDownPolicy
+AWS::AutoScaling::ScalingPolicy               AWSEBAutoScalingScaleUpPolicy
+AWS::CloudWatch::Alarm                        AWSEBCloudwatchAlarmHigh
+AWS::CloudWatch::Alarm                        AWSEBCloudwatchAlarmLow
+AWS::EC2::LaunchTemplate                      AWSEBEC2LaunchTemplate
+AWS::EC2::SecurityGroup                       AWSEBLoadBalancerSecurityGroup
+AWS::EC2::SecurityGroup                       AWSEBSecurityGroup
+AWS::ElasticLoadBalancingV2::Listener         AWSEBV2LoadBalancerListener
+AWS::ElasticLoadBalancingV2::LoadBalancer     AWSEBV2LoadBalancer
+AWS::ElasticLoadBalancingV2::TargetGroup      AWSEBV2LoadBalancerTargetGroup
+…plus wait conditions Beanstalk uses during launch
+```
+
+```text title="The instances"
+i-08460c5d047019fb7   t3.micro   x86_64   eu-west-2b   HttpTokens: required
+i-02ce5fbde63eb5b78   t3.micro   x86_64   eu-west-2a   HttpTokens: required
+```
+
+You pick the instance type. With Cluster, EKS Auto Mode picked three node types, one of them arm64. Here there's no control plane fee: you pay for the instances, the load balancer and their addresses.
+
+## Step 5: call it, and health
+
+```bash
+curl -s "http://$CNAME/"
+curl -s -o /dev/null -w '%{http_code}\n' "https://$CNAME/"
+```
+
+```text
+{"app": "orders", "version": "v1", "pod": "55a799caa766"}
+000
+```
+
+A Standard environment answers on **HTTP**, and there's no HTTPS until you add a listener and a certificate. A Cluster environment is the other way round. The `pod` field shows a container ID here, because there are no pods.
+
+Enhanced health reports per instance and per request straight away:
+
+```text title="describe-environment-health (trimmed)"
+"Causes": ["Initialization completed 20 seconds ago and took 3 minutes."],
+"Latency": { "P99": 0.002, "P50": 0.002 },
+"InstancesHealth": { "Ok": 2, "Severe": 0, … }
+```
+
+The environment's deployment settings, which nobody chose:
+
+```text
+aws:elasticbeanstalk:command   DeploymentPolicy   AllAtOnce
+aws:elasticbeanstalk:command   BatchSize          100
+aws:elasticbeanstalk:command   Timeout            600
+```
+
+## Step 6: a healthy release, with the default policy
+
+```bash
+./probe.sh "http://$CNAME/" 900        # in a second terminal
+aws elasticbeanstalk update-environment --environment-name atlas-lab-ebs-orders --version-label v2
+```
+
+```text title="probe.sh output"
+[0s]  HTTP 200 v1
+[15s] HTTP 502
+[34s] HTTP 200 v2
+```
+
+**About 19 seconds of `502 Bad Gateway`** for a release with nothing wrong with it. The second run gave the same result: 8 failed requests out of 44. **All at once** means exactly that: Beanstalk replaced the container on **both** instances at the same moment, so for those seconds no instance had a running app behind its proxy. Beanstalk reported "Environment update completed successfully" 39 seconds after the update started.
+
+## Step 7: a broken release, with the default policy
+
+```bash
+aws elasticbeanstalk update-environment --environment-name atlas-lab-ebs-orders --version-label v3
+```
+
+```text title="Environment events, timed from the start of the update"
+[6s]  INFO: All at Once deployment policy enabled. Deploying to all 2 instance(s).
+[33s] INFO: Instance deployment completed successfully.
+[39s] INFO: Environment update completed successfully.
+[98s] WARN: Environment health has transitioned from Ok to Severe. 100.0 % of the requests are failing with HTTP 5xx.
+            Application update completed 42 seconds ago and took 35 seconds.
+```
+
+```text title="probe.sh output"
+[22s] HTTP 200 v2
+[36s] HTTP 502
+probe: 98 requests, 92 not HTTP 200
+```
+
+```text title="The environment afterwards"
+v3   Ready   Red   Severe
+"Causes": ["100.0 % of the requests are failing with HTTP 5xx.",
+           "ELB health is failing or not available for all instances."]
+```
+
+**Beanstalk reported success, and the site was down.** All at once checks that the new container started, not that it answers. Nothing rolled it back: the environment stayed on v3, Red, failing every request, until someone deployed something else.
+
+| The same broken v3 | Cluster, default rolling update | Standard, default All at once |
+|---|---|---|
+| What Beanstalk reported | "Deployment failed", then an automatic rollback | "Environment update completed successfully" |
+| What users got | 290 requests, **0 errors** | 98 requests, **92 errors**, and it stayed down |
+| Version afterwards | v2 | v3 |
+
+## Step 8: switch to Immutable
+
+```bash
+aws elasticbeanstalk update-environment --environment-name atlas-lab-ebs-orders --version-label v2 \
+  --option-settings Namespace=aws:elasticbeanstalk:command,OptionName=DeploymentPolicy,Value=Immutable
+```
+
+An **Immutable** deploy never touches the running instances. Beanstalk launches new instances with the new version in a **temporary Auto Scaling group**, waits for them to pass health checks, then moves them into the environment and terminates the old ones. If they don't become healthy, it throws them away.
+
+In the second run, with room under the vCPU limit, the recovery went like this (times in UTC, the update started at 12:27:09):
+
+```text title="Environment events (trimmed)"
+12:27:48  Immutable deployment policy enabled. Launching one instance with the new settings to verify health.
+12:28:03  Created temporary auto scaling group awseb-e-b3mveevn3z-immutable-stack-AWSEBAutoScalingGroup-…
+12:28:52  Adding new instance(s) (i-0b030b8761aad754f) to the load balancer.
+12:31:12  Test instance passed health checks. Launching remaining new instances.
+12:33:13  Successfully launched all instances.
+12:35:11  Attached new instance(s) to the permanent auto scaling group …
+12:37:23  Deployment succeeded. Terminating old instances and temporary Auto Scaling group.
+```
+
+```text title="probe.sh output"
+[0s]   HTTP 502
+[106s] HTTP 200 v2
+probe: 434 requests, 45 not HTTP 200
+```
+
+All 45 failures came **before** the first new instance joined: they're the broken v3 still serving. As soon as the v2 test instance passed the **load balancer's** health check, about 106 seconds in, the load balancer sent traffic only to it, and every request succeeded from then on. Beanstalk's own "test instance passed" came later, at four minutes. The whole update took about **15½ minutes**, against 39 seconds for All at once, and for part of it the environment ran **four instances**.
+
+<Aside type="caution" title="Immutable needs room for twice your instances">
+In our first run this deploy never finished. Another lab was using four of the account's **8 vCPUs** (a common limit for new accounts), and the environment's two `t3.micro` instances used the other four:
+
+```text
+Immutable deployment policy enabled. Launching one instance with the new settings to verify health.
+Created temporary auto scaling group awseb-e-wrfmv2ttsg-immutable-stack-AWSEBAutoScalingGroup-…
+You have requested more vCPU capacity than your current vCPU limit of 8 allows for the instance bucket
+that the specified instance type belongs to. … Launching EC2 instance failed.
+```
+
+Then **nothing happened for 47 minutes**. There was no further error, no timeout and no rollback, and the environment stayed `Updating` (and Red, still on the broken v3). We ended it with:
+
+```bash
+aws elasticbeanstalk abort-environment-update --environment-name atlas-lab-ebs-orders
+```
+
+```text
+WARN:  User initiated abort was received. Canceling the current operation.
+ERROR: Failed to deploy application.
+INFO:  Deployment failed. Terminating new instances and temporary Auto Scaling group.
+```
+
+Check **Running On-Demand Standard instances** in Service Quotas before relying on Immutable deploys, and request an increase if your normal instance count would use more than half of it.
+</Aside>
+
+## Step 9: the broken release again, Immutable
+
+Now the real test: the broken v3 again, starting from a healthy environment.
+
+```bash
+aws elasticbeanstalk update-environment --environment-name atlas-lab-ebs-orders --version-label v3
+```
+
+```text title="Environment events (trimmed, UTC; the update started at 12:44:14)"
+12:44:54  Immutable deployment policy enabled. Launching one instance with the new settings to verify health.
+12:45:59  Adding new instance(s) (i-0dc8633005b7fc7e7) to the load balancer.
+12:47:34  WARN  Environment health has transitioned from Info to Severe. 40.0 % of the requests are failing with HTTP 5xx.
+12:48:33  WARN  … Degraded. 22.2 % of the requests are failing with HTTP 5xx. ELB processes are not healthy on 1 out of 3 instances.
+12:58:08  ERROR Instance id(s) 'i-0dc8633005b7fc7e7' did not pass health check after command execution. Aborting the operation.
+12:58:08  ERROR Failed to deploy application.
+12:58:23  INFO  Deployment failed. Terminating new instances and temporary Auto Scaling group.
+```
+
+```text title="probe.sh output, and the environment afterwards"
+[1s] HTTP 200 v2
+probe: 470 requests, 0 not HTTP 200
+
+v2   Ready   Yellow   Warning
+```
+
+**No user saw v3.** The test instance was registered with the load balancer, but a newly registered target gets no traffic until it passes its initial health checks ([ALB health checks](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)), and this one never did. The 5xx rates in the health messages are the load balancer's **health check requests** to the broken instance, not users' requests, which is why health looked alarming while the site was fine. After about 14 minutes Beanstalk gave up, threw the test instance away, and left the environment on v2.
+
+| The same broken v3 | All at once (step 7) | Immutable (step 9) | Cluster, rolling ([Cluster lab](/elastic-beanstalk/cluster-first-environment/)) |
+|---|---|---|---|
+| Failed requests | 92 of 98, then 90 of 95 in the second run | **0 of 470** | 0 of 290 |
+| Beanstalk reported | Success | Failed after 14 min | Failed after 12 min, rolled back |
+| Version afterwards | v3, broken | v2 | v2 |
+
+## Step 10: clean up
+
+```bash
+./cleanup.sh
+./verify-cleanup.sh
+```
+
+Terminating the environment took about two and a half minutes: Beanstalk deleted the listener, the scaling policies, the load balancer, the instances, the Auto Scaling group and the target group, then its own stack. The cleanup script then empties the bundle bucket and deletes the lab stack. Unlike a Cluster environment, **nothing waits three hours**.
+
+```text
+Everything from the lab is gone.
+```
+
+### If cleanup fails
+
+- **The environment is stuck `Updating`:** an update is still running or hung (see step 8). `aws elasticbeanstalk abort-environment-update` cancels it; then run `./cleanup.sh` again.
+- **The lab stack fails to delete:** usually the bundle bucket isn't empty, or Beanstalk's own stack still exists. `./verify-cleanup.sh` shows which.
+
+## What you learned
+
+- A Standard environment is **fast to create** (three minutes) and **easy to inspect**: one stack, your instance type, no control plane fee.
+- Its default, **All at once**, causes downtime on **every** deploy, and a broken release that starts but doesn't answer is reported as a **success**, with no rollback.
+- **Immutable** deploys protect you, but need room for twice your instances, and on an account at its vCPU limit they hang silently.
+- Compared with Cluster, the defaults point in opposite directions: Cluster protects users and costs more; Standard costs less and protects nothing until you change the deployment policy.
+
+## Next
+
+- [Lab: your first Beanstalk Cluster environment](/elastic-beanstalk/cluster-first-environment/): the same steps on EKS.
+- [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/): what each Beanstalk setting becomes on ECS.

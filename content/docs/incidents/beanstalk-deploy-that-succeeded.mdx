@@ -1,0 +1,183 @@
+---
+title: "The deploy that succeeded"
+description: Elastic Beanstalk reports that a release completed successfully, and a minute later every request fails. Work out what went wrong, why Beanstalk didn't notice, and what would have stopped it.
+sidebar:
+  label: Deploy that succeeded
+atlas:
+  type: incident
+  status: aws-verified
+  last_reviewed: 2026-11-20
+  level: beginner
+  environment: aws
+  evidence_source: reproduced-aws
+  services: [Beanstalk]
+  symptoms:
+    - '`Environment update completed successfully` followed by HTTP 502'
+    - '`100.0 % of the requests are failing with HTTP 5xx`'
+    - 'Beanstalk health Red/Severe right after a deploy'
+  aws_region: eu-west-2
+  tested_with:
+    - Elastic Beanstalk "64bit Amazon Linux 2023 v4.14.4 running Docker", load-balanced, two t3.micro instances
+    - Default deployment settings (DeploymentPolicy AllAtOnce, BatchSize 100)
+    - AWS CLI 2.41.2
+  competencies:
+    - elastic-beanstalk.deploy.docker
+  references:
+    - title: Elastic Beanstalk deployment policies and settings
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.rolling-version-deploy.html
+    - title: Enhanced health reporting and monitoring
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/health-enhanced.html
+    - title: Deploying Elastic Beanstalk applications from Docker containers
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/create_deploy_docker.html
+  known_limitations:
+    - Reproduced in the Beanstalk Standard lab on 2026-11-20. The environment names are the lab's; the story around them is invented for the exercise, but every event, health message and count comes from that run.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="tip" title="How to work through this incident">
+Two questions: why are users getting errors, and why did Beanstalk say everything was fine? Answer both **before** opening the hints.
+</Aside>
+
+## Briefing
+
+The `orders` service runs on a load-balanced Elastic Beanstalk **Standard** environment: two EC2 instances running the Docker platform. At 10:50 UTC a developer deployed `v3`, which changed one setting in the image build. The pipeline went green:
+
+```text
+INFO: Environment update completed successfully.
+```
+
+Two minutes later the support channel lit up: every page of the site returns **502 Bad Gateway**. The developer points out that the deploy succeeded, so it must be something else.
+
+## Evidence
+
+### Environment events, timed from the start of the deploy
+
+```text
+[0s]  INFO: Environment update is starting.
+[6s]  INFO: All at Once deployment policy enabled. Deploying to all 2 instance(s).
+[33s] INFO: Instance deployment completed successfully.
+[39s] INFO: New application version was deployed to running EC2 instances.
+[39s] INFO: Environment update completed successfully.
+[98s] WARN: Environment health has transitioned from Ok to Severe. 100.0 % of the requests are failing with HTTP 5xx.
+            Application update completed 42 seconds ago and took 35 seconds.
+```
+
+### A synthetic check, requesting the site every 2 seconds
+
+```text
+[22s] HTTP 200 v2
+[36s] HTTP 502
+probe: 98 requests, 92 not HTTP 200
+```
+
+### The environment, a few minutes later
+
+```text
+VersionLabel  v3
+Status        Ready
+Health        Red / Severe
+Causes:
+  "100.0 % of the requests are failing with HTTP 5xx."
+  "ELB processes are not healthy on all instances. …"
+  "ELB health is failing or not available for all instances."
+```
+
+### The deployment for this version
+
+```json title="Dockerrun.aws.json in the v3 source bundle"
+{
+  "AWSEBDockerrunVersion": "1",
+  "Image": { "Name": "<account>.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebs@sha256:…", "Update": "false" },
+  "Ports": [ { "ContainerPort": 8080, "HostPort": 80 } ]
+}
+```
+
+The environment property `PORT` is `8080`. The app's start-up code, unchanged in this release:
+
+```python title="app.py"
+PORT = int(os.environ.get("PORT", "8080"))
+if os.environ.get("WRONG_PORT") == "1":
+    PORT = 5000
+```
+
+The `v3` image was built with `--build-arg WRONG_PORT=1`, which its Dockerfile turns into the environment variable `WRONG_PORT=1`. (In the lab that's how we make a bad release on purpose; in real life it's a hard-coded port, a renamed variable or a changed default.)
+
+## Investigate
+
+1. Where is the 502 coming from: the app, or something in front of it?
+2. What did "Instance deployment completed successfully" actually check?
+3. Why did both instances break at the same moment?
+4. Why is the environment still on v3 several minutes later?
+
+<details>
+<summary>Hint 1: who answers port 80?</summary>
+
+On the Docker platform, each instance runs a reverse proxy (nginx by default) on port 80 that forwards to the container port from `Dockerrun.aws.json`, here 8080. A `502 Bad Gateway` is the proxy (or the load balancer) saying the thing behind it didn't answer. Compare 8080 with what the v3 image does to `PORT`.
+
+</details>
+
+<details>
+<summary>Hint 2: "success" means the container started</summary>
+
+The deploy succeeded at what it checks: the image was pulled and the container started on each instance. Nothing in an All at once deployment asks whether the app answers requests. The health system noticed a minute later, but health reporting doesn't undo a deployment.
+
+</details>
+
+<details>
+<summary>Hint 3: read the deployment policy line</summary>
+
+"All at Once deployment policy enabled. Deploying to all 2 instance(s)." With `BatchSize 100`, every instance got v3 at the same time, so there was no healthy instance left to serve traffic.
+
+</details>
+
+<details>
+<summary>Root cause</summary>
+
+**v3 listens on port 5000 instead of `$PORT` (8080)**, because its image sets `WRONG_PORT=1`. The proxy on each instance forwards to 8080, finds nothing, and returns 502.
+
+**Beanstalk reported success because the default deployment policy, All at once, only checks that the container starts.** It deployed to both instances at once, so the outage was total from the first second. Enhanced health turned Red/Severe about a minute later, but **All at once never rolls back**: the environment stayed on v3, failing every request, until someone deployed a working version.
+
+This isn't a Beanstalk bug. It's the documented behaviour of its default deployment policy, which favours speed over safety.
+
+</details>
+
+## Resolution
+
+1. **Stop the outage now:** redeploy the last good version, `v2`. With All at once that takes under a minute, with a short burst of 502s while the containers restart.
+2. **Fix the build** so the app listens on `$PORT` again, and test the image with a different `PORT` before merging.
+3. **Change the deployment policy** so the next bad release can't take the site down:
+
+```bash
+aws elasticbeanstalk update-environment --environment-name atlas-lab-ebs-orders --option-settings \
+  Namespace=aws:elasticbeanstalk:command,OptionName=DeploymentPolicy,Value=Immutable
+```
+
+With **Immutable**, Beanstalk deploys to new instances in a temporary Auto Scaling group, checks their health, and only then moves them into the environment, so a version that never becomes healthy never takes traffic. In the lab, the same broken v3 deployed with Immutable failed after about 14 minutes, and **0 of 470** requests failed. It needs room for twice your instances: on an account with the common 8-vCPU limit, check your quota first (the [Standard lab](/elastic-beanstalk/standard-first-environment/) shows what happens when there isn't room).
+
+## Prevention
+
+- **Don't use All at once for anything users depend on.** Use Immutable, or Rolling with additional batch, and keep at least two instances.
+- **Alert on health, not just on the deploy result.** The deploy said "success" at 39 seconds; health said "Severe" at 98.
+- **Make the health check meaningful.** The load balancer checks `/` here, which would have caught this. A path that also checks the app's dependencies catches more.
+- **Test the platform contract** (`$PORT`, the proxy, the health check path) in CI.
+
+## Lessons learned
+
+- **"Deployment succeeded" means the deployment ran, not that the release works.**
+- **The default deployment policy is a decision someone made for you.** On Beanstalk Standard it's the fastest and the least safe.
+- **Health reporting and deployment safety are different things.** Beanstalk's health turned Severe about a minute after the deploy finished, and nothing happened, because nothing told it to act.
+
+## Senior engineer challenge
+
+<details>
+<summary>The same broken release on a Beanstalk <strong>Cluster</strong> environment caused no errors at all and rolled itself back. What's different, and which behaviour would you want for a service that must not go down?</summary>
+
+A Cluster environment deploys with a Kubernetes rolling update (`max-surge 1`, `max-unavailable 0`): it starts one new pod and only removes an old one when the new one is ready, and a pod doesn't get traffic until the load balancer's health check passes. The broken pod never got traffic, the rollout stalled, and after 12 minutes Beanstalk rolled back ([the release that never went live](/incidents/beanstalk-release-never-live/)). On Standard you get similar protection from the **Immutable** policy, at the cost of slower deploys and room for twice the instances. For a service that must not go down, you want a deployment that proves health before it takes traffic, whichever platform it's on.
+
+</details>
+
+## Related
+
+- [Lab: your first Beanstalk Standard environment](/elastic-beanstalk/standard-first-environment/): where this evidence comes from.
+- [The release that never went live](/incidents/beanstalk-release-never-live/): the same release on a Cluster environment.

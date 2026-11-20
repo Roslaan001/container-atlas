@@ -1,0 +1,8 @@
+FROM public.ecr.aws/docker/library/python:3.13-alpine
+ARG APP_VERSION=dev
+ARG WRONG_PORT=0
+ENV APP_VERSION=$APP_VERSION WRONG_PORT=$WRONG_PORT PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY app.py .
+USER 1000
+CMD ["python", "app.py"]

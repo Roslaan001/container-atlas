@@ -1,0 +1,319 @@
+[0s] step 1: stack (VPC, ECR repository, bundle bucket, IAM roles)
+[186s] step 2: build and push three images
+[213s]    v1: 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebs@sha256:ef9cebf819cb89d6b9090c59712630a7ac4ee5c2c8f49cc18b7b2ae62ce90734
+[222s]    v2: 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebs@sha256:76e0154d658aae304593250fb8fc916fc6731d3b58da3bb542b2f1140f6a09b4
+[231s]    v3: 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebs@sha256:f2dec52ca1aceef3fa5bc6c9fef9db51d46fa3b9a9737fde12eff686a9b1edba
+[231s] step 3: source bundles, application, versions, environment
+{
+  "AWSEBDockerrunVersion": "1",
+  "Image": { "Name": "111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebs@sha256:ef9cebf819cb89d6b9090c59712630a7ac4ee5c2c8f49cc18b7b2ae62ce90734", "Update": "false" },
+  "Ports": [ { "ContainerPort": 8080, "HostPort": 80 } ]
+}
+[244s]    platform: 64bit Amazon Linux 2023 v4.14.4 running Docker
+e-b3mveevn3z	Launching	WebServer
+[3s] status: Launching	Grey	Pending
+[19s] event INFO: Created security group named: sg-0ba295ee174658504
+[37s] event INFO: Created security group named: sg-0ba295ee174658504
+[37s] event INFO: Created target group named: arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/awseb-AWSEB-H22IFPOVCNKU/53930a35b055362f
+[37s] event INFO: Created security group named: sg-016aea469d4108165
+[55s] event INFO: Environment health has transitioned to Pending. Initialization in progress (running for 3 seconds). There are no instances.
+[73s] event INFO: Created Auto Scaling group named: awseb-e-b3mveevn3z-stack-AWSEBAutoScalingGroup-oQb7v9y5nEVk
+[73s] event INFO: Waiting for EC2 instances to launch. This may take a few minutes.
+[73s] event INFO: Created Auto Scaling group policy named: arn:aws:autoscaling:eu-west-2:111122223333:scalingPolicy:29bae68c-48fb-42b9-82db-3da3edf6ad3f:autoScalingGroupName/awseb-e-b3mveevn3z-stack-AWSEBAutoScalingGroup-oQb7v9y5nEVk:policyName/awseb-e-b3mveevn3z-stack-AWSEBAutoScalingScaleDownPolicy-40ILqorV9lEW
+[73s] event INFO: Created Auto Scaling group policy named: arn:aws:autoscaling:eu-west-2:111122223333:scalingPolicy:b34273a9-1287-438f-9757-ff504a1ef887:autoScalingGroupName/awseb-e-b3mveevn3z-stack-AWSEBAutoScalingGroup-oQb7v9y5nEVk:policyName/awseb-e-b3mveevn3z-stack-AWSEBAutoScalingScaleUpPolicy-3ztmhTOgrOWt
+[91s] event INFO: Created CloudWatch alarm named: awseb-e-b3mveevn3z-stack-AWSEBCloudwatchAlarmLow-9JwPLjZ139O1
+[91s] event INFO: Created CloudWatch alarm named: awseb-e-b3mveevn3z-stack-AWSEBCloudwatchAlarmHigh-oTQH9rJGeFpQ
+[146s] event INFO: Created load balancer named: arn:aws:elasticloadbalancing:eu-west-2:111122223333:loadbalancer/app/awseb--AWSEB-NPEerNpqPAAL/e1e639b3a644f111
+[164s] event INFO: Created Load Balancer listener named: arn:aws:elasticloadbalancing:eu-west-2:111122223333:listener/app/awseb--AWSEB-NPEerNpqPAAL/e1e639b3a644f111/01e956b144f77f8f
+[164s] event INFO: Added instances [i-01f6f2c544308ec23, i-08d81649826281071] to your environment.
+[181s] event INFO: Instance deployment completed successfully.
+[200s] event INFO: Application available at atlas-lab-ebs-orders.eba-iw3impdg.eu-west-2.elasticbeanstalk.com.
+[200s] event INFO: Successfully launched environment: atlas-lab-ebs-orders
+[201s] status: Ready	Green	Ok
+[455s] environment ready at http://atlas-lab-ebs-orders.eba-iw3impdg.eu-west-2.elasticbeanstalk.com/
+[455s] step 4: what Elastic Beanstalk created
+{
+    "Instances": [
+        "i-08d81649826281071",
+        "i-01f6f2c544308ec23"
+    ],
+    "ASG": [
+        "awseb-e-b3mveevn3z-stack-AWSEBAutoScalingGroup-oQb7v9y5nEVk"
+    ],
+    "LaunchTemplates": [
+        "lt-06ab196691c1b5cc5"
+    ],
+    "LaunchConfigurations": [],
+    "LoadBalancers": [
+        "arn:aws:elasticloadbalancing:eu-west-2:111122223333:loadbalancer/app/awseb--AWSEB-NPEerNpqPAAL/e1e639b3a644f111"
+    ],
+    "Triggers": [],
+    "Queues": []
+}
+awseb-e-b3mveevn3z-stack	CREATE_COMPLETE	2026-11-20T12:17:56.707000+00:00
+AWS::AutoScaling::AutoScalingGroup	AWSEBAutoScalingGroup
+AWS::AutoScaling::ScalingPolicy	AWSEBAutoScalingScaleDownPolicy
+AWS::AutoScaling::ScalingPolicy	AWSEBAutoScalingScaleUpPolicy
+AWS::CloudFormation::WaitCondition	AWSEBInstanceLaunchWaitCondition
+AWS::CloudFormation::WaitConditionHandle	AWSEBBeanstalkMetadata
+AWS::CloudFormation::WaitConditionHandle	AWSEBInstanceLaunchWaitHandle
+AWS::CloudWatch::Alarm	AWSEBCloudwatchAlarmHigh
+AWS::CloudWatch::Alarm	AWSEBCloudwatchAlarmLow
+AWS::EC2::LaunchTemplate	AWSEBEC2LaunchTemplate
+AWS::EC2::SecurityGroup	AWSEBLoadBalancerSecurityGroup
+AWS::EC2::SecurityGroup	AWSEBSecurityGroup
+AWS::ElasticLoadBalancingV2::Listener	AWSEBV2LoadBalancerListener
+AWS::ElasticLoadBalancingV2::LoadBalancer	AWSEBV2LoadBalancer
+AWS::ElasticLoadBalancingV2::TargetGroup	AWSEBV2LoadBalancerTargetGroup
+i-01f6f2c544308ec23	t3.micro	x86_64	eu-west-2b	2026-11-20T12:18:38+00:00	required
+i-08d81649826281071	t3.micro	x86_64	eu-west-2a	2026-11-20T12:18:38+00:00	required
+[462s] step 5: call it, health
+{"app": "orders", "version": "v1", "pod": "a6336a396a11"}  HTTP 200
+{"app": "orders", "version": "v1", "pod": "54bb7b1bb013"}  HTTP 200
+{"app": "orders", "version": "v1", "pod": "a6336a396a11"}  HTTP 200
+{"app": "orders", "version": "v1", "pod": "54bb7b1bb013"}  HTTP 200
+HTTPS on port 443: 000
+HTTPS on port 443: no answer
+{
+    "EnvironmentName": "atlas-lab-ebs-orders",
+    "HealthStatus": "Ok",
+    "Status": "Ready",
+    "Color": "Green",
+    "Causes": [
+        "Initialization completed 35 seconds ago and took 3 minutes."
+    ],
+    "ApplicationMetrics": {
+        "Duration": 10,
+        "RequestCount": 2,
+        "StatusCodes": {
+            "Status2xx": 2,
+            "Status3xx": 0,
+            "Status4xx": 0,
+            "Status5xx": 0
+        },
+        "Latency": {
+            "P999": 0.002,
+            "P99": 0.002,
+            "P95": 0.002,
+            "P90": 0.002,
+            "P85": 0.002,
+            "P75": 0.002,
+            "P50": 0.002,
+            "P10": 0.001
+        }
+    },
+    "InstancesHealth": {
+        "NoData": 0,
+        "Unknown": 0,
+        "Pending": 0,
+        "Ok": 2,
+        "Info": 0,
+        "Warning": 0,
+        "Degraded": 0,
+        "Severe": 0
+    },
+    "RefreshedAt": "2026-11-20T12:21:26+00:00"
+}
+aws:autoscaling:updatepolicy:rollingupdate	Timeout	PT30M
+aws:elasticbeanstalk:command	BatchSize	100
+aws:elasticbeanstalk:command	DeploymentPolicy	AllAtOnce
+aws:elasticbeanstalk:command	Timeout	600
+aws:elasticbeanstalk:environment:process:default	HealthCheckPath	/
+[477s] step 6: deploy v2 (default policy) while requesting the app every 2 seconds
+v2	Updating
+[3s] status: Updating	Green	Ok
+[20s] event INFO: Instance deployment completed successfully.
+[20s] event INFO: New application version was deployed to running EC2 instances.
+[20s] event INFO: Environment update completed successfully.
+[22s] status: Ready	Green	Ok
+[0s] HTTP 200 v1
+[13s] HTTP 502 
+[32s] HTTP 200 v2
+probe: 44 requests, 8 not HTTP 200
+[581s] step 7: deploy v3, a release that listens on the wrong port, with the same policy
+v3	Updating
+[3s] status: Updating	Green	Ok
+[19s] event INFO: Instance deployment completed successfully.
+[19s] event INFO: New application version was deployed to running EC2 instances.
+[19s] event INFO: Environment update completed successfully.
+[21s] status: Ready	Green	Ok
+[0s] HTTP 200 v2
+[12s] HTTP 502 
+probe: 95 requests, 90 not HTTP 200
+v3	Ready	Red	Severe
+{
+    "EnvironmentName": "atlas-lab-ebs-orders",
+    "HealthStatus": "Severe",
+    "Status": "Ready",
+    "Color": "Red",
+    "Causes": [
+        "100.0 % of the requests are failing with HTTP 5xx.",
+        "ELB processes are not healthy on all instances. For troubleshooting steps, see https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/troubleshooting.html",
+        "ELB health is failing or not available for all instances."
+    ],
+    "ApplicationMetrics": {
+        "Duration": 10,
+        "RequestCount": 4,
+        "StatusCodes": {
+            "Status2xx": 0,
+            "Status3xx": 0,
+            "Status4xx": 0,
+            "Status5xx": 4
+        },
+        "Latency": {
+            "P999": 0.0,
+            "P99": 0.0,
+            "P95": 0.0,
+            "P90": 0.0,
+            "P85": 0.0,
+            "P75": 0.0,
+            "P50": 0.0,
+            "P10": 0.0
+        }
+    },
+[807s] step 8: recover: deploy v2 and switch to the Immutable deployment policy
+v2	Updating
+[3s] status: Updating	Red	Severe
+[19s] event INFO: Immutable deployment policy enabled. Launching one instance with the new settings to verify health.
+[37s] event INFO: Created temporary auto scaling group awseb-e-b3mveevn3z-immutable-stack-AWSEBAutoScalingGroup-dhXLpqKbjhe5.
+[94s] event INFO: Instance deployment completed successfully.
+[94s] event INFO: Adding new instance(s) (i-0b030b8761aad754f) to the load balancer.
+[94s] event INFO: Waiting for instance(s) (i-0b030b8761aad754f) to pass health checks. 
+[114s] status: Updating	Red	Degraded
+[130s] event INFO: Added instance [i-0b030b8761aad754f] to your environment.
+[132s] status: Updating	Red	Severe
+[237s] event INFO: Test instance passed health checks. Launching remaining new instances.
+[239s] status: Updating	Red	Degraded
+[257s] status: Updating	Red	Severe
+[309s] event INFO: Added instance [i-0a96df0020b859bee] to your environment.
+[346s] event INFO: Successfully launched all instances.
+[346s] event INFO: Adding new instance(s) (i-0a96df0020b859bee) to the load balancer.
+[346s] event INFO: Waiting for instance(s) (i-0a96df0020b859bee,i-0b030b8761aad754f) to pass health checks. 
+[365s] status: Updating	Red	Degraded
+[383s] status: Updating	Red	Severe
+[437s] status: Updating	Red	Degraded
+[455s] status: Updating	Red	Severe
+[471s] event INFO: Detached new instance(s) from temporary auto scaling group awseb-e-b3mveevn3z-immutable-stack-AWSEBAutoScalingGroup-dhXLpqKbjhe5.
+[471s] event INFO: Attached new instance(s) to the permanent auto scaling group awseb-e-b3mveevn3z-stack-AWSEBAutoScalingGroup-oQb7v9y5nEVk.
+[489s] event INFO: Starting post-deployment configuration on new instances.
+[507s] event INFO: Instance deployment completed successfully.
+[507s] event INFO: Waiting for post-deployment configuration to complete.
+[543s] event INFO: Updating environment atlas-lab-ebs-orders's configuration settings.
+[597s] event INFO: Deployment succeeded. Terminating old instances and temporary Auto Scaling group.
+[617s] status: Updating	Red	Degraded
+[669s] event INFO: Removed instance [i-08d81649826281071] from your environment.
+[669s] event WARN: Environment health has transitioned from Severe to Degraded. 20.0 % of the requests are failing with HTTP 5xx. ELB processes are not healthy on 1 out of 4 instances. For troubleshooting steps, see https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/troubleshooting.html Application update in progress. 2 out of 2 instances completed (running for 11 minutes). 3 instances online which meets Auto Scaling group desired capacity of 2. ELB health is failing or not available for 1 out of 4 instances.
+[779s] status: Updating	Red	Severe
+[796s] event WARN: Environment health has transitioned from Degraded to Severe. 40.0 % of the requests are failing with HTTP 5xx. ELB processes are not healthy on 1 out of 3 instances. For troubleshooting steps, see https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/troubleshooting.html Application update in progress. 2 out of 2 instances completed (running for 13 minutes). ELB health is failing or not available for 1 out of 3 instances.
+[797s] status: Updating	Green	Info
+[850s] event INFO: Environment health has transitioned from Severe to Info. Application update in progress. 2 out of 2 instances completed (running for 14 minutes). 2 instances online which meets Auto Scaling group desired capacity of 2.
+[850s] event INFO: Removed instance [i-01f6f2c544308ec23] from your environment.
+[906s] status: Updating	Green	Ok
+[940s] event INFO: New application version was deployed to running EC2 instances.
+[940s] event INFO: Successfully deployed new configuration to environment.
+[940s] event INFO: Environment update completed successfully.
+[942s] status: Ready	Green	Ok
+[0s] HTTP 502 
+[106s] HTTP 200 v2
+probe: 434 requests, 45 not HTTP 200
+[1831s] step 9: deploy v3 again, now Immutable
+v3	Updating
+[2s] status: Updating	Green	Ok
+[36s] event INFO: Immutable deployment policy enabled. Launching one instance with the new settings to verify health.
+[36s] event INFO: Created temporary auto scaling group awseb-e-b3mveevn3z-immutable-stack-AWSEBAutoScalingGroup-0ZghjmYAKZCw.
+[90s] event INFO: Instance deployment completed successfully.
+[90s] event INFO: Adding new instance(s) (i-0dc8633005b7fc7e7) to the load balancer.
+[90s] event INFO: Waiting for instance(s) (i-0dc8633005b7fc7e7) to pass health checks. 
+[92s] status: Updating	Green	Info
+[110s] status: Updating	Red	Degraded
+[126s] event INFO: Added instance [i-0dc8633005b7fc7e7] to your environment.
+[126s] event INFO: Environment health has transitioned from Ok to Info. Application update in progress on 1 instance. 0 out of 1 instance completed (running for 2 minutes).
+[146s] status: Updating	Red	Severe
+[164s] status: Updating	Red	Degraded
+[180s] event WARN: Environment health has transitioned from Info to Severe. 40.0 % of the requests are failing with HTTP 5xx. Application update in progress on 1 instance. 0 out of 1 instance completed (running for 3 minutes).
+[252s] event WARN: Environment health has transitioned from Severe to Degraded. 22.2 % of the requests are failing with HTTP 5xx. ELB processes are not healthy on 1 out of 3 instances. For troubleshooting steps, see https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/troubleshooting.html Application update in progress on 1 instance. 0 out of 1 instance completed (running for 3 minutes). ELB health is failing or not available for 1 out of 3 instances.
+[664s] event WARN: Environment health has transitioned from Degraded to Severe. 33.3 % of the requests are failing with HTTP 5xx. ELB processes are not healthy on 1 out of 3 instances. For troubleshooting steps, see https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/troubleshooting.html Application update in progress on 1 instance. 0 out of 1 instance completed (running for 11 minutes). ELB health is failing or not available for 1 out of 3 instances.
+[702s] status: Updating	Red	Severe
+[719s] status: Updating	Red	Degraded
+[789s] event WARN: Environment health has transitioned from Severe to Degraded. 25.0 % of the requests are failing with HTTP 5xx. ELB processes are not healthy on 1 out of 3 instances. For troubleshooting steps, see https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/troubleshooting.html Application update in progress on 1 instance. 0 out of 1 instance completed (running for 12 minutes). ELB health is failing or not available for 1 out of 3 instances.
+[790s] status: Updating	Red	Severe
+[808s] status: Updating	Red	Degraded
+[824s] event ERROR: Instance id(s) 'i-0dc8633005b7fc7e7' did not pass health check after command execution. Aborting the operation.
+[824s] event ERROR: Failed to deploy application.
+[826s] status: Updating	Red	Severe
+[842s] event INFO: Deployment failed. Terminating new instances and temporary Auto Scaling group.
+[842s] event WARN: Environment health has transitioned from Degraded to Severe. 33.3 % of the requests are failing with HTTP 5xx. ELB processes are not healthy on 1 out of 3 instances. For troubleshooting steps, see https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/troubleshooting.html Application update in progress on 1 instance. 0 out of 1 instance completed (running for 13 minutes). ELB health is failing or not available for 1 out of 3 instances.
+[844s] status: Updating	Red	Degraded
+[914s] event WARN: Environment health has transitioned from Severe to Degraded. ELB processes are not healthy on 1 out of 3 instances. For troubleshooting steps, see https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/troubleshooting.html Application update is aborting (running for 15 minutes). 2 instances online which meets Auto Scaling group desired capacity of 2. ELB health is failing or not available for 1 out of 3 instances.
+[1022s] status: Ready	Red	Degraded
+[1s] HTTP 200 v2
+probe: 470 requests, 0 not HTTP 200
+v2	Ready	Yellow	Warning
+2026-11-20T13:02:33.731000+00:00	INFO	Removed instance [i-0dc8633005b7fc7e7] from your environment.
+2026-11-20T12:59:33.828000+00:00	WARN	Environment health has transitioned from Severe to Degraded. ELB processes are not healthy on 1 out of 3 instances. For troubleshooting steps, see https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/troubleshooting.html Application update is aborting (running for 15 minutes). 2 instances online which meets Auto Scaling group desired capacity of 2. ELB health is failing or not available for 1 out of 3 instances.
+2026-11-20T12:58:33.962000+00:00	WARN	Environment health has transitioned from Degraded to Severe. 33.3 % of the requests are failing with HTTP 5xx. ELB processes are not healthy on 1 out of 3 instances. For troubleshooting steps, see https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/troubleshooting.html Application update in progress on 1 instance. 0 out of 1 instance completed (running for 13 minutes). ELB health is failing or not available for 1 out of 3 instances.
+2026-11-20T12:58:23.802000+00:00	INFO	Deployment failed. Terminating new instances and temporary Auto Scaling group.
+2026-11-20T12:58:19.108000+00:00	INFO	Instance deployment completed successfully.
+2026-11-20T12:58:08.842000+00:00	ERROR	Failed to deploy application.
+2026-11-20T12:58:08.517000+00:00	ERROR	Instance id(s) 'i-0dc8633005b7fc7e7' did not pass health check after command execution. Aborting the operation.
+2026-11-20T12:57:33.868000+00:00	WARN	Environment health has transitioned from Severe to Degraded. 25.0 % of the requests are failing with HTTP 5xx. ELB processes are not healthy on 1 out of 3 instances. For troubleshooting steps, see https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/troubleshooting.html Application update in progress on 1 instance. 0 out of 1 instance completed (running for 12 minutes). ELB health is failing or not available for 1 out of 3 instances.
+2026-11-20T12:55:33.997000+00:00	WARN	Environment health has transitioned from Degraded to Severe. 33.3 % of the requests are failing with HTTP 5xx. ELB processes are not healthy on 1 out of 3 instances. For troubleshooting steps, see https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/troubleshooting.html Application update in progress on 1 instance. 0 out of 1 instance completed (running for 11 minutes). ELB health is failing or not available for 1 out of 3 instances.
+2026-11-20T12:48:33.977000+00:00	WARN	Environment health has transitioned from Severe to Degraded. 22.2 % of the requests are failing with HTTP 5xx. ELB processes are not healthy on 1 out of 3 instances. For troubleshooting steps, see https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/troubleshooting.html Application update in progress on 1 instance. 0 out of 1 instance completed (running for 3 minutes). ELB health is failing or not available for 1 out of 3 instances.
+2026-11-20T12:47:34.172000+00:00	WARN	Environment health has transitioned from Info to Severe. 40.0 % of the requests are failing with HTTP 5xx. Application update in progress on 1 instance. 0 out of 1 instance completed (running for 3 minutes).
+2026-11-20T12:46:34.112000+00:00	INFO	Environment health has transitioned from Ok to Info. Application update in progress on 1 instance. 0 out of 1 instance completed (running for 2 minutes).
+2026-11-20T12:46:34.112000+00:00	INFO	Added instance [i-0dc8633005b7fc7e7] to your environment.
+2026-11-20T12:46:00.201000+00:00	INFO	Waiting for instance(s) (i-0dc8633005b7fc7e7) to pass health checks. 
+2026-11-20T12:45:59.653000+00:00	INFO	Adding new instance(s) (i-0dc8633005b7fc7e7) to the load balancer.
+2026-11-20T12:45:57.203000+00:00	INFO	Instance deployment completed successfully.
+2026-11-20T12:45:09.789000+00:00	INFO	Created temporary auto scaling group awseb-e-b3mveevn3z-immutable-stack-AWSEBAutoScalingGroup-0ZghjmYAKZCw.
+2026-11-20T12:44:54.153000+00:00	INFO	Immutable deployment policy enabled. Launching one instance with the new settings to verify health.
+2026-11-20T12:44:14.220000+00:00	INFO	Environment update is starting.
+2026-11-20T12:43:34.153000+00:00	INFO	Environment health has transitioned from Info to Ok. Application update completed 45 seconds ago and took 15 minutes.
+2026-11-20T12:43:02.513000+00:00	INFO	Environment update completed successfully.
+2026-11-20T12:43:02.459000+00:00	INFO	Successfully deployed new configuration to environment.
+2026-11-20T12:43:02.413000+00:00	INFO	New application version was deployed to running EC2 instances.
+2026-11-20T12:41:34.329000+00:00	INFO	Removed instance [i-01f6f2c544308ec23] from your environment.
+2026-11-20T12:41:34.329000+00:00	INFO	Environment health has transitioned from Severe to Info. Application update in progress. 2 out of 2 instances completed (running for 14 minutes). 2 instances online which meets Auto Scaling group desired capacity of 2.
+None
+[2940s] step 10: cleanup (runs from the EXIT trap)
+== environment and application
+   terminating atlas-lab-ebs-orders
+[1s] event INFO: terminateEnvironment is starting.
+[1s] event INFO: Validating environment's EC2 instances have termination protection disabled before performing termination.
+[1s] event INFO: Finished validating environment's EC2 instances for termination protection.
+[3s] status: Terminating	Yellow	Warning
+[19s] event INFO: Deleted CloudWatch alarm named: awseb-e-b3mveevn3z-stack-AWSEBCloudwatchAlarmLow-9JwPLjZ139O1 
+[19s] event INFO: Deleted CloudWatch alarm named: awseb-e-b3mveevn3z-stack-AWSEBCloudwatchAlarmHigh-oTQH9rJGeFpQ 
+[19s] event INFO: Deleted Load Balancer listener named: arn:aws:elasticloadbalancing:eu-west-2:111122223333:listener/app/awseb--AWSEB-NPEerNpqPAAL/e1e639b3a644f111/01e956b144f77f8f
+[19s] event INFO: Deleted Auto Scaling group policy named: arn:aws:autoscaling:eu-west-2:111122223333:scalingPolicy:29bae68c-48fb-42b9-82db-3da3edf6ad3f:autoScalingGroupName/awseb-e-b3mveevn3z-stack-AWSEBAutoScalingGroup-oQb7v9y5nEVk:policyName/awseb-e-b3mveevn3z-stack-AWSEBAutoScalingScaleDownPolicy-40ILqorV9lEW
+[19s] event INFO: Deleted Auto Scaling group policy named: arn:aws:autoscaling:eu-west-2:111122223333:scalingPolicy:b34273a9-1287-438f-9757-ff504a1ef887:autoScalingGroupName/awseb-e-b3mveevn3z-stack-AWSEBAutoScalingGroup-oQb7v9y5nEVk:policyName/awseb-e-b3mveevn3z-stack-AWSEBAutoScalingScaleUpPolicy-3ztmhTOgrOWt
+[19s] event INFO: Waiting for EC2 instances to terminate. This may take a few minutes.
+[21s] status: Terminating	Green	Info
+[55s] event INFO: Environment health has transitioned from Degraded to Info. Terminate in progress (running for 47 seconds).
+[90s] event INFO: Deleted load balancer named: arn:aws:elasticloadbalancing:eu-west-2:111122223333:loadbalancer/app/awseb--AWSEB-NPEerNpqPAAL/e1e639b3a644f111
+[92s] status: Terminating	Grey	Unknown
+[126s] event INFO: Removed instances [i-0a96df0020b859bee, i-0b030b8761aad754f] from your environment.
+[126s] event INFO: Deleted Auto Scaling group named: awseb-e-b3mveevn3z-stack-AWSEBAutoScalingGroup-oQb7v9y5nEVk
+[144s] event INFO: Deleted target group named: arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/awseb-AWSEB-H22IFPOVCNKU/53930a35b055362f
+[144s] event INFO: Deleted security group named: sg-016aea469d4108165
+[144s] event INFO: Deleted security group named: sg-0ba295ee174658504
+[144s] event INFO: Deleting SNS topic for environment atlas-lab-ebs-orders.
+[144s] event INFO: terminateEnvironment completed successfully.
+[146s] status: Terminated	Grey	Unknown
+   deleted application atlas-lab-ebs and its versions
+== Elastic Beanstalk's own stack for the environment
+   awseb-e-b3mveevn3z-stack is gone
+== lab stack (VPC, repository, bucket, roles)
+   emptied atlas-lab-ebs-bundlebucket-3cp6byiveli4
+   stack atlas-lab-ebs deleted
+Now run ./verify-cleanup.sh
+ok:   Beanstalk environment
+ok:   Beanstalk application
+ok:   Beanstalk's environment stack
+ok:   Auto Scaling groups
+ok:   CloudFormation stack atlas-lab-ebs
+ok:   ECR repository
+ok:   IAM roles
+ok:   instance profile
+ok:   lab VPC
+Everything from the lab is gone.

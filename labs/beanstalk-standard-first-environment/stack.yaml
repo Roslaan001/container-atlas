@@ -1,0 +1,122 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Container Atlas lab "beanstalk-standard-first-environment". The VPC, ECR repository, source bundle bucket and
+  IAM roles a Beanstalk Standard (EC2) environment needs. Terminate the environment before deleting this stack.
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.98.0.0/22
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: atlas-lab-ebs }, { Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-standard-first-environment }]
+
+  Igw:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-standard-first-environment }]
+
+  IgwAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw }
+
+  # Two public subnets: an Application Load Balancer needs two Availability Zones. No NAT gateway, so the
+  # instances get public IP addresses to reach ECR and the Elastic Beanstalk service.
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.98.0.0/23
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: atlas-lab-ebs-a }, { Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-standard-first-environment }]
+
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.98.2.0/23
+      AvailabilityZone: !Select [1, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: atlas-lab-ebs-b }, { Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-standard-first-environment }]
+
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-standard-first-environment }]
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttach
+    Properties: { RouteTableId: !Ref RouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Igw }
+
+  SubnetARoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetA, RouteTableId: !Ref RouteTable }
+
+  SubnetBRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetB, RouteTableId: !Ref RouteTable }
+
+  Repository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: atlas-lab-ebs
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration: { ScanOnPush: true }
+      EmptyOnDelete: true
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-standard-first-environment }]
+
+  # Standard environments deploy a source bundle (here a Dockerrun.aws.json that names the image) from S3.
+  BundleBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-standard-first-environment }]
+
+  # The instance role every Standard environment needs. Policies follow the Elastic Beanstalk instance profile
+  # documentation: the web tier policy, plus ECR read access to pull the image.
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: atlas-lab-ebs-instance
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{ Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: sts:AssumeRole }]
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AWSElasticBeanstalkWebTier
+        - arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-standard-first-environment }]
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: atlas-lab-ebs-instance
+      Roles: [!Ref InstanceRole]
+
+  # The service role Elastic Beanstalk uses for enhanced health and managed updates.
+  ServiceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: atlas-lab-ebs-service
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: elasticbeanstalk.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition: { StringEquals: { 'sts:ExternalId': elasticbeanstalk } }
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSElasticBeanstalkEnhancedHealth
+        - arn:aws:iam::aws:policy/AWSElasticBeanstalkManagedUpdatesCustomerRolePolicy
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-standard-first-environment }]
+
+Outputs:
+  VpcId: { Value: !Ref Vpc }
+  Subnets: { Value: !Join [',', [!Ref SubnetA, !Ref SubnetB]] }
+  RepositoryUri: { Value: !GetAtt Repository.RepositoryUri }
+  Bucket: { Value: !Ref BundleBucket }
+  InstanceProfile: { Value: !Ref InstanceProfile }
+  ServiceRoleArn: { Value: !GetAtt ServiceRole.Arn }

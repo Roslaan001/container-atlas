@@ -1,0 +1,223 @@
+[0s] step 1: stack (VPC, ECR repository, bundle bucket, IAM roles)
+[199s] step 2: build and push three images
+[224s]    v1: 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebs@sha256:f9ee903985a881fd506e4dd01594cf286294a9bd48ea5f69f1c89eb7ab994c97
+[232s]    v2: 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebs@sha256:70373c1c07d719634816cd3dd6114fcaa2e4dfca9df910a5d9c98cf351a0dff9
+[241s]    v3: 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebs@sha256:eb6b10e5612f46282a261cd2e1ea1224292b1c1d34499a3b4c5f5d9df81968dc
+[241s] step 3: source bundles, application, versions, environment
+{
+  "AWSEBDockerrunVersion": "1",
+  "Image": { "Name": "111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebs@sha256:f9ee903985a881fd506e4dd01594cf286294a9bd48ea5f69f1c89eb7ab994c97", "Update": "false" },
+  "Ports": [ { "ContainerPort": 8080, "HostPort": 80 } ]
+}
+[254s]    platform: 64bit Amazon Linux 2023 v4.14.4 running Docker
+e-wrfmv2ttsg	Launching	WebServer
+[3s] status: Launching	Grey	Unknown
+[21s] status: Launching	Grey	Pending
+[38s] event INFO: Environment health has transitioned to Pending. Initialization in progress (running for 8 seconds). There are no instances.
+[38s] event INFO: Created security group named: sg-0aea35c780dc1b71c
+[56s] event INFO: Created target group named: arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/awseb-AWSEB-QYY8THAMEEXY/53d1a9299ab0d344
+[56s] event INFO: Created security group named: sg-09b03b220c8a211b3
+[56s] event INFO: Created Auto Scaling group named: awseb-e-wrfmv2ttsg-stack-AWSEBAutoScalingGroup-t9OFJAQnuOj1
+[56s] event INFO: Waiting for EC2 instances to launch. This may take a few minutes.
+[75s] event INFO: Created Auto Scaling group policy named: arn:aws:autoscaling:eu-west-2:111122223333:scalingPolicy:c68f911c-9ae9-4615-8efd-672631689bb7:autoScalingGroupName/awseb-e-wrfmv2ttsg-stack-AWSEBAutoScalingGroup-t9OFJAQnuOj1:policyName/awseb-e-wrfmv2ttsg-stack-AWSEBAutoScalingScaleDownPolicy-wJo5fwKmGbZX
+[75s] event INFO: Created Auto Scaling group policy named: arn:aws:autoscaling:eu-west-2:111122223333:scalingPolicy:7a3e58ab-48cd-44f7-b487-42b5832f08b5:autoScalingGroupName/awseb-e-wrfmv2ttsg-stack-AWSEBAutoScalingGroup-t9OFJAQnuOj1:policyName/awseb-e-wrfmv2ttsg-stack-AWSEBAutoScalingScaleUpPolicy-2Y6S8dnzgDH9
+[75s] event INFO: Created CloudWatch alarm named: awseb-e-wrfmv2ttsg-stack-AWSEBCloudwatchAlarmLow-JAvrTftzILZA
+[75s] event INFO: Created CloudWatch alarm named: awseb-e-wrfmv2ttsg-stack-AWSEBCloudwatchAlarmHigh-NLqUU3MVIcNr
+[148s] event INFO: Created load balancer named: arn:aws:elasticloadbalancing:eu-west-2:111122223333:loadbalancer/app/awseb--AWSEB-L0kzd2FhpKR7/634fb524a3067d46
+[166s] event INFO: Created Load Balancer listener named: arn:aws:elasticloadbalancing:eu-west-2:111122223333:listener/app/awseb--AWSEB-L0kzd2FhpKR7/634fb524a3067d46/5b9e47cc613bf637
+[185s] event INFO: Instance deployment completed successfully.
+[185s] event INFO: Application available at atlas-lab-ebs-orders.eba-ajtu2ray.eu-west-2.elasticbeanstalk.com.
+[185s] event INFO: Successfully launched environment: atlas-lab-ebs-orders
+[187s] status: Ready	Green	Info
+[450s] environment ready at http://atlas-lab-ebs-orders.eba-ajtu2ray.eu-west-2.elasticbeanstalk.com/
+[450s] step 4: what Elastic Beanstalk created
+{
+    "Instances": [
+        "i-02ce5fbde63eb5b78",
+        "i-08460c5d047019fb7"
+    ],
+    "ASG": [
+        "awseb-e-wrfmv2ttsg-stack-AWSEBAutoScalingGroup-t9OFJAQnuOj1"
+    ],
+    "LaunchTemplates": [
+        "lt-0443f1da8d08c6abf"
+    ],
+    "LaunchConfigurations": [],
+    "LoadBalancers": [
+        "arn:aws:elasticloadbalancing:eu-west-2:111122223333:loadbalancer/app/awseb--AWSEB-L0kzd2FhpKR7/634fb524a3067d46"
+    ],
+    "Triggers": [],
+    "Queues": []
+}
+awseb-e-wrfmv2ttsg-stack	CREATE_COMPLETE	2026-11-20T10:44:36.458000+00:00
+AWS::AutoScaling::AutoScalingGroup	AWSEBAutoScalingGroup
+AWS::AutoScaling::ScalingPolicy	AWSEBAutoScalingScaleDownPolicy
+AWS::AutoScaling::ScalingPolicy	AWSEBAutoScalingScaleUpPolicy
+AWS::CloudFormation::WaitCondition	AWSEBInstanceLaunchWaitCondition
+AWS::CloudFormation::WaitConditionHandle	AWSEBBeanstalkMetadata
+AWS::CloudFormation::WaitConditionHandle	AWSEBInstanceLaunchWaitHandle
+AWS::CloudWatch::Alarm	AWSEBCloudwatchAlarmHigh
+AWS::CloudWatch::Alarm	AWSEBCloudwatchAlarmLow
+AWS::EC2::LaunchTemplate	AWSEBEC2LaunchTemplate
+AWS::EC2::SecurityGroup	AWSEBLoadBalancerSecurityGroup
+AWS::EC2::SecurityGroup	AWSEBSecurityGroup
+AWS::ElasticLoadBalancingV2::Listener	AWSEBV2LoadBalancerListener
+AWS::ElasticLoadBalancingV2::LoadBalancer	AWSEBV2LoadBalancer
+AWS::ElasticLoadBalancingV2::TargetGroup	AWSEBV2LoadBalancerTargetGroup
+i-08460c5d047019fb7	t3.micro	x86_64	eu-west-2b	2026-11-20T10:45:10+00:00	required
+i-02ce5fbde63eb5b78	t3.micro	x86_64	eu-west-2a	2026-11-20T10:45:10+00:00	required
+[458s] step 5: call it, health
+{"app": "orders", "version": "v1", "pod": "55a799caa766"}  HTTP 200
+{"app": "orders", "version": "v1", "pod": "5374ce1f38fd"}  HTTP 200
+{"app": "orders", "version": "v1", "pod": "55a799caa766"}  HTTP 200
+{"app": "orders", "version": "v1", "pod": "5374ce1f38fd"}  HTTP 200
+HTTPS on port 443: 000
+HTTPS on port 443: no answer
+{
+    "EnvironmentName": "atlas-lab-ebs-orders",
+    "HealthStatus": "Ok",
+    "Status": "Ready",
+    "Color": "Green",
+    "Causes": [
+        "Initialization completed 20 seconds ago and took 3 minutes."
+    ],
+    "ApplicationMetrics": {
+        "Duration": 10,
+        "RequestCount": 2,
+        "StatusCodes": {
+            "Status2xx": 2,
+            "Status3xx": 0,
+            "Status4xx": 0,
+            "Status5xx": 0
+        },
+        "Latency": {
+            "P999": 0.002,
+            "P99": 0.002,
+            "P95": 0.002,
+            "P90": 0.002,
+            "P85": 0.002,
+            "P75": 0.002,
+            "P50": 0.002,
+            "P10": 0.002
+        }
+    },
+    "InstancesHealth": {
+        "NoData": 0,
+        "Unknown": 0,
+        "Pending": 0,
+        "Ok": 2,
+        "Info": 0,
+        "Warning": 0,
+        "Degraded": 0,
+        "Severe": 0
+    },
+    "RefreshedAt": "2026-11-20T10:47:51+00:00"
+}
+aws:autoscaling:updatepolicy:rollingupdate	Timeout	PT30M
+aws:elasticbeanstalk:command	BatchSize	100
+aws:elasticbeanstalk:command	DeploymentPolicy	AllAtOnce
+aws:elasticbeanstalk:command	Timeout	600
+aws:elasticbeanstalk:environment:process:default	HealthCheckPath	/
+[473s] step 6: deploy v2 (default policy) while requesting the app every 2 seconds
+v2	Updating
+[3s] status: Updating	Green	Ok
+[19s] event INFO: Instance deployment completed successfully.
+[19s] event INFO: New application version was deployed to running EC2 instances.
+[19s] event INFO: Environment update completed successfully.
+[21s] status: Ready	Green	Ok
+[0s] HTTP 200 v1
+[15s] HTTP 502 
+[34s] HTTP 200 v2
+[100s] HTTP 000 
+probe: 41 requests, 9 not HTTP 200
+[580s] step 7: deploy v3, a release that listens on the wrong port, with the same policy
+v3	Updating
+[4s] status: Updating	Green	Ok
+[20s] event INFO: Instance deployment completed successfully.
+[20s] event INFO: New application version was deployed to running EC2 instances.
+[20s] event INFO: Environment update completed successfully.
+[22s] status: Ready	Green	Ok
+[5s] HTTP 000 
+[22s] HTTP 200 v2
+[36s] HTTP 502 
+probe: 98 requests, 92 not HTTP 200
+v3	Ready	Red	Severe
+{
+    "EnvironmentName": "atlas-lab-ebs-orders",
+    "HealthStatus": "Severe",
+    "Status": "Ready",
+    "Color": "Red",
+    "Causes": [
+        "100.0 % of the requests are failing with HTTP 5xx.",
+        "ELB processes are not healthy on all instances. For troubleshooting steps, see https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/troubleshooting.html",
+        "ELB health is failing or not available for all instances."
+    ],
+    "ApplicationMetrics": {
+        "Duration": 10,
+        "RequestCount": 6,
+        "StatusCodes": {
+            "Status2xx": 0,
+            "Status3xx": 0,
+            "Status4xx": 0,
+            "Status5xx": 6
+        },
+        "Latency": {
+            "P999": 0.0,
+            "P99": 0.0,
+            "P95": 0.0,
+            "P90": 0.0,
+            "P85": 0.0,
+            "P75": 0.0,
+            "P50": 0.0,
+            "P10": 0.0
+        }
+    },
+[830s] step 8: recover: deploy v2 and switch to the Immutable deployment policy
+v2	Updating
+[3s] status: Updating	Red	Severe
+[38s] event INFO: Immutable deployment policy enabled. Launching one instance with the new settings to verify health.
+[56s] event INFO: Created temporary auto scaling group awseb-e-wrfmv2ttsg-immutable-stack-AWSEBAutoScalingGroup-fmGpFrfetLZI.
+[56s] event INFO: You have requested more vCPU capacity than your current vCPU limit of 8 allows for the instance bucket that the specified instance type belongs to. Please visit http://aws.amazon.com/contact-us/ec2-request to request an adjustment to this limit. Launching EC2 instance failed.
+[2857s] still not Ready after 2400s
+== environment and application
+   atlas-lab-ebs-orders is Updating; waiting until it is Ready
+[4s] status: Updating	Red	Severe
+[103s] event WARN: User initiated abort was received. Canceling the current operation.
+[103s] event ERROR: Failed to deploy application.
+[103s] event INFO: Deployment failed. Terminating new instances and temporary Auto Scaling group.
+[105s] status: Ready	Red	Severe
+   terminating atlas-lab-ebs-orders
+[2s] event INFO: terminateEnvironment is starting.
+[2s] event INFO: Validating environment's EC2 instances have termination protection disabled before performing termination.
+[2s] event INFO: Finished validating environment's EC2 instances for termination protection.
+[3s] status: Terminating	Red	Severe
+[20s] event INFO: Deleted CloudWatch alarm named: awseb-e-wrfmv2ttsg-stack-AWSEBCloudwatchAlarmLow-JAvrTftzILZA 
+[20s] event INFO: Deleted CloudWatch alarm named: awseb-e-wrfmv2ttsg-stack-AWSEBCloudwatchAlarmHigh-NLqUU3MVIcNr 
+[20s] event INFO: Deleted Load Balancer listener named: arn:aws:elasticloadbalancing:eu-west-2:111122223333:listener/app/awseb--AWSEB-L0kzd2FhpKR7/634fb524a3067d46/5b9e47cc613bf637
+[20s] event INFO: Deleted Auto Scaling group policy named: arn:aws:autoscaling:eu-west-2:111122223333:scalingPolicy:7a3e58ab-48cd-44f7-b487-42b5832f08b5:autoScalingGroupName/awseb-e-wrfmv2ttsg-stack-AWSEBAutoScalingGroup-t9OFJAQnuOj1:policyName/awseb-e-wrfmv2ttsg-stack-AWSEBAutoScalingScaleUpPolicy-2Y6S8dnzgDH9
+[20s] event INFO: Deleted Auto Scaling group policy named: arn:aws:autoscaling:eu-west-2:111122223333:scalingPolicy:c68f911c-9ae9-4615-8efd-672631689bb7:autoScalingGroupName/awseb-e-wrfmv2ttsg-stack-AWSEBAutoScalingGroup-t9OFJAQnuOj1:policyName/awseb-e-wrfmv2ttsg-stack-AWSEBAutoScalingScaleDownPolicy-wJo5fwKmGbZX
+[20s] event INFO: Waiting for EC2 instances to terminate. This may take a few minutes.
+[89s] event INFO: Deleted load balancer named: arn:aws:elasticloadbalancing:eu-west-2:111122223333:loadbalancer/app/awseb--AWSEB-L0kzd2FhpKR7/634fb524a3067d46
+[91s] status: Terminating	Grey	Unknown
+[140s] event INFO: Removed instances [i-02ce5fbde63eb5b78, i-08460c5d047019fb7] from your environment.
+[140s] event INFO: Environment health has transitioned from Severe to Unknown. Terminate in progress (running for 2 minutes). There are no instances. Auto Scaling group desired capacity is set to zero.
+[140s] event INFO: Deleted Auto Scaling group named: awseb-e-wrfmv2ttsg-stack-AWSEBAutoScalingGroup-t9OFJAQnuOj1
+[140s] event INFO: Deleted target group named: arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/awseb-AWSEB-QYY8THAMEEXY/53d1a9299ab0d344
+[149s] status: Terminated	Grey	Unknown
+   deleted application atlas-lab-ebs and its versions
+== Elastic Beanstalk's own stack for the environment
+   awseb-e-wrfmv2ttsg-stack is gone
+== lab stack (VPC, repository, bucket, roles)
+   emptied atlas-lab-ebs-bundlebucket-qfcqitnbeqns
+   stack atlas-lab-ebs deleted
+Now run ./verify-cleanup.sh
+ok:   Beanstalk environment
+ok:   Beanstalk application
+ok:   Beanstalk's environment stack
+ok:   Auto Scaling groups
+ok:   CloudFormation stack atlas-lab-ebs
+ok:   ECR repository
+ok:   IAM roles
+ok:   instance profile
+ok:   lab VPC
+Everything from the lab is gone.
