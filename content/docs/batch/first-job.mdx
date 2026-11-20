@@ -78,7 +78,7 @@ A companion incident, [The overnight queue that never moved](/incidents/batch-st
 | Object | What it is | In this lab |
 |---|---|---|
 | **Compute environment** | Where jobs run: Fargate, EC2 or EKS capacity, with a maximum size | `atlas-lab-fargate`: Fargate, at most 4 vCPUs at a time |
-| **Job queue** | Where jobs wait. Linked to one or more compute environments, in order | `atlas-lab-queue`, which also cancels jobs that can never run |
+| **Job queue** | Where jobs wait. Linked to one or more compute environments, in order | `atlas-lab-queue`, with a time-limit action meant to cancel jobs that can never run |
 | **Job definition** | A template for a job: image, command, CPU, memory, roles, retries, timeout | `atlas-lab-report` and `atlas-lab-flaky` |
 | **Job** | One run of a job definition, submitted to a queue | What you submit with `aws batch submit-job` |
 
@@ -113,7 +113,7 @@ The stack took about three minutes in testing. The compute environment must be `
 Two details in `stack.yaml` matter:
 
 - The job definitions set `NetworkConfiguration: { AssignPublicIp: ENABLED }`. The lab's subnet is public with no NAT gateway, so without a public IP the jobs couldn't pull their image. See the [image pull incident](/incidents/image-pull-failures/).
-- The job queue has `JobStateTimeLimitActions`, which cancel jobs that can never run instead of letting them block the queue. The incident covers this.
+- The job queue has `JobStateTimeLimitActions`, meant to cancel jobs that can never run instead of letting them block the queue. On this Fargate setup they didn't fire; the [incident](/incidents/batch-stuck-runnable/) shows why.
 
 ## Step 2: one job, every state
 

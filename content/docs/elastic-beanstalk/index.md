@@ -1,9 +1,9 @@
 ---
 title: AWS Elastic Beanstalk
-description: Running containers with Elastic Beanstalk, including the newer Beanstalk Cluster environments on Amazon EKS. This section is planned; here is what already exists and what is coming.
+description: Running containers with Elastic Beanstalk, including the newer Beanstalk Cluster environments on Amazon EKS. What exists today, what we've measured, and what's coming.
 sidebar:
   order: 0
-  label: Overview (planned)
+  label: Overview
 atlas:
   type: meta
   status: draft
@@ -19,9 +19,11 @@ atlas:
       url: https://aws.amazon.com/elasticbeanstalk/pricing/
 ---
 
-:::note[Planned section]
-There's no Elastic Beanstalk lesson or lab yet. The [roadmap](/roadmap/#elastic-beanstalk) lists the planned competencies, marked "No content yet" until they're written and tested.
-:::
+## Available now
+
+| Page | Type | Runs |
+|---|---|---|
+| [Lab: your first Beanstalk Cluster environment](/elastic-beanstalk/cluster-first-environment/) | Lab (draft) | Your AWS account, about US$0.50 plus up to about US$1.00 while Beanstalk keeps its cluster |
 
 ## Two kinds of environment
 
@@ -41,7 +43,13 @@ There is **no additional charge** for Elastic Beanstalk itself; you pay for the 
 - [Lab: your first deployment with ECS Express Mode](/ecs/express-first-deployment/) shows a similar "give it a container" experience on plain ECS.
 - [Lab: your first deployment on EKS Auto Mode](/eks/auto-mode-first-deployment/) shows the EKS Auto Mode layer that Beanstalk Cluster runs on.
 
+## Facts we've checked
+
+- A Cluster environment's EKS cluster stays for **about three hours** after its last environment is terminated, and its nodes kept running in our test. You pay for that time ([lab](/elastic-beanstalk/cluster-first-environment/), 2026-11-20).
+- A release that never passes its health checks never takes traffic, and Beanstalk **rolls it back** after a timeout. We observed this; the Beanstalk Cluster docs we read don't describe it.
+- Creating Cluster environments from the CLI needs **AWS CLI 2.36.47 or later**.
+
 ## Coming next
 
-1. A lab: deploy the same container with Beanstalk Standard and with Beanstalk Cluster, and compare what each one creates and costs.
+1. The same container on Beanstalk Standard, to compare what each kind of environment creates and costs.
 2. A guide to moving an Elastic Beanstalk environment to ECS.

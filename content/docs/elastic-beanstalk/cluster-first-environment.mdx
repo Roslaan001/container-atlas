@@ -1,0 +1,379 @@
+---
+title: "Lab: your first Beanstalk Cluster environment"
+description: Deploy a container to an Elastic Beanstalk Cluster environment on EKS, see what Beanstalk builds for you, ship a bad release and watch Beanstalk roll it back, and clean up a cluster you aren't allowed to delete.
+sidebar:
+  order: 1
+  label: "Lab: first Cluster environment"
+atlas:
+  type: lab
+  status: draft
+  last_reviewed: 2026-11-20
+  level: intermediate
+  environment: aws
+  aws_region: eu-west-2
+  tested_with:
+    - Elastic Beanstalk Cluster tier (Name=Cluster, Type=EKS), on a Beanstalk-created EKS 1.36 cluster with EKS Auto Mode
+    - Prebuilt amd64 image from public.ecr.aws/docker/library/python:3.13-alpine, pushed to Amazon ECR
+    - AWS CLI 2.41.2 (Cluster environments need 2.36.47 or later), Podman 6.1.3
+  competencies:
+    - elastic-beanstalk.concepts.standard-vs-cluster
+    - elastic-beanstalk.deploy.docker
+  references:
+    - title: Beanstalk Cluster
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster.html
+    - title: Beanstalk Cluster architecture
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster-concepts.html
+    - title: Getting started with Beanstalk Cluster
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster-getting-started.html
+    - title: Permissions for Beanstalk Cluster
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster-permissions.html
+    - title: Application versions for Beanstalk Cluster
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster-app-versions.html
+    - title: Beanstalk Cluster configuration options
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/command-options-general-eks.html
+    - title: Configuring networking for Beanstalk Cluster
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/configuring-cluster-networking.html
+    - title: Deployment logs
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/environments-deployment-logs.html
+    - title: AWS Elastic Beanstalk pricing
+      url: https://aws.amazon.com/elasticbeanstalk/pricing/
+  known_limitations:
+    - Tested once, on 2026-11-20. The run stopped after creating the environment because of two bugs in the lab script (both fixed), was resumed at step 4, and v2 and v3 were rebuilt by hand. Every output on this page comes from that run; the raw logs are in evidence/beanstalk-cluster/ in the repository.
+    - The automatic rollback in steps 7 and 9 is what we observed. The Beanstalk Cluster pages we read don't describe it.
+    - We can't use kubectl on a cluster that Beanstalk operates, so pod placement was worked out from load balancer targets and network interfaces, and some details (what runs on the arm64 node) are unknown.
+    - Prices were taken from the AWS Price List API for eu-west-2 on 2026-11-20. EKS Auto Mode chose the instance types; it may choose others for you.
+  lab:
+    tier: aws
+    duration_minutes: 90
+    cost:
+      estimate: "About US$0.50 for the 90 minutes of the lab, plus up to about US$1.00 while Beanstalk keeps its cluster for about three hours after you terminate the environment."
+      hourly_if_left_running_usd: 0.36
+      region: eu-west-2
+      priced_on: 2026-11-20
+      drivers:
+        - the EKS control plane at US$0.10 per hour, from cluster creation until Beanstalk deletes the cluster about three hours after the last environment is terminated
+        - "two Auto Mode nodes: a c6a.large at US$0.0909 plus US$0.0109 Auto Mode fee per hour, and a c6g.large at US$0.0808 plus US$0.0097 per hour, each with about 84 GB of gp3 storage at US$0.0928 per GB-month"
+        - an Application Load Balancer at US$0.02646 per hour plus capacity units, while the environment exists
+        - about four public IPv4 addresses at US$0.005 per hour each
+    permissions:
+      - CloudFormation, to create and delete the lab stack
+      - IAM, to create three roles and pass them to Elastic Beanstalk and EKS (iam:CreateRole, iam:AttachRolePolicy, iam:GetRole, iam:PassRole), and iam:CreateServiceLinkedRole the first time Beanstalk or EKS is used in the account
+      - Amazon ECR, to create a repository and push images
+      - Elastic Beanstalk, to create and delete an application, application versions and an environment
+      - EC2, Elastic Load Balancing, EKS and ACM read access, to see what Beanstalk created
+      - CloudWatch Logs and S3, to delete the lab's log streams and deployment logs
+    resources:
+      - "From the lab stack: a VPC with two public subnets, an internet gateway and a route table, an ECR repository, and three IAM roles (cluster, node, observability)"
+      - "Created with the CLI: an Elastic Beanstalk application, three application versions and one Cluster environment"
+      - "Created by Elastic Beanstalk: a CloudFormation stack and EKS cluster named beanstalk-cluster-<uuid>, Auto Mode EC2 instances with EBS volumes and network interfaces, an Application Load Balancer with a target group, an ACM certificate, and a PodDisruptionBudget inside the cluster"
+      - "Written by Elastic Beanstalk to shared places: log streams in the /aws/elasticbeanstalk/* log groups, and deployment-log zips in the elasticbeanstalk-<region>-<account> S3 bucket"
+    cleanup:
+      automated: true
+      verify_command: ./verify-cleanup.sh
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**Beanstalk Cluster** is the newer kind of Elastic Beanstalk environment. Instead of EC2 instances per environment, it runs your container on an **Amazon EKS cluster that Beanstalk creates and operates**, with EKS Auto Mode providing the nodes. You give it an image; you never see Kubernetes unless you go looking.
+
+**You will:**
+
+1. create the network, image repository and IAM roles a Cluster environment needs,
+2. deploy a container from a prebuilt image and find everything Beanstalk built,
+3. do a rolling deploy while requesting the app every 2 seconds,
+4. ship a **bad release** and watch Beanstalk **roll it back**, with and without a readiness probe,
+5. clean up, including a cluster you aren't supposed to delete yourself.
+
+<Aside type="caution" title="This lab has a three-hour tail">
+Elastic Beanstalk deletes the EKS cluster it created **about three hours after you terminate the last environment** on those subnets, and the docs say not to delete it yourself. Charges continue until it's gone, and the lab's VPC can't be deleted before then. The cleanup script waits for this. Budget for it before you start.
+</Aside>
+
+## The building blocks
+
+| Object | What it is | In this lab |
+|---|---|---|
+| **Application** | A container for versions and environments | `atlas-lab-ebc` |
+| **Application version** | One deployable thing. For Cluster environments, a container image (or a source bundle Beanstalk builds) | `v1`, `v2` and a broken `v3`, each an ECR image pinned by digest |
+| **Environment, Cluster tier** | The running app: replicas, a load balancer, scaling and health | `atlas-lab-ebc-orders`, created with `--tier Name=Cluster,Type=EKS` |
+| **Beanstalk's cluster** | An EKS cluster with Auto Mode, created by Beanstalk in its own CloudFormation stack. Shared by every environment on the same subnets | `beanstalk-cluster-<uuid>` |
+
+The [architecture page](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster-concepts.html) puts the main difference from Beanstalk Standard this way: there's no solution stack or AMI, and the runtime is defined by your image and the cluster version Beanstalk chooses.
+
+## Before you start
+
+- Read the [lab safety standard](/about/lab-safety/).
+- **AWS CLI 2.36.47 or later.** Earlier versions don't know `--image-configuration` and can't create Cluster environments. We tested with 2.41.2. The scripts check the version and stop if it's too old.
+- Podman or Docker, to build the image. The tested commands use Podman.
+- Get the lab files from `labs/beanstalk-cluster-first-environment/`.
+
+```bash
+export AWS_REGION=eu-west-2
+cd labs/beanstalk-cluster-first-environment
+aws --version    # must be 2.36.47 or later
+```
+
+## Step 1: network, repository and roles
+
+```bash
+aws cloudformation deploy --stack-name atlas-lab-ebc --template-file stack.yaml \
+  --capabilities CAPABILITY_NAMED_IAM --tags project=container-atlas lab=beanstalk-cluster-first-environment
+```
+
+The stack took 76 seconds. It creates three things Beanstalk won't create for you from the CLI:
+
+- **A VPC with two public subnets.** Without subnets, Beanstalk uses the public subnets of the **default VPC**, and our test account had none in eu-west-2. The [networking page](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/configuring-cluster-networking.html) requires at least two Availability Zones, DNS hostnames and resolution turned on, and at least 32 free addresses per subnet.
+- **Three IAM roles**: one for the cluster, one for the nodes, one for the observability agent. The console creates these for you; [the CLI doesn't](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster-permissions.html). The stack attaches exactly the policies that page lists.
+- **An ECR repository with immutable tags**, so a version label can't silently point at a different image later.
+
+## Step 2: three images
+
+```bash
+REPO=$(aws cloudformation describe-stacks --stack-name atlas-lab-ebc \
+  --query "Stacks[0].Outputs[?OutputKey=='RepositoryUri'].OutputValue" --output text)
+aws ecr get-login-password | podman login --username AWS --password-stdin "${REPO%%/*}"
+for v in v1 v2 v3; do
+  wrong=0; [ $v = v3 ] && wrong=1
+  podman build --no-cache --platform linux/amd64 --build-arg APP_VERSION=$v --build-arg WRONG_PORT=$wrong -t "$REPO:$v" app
+  podman push "$REPO:$v"
+done
+```
+
+The app answers with its version and pod name on the port in `$PORT`, which Beanstalk sets from its `service-port` option (8080 by default). **v3 is the bad release**: it listens on port 5000 instead.
+
+<Aside type="caution" title="Use --no-cache when only build arguments change">
+In our first run, Podman reused the v1 build for v2 and v3, because only the build arguments differed. All three tags got the **same digest**. We only noticed because we compared digests. If your versions differ only by build arguments, build with `--no-cache` and check that the digests differ.
+</Aside>
+
+## Step 3: create the environment
+
+Register each image as an application version, pinned by digest:
+
+```bash
+aws elasticbeanstalk create-application --application-name atlas-lab-ebc
+for v in v1 v2 v3; do
+  DIGEST=$(aws ecr describe-images --repository-name atlas-lab-ebc --image-ids imageTag=$v \
+    --query 'imageDetails[0].imageDigest' --output text)
+  aws elasticbeanstalk create-application-version --application-name atlas-lab-ebc --version-label $v \
+    --image-configuration "Source={Uri=$REPO@$DIGEST}"
+done
+```
+
+Then create the environment. The options pass the three roles, the lab's subnets, and two replicas so that one can be replaced while the other serves:
+
+```json title="options.json (the script fills in the ARNs and subnet IDs)"
+[
+  {"Namespace": "aws:elasticbeanstalk:eks", "OptionName": "cluster-role", "Value": "<cluster role ARN>"},
+  {"Namespace": "aws:elasticbeanstalk:eks", "OptionName": "node-role", "Value": "<node role ARN>"},
+  {"Namespace": "aws:elasticbeanstalk:eks:environment", "OptionName": "observability-role", "Value": "<observability role ARN>"},
+  {"Namespace": "aws:elasticbeanstalk:eks:environment", "OptionName": "subnets", "Value": "<subnet-a>,<subnet-b>"},
+  {"Namespace": "aws:elasticbeanstalk:eks:environment:autoscaling", "OptionName": "min-replica", "Value": "2"},
+  {"Namespace": "aws:elasticbeanstalk:eks:environment:autoscaling", "OptionName": "max-replica", "Value": "2"}
+]
+```
+
+```bash
+aws elasticbeanstalk create-environment --application-name atlas-lab-ebc --environment-name atlas-lab-ebc-orders \
+  --tier Name=Cluster,Type=EKS --version-label v1 --option-settings file://options.json
+./wait-env.sh Ready 3600
+```
+
+```text title="Environment events (trimmed)"
+INFO: Creating CloudFormation stack for cluster infrastructure named: …/beanstalk-cluster-446fae32-…
+      This is a one-time operation and generally takes about 10 minutes.
+INFO: Using image URI …/atlas-lab-ebc@sha256:3d6ed063… for environment: atlas-lab-ebc-orders
+INFO: Waiting for CloudFormation stack 'beanstalk-cluster-446fae32-…'          (repeated every 2 minutes)
+INFO: Successfully completed cluster assignment for cluster: …/beanstalk-cluster-446fae32-…
+INFO: Application resources submitted to EKS cluster. Waiting for them to become ready.
+INFO: Creating load balancer named: ae4e0e1c2a44bcad-atlas-lab-ebc-o. This may take a few minutes.
+INFO: Application replica ready: deployment-atlas-lab-ebc-orders-8c8566b49-5cfxp
+INFO: Application replica ready: deployment-atlas-lab-ebc-orders-8c8566b49-kv76f
+INFO: Load balancer ready: ae4e0e1c2a44bcad-atlas-lab-ebc-o
+INFO: Deployment passed health checks
+```
+
+In our run, the environment was healthy about **14.5 minutes** after `create-environment`, and about 11 of those were Beanstalk building its EKS cluster. That's one measurement: Beanstalk's own event says the cluster "generally takes about 10 minutes", and the AWS pages give both "about ten minutes" and "15 to 20 minutes" for a first environment, so expect anywhere in that range. A new environment on the **same subnets** reuses the existing cluster (even for about three hours after its last environment was terminated) and skips that part.
+
+<Aside type="note">
+Don't print the result of `create-environment` with `--query '[…,Tier]' --output text`. Text output can't print the nested `Tier` structure, and the CLI fails with `'str' object has no attribute 'items'` **after the environment has already been created**. Use `Tier.Name`.
+</Aside>
+
+## Step 4: what Beanstalk built
+
+```text title="What we found in the lab VPC"
+EKS cluster     beanstalk-cluster-446fae32-…   Kubernetes 1.36, Auto Mode node pools: system, general-purpose
+Nodes           c6a.large  x86_64   (app pods)
+                c6g.large  arm64    (no app pods)
+                c6a.large  x86_64   (added during a rolling deploy)
+Load balancer   ae4e0e1c2a44bcad-atlas-lab-ebc-o   application, internet-facing
+Certificate     an ACM certificate for the environment's own domain
+In the cluster  namespace eb-atlas-lab-ebc-orders, a Deployment, and PodDisruptionBudget pdb-atlas-lab-ebc-orders
+```
+
+None of these are in your stack, and Beanstalk's own `describe-environment-resources` lists only the cluster and the load balancer. To find the nodes, filter EC2 by the lab VPC **with `--include-managed-resources`**: EKS Auto Mode instances are hidden from EC2 describe calls without it.
+
+Two things surprised us:
+
+- **Three node types at once.** The app's pods ran on the x86 `c6a.large` nodes, matching the image's `amd64` architecture (the `arch` option's default). Auto Mode also launched an **arm64** `c6g.large` that ran none of the app's pods. Our best guess is cluster components, but we couldn't confirm it.
+- **The cluster version is Beanstalk's choice.** You can't pick the Kubernetes version or the cluster.
+
+## Step 5: call it, health and logs
+
+```bash
+CNAME=$(aws elasticbeanstalk describe-environments --environment-names atlas-lab-ebc-orders \
+  --query 'Environments[0].CNAME' --output text)
+curl -s "https://$CNAME/"
+curl -s -o /dev/null -w '%{http_code}\n' "http://$CNAME/"
+```
+
+```text
+{"app": "orders", "version": "v1", "pod": "deployment-atlas-lab-ebc-orders-8c8566b49-5cfxp"}
+000
+```
+
+The environment answers on **HTTPS only**, with a certificate Beanstalk creates and renews. Plain HTTP on port 80 doesn't answer at all unless you add a listener and turn on the redirect ([networking](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/configuring-cluster-networking.html)).
+
+Right after our first requests, health said:
+
+```text
+"Causes": ["Insufficient request rate to determine application health."]
+```
+
+Cluster health comes from the load balancer's request rate, error rates and latency, so an idle environment has nothing to judge. Each pod's output goes to the shared log group `/aws/elasticbeanstalk/application/logs`, one stream per pod, named `eb-atlas-lab-ebc-orders.<pod>`. Ours showed the load balancer's health check requests as well as ours.
+
+## Step 6: a rolling deploy, under load
+
+Request the app every 2 seconds in one terminal, and deploy v2 in another:
+
+```bash
+./probe.sh "https://$CNAME/" 600
+```
+
+```bash
+aws elasticbeanstalk update-environment --environment-name atlas-lab-ebc-orders --version-label v2
+./wait-env.sh Ready 1800
+```
+
+```text title="probe.sh output"
+[2s] HTTP 200 v1
+[38s] HTTP 200 v2
+[45s] HTTP 200 v1
+… alternating for about a minute …
+[97s] HTTP 200 v2
+[128s] HTTP 000
+[131s] HTTP 200 v2
+probe: 47 requests, 1 not HTTP 200
+```
+
+The default strategy is `RollingUpdate` with `max-surge 1` and `max-unavailable 0`: one new replica starts, joins, and an old one leaves. **For about a minute both versions served traffic**, so a release has to be compatible with the one before it.
+
+One request got no answer within 5 seconds, about 30 seconds after Beanstalk had reported "Environment update completed successfully". One failure in 47 is too small a sample to measure a rate, but it shows that a default rolling deploy here isn't guaranteed to be invisible. A common cause is an old replica stopping while the load balancer still sends it requests; see [Handle SIGTERM in every container](/practices/handle-sigterm/).
+
+## Step 7: a bad release, with probes off
+
+Probes are **off by default** for Cluster environments ([options](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/command-options-general-eks.html)). Deploy v3, which listens on the wrong port, and keep the probe running:
+
+```bash
+aws elasticbeanstalk update-environment --environment-name atlas-lab-ebc-orders --version-label v3
+```
+
+```text title="Environment events (trimmed)"
+[45s]  INFO:  Pod '…-5f5bcb67d8-2r6fb' is running but not yet receiving traffic: the load balancer is still health-checking its target.
+[45s]  WARN:  targetGroupArn=… has '1' unhealthy targets … reason='Target.FailedHealthChecks'    (repeated)
+[729s] ERROR: Timed out after 12m0s waiting on: deployment-atlas-lab-ebc-orders, …-pod, …-replicaset, ingress-…-targetgroupbinding.
+[729s] ERROR: Deployment failed, pending rollback
+[729s] INFO:  Rolling back with applicationName='atlas-lab-ebc' applicationVersion='v2'
+[749s] INFO:  Rollback completed successfully
+[749s] ERROR: Failed to update environment. Rollback completed to previous successful deployment.
+```
+
+```text title="probe.sh output"
+[1s] HTTP 200 v2
+probe: 290 requests, 0 not HTTP 200
+```
+
+**Users never saw v3.** The first v3 replica started, but a pod doesn't receive traffic until the load balancer's health check passes, and this one never did. With `max-unavailable 0`, Kubernetes kept both v2 replicas until the new one was ready, so the rollout stopped at one bad pod. After **12 minutes** Beanstalk gave up and **rolled back to v2**, and the environment's version label returned to `v2`.
+
+<Aside type="note" title="Auto Mode moved pods in the middle of this">
+The deployment logs (step 10) show that at 08:35:53, EKS Auto Mode **consolidated nodes**. It evicted the v3 pod and a serving v2 pod with `Evicted pod: Underutilized`, and recreated them on another node. The probe still saw no errors: the second v2 replica, and the `PodDisruptionBudget` Beanstalk creates, kept the app available. Two replicas aren't just for load.
+</Aside>
+
+## Step 8: turn on a readiness probe
+
+Redeploy v2 with a readiness probe:
+
+```bash
+aws elasticbeanstalk update-environment --environment-name atlas-lab-ebc-orders --version-label v2 --option-settings \
+  Namespace=aws:elasticbeanstalk:eks:environment:readiness-probe,OptionName=enabled,Value=true \
+  Namespace=aws:elasticbeanstalk:eks:environment:readiness-probe,OptionName=period-seconds,Value=5
+```
+
+```text title="Events (trimmed)"
+[19s]  WARN: [DEBUG namespace=eb-atlas-lab-ebc-orders Pod=…-h5ht6] Unhealthy - Readiness probe failed:
+             Get "http://10.97.3.35:8080/": dial tcp 10.97.3.35:8080: connect: connection refused
+[38s]  INFO: Application replica ready: …-h5ht6
+[100s] INFO: Environment update completed successfully.
+```
+
+The probe failed once per new pod, before the app had started listening (`initial-delay-seconds` defaults to 0), and then passed. The update took 100 seconds, and 55 requests got 55 answers. Beanstalk passes Kubernetes warnings through as `DEBUG` events, which is the closest you get to `kubectl describe pod`.
+
+## Step 9: the bad release again, with the probe on
+
+```bash
+aws elasticbeanstalk update-environment --environment-name atlas-lab-ebc-orders --version-label v3
+```
+
+```text title="Events (trimmed)"
+[63s]  WARN:  [DEBUG …-cb684dff6-x6t7x] Unhealthy - Readiness probe failed: Get "http://10.97.3.96:8080/": … connection refused
+[650s] ERROR: Resource failed to become ready: Application failed to start within the expected time:
+              ReplicaSet "deployment-atlas-lab-ebc-orders-cb684dff6" has timed out progressing.
+[650s] ERROR: Deployment failed, pending rollback
+[650s] INFO:  Rollback completed successfully
+```
+
+```text title="probe.sh output"
+probe: 252 requests, 0 not HTTP 200
+```
+
+| | Probes off (step 7) | Readiness probe on (step 9) |
+|---|---|---|
+| First sign of trouble | Load balancer health check warnings | `Readiness probe failed … connection refused`: the actual cause |
+| Failure reported after | 729 s | 650 s |
+| Final error | Timed out waiting on four named resources | "Application failed to start within the expected time" |
+| Users affected | None (290 requests) | None (252 requests) |
+
+Either way users were protected. The load balancer health check did that in step 7. The probe makes the failure **say what's wrong**, from inside the pod, a minute after the release starts. Turn one on, ideally on a path that checks what your app needs. It's covered in [Configure EKS probes](/practices/eks-probes/), and the same reasoning applies here.
+
+## Step 10: clean up
+
+```bash
+./cleanup.sh            # waits up to 4 hours; NO_WAIT=1 ./cleanup.sh does phase 1 and exits
+./verify-cleanup.sh
+```
+
+Cleanup has two phases:
+
+1. **Now:** terminate the environment (Beanstalk only terminates a `Ready` environment, so the script waits if it's still launching or updating), delete the application and its versions, and delete **only the lab's own** log streams and deployment logs. The `/aws/elasticbeanstalk/*` log groups are shared by every Cluster environment in the account and Region, so they stay.
+2. **About three hours later:** once Beanstalk has deleted `beanstalk-cluster-<uuid>`, delete the lab stack: VPC, repository and roles. The roles must outlive the cluster, and the VPC can't be deleted while the cluster's network interfaces are in it.
+
+Termination took 95 seconds. The load balancer and certificate were deleted with the environment. **Two nodes kept running**, and Auto Mode even launched a new arm64 node during termination; `evidence/beanstalk-cluster/` records what ran until the cluster was deleted.
+
+Before you delete the lab, the deployment logs are worth a look. Beanstalk uploads a zip after every create, update and terminate to `s3://elasticbeanstalk-<region>-<account>/resources/environments/logs/deployments/<environment-id>/`. Each holds the Kubernetes events for the namespace, plus each pod's events and logs. That's where the consolidation in step 7 showed up.
+
+### If cleanup fails
+
+- **The environment won't terminate:** it must be `Ready`. Wait for the current operation to finish, or read its events.
+- **The lab stack fails to delete:** almost always because Beanstalk's cluster still exists. Run `./cleanup.sh` again later. Don't delete the `beanstalk-cluster-*` stack or cluster yourself; the docs say to leave service-managed stacks alone and to contact AWS Support if it isn't removed.
+- **Something is left:** `./verify-cleanup.sh` lists it. Search by the tag `project=container-atlas` in Tag Editor as well.
+
+## What you learned
+
+- Beanstalk Cluster turns "give me an image" into an EKS cluster with Auto Mode, a load balancer, a certificate and a PodDisruptionBudget, and **you pay for all of it**, including about three hours after you're done.
+- From the CLI you bring the **subnets and roles**; the console would make them for you.
+- A rolling deploy serves **two versions at once** for a while.
+- A release that never becomes healthy **never takes traffic**, and Beanstalk **rolls it back** after a timeout. A readiness probe makes the failure faster and explains it.
+- **Two replicas** protect you from more than load: Auto Mode moves pods to save money, mid-deploy.
+
+## Next
+
+- [Choosing an AWS container service](/architecture/choosing-a-service/): where Beanstalk Cluster fits next to ECS Express Mode and EKS Auto Mode.
+- [Lab: your first deployment on EKS Auto Mode](/eks/auto-mode-first-deployment/): the same EKS Auto Mode layer, without Beanstalk in front.

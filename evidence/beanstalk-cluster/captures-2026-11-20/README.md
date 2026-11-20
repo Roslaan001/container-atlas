@@ -1,0 +1,48 @@
+# Beanstalk Cluster: first environment (eu-west-2, 2026-11-20)
+
+Evidence for `content/docs/elastic-beanstalk/cluster-first-environment.mdx`, from `labs/beanstalk-cluster-first-environment/lab-test.sh`
+run with AWS CLI 2.41.2 and Podman 6.1.3.
+
+## How the run went
+- `run-part1.log`: steps 1–3. Images were built and pushed, and the environment was created at 08:09:04 UTC.
+  The script then stopped on two of its own bugs: Podman reused the v1 build for v2 and v3, and `--output text`
+  can't print the nested `Tier` field. The environment kept launching. v2 and v3 were rebuilt with `--no-cache`
+  and re-registered by hand (the commands are in the session notes), and both bugs are fixed in the script.
+- `run-part2.log`: waits for the environment, then `START_AT=4`, covering steps 4–9 and cleanup phase 1.
+- `deployment-logs/`: the six deployment-log zips Beanstalk uploaded to its S3 bucket, one for each create, update
+  and terminate. Each zip holds Kubernetes events and per-pod events and logs.
+- `after-terminate.log`: what kept running between termination and Beanstalk deleting its cluster, sampled every
+  10 minutes.
+
+## Findings (all observed, with times in UTC)
+- Creation took about 14.5 minutes to "Deployment passed health checks" (one sample; AWS says about 10 minutes for
+  the cluster, and 15 to 20 minutes for a first environment). `create-environment` was called at 08:09:04 and the cluster stack
+  `beanstalk-cluster-446fae32-…` was created at 08:09:47. Beanstalk waited for that stack until it assigned the
+  cluster at 08:21:01 (about 11 minutes after the stack was created). The load balancer was ready at about 08:23,
+  and the environment was Ready at about 08:24 (derived from the run log's elapsed times). The cluster runs EKS 1.36
+  with Auto Mode node pools `system` and `general-purpose`.
+- Nodes: two `c6a.large` (x86_64) ran the app's pods, and a `c6g.large` (arm64) ran no app pods. A third node was
+  added during the v2 rollout.
+- HTTPS only: `http://<cname>/` didn't answer.
+- v2 rolling deploy (default RollingUpdate, max-surge 1, max-unavailable 0, probes off): Ready after about 75 s.
+  v1 and v2 were both served for about a minute, and 1 of 47 requests got no response within 5 s (at 128 s, after
+  Beanstalk reported completion).
+- v3 (listens on port 5000 instead of $PORT), probes off: the first v3 pod never passed the ALB health check, and the
+  rollout never went past it. At 08:35:53 EKS Auto Mode consolidation evicted a v3 pod and a serving v2 pod
+  ("Evicted pod: Underutilized") and recreated them. Beanstalk's PodDisruptionBudget `pdb-atlas-lab-ebc-orders`
+  exists. After 729 s Beanstalk logged "Timed out after 12m0s waiting on: …", then "Deployment failed, pending
+  rollback", then rolled back to v2. Result: 290 requests, 0 failures, version label back to v2.
+- v2 with `aws:elasticbeanstalk:eks:environment:readiness-probe enabled=true, period-seconds=5`: Ready after
+  100 s, with 55 requests and 0 failures. Each new pod failed its first readiness check ("connection refused")
+  before it started listening.
+- v3 with the readiness probe on: the probe failed at 63 s. After 650 s Beanstalk logged "Application failed to start
+  within the expected time: ReplicaSet … has timed out progressing", then rolled back to v2. Result: 252 requests,
+  0 failures.
+- Terminate: 95 s to Terminated. The load balancer and ACM certificate were gone straight away. Two nodes
+  (`c6a.large`, and a `c6g.large` launched at 09:01 during termination) were still running afterwards; see
+  `after-terminate.log`.
+
+## Not established
+- Why Auto Mode added an arm64 node, and what runs on it (we can't use kubectl on a Beanstalk-operated cluster).
+- The unit of `ApplicationMetrics.Latency` in `describe-environment-health`.
+- Whether the single dropped request in the v2 deploy had a single cause; one failure in 47 is too small a sample.

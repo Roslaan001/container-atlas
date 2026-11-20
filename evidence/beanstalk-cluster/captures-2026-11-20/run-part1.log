@@ -1,0 +1,17 @@
+[0s] step 1: stack (VPC, ECR repository, IAM roles)
+[76s] step 2: build and push three images
+[187s]    v1: 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebc@sha256:3d6ed063009285164c752475693955499eb9c196f146cbcad29c64cf21f5c26d
+[207s]    v2: 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebc@sha256:3d6ed063009285164c752475693955499eb9c196f146cbcad29c64cf21f5c26d
+[364s]    v3: 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebc@sha256:3d6ed063009285164c752475693955499eb9c196f146cbcad29c64cf21f5c26d
+[364s] step 3: application, version v1, environment
+
+aws: [ERROR]: 'str' object has no attribute 'items'
+== phase 1: environment and application
+
+aws: [ERROR]: An error occurred (InvalidParameterValue) when calling the TerminateEnvironment operation: Environment atlas-lab-ebc-orders is currently in Launching state and not eligible for termination. Allowed states are Ready and Terminated.
+[5s] event INFO: Starting cluster assignment for environment: atlas-lab-ebc-orders
+[18s] status: Launching	Grey	No Data
+[37s] event INFO: Creating CloudFormation stack for cluster infrastructure named: arn:aws:cloudformation:eu-west-2:111122223333:stack/beanstalk-cluster-446fae32-7215-4c75-910e-764bae7dc3fe/c096d870-e4b9-11f1-9a11-02fff38dfe11. This is a one-time operation and generally takes about 10 minutes.
+[37s] event INFO: Waiting for CloudFormation stack 'beanstalk-cluster-446fae32-7215-4c75-910e-764bae7dc3fe'
+[37s] event INFO: Using image URI 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebc@sha256:3d6ed063009285164c752475693955499eb9c196f146cbcad29c64cf21f5c26d for environment: atlas-lab-ebc-orders
+[61s] event INFO: Environment health has transitioned to No Data.

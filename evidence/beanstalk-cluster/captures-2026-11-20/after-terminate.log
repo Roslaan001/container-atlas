@@ -1,0 +1,3 @@
+# Sampled every 10 minutes after the environment was terminated at 09:03:03 UTC. Columns: time, cluster status, running instances (id type launch), public IPv4 count
+09:07:46  cluster=ACTIVE  instances=[i-06bcc741c3c6f2d2a c6g.large 2026-11-20T09:01:17+00:00;i-0728f7d3155be8891 c6a.large 2026-11-20T08:46:07+00:00;]  public_ipv4=2
+# 09:07–09:21 UTC: no samples; this machine lost its connection to AWS.

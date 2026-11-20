@@ -1,0 +1,138 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Container Atlas lab "beanstalk-cluster-first-environment". The VPC, ECR repository and IAM roles a
+  Beanstalk Cluster environment needs. Beanstalk creates the EKS cluster itself, in its own stack.
+  Delete this stack only after Beanstalk's beanstalk-cluster-* stack for these subnets is gone.
+
+Resources:
+  # Beanstalk Cluster needs subnets in at least two Availability Zones, with DNS hostnames and DNS
+  # resolution turned on, and at least 32 free IP addresses each. Public subnets with an internet
+  # gateway and no NAT gateway are the cheapest shape that meets that.
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.97.0.0/22
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: atlas-lab-ebc }, { Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-cluster-first-environment }]
+
+  Igw:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-cluster-first-environment }]
+
+  IgwAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw }
+
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.97.0.0/23
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: atlas-lab-ebc-a }, { Key: kubernetes.io/role/elb, Value: '1' }, { Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-cluster-first-environment }]
+
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.97.2.0/23
+      AvailabilityZone: !Select [1, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: atlas-lab-ebc-b }, { Key: kubernetes.io/role/elb, Value: '1' }, { Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-cluster-first-environment }]
+
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-cluster-first-environment }]
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttach
+    Properties: { RouteTableId: !Ref RouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Igw }
+
+  SubnetARoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetA, RouteTableId: !Ref RouteTable }
+
+  SubnetBRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetB, RouteTableId: !Ref RouteTable }
+
+  # The lab pushes prebuilt images here, so Beanstalk doesn't need CodeBuild or an image build role.
+  Repository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: atlas-lab-ebc
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration: { ScanOnPush: true }
+      EmptyOnDelete: true
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-cluster-first-environment }]
+
+  # The three roles the AWS CLI path requires (the console creates them for you; the CLI doesn't).
+  # Policies are the ones the Beanstalk Cluster permissions page lists. Lab-specific names keep them
+  # apart from any aws-elasticbeanstalk-eks-* roles the console created in your account.
+  ClusterRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: atlas-lab-ebc-cluster
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: eks.amazonaws.com }
+            Action: [sts:AssumeRole, sts:TagSession]
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEKSClusterPolicy
+        - arn:aws:iam::aws:policy/AmazonEKSNetworkingPolicy
+        - arn:aws:iam::aws:policy/AmazonEKSComputePolicy
+        - arn:aws:iam::aws:policy/AmazonEKSBlockStoragePolicy
+        - arn:aws:iam::aws:policy/AmazonEKSLoadBalancingPolicy
+        - arn:aws:iam::aws:policy/AWSElasticBeanstalkEKSTagging
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-cluster-first-environment }]
+
+  NodeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: atlas-lab-ebc-node
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEKSWorkerNodeMinimalPolicy
+        - arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-cluster-first-environment }]
+
+  ObservabilityRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: atlas-lab-ebc-observability
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: pods.eks.amazonaws.com }
+            Action: [sts:AssumeRole, sts:TagSession]
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy
+        - arn:aws:iam::aws:policy/AWSElasticBeanstalkEKSObservability
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: beanstalk-cluster-first-environment }]
+
+Outputs:
+  Subnets:
+    Value: !Join [',', [!Ref SubnetA, !Ref SubnetB]]
+  RepositoryUri:
+    Value: !GetAtt Repository.RepositoryUri
+  ClusterRoleArn:
+    Value: !GetAtt ClusterRole.Arn
+  NodeRoleArn:
+    Value: !GetAtt NodeRole.Arn
+  ObservabilityRoleArn:
+    Value: !GetAtt ObservabilityRole.Arn
