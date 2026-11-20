@@ -71,7 +71,7 @@
 		eks: 'Choose something else if nobody on the team will own Kubernetes version upgrades and the tools you install into the cluster, or if paying at least US$0.10 per hour per cluster for the control plane is significant for you.',
 		lambda: 'Choose something else if any request can run longer than 30 minutes, the image is larger than 10 GB uncompressed, you need GPUs, or traffic is steady enough that always-on compute is cheaper.',
 		batch: 'Choose something else for anything that serves requests: Batch runs jobs to completion; it is not a service host.',
-		beanstalk: 'Choose something else if you need fine control over orchestration, or your team already knows ECS or EKS well enough to use them directly.',
+		beanstalk: 'Choose something else if you need fine control over orchestration, or your team already knows ECS or EKS well enough to use them directly. Beanstalk Cluster environments also carry EKS fixed costs: in our test, about US$0.36 per hour for two small replicas, and the cluster stays (and charges) for about three hours after the last environment is gone.',
 		rosa: 'Choose something else unless OpenShift itself (its developer tooling, security model or Red Hat support) is a requirement: ROSA adds service fees on top of the infrastructure.',
 	};
 

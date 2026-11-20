@@ -6,7 +6,7 @@ sidebar:
 atlas:
   type: reference
   status: draft
-  last_reviewed: 2026-11-19
+  last_reviewed: 2026-11-20
   level: beginner
   environment: conceptual
   competencies:
@@ -44,13 +44,14 @@ The rules are simple on purpose, and they can't know your constraints. If the re
 
 ## The facts the rules rely on
 
-Measured facts come from Container Atlas runs in eu-west-2 on 2026-11-19. Documented facts come from the AWS pages listed in the references, checked the same day.
+Measured facts come from Container Atlas runs in eu-west-2 on 2026-11-19 and 2026-11-20. Documented facts come from the AWS pages listed in the references, checked the same day.
 
 | Fact | Source |
 |---|---|
 | An idle ECS Express Mode service (one 0.25 vCPU task, a load balancer, three public IPv4 addresses) costs about **US$0.07 per hour** | Measured: [ECS Express Mode lab](/ecs/express-first-deployment/) |
 | An EKS Auto Mode cluster with one small node and a load balancer costs about **US$0.27 per hour**, of which **US$0.10** is the control plane, charged even with nothing running | Measured: [EKS Auto Mode lab](/eks/auto-mode-first-deployment/) |
 | First deployment: about **4 minutes** on ECS Express Mode; about **11 minutes** for an EKS cluster, plus about 30 seconds for the first pods | Measured: both labs |
+| An Elastic Beanstalk **Cluster** environment with two small replicas costs about **US$0.36 per hour**: the EKS control plane, two Auto Mode nodes chosen by AWS, a load balancer and public IPv4 addresses. Its first environment takes about **12 to 15 minutes**, and its cluster is kept for **about three hours** after the last environment is terminated, still charging | Measured: [Beanstalk Cluster lab](/elastic-beanstalk/cluster-first-environment/) |
 | A Lambda function can run for at most **30 minutes** per invocation, and a container image can be at most **10 GB** uncompressed, for one CPU architecture | Documented: Lambda quotas. The single-architecture rule was also [reproduced](/incidents/exec-format-error/). |
 | AWS Batch and Elastic Beanstalk have **no additional charge**: you pay for the compute and other resources they create | Documented: pricing pages |
 | ROSA with hosted control planes charges **US$0.25 per hour per cluster** plus **US$0.171 per hour per 4 worker vCPUs**, on top of AWS infrastructure | Documented: ROSA pricing page |

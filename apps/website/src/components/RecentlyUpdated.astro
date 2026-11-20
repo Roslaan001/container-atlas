@@ -1,6 +1,7 @@
 ---
-// The most recently reviewed pages, from each page's `atlas.last_reviewed`, so the homepage shows
-// what changed without anyone maintaining a list.
+// The most recently changed pages (by git history), so the homepage shows what changed without anyone
+// maintaining a list.
+import { execFileSync } from 'node:child_process';
 import { getCollection } from 'astro:content';
 
 interface Props {
@@ -16,17 +17,36 @@ const TYPE: Record<string, string> = {
 	'case-study': 'Case study',
 	reference: 'Reference',
 };
+// When each page last changed, from git. A shallow clone (CI without full history) would give every page
+// the date of the single fetched commit, so fall back to the page's review date there.
+const shallow = (() => {
+	try {
+		return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() === 'true';
+	} catch {
+		return true;
+	}
+})();
+const changedOn = (filePath: string | undefined, fallback: Date): Date => {
+	if (shallow || !filePath) return fallback;
+	try {
+		const iso = execFileSync('git', ['log', '-1', '--format=%cI', '--', filePath], { encoding: 'utf8' }).trim();
+		return iso ? new Date(iso) : fallback;
+	} catch {
+		return fallback;
+	}
+};
 const pages = (await getCollection('docs', (d) => !!d.data.atlas && d.data.atlas.type !== 'meta' && d.id !== '404'))
-	.sort((a, b) => b.data.atlas!.last_reviewed.getTime() - a.data.atlas!.last_reviewed.getTime() || a.data.title.localeCompare(b.data.title))
+	.map((p) => ({ p, when: changedOn(p.filePath, p.data.atlas!.last_reviewed) }))
+	.sort((a, b) => b.when.getTime() - a.when.getTime() || a.p.data.title.localeCompare(b.p.data.title))
 	.slice(0, limit);
 const day = (d: Date) => d.toISOString().slice(0, 10);
 ---
 
 <ul class="atlas-recent">
-	{pages.map((p) => (
+	{pages.map(({ p, when }) => (
 		<li>
 			<a href={`/${p.id}/`}>{p.data.title}</a>
-			<span>{TYPE[p.data.atlas!.type] ?? p.data.atlas!.type} · reviewed <time datetime={day(p.data.atlas!.last_reviewed)}>{day(p.data.atlas!.last_reviewed)}</time></span>
+			<span>{TYPE[p.data.atlas!.type] ?? p.data.atlas!.type} · {shallow ? 'reviewed' : 'updated'} <time datetime={day(when)}>{day(when)}</time></span>
 		</li>
 	))}
 </ul>

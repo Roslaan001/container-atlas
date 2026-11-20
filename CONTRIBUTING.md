@@ -25,6 +25,10 @@ atlas:
   level: intermediate     # beginner | intermediate | advanced | expert
   environment: local      # conceptual | simulated | local | aws
   evidence_source: reproduced-local   # incidents only
+  services: [Local, ECS, EKS]          # incidents only: builds the Incident Library tables
+  symptoms:                            # incidents only: what a reader would search for; `code` allowed
+    - 'Exit code 137'
+    - '`OOMKilled`'
   tested_with: [Podman 6.1.3, python:3.13-alpine image]
   competencies: [foundations.diagnose.oom]
   references:
@@ -47,13 +51,21 @@ See [Content status and trust](content/docs/about/content-status.md) for what ea
 | An incident | `content/docs/incidents/` | `incidents/exit-code-137.mdx` |
 | An AWS lab | `content/docs/<service>/` and `labs/<lab>/` | `ecs/express-first-deployment.mdx` |
 
+Some pages are **generated from this metadata**, so you don't edit them by hand:
+
+- the [Incident Library](content/docs/incidents/index.mdx) tables, from each incident's `services`, `symptoms` and `level`;
+- the Labs page (`apps/website/src/pages/labs.astro`), from each lab's `lab:` block;
+- the roadmap, from `competencies`, and the homepage's "Recently updated" list.
+
+Every other page needs **a link from its section's overview** (`content/docs/<section>/index.md`). `npm run check` fails if a lesson, lab, practice or other page isn't linked from its overview, so that every page can be found without the sidebar.
+
 ### Incidents
 
 An incident teaches investigation, not memorisation. Include: briefing, impact, evidence, questions to answer before the hints, progressive hints in `<details>`, root cause, a tested resolution, prevention, lessons learned and a senior engineer challenge. A good incident contains a plausible wrong answer, like the teammate's "both are OOM" in the exit 137 incident.
 
 ### AWS labs
 
-Every AWS lab must meet the [lab safety standard](content/docs/about/lab-safety.md), and the build enforces the metadata part of it: a priced cost disclosure, a resource inventory, the permissions needed, and a cleanup verification command. Start from `labs/ecs-express-first-deployment/`, which has a CloudFormation stack, `cleanup.sh`, a read-only `verify-cleanup.sh`, and a `lab-test.sh` that runs the whole lab end to end so it can be re-verified. Open an issue before starting a new lab, because labs are expensive to maintain.
+Every AWS lab must meet the [lab safety standard](content/docs/about/lab-safety.md), and the build enforces the metadata part of it: a priced cost disclosure, a resource inventory, the permissions needed, and a cleanup verification command. Start from `labs/ecs-express-first-deployment/`, which has a CloudFormation stack, `cleanup.sh`, a read-only `verify-cleanup.sh`, and a `lab-test.sh` that runs the whole lab end to end so it can be re-verified. `labs/beanstalk-cluster-first-environment/` shows the patterns for harder cases: resources that AWS deletes on its own schedule (cleanup waits, and treats a failed AWS call as "still there", never as "gone"), a minimum AWS CLI version check, and `START_AT` to resume a long run after a failure. Open an issue before starting a new lab, because labs are expensive to maintain.
 
 ### Evidence scripts
 
