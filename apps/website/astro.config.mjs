@@ -48,11 +48,14 @@ export default defineConfig({
 		starlight({
 			title: 'Container Atlas',
 			description: 'The open-source field guide to container engineering on AWS.',
-			// TODO: point at the real repository once it exists.
-			// social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/<org>/container-atlas' }],
+			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/Roslaan001/container-atlas' }],
+			// Entry file paths are relative to apps/website (for example ../../content/docs/…), so the
+			// base points there and the URL resolves to the file's real place in the repository.
+			editLink: { baseUrl: 'https://github.com/Roslaan001/container-atlas/edit/main/apps/website/' },
 			customCss: ['./src/styles/atlas.css'],
 			components: {
 				PageTitle: './src/components/PageTitle.astro',
+				MarkdownContent: './src/components/MarkdownContent.astro',
 			},
 			sidebar: [
 				{ label: 'Roadmap', link: '/roadmap/' },

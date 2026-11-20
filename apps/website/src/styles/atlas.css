@@ -109,3 +109,33 @@
 .atlas-lab-lists p {
 	margin: 0.25rem 0 0;
 }
+
+/* Evidence source chip in the metadata strip. */
+.atlas-evidence {
+	font-weight: 600;
+}
+
+/* Sources and roadmap competencies after the page content. */
+.atlas-sources {
+	margin-top: 3rem;
+	padding-top: 1.5rem;
+	border-top: 1px solid var(--sl-color-gray-5);
+	display: grid;
+	gap: 1.5rem;
+	font-size: var(--sl-text-sm);
+}
+.atlas-sources h2 {
+	font-size: var(--sl-text-lg);
+	margin: 0;
+}
+.atlas-sources p {
+	margin: 0.25rem 0 0;
+	color: var(--sl-color-gray-3);
+}
+.atlas-sources ul {
+	margin: 0.5rem 0 0;
+	padding-inline-start: 1.25rem;
+}
+.atlas-sources li + li {
+	margin-top: 0.25rem;
+}

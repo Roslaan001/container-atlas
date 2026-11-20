@@ -1,0 +1,46 @@
+---
+// Wraps Starlight's page body and adds, after the content, the AWS sources and the roadmap
+// competencies declared in each page's `atlas` frontmatter. The build requires these fields, so
+// readers should be able to see them.
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+import { getEntries } from 'astro:content';
+
+const atlas = Astro.locals.starlightRoute?.entry.data.atlas;
+const show = atlas && atlas.type !== 'meta';
+const references = show ? atlas.references : [];
+const competencies = show && atlas.competencies.length > 0 ? await getEntries(atlas.competencies) : [];
+---
+
+<Default><slot /></Default>
+{
+	(references.length > 0 || competencies.length > 0) && (
+		<footer class="atlas-sources">
+			{references.length > 0 && (
+				<section aria-labelledby="atlas-sources-heading">
+					<h2 id="atlas-sources-heading">Sources</h2>
+					<p>This page is based on these references, checked on the page's review date.</p>
+					<ul>
+						{references.map((r) => (
+							<li>
+								<a href={r.url} rel="external">{r.title}</a>
+							</li>
+						))}
+					</ul>
+				</section>
+			)}
+			{competencies.length > 0 && (
+				<section aria-labelledby="atlas-competencies-heading">
+					<h2 id="atlas-competencies-heading">On the roadmap</h2>
+					<p>This page helps you build:</p>
+					<ul>
+						{competencies.map((c) => (
+							<li>
+								<a href={`/roadmap/#${c.id}`}>{c.data.title}</a>
+							</li>
+						))}
+					</ul>
+				</section>
+			)}
+		</footer>
+	)
+}
