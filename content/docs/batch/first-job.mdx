@@ -1,0 +1,215 @@
+---
+title: "Lab: your first AWS Batch jobs on Fargate"
+description: Run container jobs with AWS Batch on Fargate. Watch a job move through its states, run an array job in parallel, let Batch retry a flaky job, and see what scheduling overhead does to short jobs.
+sidebar:
+  order: 1
+  label: "Lab: first jobs on Fargate"
+atlas:
+  type: lab
+  status: aws-verified
+  last_reviewed: 2026-11-20
+  level: beginner
+  environment: aws
+  aws_region: eu-west-2
+  tested_with:
+    - AWS Batch with a managed Fargate compute environment (max 4 vCPUs)
+    - Jobs of 0.25 vCPU and 512 MiB running python:3.13-alpine from Amazon ECR Public
+    - AWS CLI 2.36.44
+  competencies:
+    - batch.concepts.architecture
+    - batch.deploy.first-job
+  references:
+    - title: What is AWS Batch?
+      url: https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html
+    - title: When to use AWS Batch (AWS best practice)
+      url: https://docs.aws.amazon.com/batch/latest/userguide/bestpractice1.html
+    - title: Jobs stuck in a RUNNABLE status
+      url: https://docs.aws.amazon.com/batch/latest/userguide/job_stuck_in_runnable.html
+    - title: AWS Batch pricing
+      url: https://aws.amazon.com/batch/pricing/
+    - title: AWS Fargate pricing
+      url: https://aws.amazon.com/fargate/pricing/
+  known_limitations:
+    - Timings come from two runs of the lab in eu-west-2. Scheduling times vary; treat them as an order of magnitude.
+    - Prices were taken from the AWS Price List API for eu-west-2 on 2026-11-19.
+  lab:
+    tier: aws
+    duration_minutes: 40
+    cost:
+      estimate: Finishing the lab costs well under US$0.01 in Fargate time. AWS Batch itself has no additional charge.
+      hourly_if_left_running_usd: 0.0001
+      region: eu-west-2
+      priced_on: 2026-11-19
+      drivers:
+        - Fargate at about US$0.014 per hour for each 0.25 vCPU / 0.5 GB job, only while jobs run
+        - a few kilobytes of CloudWatch Logs
+        - the compute environment scales to zero, so an idle lab costs nothing beyond log storage
+    permissions:
+      - CloudFormation, to create and delete the lab stack
+      - IAM, to create the jobs' execution role and pass it to AWS Batch (iam:CreateRole, iam:AttachRolePolicy, iam:PassRole)
+      - AWS Batch, to create compute environments, job queues and job definitions, and to submit, describe and terminate jobs
+      - EC2, to create the VPC, subnet and security group
+      - CloudWatch Logs, to read job logs
+    resources:
+      - "From the stack: a VPC with one public subnet, an internet gateway, a security group, a log group, an execution role, a Fargate compute environment, a job queue and two job definitions"
+      - "Created once per account if missing: the AWSServiceRoleForBatch service-linked role (no charge)"
+      - "Left behind by design: deleted job definitions stay in the INACTIVE state; they cost nothing and can't be used"
+    cleanup:
+      automated: true
+      verify_command: ./verify-cleanup.sh
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+AWS Batch runs **jobs**: containers that start, do their work and finish. You don't run servers or services. You put jobs in a **queue**, and Batch starts compute for them, runs them, retries them if you ask, and scales back to nothing when the queue is empty.
+
+**You will:**
+
+1. create a Fargate compute environment, a job queue and two job definitions,
+2. run one job and watch every state it passes through,
+3. run an **array job** of five children in parallel,
+4. let Batch **retry** a job that fails twice before it succeeds,
+5. clean up and prove it.
+
+A companion incident, "Stuck in RUNNABLE" (coming next), will use the same setup to show what happens when a job can never run.
+
+## The building blocks
+
+| Object | What it is | In this lab |
+|---|---|---|
+| **Compute environment** | Where jobs run: Fargate, EC2 or EKS capacity, with a maximum size | `atlas-lab-fargate`: Fargate, at most 4 vCPUs at a time |
+| **Job queue** | Where jobs wait. Linked to one or more compute environments, in order | `atlas-lab-queue`, which also cancels jobs that can never run |
+| **Job definition** | A template for a job: image, command, CPU, memory, roles, retries, timeout | `atlas-lab-report` and `atlas-lab-flaky` |
+| **Job** | One run of a job definition, submitted to a queue | What you submit with `aws batch submit-job` |
+
+On Fargate, Batch runs your jobs on Amazon ECS for you: in testing, the compute environment came with its own ECS cluster, named `AWSBatch-atlas-lab-fargate-…`. Batch adds the queue, the retries and the scaling on top.
+
+## Before you start
+
+- Read the [lab safety standard](/about/lab-safety/).
+- Install the AWS CLI v2 and Python 3 (used by `watch-job.sh`).
+- Get the lab files: `labs/batch-first-job/` contains `stack.yaml`, `watch-job.sh`, `cleanup.sh` and `verify-cleanup.sh`.
+
+```bash
+export AWS_REGION=eu-west-2
+cd labs/batch-first-job
+```
+
+## Step 1: create the environment
+
+```bash
+aws cloudformation deploy --stack-name atlas-lab-batch --template-file stack.yaml \
+  --capabilities CAPABILITY_IAM --tags project=container-atlas lab=batch-first-job
+aws batch describe-compute-environments --compute-environments atlas-lab-fargate \
+  --query 'computeEnvironments[0].[state,status]' --output text
+```
+
+```text
+ENABLED	VALID
+```
+
+The stack took about three minutes in testing. The compute environment must be `VALID` before jobs can run. If it's `INVALID`, its `statusReason` says why.
+
+Two details in `stack.yaml` matter:
+
+- The job definitions set `NetworkConfiguration: { AssignPublicIp: ENABLED }`. The lab's subnet is public with no NAT gateway, so without a public IP the jobs couldn't pull their image. See the [image pull incident](/incidents/image-pull-failures/).
+- The job queue has `JobStateTimeLimitActions`, which cancel jobs that can never run instead of letting them block the queue. The incident covers this.
+
+## Step 2: one job, every state
+
+```bash
+J1=$(aws batch submit-job --job-name report-once --job-queue atlas-lab-queue \
+  --job-definition atlas-lab-report --query jobId --output text)
+./watch-job.sh "$J1"
+```
+
+```text title="First run"
+[2s] RUNNABLE
+[22s] RUNNING
+[68s] SUCCEEDED  reason: Essential container in task exited
+```
+
+A job moves through `SUBMITTED`, `PENDING`, `RUNNABLE`, `STARTING`, `RUNNING` and then `SUCCEEDED` or `FAILED`. Some states pass too quickly for a 5-second poll to see. `RUNNABLE` means the job is ready and waiting for capacity. `STARTING` means Batch is launching its container.
+
+The job's own work is a 20-second `sleep`. From submission to `SUCCEEDED` took **68 seconds**. Getting the job onto Fargate took longer than the job itself.
+
+<Aside type="note" title="What AWS says about short jobs">
+AWS's [When to use AWS Batch](https://docs.aws.amazon.com/batch/latest/userguide/bestpractice1.html) best practice warns that for jobs that run only a few seconds, "the overhead to schedule the batch job might take longer than the runtime of the job itself". AWS suggests grouping tasks so each job runs **3–5 minutes**. It also says Batch is a scheduler that optimises for cost and throughput: if you need a response within seconds, use a service on ECS or EKS instead.
+</Aside>
+
+Read the job's log:
+
+```bash
+aws logs filter-log-events --log-group-name /container-atlas/batch-lab --log-stream-name-prefix report/ \
+  --query 'events[].message' --output text | tr '\t' '\n'
+```
+
+```text
+report job 7412b1ee-aa3e-44c2-8927-f7f56e6a28a1 attempt 1
+processing region eu-west (array index 0) on ip-10-92-0-119.eu-west-2.compute.internal
+done
+```
+
+## Step 3: an array job
+
+An **array job** runs many copies of the same job definition. Each child gets its own `AWS_BATCH_JOB_ARRAY_INDEX`, and the job uses it to pick its share of the work: here, one region each.
+
+```bash
+J2=$(aws batch submit-job --job-name report-all-regions --job-queue atlas-lab-queue \
+  --job-definition atlas-lab-report --array-properties size=5 --query jobId --output text)
+./watch-job.sh "$J2"
+```
+
+```text title="First run"
+[2s] SUBMITTED
+[8s] PENDING  children: RUNNABLE=5
+[68s] PENDING  children: RUNNING=4, SUCCEEDED=1
+[88s] SUCCEEDED  children: SUCCEEDED=5
+```
+
+The five children started within about five seconds of each other and ran **in parallel**. The whole array finished in 88 seconds, barely longer than one job. The compute environment's 4-vCPU maximum allows sixteen 0.25-vCPU jobs at once, so all five fitted.
+
+## Step 4: retries
+
+`atlas-lab-flaky` fails on its first two attempts and succeeds on the third. It stands in for a job that depends on something unreliable. Its job definition has `RetryStrategy: { Attempts: 3 }`.
+
+```bash
+J3=$(aws batch submit-job --job-name flaky --job-queue atlas-lab-queue \
+  --job-definition atlas-lab-flaky --query jobId --output text)
+./watch-job.sh "$J3"
+aws batch describe-jobs --jobs "$J3" --query 'jobs[0].attempts[].container.exitCode' --output text
+```
+
+```text title="First run"
+[2s] SUBMITTED
+[9s] RUNNABLE
+[24s] STARTING
+[31s] RUNNING
+[132s] SUCCEEDED  reason: Essential container in task exited
+1	1	0
+```
+
+Three attempts, exit codes 1, 1 and 0. Batch re-ran the job on a fresh container after each failure, and the job as a whole **succeeded**. Each attempt is a new container, so anything a failed attempt wrote to its local disk is gone. Make retried jobs **idempotent**: running them twice must be safe.
+
+`RetryStrategy` also accepts `EvaluateOnExit` rules, so you can retry only on errors that are worth retrying (for example, a lost Spot instance) and fail fast on real bugs.
+
+## Step 5: clean up, and prove it
+
+```bash
+./cleanup.sh
+./verify-cleanup.sh
+```
+
+`cleanup.sh` terminates any jobs that haven't finished, then deletes the stack: queue, compute environment, job definitions, VPC and log group. Deleted job definitions stay visible as `INACTIVE`; that's normal, and they cost nothing.
+
+The first test run of this lab was interrupted by a network drop on the test machine, and the cleanup trap still removed everything: `verify-cleanup.sh` reported `Everything from the lab is gone.`
+
+## What you learned
+
+- Batch is a **queue and a scheduler** in front of compute. Compute appears when jobs need it and disappears afterwards, so an idle Batch setup costs nothing.
+- **Scheduling has overhead.** For a 20-second job, waiting took longer than working. Group small tasks into jobs of a few minutes.
+- **Array jobs** fan work out with one command. **Retries** need idempotent jobs.
+
+## Next
+
+- "Stuck in RUNNABLE" (coming next): the job that can never run, and how the queue's time-limit action saves the queue behind it.

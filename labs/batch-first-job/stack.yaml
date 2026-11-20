@@ -1,0 +1,152 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Container Atlas lab "batch-first-job". A Fargate compute environment, a job queue and two job
+  definitions for AWS Batch. Everything is deleted with the stack.
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.92.0.0/24
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: atlas-lab-batch }, { Key: project, Value: container-atlas }, { Key: lab, Value: batch-first-job }]
+  Igw:
+    Type: AWS::EC2::InternetGateway
+    Properties: { Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: batch-first-job }] }
+  IgwAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw }
+  # One public subnet. Jobs get a public IP (see the job definitions) so they can pull images
+  # and write logs without a NAT gateway.
+  Subnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.92.0.0/25
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: batch-first-job }]
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties: { VpcId: !Ref Vpc, Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: batch-first-job }] }
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttach
+    Properties: { RouteTableId: !Ref RouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Igw }
+  SubnetRoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref Subnet, RouteTableId: !Ref RouteTable }
+  JobSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Batch jobs, egress only
+      VpcId: !Ref Vpc
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: batch-first-job }]
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: /container-atlas/batch-lab, RetentionInDays: 1 }
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{ Effect: Allow, Principal: { Service: ecs-tasks.amazonaws.com }, Action: sts:AssumeRole }]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy]
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: batch-first-job }]
+
+  # Fargate capacity, at most 4 vCPUs at a time. With no jobs, it costs nothing.
+  ComputeEnvironment:
+    Type: AWS::Batch::ComputeEnvironment
+    Properties:
+      ComputeEnvironmentName: atlas-lab-fargate
+      Type: MANAGED
+      State: ENABLED
+      ComputeResources:
+        Type: FARGATE
+        MaxvCpus: 4
+        Subnets: [!Ref Subnet]
+        SecurityGroupIds: [!Ref JobSecurityGroup]
+      Tags: { project: container-atlas, lab: batch-first-job }
+
+  # Jobs that can never run (for example, they need more vCPUs than the compute environment has)
+  # are cancelled automatically after 10 minutes, the shortest time AWS Batch allows, instead of
+  # blocking the queue.
+  JobQueue:
+    Type: AWS::Batch::JobQueue
+    Properties:
+      JobQueueName: atlas-lab-queue
+      Priority: 1
+      State: ENABLED
+      ComputeEnvironmentOrder: [{ Order: 1, ComputeEnvironment: !Ref ComputeEnvironment }]
+      JobStateTimeLimitActions:
+        - { Reason: 'MISCONFIGURATION:COMPUTE_ENVIRONMENT_MAX_RESOURCE', State: RUNNABLE, MaxTimeSeconds: 600, Action: CANCEL }
+        - { Reason: 'MISCONFIGURATION:JOB_RESOURCE_REQUIREMENT', State: RUNNABLE, MaxTimeSeconds: 600, Action: CANCEL }
+      Tags: { project: container-atlas, lab: batch-first-job }
+
+  # Processes one "region" of a report. In an array job, AWS_BATCH_JOB_ARRAY_INDEX says which one.
+  ReportJob:
+    Type: AWS::Batch::JobDefinition
+    Properties:
+      JobDefinitionName: atlas-lab-report
+      Type: container
+      PlatformCapabilities: [FARGATE]
+      Timeout: { AttemptDurationSeconds: 300 }
+      ContainerProperties:
+        Image: public.ecr.aws/docker/library/python:3.13-alpine
+        Command:
+          - python
+          - -c
+          - |
+            import os, time, socket
+            regions = ["eu-west", "eu-north", "us-east", "us-west", "ap-south"]
+            i = int(os.environ.get("AWS_BATCH_JOB_ARRAY_INDEX", "0"))
+            print(f"report job {os.environ.get('AWS_BATCH_JOB_ID')} attempt {os.environ.get('AWS_BATCH_JOB_ATTEMPT')}", flush=True)
+            print(f"processing region {regions[i % len(regions)]} (array index {i}) on {socket.gethostname()}", flush=True)
+            time.sleep(20)
+            print("done", flush=True)
+        ResourceRequirements: [{ Type: VCPU, Value: '0.25' }, { Type: MEMORY, Value: '512' }]
+        ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+        NetworkConfiguration: { AssignPublicIp: ENABLED }
+        FargatePlatformConfiguration: { PlatformVersion: LATEST }
+        RuntimePlatform: { CpuArchitecture: X86_64, OperatingSystemFamily: LINUX }
+        LogConfiguration:
+          LogDriver: awslogs
+          Options: { awslogs-group: /container-atlas/batch-lab, awslogs-region: !Ref AWS::Region, awslogs-stream-prefix: report }
+      Tags: { project: container-atlas, lab: batch-first-job }
+
+  # Fails on its first two attempts, then succeeds: a stand-in for a flaky dependency.
+  FlakyJob:
+    Type: AWS::Batch::JobDefinition
+    Properties:
+      JobDefinitionName: atlas-lab-flaky
+      Type: container
+      PlatformCapabilities: [FARGATE]
+      RetryStrategy: { Attempts: 3 }
+      Timeout: { AttemptDurationSeconds: 300 }
+      ContainerProperties:
+        Image: public.ecr.aws/docker/library/python:3.13-alpine
+        Command:
+          - python
+          - -c
+          - |
+            import os, sys
+            attempt = int(os.environ.get("AWS_BATCH_JOB_ATTEMPT", "1"))
+            print(f"flaky job attempt {attempt}", flush=True)
+            if attempt < 3:
+                print("upstream service unavailable, giving up this attempt", flush=True)
+                sys.exit(1)
+            print("upstream service answered, done", flush=True)
+        ResourceRequirements: [{ Type: VCPU, Value: '0.25' }, { Type: MEMORY, Value: '512' }]
+        ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+        NetworkConfiguration: { AssignPublicIp: ENABLED }
+        FargatePlatformConfiguration: { PlatformVersion: LATEST }
+        RuntimePlatform: { CpuArchitecture: X86_64, OperatingSystemFamily: LINUX }
+        LogConfiguration:
+          LogDriver: awslogs
+          Options: { awslogs-group: /container-atlas/batch-lab, awslogs-region: !Ref AWS::Region, awslogs-stream-prefix: flaky }
+      Tags: { project: container-atlas, lab: batch-first-job }
+
+Outputs:
+  JobQueue: { Value: !Ref JobQueue }
