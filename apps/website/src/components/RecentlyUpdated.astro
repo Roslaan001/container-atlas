@@ -1,0 +1,51 @@
+---
+// The most recently reviewed pages, from each page's `atlas.last_reviewed`, so the homepage shows
+// what changed without anyone maintaining a list.
+import { getCollection } from 'astro:content';
+
+interface Props {
+	limit?: number;
+}
+const { limit = 6 } = Astro.props;
+const TYPE: Record<string, string> = {
+	lab: 'Lab',
+	incident: 'Incident',
+	lesson: 'Lesson',
+	practice: 'Best practice',
+	concept: 'Concept',
+	'case-study': 'Case study',
+	reference: 'Reference',
+};
+const pages = (await getCollection('docs', (d) => !!d.data.atlas && d.data.atlas.type !== 'meta' && d.id !== '404'))
+	.sort((a, b) => b.data.atlas!.last_reviewed.getTime() - a.data.atlas!.last_reviewed.getTime() || a.data.title.localeCompare(b.data.title))
+	.slice(0, limit);
+const day = (d: Date) => d.toISOString().slice(0, 10);
+---
+
+<ul class="atlas-recent">
+	{pages.map((p) => (
+		<li>
+			<a href={`/${p.id}/`}>{p.data.title}</a>
+			<span>{TYPE[p.data.atlas!.type] ?? p.data.atlas!.type} · reviewed <time datetime={day(p.data.atlas!.last_reviewed)}>{day(p.data.atlas!.last_reviewed)}</time></span>
+		</li>
+	))}
+</ul>
+
+<style>
+	.atlas-recent {
+		list-style: none;
+		padding: 0;
+	}
+	.atlas-recent li {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.75rem;
+		align-items: baseline;
+		padding: 0.4rem 0;
+		border-bottom: 1px solid var(--sl-color-gray-6);
+	}
+	.atlas-recent span {
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+</style>

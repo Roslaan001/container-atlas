@@ -18,6 +18,7 @@ atlas:
 ---
 
 import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import RecentlyUpdated from '../../apps/website/src/components/RecentlyUpdated.astro';
 
 Container Atlas covers containers on AWS from first principles to production: **Amazon ECS, Amazon EKS, Lambda container images, AWS Batch, Elastic Beanstalk and ROSA**. Every command, log and error on this site comes from something we actually ran, and every page says how far you can trust it.
 
@@ -48,3 +49,7 @@ Container Atlas covers containers on AWS from first principles to production: **
 	<LinkCard title="What a container actually is" description="Start here: a process, namespaces and cgroups, on your own machine." href="/foundations/what-is-a-container/" />
 	<LinkCard title="Lab: your first Lambda function from a container image" description="The cheapest AWS lab on the site: well under one US cent." href="/lambda/container-first-function/" />
 </CardGrid>
+
+## Recently updated
+
+<RecentlyUpdated />
