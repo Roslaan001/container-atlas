@@ -10,6 +10,11 @@ atlas:
   level: intermediate
   environment: aws
   evidence_source: reproduced-aws
+  services: [ECS, Lambda, EKS]
+  symptoms:
+    - '`exec format error`'
+    - '`Runtime.InvalidEntrypoint`'
+    - '`CannotPullContainerError`'
   aws_region: eu-west-2
   tested_with:
     - Amazon ECS on AWS Fargate, platform version 1.4.0, X86_64 task, 0.25 vCPU / 512 MiB

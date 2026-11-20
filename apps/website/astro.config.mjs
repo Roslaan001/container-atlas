@@ -59,6 +59,7 @@ export default defineConfig({
 			},
 			sidebar: [
 				{ label: 'Roadmap', link: '/roadmap/' },
+				{ label: 'Labs', link: '/labs/' },
 				...SECTIONS.map(([label, dir]) => ({ label, collapsed: true, items: section(dir) })),
 			],
 		}),

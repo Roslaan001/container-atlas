@@ -6,7 +6,7 @@ sidebar:
 atlas:
   type: meta
   status: draft
-  last_reviewed: 2026-11-19
+  last_reviewed: 2026-11-20
   references:
     - title: Amazon EKS Best Practices Guide
       url: https://docs.aws.amazon.com/eks/latest/best-practices/introduction.html
@@ -28,6 +28,18 @@ AWS maintains the guidance and updates it when the services change. Container At
 | **How to check** | A command or tool that tells you whether you comply | Ours, tested |
 
 If our evidence ever disagrees with an AWS page, the practice page says so explicitly, with the evidence, rather than quietly choosing one.
+
+## The practices
+
+| Practice | Applies to |
+|---|---|
+| [Handle SIGTERM in every container](/practices/handle-sigterm/) | Every service |
+| [Make image tags immutable, and deploy by digest](/practices/ecr-immutable-tags/) | Amazon ECR |
+| [Scan language packages, not just the OS](/practices/ecr-scan-language-packages/) | Amazon ECR |
+| [Tune load balancer health checks and draining for ECS](/practices/ecs-load-balancer-tuning/) | Amazon ECS |
+| [Configure EKS probes for how your application behaves](/practices/eks-probes/) | Amazon EKS |
+| [Set CPU requests and limits deliberately on EKS](/practices/eks-requests-limits/) | Amazon EKS |
+| [Keep Lambda initialisation lean](/practices/lambda-lean-init/) | AWS Lambda |
 
 ## Where the guidance comes from
 

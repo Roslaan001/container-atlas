@@ -10,6 +10,10 @@ atlas:
   level: intermediate
   environment: aws
   evidence_source: reproduced-aws
+  services: [Batch]
+  symptoms:
+    - 'Batch jobs stuck in `RUNNABLE`'
+    - 'A time-limit action that never fires'
   aws_region: eu-west-2
   tested_with:
     - AWS Batch with a managed Fargate compute environment (maxvCpus 4)

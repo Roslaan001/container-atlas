@@ -10,6 +10,10 @@ atlas:
   level: beginner
   environment: aws
   evidence_source: reproduced-aws
+  services: [ECS, EKS]
+  symptoms:
+    - '`CrashLoopBackOff`'
+    - 'Circuit breaker "tasks failed to start"'
   aws_region: eu-west-2
   tested_with:
     - Amazon ECS on AWS Fargate, platform version 1.4.0, services with the deployment circuit breaker enabled

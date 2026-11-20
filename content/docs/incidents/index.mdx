@@ -1,0 +1,21 @@
+---
+title: Incident Library
+description: Realistic failures, built from evidence we reproduced. Each incident gives you the evidence first and the answer last.
+sidebar:
+  order: 0
+  label: All incidents
+atlas:
+  type: meta
+  status: draft
+  last_reviewed: 2026-11-20
+---
+
+import IncidentTables from '../../../apps/website/src/components/IncidentTables.astro';
+
+Each incident is an investigation, not a quiz. You get the briefing and the evidence (logs, events, API output) as it was captured when we reproduced the failure. Form a hypothesis, then open the hints one at a time. Every page says where its evidence came from.
+
+<IncidentTables table="list" />
+
+## Find an incident by symptom
+
+<IncidentTables table="symptoms" />

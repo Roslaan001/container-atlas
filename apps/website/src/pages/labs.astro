@@ -1,0 +1,94 @@
+---
+// Every lab on the site, built from each lab's `atlas.lab` frontmatter, so cost, time and status
+// shown here always match the lab page itself.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection } from 'astro:content';
+
+const SECTION: Record<string, string> = {
+	foundations: 'Foundations',
+	ecs: 'Amazon ECS',
+	eks: 'Amazon EKS',
+	lambda: 'Lambda',
+	batch: 'AWS Batch',
+	'elastic-beanstalk': 'Elastic Beanstalk',
+	rosa: 'ROSA',
+	architecture: 'Architecture',
+};
+const STATUS: Record<string, string> = {
+	draft: 'Draft',
+	reviewed: 'Reviewed',
+	'locally-tested': 'Locally tested',
+	'aws-verified': 'AWS verified',
+	'needs-revalidation': 'Needs revalidation',
+};
+const RUNS: Record<string, string> = { aws: 'Your AWS account', local: 'Your machine', browser: 'Your browser' };
+const usd = (n: number) => (n === 0 ? 'nothing' : n < 0.01 ? 'under US$0.01' : `US$${n.toFixed(2)}`);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const day = (d: Date) => d.toISOString().slice(0, 10);
+
+const labs = (await getCollection('docs', (d) => d.data.atlas?.type === 'lab' && !!d.data.atlas.lab))
+	.map((d) => ({ d, a: d.data.atlas!, lab: d.data.atlas!.lab!, section: d.id.split('/')[0] }))
+	.sort((x, y) => Object.keys(SECTION).indexOf(x.section) - Object.keys(SECTION).indexOf(y.section) || x.lab.duration_minutes - y.lab.duration_minutes);
+---
+
+<StarlightPage
+	frontmatter={{
+		title: 'Labs',
+		description: 'Every hands-on lab: where it runs, how long it takes, what it costs, and how far it has been tested.',
+		tableOfContents: false,
+	}}
+>
+	<p>
+		Each lab runs in your own environment and ends with a cleanup command plus a check that proves nothing is left.
+		Read the <a href="/about/lab-safety/">lab safety standard</a> before running an AWS lab. Costs are the authors'
+		estimates for the stated Region on the date shown on each lab page.
+	</p>
+
+	<div class="atlas-labs">
+		<table>
+			<thead>
+				<tr>
+					<th>Lab</th>
+					<th>Section</th>
+					<th>Runs in</th>
+					<th>Time</th>
+					<th>Cost to finish</th>
+					<th>If left running</th>
+					<th>Status</th>
+				</tr>
+			</thead>
+			<tbody>
+				{labs.map(({ d, a, lab, section }) => (
+					<tr>
+						<td><a href={`/${d.id}/`}>{cap(d.data.title.replace(/^Lab: /, ''))}</a></td>
+						<td>{SECTION[section] ?? section}</td>
+						<td>{RUNS[lab.tier]}{a.aws_region ? ` (${a.aws_region})` : ''}</td>
+						<td>{lab.duration_minutes} min</td>
+						<td>{lab.cost?.estimate ?? 'Free'}</td>
+						<td>{lab.cost ? `${usd(lab.cost.hourly_if_left_running_usd)} per hour` : '—'}</td>
+						<td>
+							<a href="/about/content-status/" class:list={['atlas-status', `atlas-status--${a.status}`]}>{STATUS[a.status]}</a>
+							<br /><small>{day(a.last_reviewed)}</small>
+						</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+	<p>{labs.length} labs. New labs appear here automatically when they are published.</p>
+</StarlightPage>
+
+<style>
+	.atlas-labs {
+		overflow-x: auto;
+	}
+	.atlas-labs table {
+		font-size: var(--sl-text-sm);
+	}
+	.atlas-labs td {
+		vertical-align: top;
+	}
+	.atlas-labs .atlas-status {
+		white-space: nowrap;
+	}
+</style>

@@ -114,6 +114,10 @@ const atlasMeta = z
 		evidence_source: z
 			.enum(['reproduced-local', 'reproduced-aws', 'documented'])
 			.optional(),
+		/** Incidents only: services the incident covers, and the symptoms a reader would search for.
+		 *  The Incident Library tables are built from these. Inline `code` is allowed. */
+		services: z.array(z.string()).default([]),
+		symptoms: z.array(z.string()).default([]),
 		lab: labMeta.optional(),
 	})
 	.superRefine((m, ctx) => {
@@ -134,6 +138,9 @@ const atlasMeta = z
 		}
 		if (m.type === 'incident' && !m.evidence_source) {
 			ctx.addIssue({ code: 'custom', message: 'incidents must declare evidence_source' });
+		}
+		if (m.type === 'incident' && (m.services.length === 0 || m.symptoms.length === 0)) {
+			ctx.addIssue({ code: 'custom', message: 'incidents must list services and symptoms (they build the Incident Library)' });
 		}
 		if (['incident', 'lab', 'lesson', 'practice'].includes(m.type) && m.references.length === 0 && m.status !== 'draft') {
 			ctx.addIssue({ code: 'custom', message: `${m.type} pages beyond draft need at least one reference` });

@@ -10,6 +10,11 @@ atlas:
   level: beginner
   environment: aws
   evidence_source: reproduced-aws
+  services: [ECS, EKS]
+  symptoms:
+    - '`CannotPullContainerError`'
+    - '`ResourceInitializationError`'
+    - '`ImagePullBackOff`'
   aws_region: eu-west-2
   tested_with:
     - Amazon ECS on AWS Fargate, platform version 1.4.0, X86_64, 0.25 vCPU / 512 MiB tasks

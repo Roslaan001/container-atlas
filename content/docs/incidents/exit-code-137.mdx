@@ -10,6 +10,11 @@ atlas:
   level: intermediate
   environment: local
   evidence_source: reproduced-local
+  services: [Local, ECS, EKS]
+  symptoms:
+    - 'Exit code 137'
+    - '`OOMKilled`'
+    - 'Slow shutdowns'
   tested_with:
     - Podman 6.1.3 (rootless, cgroup v2)
     - Linux 7.3 (Fedora 45)

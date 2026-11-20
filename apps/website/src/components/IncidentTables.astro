@@ -1,0 +1,52 @@
+---
+// The Incident Library's two tables, built from each incident's `atlas` frontmatter so a new
+// incident can't be left out.
+import { getCollection } from 'astro:content';
+
+interface Props {
+	/** `list`: every incident. `symptoms`: one row per symptom. */
+	table: 'list' | 'symptoms';
+}
+const { table } = Astro.props;
+
+const incidents = (await getCollection('docs', (d) => d.data.atlas?.type === 'incident')).sort((a, b) =>
+	a.data.title.localeCompare(b.data.title),
+);
+const LEVEL: Record<string, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', expert: 'Expert' };
+// Escape HTML, then turn `inline code` into <code>.
+const fmt = (s: string) =>
+	s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!).replace(/`([^`]+)`/g, '<code>$1</code>');
+const href = (id: string) => `/${id}/`;
+const bySymptom = incidents
+	.flatMap((i) => i.data.atlas!.symptoms.map((s) => ({ s, i })))
+	.sort((a, b) => a.s.replace(/`/g, '').localeCompare(b.s.replace(/`/g, ''), 'en', { sensitivity: 'base' }));
+---
+
+{table === 'list' && (
+<table>
+	<thead><tr><th>Incident</th><th>You'll see</th><th>Services</th><th>Level</th></tr></thead>
+	<tbody>
+		{incidents.map((i) => (
+			<tr>
+				<td><a href={href(i.id)}>{i.data.title}</a></td>
+				<td set:html={i.data.atlas!.symptoms.map(fmt).join(', ')} />
+				<td>{i.data.atlas!.services.join(', ')}</td>
+				<td>{i.data.atlas!.level ? LEVEL[i.data.atlas!.level] : ''}</td>
+			</tr>
+		))}
+	</tbody>
+</table>
+)}
+{table === 'symptoms' && (
+<table>
+	<thead><tr><th>If you're seeing…</th><th>Start with</th></tr></thead>
+	<tbody>
+		{bySymptom.map(({ s, i }) => (
+			<tr>
+				<td set:html={fmt(s)} />
+				<td><a href={href(i.id)}>{i.data.title}</a></td>
+			</tr>
+		))}
+	</tbody>
+</table>
+)}

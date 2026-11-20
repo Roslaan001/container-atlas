@@ -9,6 +9,14 @@ const atlas = Astro.locals.starlightRoute?.entry.data.atlas;
 const show = atlas && atlas.type !== 'meta';
 const references = show ? atlas.references : [];
 const competencies = show && atlas.competencies.length > 0 ? await getEntries(atlas.competencies) : [];
+const route = Astro.locals.starlightRoute;
+const pageUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
+const issue = new URL('https://github.com/Roslaan001/container-atlas/issues/new');
+issue.searchParams.set('title', `Problem on "${route?.entry.data.title ?? Astro.url.pathname}"`);
+issue.searchParams.set(
+	'body',
+	`Page: ${pageUrl}\n\nWhat's wrong or out of date?\n\n\nWhat did you expect, or what does AWS do now? (Links to AWS docs or your own output help.)\n`,
+);
 ---
 
 <Default><slot /></Default>
@@ -42,5 +50,12 @@ const competencies = show && atlas.competencies.length > 0 ? await getEntries(at
 				</section>
 			)}
 		</footer>
+	)
+}
+{
+	atlas && route?.entry.id !== '404' && (
+		<p class="atlas-report">
+			Found something wrong or out of date? <a href={issue.href} rel="external">Report a problem with this page</a>.
+		</p>
 	)
 }

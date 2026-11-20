@@ -3,7 +3,10 @@
 //   1. every page in content/docs has an `atlas:` metadata block (the build enforces its shape);
 //   2. every competency id referenced by a page or by another competency exists
 //      (Astro only logs unknown references, it does not fail the build);
-//   3. pages whose last review is older than their status's review window are reported as stale.
+//   3. pages whose last review is older than their status's review window are reported as stale;
+//   4. every lesson, lab, incident and practice is linked from its section's overview page, so a
+//      new page can't be published without readers being able to find it. (The Incident Library
+//      and the Labs page are generated from frontmatter, so they need no check.)
 // Usage: node scripts/check-content.mjs [--fail-on-stale]
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
@@ -59,6 +62,25 @@ for await (const file of walk(ROOT)) {
 	if (!window || !last_reviewed) continue;
 	const ageDays = Math.floor((now - new Date(last_reviewed).getTime()) / 86_400_000);
 	if (ageDays > window) stale.push(`${rel}: "${status}" last reviewed ${ageDays} days ago (window ${window})`);
+}
+
+// 4. Section overviews link every page in their section.
+for (const e of await readdir(ROOT, { withFileTypes: true })) {
+	if (!e.isDirectory() || e.name === 'incidents') continue;
+	const dir = join(ROOT, e.name);
+	const files = (await readdir(dir)).filter((f) => /\.mdx?$/.test(f) && !f.startsWith('_'));
+	const indexFile = files.find((f) => /^index\.mdx?$/.test(f));
+	if (!indexFile) continue;
+	const index = await readFile(join(dir, indexFile), 'utf8');
+	for (const f of files) {
+		if (f === indexFile) continue;
+		const fm = parse((await readFile(join(dir, f), 'utf8')).match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '') ?? {};
+		if (fm.atlas?.type === 'meta') continue;
+		const href = `/${e.name}/${f.replace(/\.mdx?$/, '')}/`;
+		if (!index.includes(`](${href})`) && !index.includes(`href="${href}"`)) {
+			errors.push(`content/docs/${e.name}/${indexFile}: doesn't link ${href} (every page needs a way in from its section overview)`);
+		}
+	}
 }
 
 for (const e of errors) console.error(`error: ${e}`);
