@@ -1,0 +1,150 @@
+{
+    "jobSummaryList": [
+        {
+            "jobArn": "arn:aws:batch:eu-west-2:111122223333:job/f43f165d-bb6b-450e-b50f-376a4991c544",
+            "jobId": "f43f165d-bb6b-450e-b50f-376a4991c544",
+            "jobName": "report-small-behind",
+            "capacityUsage": [
+                {
+                    "capacityUnit": "VCPU",
+                    "quantity": 0.25
+                }
+            ],
+            "createdAt": 1795133327657,
+            "status": "RUNNABLE",
+            "jobDefinition": "arn:aws:batch:eu-west-2:111122223333:job-definition/atlas-lab-report:2"
+        },
+        {
+            "jobArn": "arn:aws:batch:eu-west-2:111122223333:job/17e906d8-3eec-482b-8a27-477c888e847c",
+            "jobId": "17e906d8-3eec-482b-8a27-477c888e847c",
+            "jobName": "report-big",
+            "capacityUsage": [
+                {
+                    "capacityUnit": "VCPU",
+                    "quantity": 8.0
+                }
+            ],
+            "createdAt": 1795133265434,
+            "status": "RUNNABLE",
+            "jobDefinition": "arn:aws:batch:eu-west-2:111122223333:job-definition/atlas-lab-report:2"
+        },
+        {
+            "jobArn": "arn:aws:batch:eu-west-2:111122223333:job/af9a915b-c1f1-4d7a-a953-bd99c439da2d",
+            "jobId": "af9a915b-c1f1-4d7a-a953-bd99c439da2d",
+            "jobName": "flaky",
+            "capacityUsage": [
+                {
+                    "capacityUnit": "VCPU",
+                    "quantity": 0.25
+                }
+            ],
+            "createdAt": 1795133134435,
+            "status": "SUCCEEDED",
+            "startedAt": 1795133234870,
+            "stoppedAt": 1795133258501,
+            "container": {
+                "exitCode": 0
+            },
+            "jobDefinition": "arn:aws:batch:eu-west-2:111122223333:job-definition/atlas-lab-flaky:2"
+        },
+        {
+            "jobArn": "arn:aws:batch:eu-west-2:111122223333:job/0b569d3e-e6fd-4ab8-9e87-187137f30503",
+            "jobId": "0b569d3e-e6fd-4ab8-9e87-187137f30503",
+            "jobName": "report-all-regions",
+            "createdAt": 1795133055398,
+            "status": "SUCCEEDED",
+            "arrayProperties": {
+                "size": 5,
+                "statusSummary": {
+                    "STARTING": 0,
+                    "FAILED": 0,
+                    "RUNNING": 0,
+                    "SUCCEEDED": 5,
+                    "RUNNABLE": 0,
+                    "SUBMITTED": 0,
+                    "PENDING": 0
+                },
+                "statusSummaryLastUpdatedAt": 1795133119253
+            },
+            "jobDefinition": "arn:aws:batch:eu-west-2:111122223333:job-definition/atlas-lab-report:2"
+        },
+        {
+            "jobArn": "arn:aws:batch:eu-west-2:111122223333:job/c41a4e5f-afc3-4e11-8d63-baa85d0f988d",
+            "jobId": "c41a4e5f-afc3-4e11-8d63-baa85d0f988d",
+            "jobName": "report-once",
+            "capacityUsage": [
+                {
+                    "capacityUnit": "VCPU",
+                    "quantity": 0.25
+                }
+            ],
+            "createdAt": 1795132982678,
+            "status": "SUCCEEDED",
+            "startedAt": 1795132998377,
+            "stoppedAt": 1795133041706,
+            "container": {
+                "exitCode": 0
+            },
+            "jobDefinition": "arn:aws:batch:eu-west-2:111122223333:job-definition/atlas-lab-report:2"
+        },
+        {
+            "jobArn": "arn:aws:batch:eu-west-2:111122223333:job/8cf44643-45f7-4533-8ca5-bc95e17e1d4c",
+            "jobId": "8cf44643-45f7-4533-8ca5-bc95e17e1d4c",
+            "jobName": "flaky",
+            "capacityUsage": [
+                {
+                    "capacityUnit": "VCPU",
+                    "quantity": 0.25
+                }
+            ],
+            "createdAt": 1795132527506,
+            "status": "SUCCEEDED",
+            "startedAt": 1795132632619,
+            "stoppedAt": 1795132655382,
+            "container": {
+                "exitCode": 0
+            },
+            "jobDefinition": "arn:aws:batch:eu-west-2:111122223333:job-definition/atlas-lab-flaky:1"
+        },
+        {
+            "jobArn": "arn:aws:batch:eu-west-2:111122223333:job/44977456-c15e-4720-a635-b9e7232fc58f",
+            "jobId": "44977456-c15e-4720-a635-b9e7232fc58f",
+            "jobName": "report-all-regions",
+            "createdAt": 1795132430730,
+            "status": "SUCCEEDED",
+            "arrayProperties": {
+                "size": 5,
+                "statusSummary": {
+                    "STARTING": 0,
+                    "FAILED": 0,
+                    "RUNNING": 0,
+                    "SUCCEEDED": 5,
+                    "RUNNABLE": 0,
+                    "SUBMITTED": 0,
+                    "PENDING": 0
+                },
+                "statusSummaryLastUpdatedAt": 1795132512288
+            },
+            "jobDefinition": "arn:aws:batch:eu-west-2:111122223333:job-definition/atlas-lab-report:1"
+        },
+        {
+            "jobArn": "arn:aws:batch:eu-west-2:111122223333:job/7412b1ee-aa3e-44c2-8927-f7f56e6a28a1",
+            "jobId": "7412b1ee-aa3e-44c2-8927-f7f56e6a28a1",
+            "jobName": "report-once",
+            "capacityUsage": [
+                {
+                    "capacityUnit": "VCPU",
+                    "quantity": 0.25
+                }
+            ],
+            "createdAt": 1795132358439,
+            "status": "SUCCEEDED",
+            "startedAt": 1795132378052,
+            "stoppedAt": 1795132421154,
+            "container": {
+                "exitCode": 0
+            },
+            "jobDefinition": "arn:aws:batch:eu-west-2:111122223333:job-definition/atlas-lab-report:1"
+        }
+    ]
+}

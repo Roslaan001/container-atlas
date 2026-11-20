@@ -70,9 +70,11 @@ Resources:
         SecurityGroupIds: [!Ref JobSecurityGroup]
       Tags: { project: container-atlas, lab: batch-first-job }
 
-  # Jobs that can never run (for example, they need more vCPUs than the compute environment has)
-  # are cancelled automatically after 10 minutes, the shortest time AWS Batch allows, instead of
-  # blocking the queue.
+  # Meant to cancel jobs that can never run (for example, they need more vCPUs than the compute
+  # environment has) after 10 minutes, the shortest time AWS Batch allows. The action fires only when
+  # Batch gives the job one of these reasons. On this Fargate compute environment, Batch didn't
+  # (2026-11-20): an 8-vCPU job stayed RUNNABLE with no reason for hours and blocked the queue. See
+  # evidence/batch-stuck-runnable/.
   JobQueue:
     Type: AWS::Batch::JobQueue
     Properties:

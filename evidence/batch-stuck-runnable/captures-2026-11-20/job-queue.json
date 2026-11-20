@@ -1,0 +1,41 @@
+{
+    "jobQueues": [
+        {
+            "jobQueueName": "atlas-lab-queue",
+            "jobQueueArn": "arn:aws:batch:eu-west-2:111122223333:job-queue/atlas-lab-queue",
+            "state": "ENABLED",
+            "status": "VALID",
+            "statusReason": "JobQueue Healthy",
+            "priority": 1,
+            "computeEnvironmentOrder": [
+                {
+                    "order": 1,
+                    "computeEnvironment": "arn:aws:batch:eu-west-2:111122223333:compute-environment/atlas-lab-fargate"
+                }
+            ],
+            "serviceEnvironmentOrder": [],
+            "jobQueueType": "ECS_FARGATE",
+            "tags": {
+                "aws:cloudformation:stack-name": "atlas-lab-batch",
+                "aws:cloudformation:logical-id": "JobQueue",
+                "project": "container-atlas",
+                "aws:cloudformation:stack-id": "arn:aws:cloudformation:eu-west-2:111122223333:stack/atlas-lab-batch/968ac760-e475-11f1-838d-06fffdcaa37f",
+                "lab": "batch-first-job"
+            },
+            "jobStateTimeLimitActions": [
+                {
+                    "reason": "MISCONFIGURATION:COMPUTE_ENVIRONMENT_MAX_RESOURCE",
+                    "state": "RUNNABLE",
+                    "maxTimeSeconds": 600,
+                    "action": "CANCEL"
+                },
+                {
+                    "reason": "MISCONFIGURATION:JOB_RESOURCE_REQUIREMENT",
+                    "state": "RUNNABLE",
+                    "maxTimeSeconds": 600,
+                    "action": "CANCEL"
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,33 @@
+{
+    "computeEnvironments": [
+        {
+            "computeEnvironmentName": "atlas-lab-fargate",
+            "computeEnvironmentArn": "arn:aws:batch:eu-west-2:111122223333:compute-environment/atlas-lab-fargate",
+            "ecsClusterArn": "arn:aws:ecs:eu-west-2:111122223333:cluster/AWSBatch-atlas-lab-fargate-2e8aed56-cdc9-3c61-9e00-c27764af2b49",
+            "tags": {
+                "lab": "batch-first-job",
+                "project": "container-atlas"
+            },
+            "type": "MANAGED",
+            "state": "ENABLED",
+            "status": "VALID",
+            "statusReason": "ComputeEnvironment Healthy",
+            "computeResources": {
+                "type": "FARGATE",
+                "maxvCpus": 4,
+                "instanceTypes": [],
+                "subnets": [
+                    "subnet-0ae6ab85fc995c23e"
+                ],
+                "securityGroupIds": [
+                    "sg-0e01cdf052716cb86"
+                ],
+                "tags": {},
+                "ec2Configuration": []
+            },
+            "serviceRole": "arn:aws:iam::111122223333:role/aws-service-role/batch.amazonaws.com/AWSServiceRoleForBatch",
+            "containerOrchestrationType": "ECS",
+            "uuid": "affeedde-6f63-3b3d-bb5e-84f930267a03"
+        }
+    ]
+}
