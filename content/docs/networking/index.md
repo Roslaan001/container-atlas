@@ -17,6 +17,7 @@ The labs on this site use public subnets to keep them cheap. Production rarely d
 | Page | What you'll learn |
 |---|---|
 | [Containers in private subnets, NAT or VPC endpoints](/networking/private-subnets/) | What a Fargate task needs before your code runs, measured with no path out, with VPC endpoints and with a NAT gateway, and what each costs |
+| [Expose only the load balancer, and connect services by security group](/networking/exposure-and-security-groups/) | Tasks with no public address behind a public load balancer, and a service that accepts traffic only from the security groups you name |
 
 ## Elsewhere on the site
 
@@ -25,10 +26,5 @@ The labs on this site use public subnets to keep them cheap. Production rarely d
 | Debugging container connectivity | [Container networking, and reading connection errors](/foundations/networking-basics/) |
 | A task that can't reach ECR | [Migration day: three services won't start](/incidents/image-pull-failures/) |
 | What NAT gateways and public addresses cost while idle | [Costs that keep running](/cost/idle-costs/) |
-
-## Coming next
-
-- Exposing only the load balancer, with tasks that have no public address.
-- Allowing traffic between services by security group.
 
 The [roadmap](/roadmap/#networking) lists every networking competency and which ones have content.

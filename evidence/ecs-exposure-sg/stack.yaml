@@ -1,0 +1,97 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Container Atlas - temporary private ECS service behind a public load balancer, for measuring exposure and security group rules. Delete after use.
+Resources:
+  Vpc: { Type: AWS::EC2::VPC, Properties: { CidrBlock: 10.99.6.0/24, EnableDnsSupport: true, EnableDnsHostnames: true, Tags: [{ Key: Name, Value: atlas-exposure }, { Key: project, Value: container-atlas }] } }
+  Igw: { Type: AWS::EC2::InternetGateway, Properties: { Tags: [{ Key: project, Value: container-atlas }] } }
+  IgwAttach: { Type: AWS::EC2::VPCGatewayAttachment, Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw } }
+  PublicA: { Type: AWS::EC2::Subnet, Properties: { VpcId: !Ref Vpc, CidrBlock: 10.99.6.0/26, AvailabilityZone: !Select [0, !GetAZs ''], Tags: [{ Key: Name, Value: atlas-exposure-public-a }, { Key: project, Value: container-atlas }] } }
+  PublicB: { Type: AWS::EC2::Subnet, Properties: { VpcId: !Ref Vpc, CidrBlock: 10.99.6.64/26, AvailabilityZone: !Select [1, !GetAZs ''], Tags: [{ Key: Name, Value: atlas-exposure-public-b }, { Key: project, Value: container-atlas }] } }
+  PrivateA: { Type: AWS::EC2::Subnet, Properties: { VpcId: !Ref Vpc, CidrBlock: 10.99.6.128/26, AvailabilityZone: !Select [0, !GetAZs ''], Tags: [{ Key: Name, Value: atlas-exposure-private-a }, { Key: project, Value: container-atlas }] } }
+  PrivateB: { Type: AWS::EC2::Subnet, Properties: { VpcId: !Ref Vpc, CidrBlock: 10.99.6.192/26, AvailabilityZone: !Select [1, !GetAZs ''], Tags: [{ Key: Name, Value: atlas-exposure-private-b }, { Key: project, Value: container-atlas }] } }
+  PublicRt: { Type: AWS::EC2::RouteTable, Properties: { VpcId: !Ref Vpc, Tags: [{ Key: project, Value: container-atlas }] } }
+  PublicDefault: { Type: AWS::EC2::Route, DependsOn: IgwAttach, Properties: { RouteTableId: !Ref PublicRt, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Igw } }
+  PublicAAssoc: { Type: AWS::EC2::SubnetRouteTableAssociation, Properties: { SubnetId: !Ref PublicA, RouteTableId: !Ref PublicRt } }
+  PublicBAssoc: { Type: AWS::EC2::SubnetRouteTableAssociation, Properties: { SubnetId: !Ref PublicB, RouteTableId: !Ref PublicRt } }
+  NatEip: { Type: AWS::EC2::EIP, Properties: { Domain: vpc, Tags: [{ Key: project, Value: container-atlas }] } }
+  Nat: { Type: AWS::EC2::NatGateway, Properties: { SubnetId: !Ref PublicA, AllocationId: !GetAtt NatEip.AllocationId, Tags: [{ Key: project, Value: container-atlas }] } }
+  PrivateRt: { Type: AWS::EC2::RouteTable, Properties: { VpcId: !Ref Vpc, Tags: [{ Key: project, Value: container-atlas }] } }
+  PrivateDefault: { Type: AWS::EC2::Route, Properties: { RouteTableId: !Ref PrivateRt, DestinationCidrBlock: 0.0.0.0/0, NatGatewayId: !Ref Nat } }
+  PrivateAAssoc: { Type: AWS::EC2::SubnetRouteTableAssociation, Properties: { SubnetId: !Ref PrivateA, RouteTableId: !Ref PrivateRt } }
+  PrivateBAssoc: { Type: AWS::EC2::SubnetRouteTableAssociation, Properties: { SubnetId: !Ref PrivateB, RouteTableId: !Ref PrivateRt } }
+  LbSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Load balancer, HTTP from anywhere
+      VpcId: !Ref Vpc
+      SecurityGroupIngress: [{ IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }]
+      Tags: [{ Key: Name, Value: atlas-exposure-lb }, { Key: project, Value: container-atlas }]
+  # The api accepts 8080 from the load balancer's security group only. The script adds a second rule later.
+  ApiSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: api tasks, 8080 from the load balancer only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress: [{ IpProtocol: tcp, FromPort: 8080, ToPort: 8080, SourceSecurityGroupId: !Ref LbSg }]
+      Tags: [{ Key: Name, Value: atlas-exposure-api }, { Key: project, Value: container-atlas }]
+  ClientSg: { Type: AWS::EC2::SecurityGroup, Properties: { GroupDescription: 'client tasks, egress only', VpcId: !Ref Vpc, Tags: [{ Key: Name, Value: atlas-exposure-client }, { Key: project, Value: container-atlas }] } }
+  OtherSg: { Type: AWS::EC2::SecurityGroup, Properties: { GroupDescription: 'some other service, egress only', VpcId: !Ref Vpc, Tags: [{ Key: Name, Value: atlas-exposure-other }, { Key: project, Value: container-atlas }] } }
+  Lb: { Type: AWS::ElasticLoadBalancingV2::LoadBalancer, DependsOn: IgwAttach, Properties: { Subnets: [!Ref PublicA, !Ref PublicB], SecurityGroups: [!Ref LbSg], Tags: [{ Key: project, Value: container-atlas }] } }
+  Tg: { Type: AWS::ElasticLoadBalancingV2::TargetGroup, Properties: { VpcId: !Ref Vpc, Port: 8080, Protocol: HTTP, TargetType: ip, HealthCheckPath: /, HealthCheckIntervalSeconds: 10, HealthyThresholdCount: 2, Tags: [{ Key: project, Value: container-atlas }] } }
+  Listener: { Type: AWS::ElasticLoadBalancingV2::Listener, Properties: { LoadBalancerArn: !Ref Lb, Port: 80, Protocol: HTTP, DefaultActions: [{ Type: forward, TargetGroupArn: !Ref Tg }] } }
+  Cluster: { Type: AWS::ECS::Cluster, Properties: { ClusterName: atlas-exposure, Tags: [{ Key: project, Value: container-atlas }] } }
+  LogGroup: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: /container-atlas/ecs-exposure, RetentionInDays: 1, Tags: [{ Key: project, Value: container-atlas }] } }
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: { Version: '2012-10-17', Statement: [{ Effect: Allow, Principal: { Service: ecs-tasks.amazonaws.com }, Action: sts:AssumeRole }] }
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy]
+      Tags: [{ Key: project, Value: container-atlas }]
+  ApiTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: atlas-exposure-api
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      RuntimePlatform: { CpuArchitecture: X86_64, OperatingSystemFamily: LINUX }
+      ContainerDefinitions:
+        - Name: api
+          Image: public.ecr.aws/docker/library/python:3.13-alpine
+          PortMappings: [{ ContainerPort: 8080 }]
+          Command: [python, -c, "from http.server import HTTPServer, BaseHTTPRequestHandler as B\nclass H(B):\n  def do_GET(s):\n    s.send_response(200); s.send_header('Content-Length','9'); s.end_headers(); s.wfile.write(b'api: ok\\n\\n')\n  def log_message(s,*a): pass\nHTTPServer(('',8080),H).serve_forever()"]
+          LogConfiguration: { LogDriver: awslogs, Options: { awslogs-group: !Ref LogGroup, awslogs-region: !Ref 'AWS::Region', awslogs-stream-prefix: api } }
+  ClientTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: atlas-exposure-client
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      RuntimePlatform: { CpuArchitecture: X86_64, OperatingSystemFamily: LINUX }
+      ContainerDefinitions:
+        - Name: client
+          Image: public.ecr.aws/docker/library/python:3.13-alpine
+          Command: [python, -c, "import os,time,urllib.request\nfor t in os.environ['TARGETS'].split():\n  s=time.time()\n  try:\n    b=urllib.request.urlopen(t,timeout=5).read().decode().strip(); print(f'{t}: {b} ({time.time()-s:.1f}s)',flush=True)\n  except Exception as e:\n    print(f'{t}: {e.__class__.__name__} after {time.time()-s:.1f}s',flush=True)"]
+          LogConfiguration: { LogDriver: awslogs, Options: { awslogs-group: !Ref LogGroup, awslogs-region: !Ref 'AWS::Region', awslogs-stream-prefix: client } }
+  Service:
+    Type: AWS::ECS::Service
+    DependsOn: [Listener, PrivateDefault]
+    Properties:
+      ServiceName: api
+      Cluster: !Ref Cluster
+      LaunchType: FARGATE
+      DesiredCount: 1
+      TaskDefinition: !Ref ApiTask
+      NetworkConfiguration: { AwsvpcConfiguration: { Subnets: [!Ref PrivateA, !Ref PrivateB], SecurityGroups: [!Ref ApiSg], AssignPublicIp: DISABLED } }
+      LoadBalancers: [{ ContainerName: api, ContainerPort: 8080, TargetGroupArn: !Ref Tg }]
+Outputs:
+  Url: { Value: !Sub 'http://${Lb.DNSName}/' }
+  PrivateA: { Value: !Ref PrivateA }
+  PrivateB: { Value: !Ref PrivateB }
+  ApiSg: { Value: !Ref ApiSg }
+  ClientSg: { Value: !Ref ClientSg }
+  OtherSg: { Value: !Ref OtherSg }
