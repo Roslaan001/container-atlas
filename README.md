@@ -7,8 +7,10 @@ Container Atlas helps engineers move from container fundamentals to designing, o
 
 > **Understand → Build → Break → Investigate → Resolve → Improve**
 
+**Read it at [container-atlas.abdulsomad005.workers.dev](https://container-atlas.abdulsomad005.workers.dev/).**
+
 > [!NOTE]
-> Early development. The first lesson, incident and best practice are in place to prove the content format. See the [roadmap of competencies](content/competencies/) for what is planned.
+> Under active development. The site has hands-on AWS labs for ECS, EKS, Lambda, AWS Batch and both kinds of Elastic Beanstalk environment, an Incident Library built from reproduced failures, best practices, and security and cost-engineering tracks. Nearly every competency on the [roadmap](https://container-atlas.abdulsomad005.workers.dev/roadmap/) has content; the list of competencies is in [content/competencies/](content/competencies/).
 
 ## What makes it different
 

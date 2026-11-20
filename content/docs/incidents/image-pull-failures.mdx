@@ -176,7 +176,7 @@ Warning  Failed     kubelet  Error: ImagePullBackOff
 | `payments` | Make the pipeline deploy only after the push succeeds, and deploy by **digest** returned from the push. | `aws ecr describe-images --image-ids imageTag=1.4.3` finds the image before the deploy step runs. |
 
 <Aside type="caution" title="Choosing between endpoints and NAT is a cost decision">
-A NAT gateway and interface VPC endpoints both have an hourly charge per Availability Zone plus per-GB data processing. Which is cheaper depends on how many AZs you use and how much traffic goes through. Price both for your Region before choosing. This is covered in the cost engineering path.
+A NAT gateway and interface VPC endpoints both have an hourly charge per Availability Zone plus per-GB data processing. Which is cheaper depends on how many AZs you use and how much traffic goes through. Price both for your Region before choosing. [Costs that keep running](/cost/idle-costs/) has the eu-west-2 prices and commands to find NAT gateways you've forgotten.
 </Aside>
 
 ## The control
