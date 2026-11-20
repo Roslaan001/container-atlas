@@ -1,0 +1,157 @@
+---
+title: "The fix that never arrived"
+description: The site is down, the on-call engineer deploys the last good version with a safer deployment policy, and Elastic Beanstalk says "Updating" for 47 minutes without an error. Find out what it's waiting for.
+sidebar:
+  label: Fix that never arrived
+atlas:
+  type: incident
+  status: aws-verified
+  last_reviewed: 2026-11-20
+  level: intermediate
+  environment: aws
+  evidence_source: reproduced-aws
+  services: [Beanstalk]
+  symptoms:
+    - 'Elastic Beanstalk environment stuck in `Updating`'
+    - '`You have requested more vCPU capacity than your current vCPU limit`'
+    - 'Immutable deployment never finishes'
+  aws_region: eu-west-2
+  tested_with:
+    - Elastic Beanstalk "64bit Amazon Linux 2023 v4.14.4 running Docker", load-balanced, two t3.micro instances
+    - EC2 quota "Running On-Demand Standard instances" of 8 vCPUs
+    - AWS CLI 2.41.2
+  competencies:
+    - finops.quotas.plan
+  references:
+    - title: Elastic Beanstalk deployment policies and settings
+      url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.rolling-version-deploy.html
+    - title: Amazon EC2 instance type quotas
+      url: https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html
+  known_limitations:
+    - Reproduced in the Beanstalk Standard lab on 2026-11-20, when another lab in the same account was using half of the vCPU quota. The story around it is invented for the exercise; every event and output comes from that run.
+    - Instance IDs and account details are trimmed. The full log is in evidence/beanstalk-standard/ in the repository.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="tip" title="How to work through this incident">
+The deploy shows no error, and that's the point. Work out what it's waiting for **before** opening the hints.
+</Aside>
+
+## Briefing
+
+At 10:50 UTC a bad release took the `orders` site down: the environment is Red, every request fails with 502. The on-call engineer does the textbook thing: deploy the last good version, `v2`, and switch the environment to **Immutable** deployments so this can't happen again.
+
+```bash
+aws elasticbeanstalk update-environment --environment-name atlas-lab-ebs-orders --version-label v2 \
+  --option-settings Namespace=aws:elasticbeanstalk:command,OptionName=DeploymentPolicy,Value=Immutable
+```
+
+Forty-seven minutes later, the environment still says `Updating`, the site is still down, and nobody has seen an error.
+
+## Evidence
+
+### Environment events, times from the start of the update
+
+```text
+[38s] INFO: Immutable deployment policy enabled. Launching one instance with the new settings to verify health.
+[56s] INFO: Created temporary auto scaling group awseb-e-wrfmv2ttsg-immutable-stack-AWSEBAutoScalingGroup-…
+[56s] INFO: You have requested more vCPU capacity than your current vCPU limit of 8 allows for the instance bucket
+            that the specified instance type belongs to. Please visit http://aws.amazon.com/contact-us/ec2-request
+            to request an adjustment to this limit. Launching EC2 instance failed.
+```
+
+Nothing after that. The environment's status the whole time:
+
+```text
+Updating   Red   Severe   (version v3)
+```
+
+### What else is running in the account
+
+```text title="Service Quotas"
+Running On-Demand Standard (A, C, D, H, I, M, R, T, Z) instances    8.0
+```
+
+```text title="Running instances (type, cores, threads per core)"
+c6g.large   2   1    another team's EKS cluster
+c6a.large   1   2    another team's EKS cluster
+t3.micro    1   2    this environment
+t3.micro    1   2    this environment
+```
+
+## Investigate
+
+1. What does an Immutable deployment need that the environment didn't need before?
+2. How many vCPUs are in use, and how many would the deploy need?
+3. The event is `INFO`, not `ERROR`. What does Beanstalk do after it?
+4. How do you get the site back **now**, and how do you stop this happening again?
+
+<details>
+<summary>Hint 1: what Immutable launches</summary>
+
+"Launching one instance with the new settings to verify health" in a **temporary Auto Scaling group**. Immutable never changes the running instances; it starts new ones next to them. In the second run of the same lab, with room to spare, the environment ran **four** instances at its peak.
+
+</details>
+
+<details>
+<summary>Hint 2: count the vCPUs</summary>
+
+Each instance in the list has 2 vCPUs (cores × threads per core), so 8 are in use, which is exactly the quota. The quota counts every running On-Demand instance of those families in the Region, whoever owns it. A ninth and tenth vCPU aren't available.
+
+</details>
+
+<details>
+<summary>Hint 3: nobody gave up</summary>
+
+The launch failed, but nothing after that ended the deployment: no timeout, no rollback, no error event. The environment stayed `Updating`, which also means you can't start another update or terminate it.
+
+</details>
+
+<details>
+<summary>Root cause</summary>
+
+**The account was at its EC2 vCPU quota, and an Immutable deployment needs extra instances.** The other team's EKS nodes and this environment's two instances used all 8 vCPUs. The temporary Auto Scaling group couldn't launch its test instance, and the deployment waited indefinitely without reporting a failure. Meanwhile the environment stayed on the broken `v3`, so the outage continued.
+
+The fix was correct; the capacity it needed wasn't there.
+
+</details>
+
+## Resolution
+
+1. **Cancel the stuck update:**
+
+   ```bash
+   aws elasticbeanstalk abort-environment-update --environment-name atlas-lab-ebs-orders
+   ```
+
+   ```text
+   WARN:  User initiated abort was received. Canceling the current operation.
+   ERROR: Failed to deploy application.
+   INFO:  Deployment failed. Terminating new instances and temporary Auto Scaling group.
+   ```
+
+   The environment went back to `Ready` (still on v3) within two minutes.
+
+2. **Restore service with something that fits**, for example deploying `v2` with **All at once** or **Rolling**, which reuse the existing instances. All at once means a short burst of errors, but the site is already down.
+3. **Then fix the capacity**: request a higher quota for **Running On-Demand Standard instances**, or free up instances, before relying on Immutable deploys.
+
+In the lab's second run, with free capacity, the same Immutable deploy completed in about 15½ minutes and took the site from broken to working with no further errors.
+
+## Prevention
+
+- **Check the quota before choosing Immutable** (or blue/green), and keep at least your environment's own instance count spare. New accounts often start with 8 vCPUs.
+- **Watch for the event text, not just the status.** `You have requested more vCPU capacity than your current vCPU limit` arrives as `INFO`.
+- **Put a time limit on deploys in your pipeline**, and abort and alert when it passes, since Beanstalk didn't.
+- **Know which update policy you can fall back to** during an outage.
+
+## Lessons learned
+
+- **A deploy that shows no error can still be failing.** Read the events.
+- **Account-level limits are shared.** Another team's cluster used half of this environment's headroom.
+- **Safer deployment policies cost capacity.** Immutable is safer because it starts new instances, and that's exactly what it couldn't do here.
+
+## Related
+
+- [Lab: your first Beanstalk Standard environment](/elastic-beanstalk/standard-first-environment/): where this evidence comes from, including the same deploy succeeding with capacity to spare.
+- [The deploy that succeeded](/incidents/beanstalk-deploy-that-succeeded/): how the environment got into this state.

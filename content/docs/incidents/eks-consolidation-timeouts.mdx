@@ -1,0 +1,147 @@
+---
+title: "Twenty-eight seconds nobody deployed"
+description: During a release that never went live, users get 28 seconds of timeouts. The obvious suspect is the bad release. Find the real cause in the Kubernetes events.
+sidebar:
+  label: Timeouts nobody deployed
+atlas:
+  type: incident
+  status: aws-verified
+  last_reviewed: 2026-11-20
+  level: advanced
+  environment: aws
+  evidence_source: reproduced-aws
+  services: [EKS, Beanstalk]
+  symptoms:
+    - 'Short bursts of request timeouts with no deploy, scaling or error to explain them'
+    - '`Evicted pod: Underutilized`'
+  aws_region: eu-west-2
+  tested_with:
+    - Elastic Beanstalk Cluster environment on a Beanstalk-created EKS cluster with EKS Auto Mode, two replicas
+    - A synthetic check requesting the site every 2 seconds, with a 5-second timeout
+    - AWS CLI 2.41.2
+  competencies:
+    - foundations.shutdown.graceful
+  references:
+    - title: Amazon EKS Auto Mode
+      url: https://docs.aws.amazon.com/eks/latest/userguide/automode.html
+    - title: Amazon EKS best practices, EKS Auto Mode
+      url: https://docs.aws.amazon.com/eks/latest/best-practices/automode.html
+    - title: Kubernetes, Pod lifecycle (termination of pods)
+      url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+  known_limitations:
+    - Reproduced during the second run of the Beanstalk Cluster lab on 2026-11-20. The same kind of eviction happened three times across two runs and caused errors only once, so this shows that it can happen, not how often.
+    - We can't run kubectl on a cluster that Beanstalk operates. The evidence comes from Beanstalk's deployment logs, which include the Kubernetes events.
+    - A second, 10-second burst of timeouts in the same window has no matching event in the cluster, and this machine had network trouble that day; it may be on the client side, so it isn't used here.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="tip" title="How to work through this incident">
+There's an obvious suspect. Decide whether the evidence supports it **before** opening the hints.
+</Aside>
+
+## Briefing
+
+The `orders` service runs on an Elastic Beanstalk Cluster environment: two replicas on EKS with Auto Mode. At 13:39 UTC a team deployed `v3`. It was broken, never passed its health checks, and Beanstalk rolled it back twelve minutes later. Customers never got v3.
+
+But a synthetic check that requests the site every 2 seconds recorded this during the deploy:
+
+```text
+[0s]   HTTP 200 v2
+[369s] HTTP 000          ← no response within 5 seconds
+[397s] HTTP 200 v2
+```
+
+That's 28 seconds of timeouts, at 13:45:13–13:45:41. The release manager blames v3: "the bad release leaked." Is that right?
+
+## Evidence
+
+### Which replica set is which version
+
+```text
+replica set c798b54fd    image …@sha256:b302f2ce    v2 (serving)
+replica set 75bcd586c6   image …@sha256:869a54dd    v3 (the bad release)
+```
+
+### Kubernetes events from Beanstalk's deployment log, around the timeouts
+
+```text title="1-environment/_k8Events.txt (trimmed)"
+13:44:52  Nominated  Pod/…-c798b54fd-jr88v    Pod should schedule on: nodeclaim/general-purpose-k7bxq, node/i-05…
+13:44:53  Evicted    Pod/…-c798b54fd-jr88v    Evicted pod: Underutilized
+13:44:53  Killing    Pod/…-c798b54fd-jr88v    Stopping container atlas-lab-ebc
+13:44:53  Evicted    Pod/…-75bcd586c6-tlnrt   Evicted pod: Underutilized
+13:44:53  Killing    Pod/…-75bcd586c6-tlnrt   Stopping container atlas-lab-ebc
+13:44:53  SuccessfulCreate  ReplicaSet/…-c798b54fd    Created pod: …-c798b54fd-85zlr
+13:44:54  Started    Pod/…-c798b54fd-85zlr    Container started
+```
+
+### The rest of the deploy
+
+- The v3 pod never received traffic: "is running but not yet receiving traffic: the load balancer is still health-checking its target."
+- None of the failed requests returned v3 or an HTTP error code. They got **no response at all**.
+- The app is a small Python server that exits on `SIGTERM` immediately, without draining connections.
+
+## Investigate
+
+1. Could v3 have caused the timeouts? What did the failed requests return?
+2. What happened 20 seconds before the timeouts started?
+3. What does "Underutilized" mean, and who decided to evict the pods?
+4. With two v2 replicas, why didn't the second one absorb the traffic?
+
+<details>
+<summary>Hint 1: v3 is innocent</summary>
+
+v3 never passed a health check, so the load balancer never sent it a request. A request that reached v3 would have failed fast (connection refused) or returned an error code, not timed out. And none of the responses said `v3`.
+
+</details>
+
+<details>
+<summary>Hint 2: "Underutilized" is a cost decision</summary>
+
+EKS Auto Mode keeps the cluster's nodes packed. When a node is underused, it moves the pods elsewhere and removes the node to save money. That's **consolidation**, and it evicts running pods, including serving ones, at any time, deploy or not. Here it evicted one of the two serving v2 pods, `c798b54fd-jr88v`, together with the v3 pod.
+
+</details>
+
+<details>
+<summary>Hint 3: the load balancer finds out last</summary>
+
+When a pod is evicted, Kubernetes stops it, and the load balancer is told to deregister its IP address. Those happen in parallel. Until deregistration takes effect, the load balancer can still send requests to an address where nothing is listening. Those requests hang until they time out. A replacement pod started a second later, but it couldn't receive traffic until it passed its own health checks.
+
+</details>
+
+<details>
+<summary>Root cause</summary>
+
+**EKS Auto Mode consolidated an underused node and evicted a serving v2 pod.** The app stopped immediately on `SIGTERM`, while the load balancer still had the pod's address registered. For about 28 seconds some requests went to an address with nothing behind it and timed out.
+
+**The bad release had nothing to do with it.** It just happened at the same time, which made it the obvious suspect.
+
+In two runs of the same lab, Auto Mode evicted a serving pod three times. Twice there were no errors at all, and once there were these 28 seconds. Timing decides whether you notice.
+
+</details>
+
+## Resolution
+
+There's nothing to roll back. Make pod termination graceful, so a stopping pod finishes its work while the load balancer stops sending it requests:
+
+1. **Handle `SIGTERM`**: stop accepting new connections, finish in-flight requests, then exit. See [Handle SIGTERM in every container](/practices/handle-sigterm/).
+2. **Delay the shutdown slightly**, for example with a short `preStop` sleep or by keeping the server up for a few seconds after `SIGTERM`, so deregistration takes effect before the process stops listening.
+3. **Keep at least two replicas**, so an eviction removes only part of your capacity, and **protect them with a PodDisruptionBudget**. Beanstalk creates one for Cluster environments; on plain EKS, create your own.
+
+## Prevention
+
+- Treat **evictions as normal**. With Auto Mode, Karpenter or Spot capacity, pods move whenever the cluster gets cheaper. Your app has to stop gracefully every time.
+- **Correlate errors with cluster events**, not just deploys. A deploy is the first suspect, and here it was wrong.
+- Measure with a **synthetic check** during changes. Health dashboards averaged over minutes didn't show 28 seconds.
+
+## Lessons learned
+
+- **The obvious suspect isn't always guilty.** Check what the failures actually returned.
+- **Saving money moves your pods.** Consolidation is a cost feature with an availability side effect.
+- **Graceful shutdown isn't just for deploys.** Every eviction is a shutdown.
+
+## Related
+
+- [Lab: your first Beanstalk Cluster environment](/elastic-beanstalk/cluster-first-environment/): the setup this came from.
+- [The release that never went live](/incidents/beanstalk-release-never-live/): the same deploy, investigated for its rollback.
+- [Two containers, one exit code: 137](/incidents/exit-code-137/): what a slow shutdown looks like.

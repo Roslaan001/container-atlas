@@ -1,0 +1,8 @@
+# Captured at about 10:58 UTC on 2026-11-20, two minutes after the Immutable deploy hit the vCPU limit.
+# aws service-quotas get-service-quota --service-code ec2 --quota-code L-1216C47A --query 'Quota.[QuotaName,Value]'
+Running On-Demand Standard (A, C, D, H, I, M, R, T, Z) instances	8.0
+# aws ec2 describe-instances --include-managed-resources (running), columns: type, cores, threads per core, VPC
+c6g.large	2	1	vpc-00df04a392f363252    (Beanstalk Cluster lab node, 2 vCPUs)
+t3.micro	1	2	vpc-01e59fe04b730cdd2    (this environment, 2 vCPUs)
+c6a.large	1	2	vpc-00df04a392f363252    (Beanstalk Cluster lab node, 2 vCPUs)
+t3.micro	1	2	vpc-01e59fe04b730cdd2    (this environment, 2 vCPUs)
