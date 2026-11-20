@@ -23,7 +23,7 @@ atlas:
 
 | Page | Type | Runs |
 |---|---|---|
-| [Lab: your first Beanstalk Cluster environment](/elastic-beanstalk/cluster-first-environment/) | Lab (draft) | Your AWS account, about US$0.50 plus up to about US$1.00 while Beanstalk keeps its cluster |
+| [Lab: your first Beanstalk Cluster environment](/elastic-beanstalk/cluster-first-environment/) | Lab | Your AWS account, about US$0.50 plus up to about US$1.00 while Beanstalk keeps its cluster |
 | [Lab: your first Beanstalk Standard environment](/elastic-beanstalk/standard-first-environment/) | Lab | Your AWS account, about US$0.10 |
 | [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/) | Guide (draft) | Read-only |
 | [The release that never went live](/incidents/beanstalk-release-never-live/) | Incident | Read-only; evidence from AWS (Cluster) |
