@@ -1,0 +1,163 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Container Atlas - temporary ECS service behind a load balancer, with Container Insights and alarms. Delete after use.
+Parameters:
+  Image: { Type: String, Default: public.ecr.aws/docker/library/python:3.13-alpine }
+  WrongPort: { Type: String, Default: '0' }
+  MinimumHealthyPercent: { Type: Number, Default: 100 }
+  CircuitBreaker: { Type: String, Default: 'true', AllowedValues: ['true', 'false'] }
+  Version: { Type: String, Default: v1 }
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties: { CidrBlock: 10.99.5.0/24, EnableDnsSupport: true, EnableDnsHostnames: true, Tags: [{ Key: Name, Value: atlas-alarms }, { Key: project, Value: container-atlas }] }
+  Igw: { Type: AWS::EC2::InternetGateway, Properties: { Tags: [{ Key: project, Value: container-atlas }] } }
+  IgwAttach: { Type: AWS::EC2::VPCGatewayAttachment, Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw } }
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Properties: { VpcId: !Ref Vpc, CidrBlock: 10.99.5.0/25, AvailabilityZone: !Select [0, !GetAZs ''], MapPublicIpOnLaunch: true, Tags: [{ Key: project, Value: container-atlas }] }
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Properties: { VpcId: !Ref Vpc, CidrBlock: 10.99.5.128/25, AvailabilityZone: !Select [1, !GetAZs ''], MapPublicIpOnLaunch: true, Tags: [{ Key: project, Value: container-atlas }] }
+  RouteTable: { Type: AWS::EC2::RouteTable, Properties: { VpcId: !Ref Vpc, Tags: [{ Key: project, Value: container-atlas }] } }
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttach
+    Properties: { RouteTableId: !Ref RouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Igw }
+  AssocA: { Type: AWS::EC2::SubnetRouteTableAssociation, Properties: { SubnetId: !Ref SubnetA, RouteTableId: !Ref RouteTable } }
+  AssocB: { Type: AWS::EC2::SubnetRouteTableAssociation, Properties: { SubnetId: !Ref SubnetB, RouteTableId: !Ref RouteTable } }
+  LbSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Load balancer, HTTP from anywhere
+      VpcId: !Ref Vpc
+      SecurityGroupIngress: [{ IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }]
+      Tags: [{ Key: project, Value: container-atlas }]
+  TaskSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Tasks, port 8080 from the load balancer only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress: [{ IpProtocol: tcp, FromPort: 8080, ToPort: 8080, SourceSecurityGroupId: !Ref LbSg }]
+      Tags: [{ Key: project, Value: container-atlas }]
+  Lb:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    DependsOn: IgwAttach
+    Properties: { Subnets: [!Ref SubnetA, !Ref SubnetB], SecurityGroups: [!Ref LbSg], Tags: [{ Key: project, Value: container-atlas }] }
+  Tg:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !Ref Vpc
+      Port: 8080
+      Protocol: HTTP
+      TargetType: ip
+      HealthCheckPath: /
+      HealthCheckIntervalSeconds: 10
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 2
+      TargetGroupAttributes: [{ Key: deregistration_delay.timeout_seconds, Value: '10' }]
+      Tags: [{ Key: project, Value: container-atlas }]
+  Listener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties: { LoadBalancerArn: !Ref Lb, Port: 80, Protocol: HTTP, DefaultActions: [{ Type: forward, TargetGroupArn: !Ref Tg }] }
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: atlas-alarms
+      ClusterSettings: [{ Name: containerInsights, Value: enhanced }]
+      Tags: [{ Key: project, Value: container-atlas }]
+  LogGroup: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: /container-atlas/ecs-alarms, RetentionInDays: 1, Tags: [{ Key: project, Value: container-atlas }] } }
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: { Version: '2012-10-17', Statement: [{ Effect: Allow, Principal: { Service: ecs-tasks.amazonaws.com }, Action: sts:AssumeRole }] }
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy]
+      Tags: [{ Key: project, Value: container-atlas }]
+  TaskDef:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: atlas-alarms-web
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      RuntimePlatform: { CpuArchitecture: X86_64, OperatingSystemFamily: LINUX }
+      ContainerDefinitions:
+        - Name: web
+          Image: !Ref Image
+          Essential: true
+          PortMappings: [{ ContainerPort: 8080 }]
+          Environment: [{ Name: PORT, Value: '8080' }, { Name: WRONG_PORT, Value: !Ref WrongPort }, { Name: APP_VERSION, Value: !Ref Version }]
+          Command:
+            - python
+            - -c
+            - |
+              import json, os, socket
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+              port = 5000 if os.environ.get("WRONG_PORT") == "1" else int(os.environ.get("PORT", "8080"))
+              class H(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      b = json.dumps({"version": os.environ.get("APP_VERSION"), "task": socket.gethostname()}).encode()
+                      self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+                  def log_message(self, *a): pass
+              print(f"web {os.environ.get('APP_VERSION')} listening on {port}", flush=True)
+              HTTPServer(("", port), H).serve_forever()
+          LogConfiguration: { LogDriver: awslogs, Options: { awslogs-group: !Ref LogGroup, awslogs-region: !Ref 'AWS::Region', awslogs-stream-prefix: web } }
+  Service:
+    Type: AWS::ECS::Service
+    DependsOn: Listener
+    Properties:
+      ServiceName: web
+      Cluster: !Ref Cluster
+      LaunchType: FARGATE
+      DesiredCount: 2
+      TaskDefinition: !Ref TaskDef
+      DeploymentConfiguration:
+        MinimumHealthyPercent: !Ref MinimumHealthyPercent
+        MaximumPercent: 200
+        DeploymentCircuitBreaker: { Enable: !Ref CircuitBreaker, Rollback: !Ref CircuitBreaker }
+      NetworkConfiguration: { AwsvpcConfiguration: { Subnets: [!Ref SubnetA, !Ref SubnetB], SecurityGroups: [!Ref TaskSg], AssignPublicIp: ENABLED } }
+      LoadBalancers: [{ ContainerName: web, ContainerPort: 8080, TargetGroupArn: !Ref Tg }]
+      Tags: [{ Key: project, Value: container-atlas }]
+  # Alarms on what users get, evaluated every minute.
+  Alarm5xx:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: atlas-alarms-elb-5xx
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_ELB_5XX_Count
+      Dimensions: [{ Name: LoadBalancer, Value: !GetAtt Lb.LoadBalancerFullName }]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+  AlarmUnhealthy:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: atlas-alarms-unhealthy-targets
+      Namespace: AWS/ApplicationELB
+      MetricName: UnHealthyHostCount
+      Dimensions: [{ Name: LoadBalancer, Value: !GetAtt Lb.LoadBalancerFullName }, { Name: TargetGroup, Value: !GetAtt Tg.TargetGroupFullName }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+  AlarmNoHealthy:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: atlas-alarms-no-healthy-targets
+      Namespace: AWS/ApplicationELB
+      MetricName: HealthyHostCount
+      Dimensions: [{ Name: LoadBalancer, Value: !GetAtt Lb.LoadBalancerFullName }, { Name: TargetGroup, Value: !GetAtt Tg.TargetGroupFullName }]
+      Statistic: Minimum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+Outputs:
+  Url: { Value: !Sub 'http://${Lb.DNSName}/' }

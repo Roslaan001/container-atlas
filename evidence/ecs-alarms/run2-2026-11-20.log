@@ -1,0 +1,68 @@
+[15:34:15] deploying atlas-ecs-alarms (v1, two tasks)
+[15:38:37] service stable at http://atlas-ecs-Lb-F7v5V1R76rMx-437901254.eu-west-2.elb.amazonaws.com/
+[15:38:37] baseline: 2 minutes of requests
+[1s] HTTP 200 v1
+probe: 47 requests, 0 not HTTP 200
+atlas-alarms-elb-5xx	OK
+atlas-alarms-no-healthy-targets	ALARM
+atlas-alarms-unhealthy-targets	OK
+[15:40:40] release 1: bad revision, circuit breaker on, minimumHealthyPercent 100
+[15:44:35]   PRIMARY	IN_PROGRESS	atlas-alarms-web:4	2	1	3
+[15:44:47]   ACTIVE	FAILED	atlas-alarms-web:4	2	1	3
+[15:44:47]   PRIMARY	IN_PROGRESS	atlas-alarms-web:3	0	2	0
+[15:44:59]   DRAINING	FAILED	atlas-alarms-web:4	0	0	3
+[15:44:59]   PRIMARY	IN_PROGRESS	atlas-alarms-web:3	2	2	0
+[15:45:11]   DRAINING	FAILED	atlas-alarms-web:4	0	0	3
+[15:45:11]   PRIMARY	IN_PROGRESS	atlas-alarms-web:3	2	2	0
+[15:45:23]   DRAINING	FAILED	atlas-alarms-web:4	0	0	3
+[15:45:23]   PRIMARY	IN_PROGRESS	atlas-alarms-web:3	2	2	0
+[15:45:35]   DRAINING	FAILED	atlas-alarms-web:4	0	0	3
+[15:45:35]   PRIMARY	IN_PROGRESS	atlas-alarms-web:3	2	2	0
+[15:45:46]   DRAINING	FAILED	atlas-alarms-web:4	0	0	3
+[15:45:46]   PRIMARY	IN_PROGRESS	atlas-alarms-web:3	2	2	0
+[15:45:58]   PRIMARY	IN_PROGRESS	atlas-alarms-web:3	2	2	0
+[15:46:10]   PRIMARY	COMPLETED	atlas-alarms-web:3	2	2	0
+[1s] HTTP 200 v1
+probe: 150 requests, 0 not HTTP 200
+atlas-alarms-elb-5xx	OK
+atlas-alarms-no-healthy-targets	OK
+atlas-alarms-unhealthy-targets	ALARM
+2026-11-20T16:46:02.928000+01:00	(service web) has reached a steady state.
+2026-11-20T16:46:02.927000+01:00	(service web) (deployment ecs-svc/1111222233331089379) deployment completed.
+2026-11-20T16:45:02.693000+01:00	(service web, taskSet ecs-svc/1111222233338901847) has begun draining connections on 1 tasks.
+2026-11-20T16:44:53.395000+01:00	(service web) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-ecs-Tg-N9E3YETQZ4Z2/2069a33a5e76461d)
+2026-11-20T16:44:52.176000+01:00	(service web) has stopped 1 running tasks: (task faad7958c7c84fcfb611362f0eb0b608).
+2026-11-20T16:44:52.148000+01:00	(service web) (task faad7958c7c84fcfb611362f0eb0b608) (port 8080) is unhealthy in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-e
+2026-11-20T16:44:42.122000+01:00	(service web) rolling back to deployment ecs-svc/1111222233331089379.
+2026-11-20T16:44:42.121000+01:00	(service web) (deployment ecs-svc/1111222233338901847) deployment failed: tasks failed to start.
+[15:47:14] release 2: the same bad revision, circuit breaker off, minimumHealthyPercent 0
+[15:47:16] deployed
+[1s] HTTP 200 v1
+[42s] HTTP 503 
+[155s] HTTP 502 
+probe: 164 requests, 148 not HTTP 200
+atlas-alarms-elb-5xx	ALARM
+atlas-alarms-no-healthy-targets	ALARM
+atlas-alarms-unhealthy-targets	ALARM
+[15:54:19] restoring the good revision
+[15:56:46] stable again
+[0s] HTTP 200 v1
+probe: 24 requests, 0 not HTTP 200
+atlas-alarms-elb-5xx	ALARM
+atlas-alarms-no-healthy-targets	OK
+atlas-alarms-unhealthy-targets	OK
+[15:59:49] alarm history (state changes)
+
+usage: aws [options] <command> <subcommand> [<subcommand> ...] [parameters]
+To see help text, you can run:
+
+  aws help
+  aws <command> help
+  aws <command> <subcommand> help
+
+
+aws: [ERROR]: Unknown options: --alarm-name-prefix, atlas-alarms-
+== cleanup
+stack atlas-ecs-alarms deleted
+deleted the Container Insights log group
+Results kept in /tmp/claude-1000/-home-roslaan001-Documents-aws-container-platform/0861a097-9d16-4de3-83a5-59bfe4e459b6/scratchpad/ecs-alarms2

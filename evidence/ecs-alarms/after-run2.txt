@@ -1,0 +1,35 @@
+# Read after the second run, from CloudWatch (alarm history and metrics outlive the deleted stack).
+2026-11-20T16:37:33.807000+01:00	atlas-alarms-elb-5xx	Alarm updated from INSUFFICIENT_DATA to OK
+2026-11-20T16:37:54.630000+01:00	atlas-alarms-no-healthy-targets	Alarm updated from INSUFFICIENT_DATA to ALARM
+2026-11-20T16:37:59.827000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from INSUFFICIENT_DATA to OK
+2026-11-20T16:40:54.630000+01:00	atlas-alarms-no-healthy-targets	Alarm updated from ALARM to OK
+2026-11-20T16:44:59.825000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from OK to ALARM
+2026-11-20T16:45:59.826000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from ALARM to OK
+2026-11-20T16:46:59.827000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from OK to ALARM
+2026-11-20T16:47:59.826000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from ALARM to OK
+2026-11-20T16:51:33.802000+01:00	atlas-alarms-elb-5xx	Alarm updated from OK to ALARM
+2026-11-20T16:52:54.631000+01:00	atlas-alarms-no-healthy-targets	Alarm updated from OK to ALARM
+2026-11-20T16:52:59.824000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from OK to ALARM
+2026-11-20T16:58:54.632000+01:00	atlas-alarms-no-healthy-targets	Alarm updated from ALARM to OK
+2026-11-20T16:58:59.828000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from ALARM to OK
+# Container Insights metric names for the service:
+ContainerCpuReserved ContainerCpuUtilization ContainerCpuUtilized ContainerMemoryReserved ContainerMemoryUtilization ContainerMemoryUtilized ContainerNetworkRxBytes ContainerNetworkTxBytes ContainerStorageReadBytes ContainerStorageWriteBytes CpuReserved CpuUtilized DeploymentCount DesiredTaskCount EphemeralStorageReserved EphemeralStorageUtilized MemoryReserved MemoryUtilized NetworkRxBytes NetworkTxBytes PendingTaskCount RunningTaskCount StorageReadBytes StorageWriteBytes TaskCpuUtilization TaskEphemeralStorageUtilization TaskMemoryUtilization TaskSetCount 
+# total metrics for the cluster: 859
+MemoryUtilized 2026-11-20T16:34:00+01:00	11.0
+MemoryUtilized 2026-11-20T16:39:00+01:00	11.0
+MemoryUtilized 2026-11-20T16:44:00+01:00	11.0
+MemoryUtilized 2026-11-20T16:49:00+01:00	11.0
+MemoryUtilized 2026-11-20T16:54:00+01:00	11.0
+MemoryUtilized 2026-11-20T16:59:00+01:00	11.0
+CpuUtilized 2026-11-20T16:34:00+01:00	12.816085247993469
+CpuUtilized 2026-11-20T16:39:00+01:00	8.357199671268463
+CpuUtilized 2026-11-20T16:44:00+01:00	8.693551389376323
+CpuUtilized 2026-11-20T16:49:00+01:00	13.662870937983195
+CpuUtilized 2026-11-20T16:54:00+01:00	6.891821676890054
+CpuUtilized 2026-11-20T16:59:00+01:00	0.2293186060587565
+RunningTaskCount 2026-11-20T16:34:00+01:00	2.0
+RunningTaskCount 2026-11-20T16:39:00+01:00	3.0
+RunningTaskCount 2026-11-20T16:44:00+01:00	3.0
+RunningTaskCount 2026-11-20T16:49:00+01:00	1.0
+RunningTaskCount 2026-11-20T16:54:00+01:00	2.0
+RunningTaskCount 2026-11-20T16:59:00+01:00	2.0

@@ -12,6 +12,12 @@ atlas:
 
 The incidents on this site keep showing the same gap: the platform's own health view looked fine, or looked alarming, while users had a different experience. Beanstalk reported success during an outage; health turned Red for health-check traffic users never sent; Auto Mode moved a pod and nobody saw it but a synthetic check. This section is about closing that gap.
 
+## Pages
+
+| Page | What you'll learn |
+|---|---|
+| [Alarms that match what users feel](/observability/alarms-and-metrics/) | Three load balancer alarms measured against a safe failed release and a real outage, how late the right one fired, and what Container Insights adds |
+
 ## Elsewhere on the site
 
 | Topic | Where it's taught |
