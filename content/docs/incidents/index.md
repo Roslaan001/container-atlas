@@ -19,6 +19,7 @@ Each incident is an investigation, not a quiz. You get the briefing and the evid
 | [Migration day: three services won't start](/incidents/image-pull-failures/) | `CannotPullContainerError`, `ResourceInitializationError`, `ImagePullBackOff` | ECS, EKS | Beginner |
 | [It keeps restarting: three containers that exit immediately](/incidents/container-exits-immediately/) | `CrashLoopBackOff`, circuit breaker "tasks failed to start" | ECS, EKS | Beginner |
 | [Release day: the services that never become stable](/incidents/service-never-stable/) | `Target.ResponseCodeMismatch`, `Target.Timeout`, failed container health checks | ECS | Intermediate |
+| [The overnight queue that never moved](/incidents/batch-stuck-runnable/) | Batch jobs stuck in `RUNNABLE`, a time-limit action that never fires | Batch | Intermediate |
 
 ## Find an incident by symptom
 
@@ -29,3 +30,4 @@ Each incident is an investigation, not a quiz. You get the briefing and the evid
 | **`CannotPullContainerError`**, **`ResourceInitializationError`** or **`ImagePullBackOff`** | [Migration day](/incidents/image-pull-failures/) |
 | **`CrashLoopBackOff`**, or an ECS service that keeps replacing tasks | [It keeps restarting](/incidents/container-exits-immediately/) |
 | An ECS service that **never reaches a steady state** behind a load balancer | [Release day](/incidents/service-never-stable/) |
+| AWS Batch jobs that stay **`RUNNABLE`** and never start | [The overnight queue that never moved](/incidents/batch-stuck-runnable/) |

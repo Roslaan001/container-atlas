@@ -1,0 +1,171 @@
+---
+title: "The overnight queue that never moved"
+description: A big AWS Batch job sits in RUNNABLE all night on Fargate, and a small job waits behind it. The queue was set to cancel jobs like this after 10 minutes. Find out why it didn't.
+sidebar:
+  label: Stuck in RUNNABLE
+atlas:
+  type: incident
+  status: draft
+  last_reviewed: 2026-11-20
+  level: intermediate
+  environment: aws
+  evidence_source: reproduced-aws
+  aws_region: eu-west-2
+  tested_with:
+    - AWS Batch with a managed Fargate compute environment (maxvCpus 4)
+    - Job queue with jobStateTimeLimitActions (CANCEL after 600 seconds)
+    - AWS CLI 2.36.44
+  competencies:
+    - batch.diagnose.stuck-jobs
+  references:
+    - title: Jobs stuck in a RUNNABLE status
+      url: https://docs.aws.amazon.com/batch/latest/userguide/job_stuck_in_runnable.html
+    - title: Misconfiguration (jobs stuck in RUNNABLE)
+      url: https://docs.aws.amazon.com/batch/latest/userguide/job_stuck_in_runnable_misconfiguration.html
+    - title: Job state time limit actions
+      url: https://docs.aws.amazon.com/batch/latest/userguide/job_stuck_in_runnable_time_limit_actions.html
+    - title: JobStateTimeLimitAction (AWS Batch API Reference)
+      url: https://docs.aws.amazon.com/batch/latest/APIReference/API_JobStateTimeLimitAction.html
+  known_limitations:
+    - The evidence comes from one run of the Batch lab that was interrupted after its stuck-job step, so the jobs stayed up for about 6.4 hours. It was captured on 2026-11-20 and has not yet been reproduced on purpose.
+    - We have not established why AWS Batch set no reason on the job. The AWS documentation neither includes nor excludes Fargate for the MISCONFIGURATION reasons. The page states what we saw, not a documented rule.
+    - The AWS account ID is replaced with 111122223333. Raw captures are in evidence/batch-stuck-runnable/ in the repository.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="tip" title="How to work through this incident">
+Decide what is blocking the queue, and why the safety net didn't catch it, **before** opening the hints.
+</Aside>
+
+## Briefing
+
+A team runs nightly report jobs with AWS Batch on Fargate. Their compute environment allows at most **4 vCPUs** at a time. They had read about jobs blocking a queue, so they configured the job queue to **cancel any job that is stuck because of a misconfiguration after 10 minutes**, the shortest time AWS Batch allows.
+
+Last night someone submitted a one-off "big" report at 00:07 UTC with 8 vCPUs and 16 GiB. A normal small report followed a minute later. In the morning, neither job had run, and no tasks had started.
+
+## Evidence
+
+### The queue's safety net
+
+```json title="aws batch describe-job-queues (jobStateTimeLimitActions)"
+[
+  { "reason": "MISCONFIGURATION:COMPUTE_ENVIRONMENT_MAX_RESOURCE", "state": "RUNNABLE", "maxTimeSeconds": 600, "action": "CANCEL" },
+  { "reason": "MISCONFIGURATION:JOB_RESOURCE_REQUIREMENT", "state": "RUNNABLE", "maxTimeSeconds": 600, "action": "CANCEL" }
+]
+```
+
+The compute environment and the queue are both healthy:
+
+```text
+compute environment atlas-lab-fargate: ENABLED  VALID  "ComputeEnvironment Healthy"  type FARGATE  maxvCpus 4
+job queue atlas-lab-queue:             ENABLED  VALID  "JobQueue Healthy"
+```
+
+### The two jobs, captured at 06:29 UTC
+
+```json title="aws batch describe-jobs (trimmed)"
+{ "jobName": "report-big",          "status": "RUNNABLE", "createdAt": 1795133265434, "attempts": [],
+  "container": { "resourceRequirements": [ { "type": "VCPU", "value": "8" },    { "type": "MEMORY", "value": "16384" } ] } }
+{ "jobName": "report-small-behind", "status": "RUNNABLE", "createdAt": 1795133327657, "attempts": [],
+  "container": { "resourceRequirements": [ { "type": "VCPU", "value": "0.25" }, { "type": "MEMORY", "value": "512" } ] } }
+```
+
+`createdAt` is in milliseconds: 00:07:45 and 00:08:47 UTC, so the jobs had been waiting more than **6 hours 20 minutes**. Neither job has a `statusReason` field at all. It isn't empty: it's missing from the response.
+
+### The front of the queue
+
+```json title="aws batch get-job-queue-snapshot"
+{
+  "frontOfQueue": { "jobs": [
+    { "jobArn": "arn:aws:batch:eu-west-2:111122223333:job/17e906d8-…", "earliestTimeAtPosition": 1795133285709 },
+    { "jobArn": "arn:aws:batch:eu-west-2:111122223333:job/f43f165d-…", "earliestTimeAtPosition": 1795133350856 }
+  ] },
+  "queueUtilization": { "totalCapacityUsage": [] }
+}
+```
+
+The first ARN is `report-big` and the second is `report-small-behind`.
+
+## Investigate
+
+1. Can `report-big` ever run in this compute environment? Is 8 vCPU / 16 GiB a valid Fargate size?
+2. The small job needs 0.25 vCPU and the queue is using no capacity. Why isn't it running?
+3. The queue cancels jobs stuck with `MISCONFIGURATION:COMPUTE_ENVIRONMENT_MAX_RESOURCE` after 10 minutes. Exactly what condition has to be true for that action to fire?
+4. What in the evidence tells you whether that condition was met?
+
+<details>
+<summary>Hint 1: the job can never run</summary>
+
+8 vCPU with 16 GiB is a valid Fargate task size, so the job definition is fine for Fargate in general. But this compute environment has `maxvCpus: 4`, so it can never give one job 8 vCPUs. No amount of waiting will start it.
+
+</details>
+
+<details>
+<summary>Hint 2: a queue serves its front first</summary>
+
+A Batch job queue doesn't skip a job that can't run to start the next one. `report-big` reached the front of the queue first (`earliestTimeAtPosition`) and stayed there, so the small job behind it waited even though there was plenty of free capacity. AWS's misconfiguration page describes this: cancelling the stuck job "allows the subsequent job to move to the head of the queue."
+
+</details>
+
+<details>
+<summary>Hint 3: the action is keyed on a reason, not on time alone</summary>
+
+A `jobStateTimeLimitActions` entry matches a **state and a reason**. It fires only when the job has been in `RUNNABLE` **with that `statusReason`** for longer than `maxTimeSeconds`. AWS Batch infers the reason from the state of the compute environments. A job in `RUNNABLE` for any other reason, or with no reason, is never matched.
+
+</details>
+
+<details>
+<summary>Root cause</summary>
+
+**The job asks for more than the compute environment can ever provide, and AWS Batch never labelled it as a misconfiguration.**
+
+AWS documents `MISCONFIGURATION:COMPUTE_ENVIRONMENT_MAX_RESOURCE` as the case where "all compute environments have a `maxvCpus` parameter that is smaller than the job requirements". That describes `report-big` exactly. But on this Fargate compute environment, Batch set **no `statusReason`** in more than six hours, so neither of the queue's time-limit actions matched, and nothing cancelled the job. The small job stayed blocked behind it all night.
+
+The safety net was configured correctly. It just depends on a signal that never arrived.
+
+</details>
+
+## Resolution
+
+Cancel the job that can never run. The queue then moves on to the next job:
+
+```bash
+aws batch terminate-job --job-id <report-big job ID> --reason "Needs 8 vCPUs; compute environment max is 4"
+```
+
+Then fix what the job asked for, or what the compute environment allows:
+
+| Option | When it fits |
+|---|---|
+| Resubmit with a size that fits (at most 4 vCPUs here) | The job doesn't really need 8 vCPUs |
+| Raise `maxvCpus` on the compute environment | Big jobs are expected; budget for the larger maximum |
+| Send big jobs to their own queue and compute environment | Big and small jobs shouldn't block each other |
+
+In this capture, `terminate-job` moved both jobs from `RUNNABLE` to `FAILED` within the same cleanup run.
+
+## Prevention
+
+- **Check sizes before submitting.** Compare a job's `VCPU` request, including any `--container-overrides`, with the `maxvCpus` of every compute environment on the queue. A submit wrapper or pipeline step can reject jobs that can never fit.
+- **Don't rely on the time-limit action alone.** Keep it, because it costs nothing, but also alert on age: a job that has been `RUNNABLE` for much longer than your normal wait, especially at the front of the queue, needs a person. `get-job-queue-snapshot` shows what is at the front and since when.
+- **Watch `statusReason` as well as `status`.** A stuck job with a reason tells you what is wrong. A stuck job with **no** reason is just as stuck, and nothing automatic will act on it.
+
+## Lessons learned
+
+- **A job queue blocks behind its first job.** One job that can never run can stop jobs that could.
+- **`jobStateTimeLimitActions` match on reasons.** If Batch never sets the reason, the action never fires, however long the job waits.
+- **Test the safety net, not only the configuration.** Here the configuration was valid and the queue was healthy, and the only way to find the gap was to submit a job that could never run and watch what happened.
+
+## Senior engineer challenge
+
+<details>
+<summary>How would you build an alert that catches this job within 15 minutes, without depending on <code>statusReason</code>?</summary>
+
+Run a small scheduled check, for example an EventBridge Scheduler rule that invokes a Lambda function every 5 minutes. It calls `get-job-queue-snapshot` for each queue and alerts when the job at the front has an `earliestTimeAtPosition` older than your threshold while `totalCapacityUsage` is empty or low. A job that has been at the front for a long time while capacity sits idle is blocked, whatever its reason says. Batch also sends job state change events to EventBridge, which you can use to track how long jobs spend in `RUNNABLE`.
+
+</details>
+
+## Related
+
+- [Lab: your first AWS Batch jobs on Fargate](/batch/first-job/): the setup this evidence came from.
+- [It keeps restarting](/incidents/container-exits-immediately/): why a job that finishes belongs in Batch and not in an ECS service.

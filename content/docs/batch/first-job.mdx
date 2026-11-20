@@ -71,7 +71,7 @@ AWS Batch runs **jobs**: containers that start, do their work and finish. You do
 4. let Batch **retry** a job that fails twice before it succeeds,
 5. clean up and prove it.
 
-A companion incident, "Stuck in RUNNABLE" (coming next), will use the same setup to show what happens when a job can never run.
+A companion incident, [The overnight queue that never moved](/incidents/batch-stuck-runnable/), uses the same setup to show what happens when a job can never run.
 
 ## The building blocks
 
@@ -212,4 +212,4 @@ The first test run of this lab was interrupted by a network drop on the test mac
 
 ## Next
 
-- "Stuck in RUNNABLE" (coming next): the job that can never run, why the queue's time-limit action didn't cancel it on Fargate, and what to do instead.
+- [The overnight queue that never moved](/incidents/batch-stuck-runnable/): the job that can never run, why the queue's time-limit action didn't cancel it on Fargate, and what to do instead.
