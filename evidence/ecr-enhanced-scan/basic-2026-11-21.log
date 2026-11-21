@@ -1,0 +1,12 @@
+== 2026-11-21T19:43:14Z eu-west-2; registry scanning: BASIC
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+atlas-basic-scan
+pushed 19:45:37
+scan status: COMPLETE (19:45:55)
+severity counts: {'HIGH': 11, 'MEDIUM': 19, 'LOW': 4}
+34 findings; packages: {'glibc': 18, 'openssl': 12, 'zlib': 2, 'gcc-14': 1, 'dpkg': 1}
+findings in django, requests or urllib3: 0
+deleted atlas-basic-scan

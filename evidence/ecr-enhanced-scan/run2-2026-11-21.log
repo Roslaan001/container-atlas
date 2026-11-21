@@ -1,0 +1,94 @@
+
+[19:46:18] eu-west-2, aws-cli/2.41.2, podman version 6.2.0. Before: Inspector ECR DISABLED, registry scanning {"scanType":"BASIC","rules":[]}
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import django, requests, urllib3; print(django.__version__, requests.__version__, urllib3.__version__)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/django/__init__.py", line 1, in <module>
+    from django.utils.version import get_version
+  File "/usr/local/lib/python3.13/site-packages/django/utils/version.py", line 6, in <module>
+    from distutils.version import LooseVersion
+ModuleNotFoundError: No module named 'distutils'
+image runs: 
+
+[19:47:02] enhanced scanning: Inspector for ECR, scan on push for atlas-scan-* only
+ENABLING
+Inspector ECR: ENABLED
+ENHANCED
+atlas-scan-enhanced
+pushed
+  2 s after the push: 0 findings
+  65 s after the push: 61
+1
+0 findings
+  136 s after the push: 96
+0 findings
+  201 s after the push: 96
+0 findings
+  267 s after the push: 96
+0 findings
+  333 s after the push: 96
+0 findings
+scan status: COMPLETE - The scan was completed successfully.
+severity counts: {'HIGH': 34, 'MEDIUM': 52, 'LOW': 4, 'CRITICAL': 6}
+96 enhanced findings; by package manager and package:
+  PYTHON     django                   44
+  OS         glibc                    18
+  PYTHON     urllib3                  13
+  OS         openssl                  12
+  PYTHON     requests                 5
+  OS         zlib                     2
+  OS         dpkg                     1
+  OS         gcc-14                   1
+-- the same image in Amazon Inspector's own findings list
+      1 MEDIUM	PYTHON	urllib3	CVE-2026-44431
+      1 MEDIUM	PYTHON	urllib3	CVE-2025-50181
+      1 MEDIUM	PYTHON	urllib3	CVE-2024-37891
+      1 MEDIUM	PYTHON	urllib3	CVE-2023-45803
+      1 MEDIUM	PYTHON	urllib3	CVE-2020-26137
+      1 MEDIUM	PYTHON	urllib3	CVE-2019-11236
+      1 MEDIUM	PYTHON	urllib3	CVE-2018-25091
+      1 MEDIUM	PYTHON	requests	CVE-2026-25645
+      1 MEDIUM	PYTHON	requests	CVE-2024-47081
+      1 MEDIUM	PYTHON	requests	CVE-2024-35195
+      1 MEDIUM	PYTHON	requests	CVE-2023-32681
+      1 MEDIUM	PYTHON	django	CVE-2026-8404
+      1 MEDIUM	PYTHON	django	CVE-2026-6873
+      1 MEDIUM	PYTHON	django	CVE-2026-53878
+      1 MEDIUM	PYTHON	django	CVE-2026-53877
+      1 MEDIUM	PYTHON	django	CVE-2026-48588
+      1 MEDIUM	PYTHON	django	CVE-2026-48587
+      1 MEDIUM	PYTHON	django	CVE-2026-15830
+      1 MEDIUM	PYTHON	django	CVE-2025-48432
+      1 MEDIUM	PYTHON	django	CVE-2024-45231
+      1 MEDIUM	PYTHON	django	CVE-2022-22818
+      1 MEDIUM	PYTHON	django	CVE-2021-45452
+      1 MEDIUM	PYTHON	django	CVE-2021-33203
+      1 MEDIUM	PYTHON	django	CVE-2021-3281
+      1 MEDIUM	PYTHON	django	CVE-2021-32052
+      1 MEDIUM	PYTHON	django	CVE-2021-28658
+      1 MEDIUM	PYTHON	django	CVE-2021-23336
+      1 MEDIUM	PYTHON	django	CVE-2020-13596
+      1 MEDIUM	PYTHON	django	CVE-2020-13254
+      1 MEDIUM	PYTHON	django	CVE-2019-19118
+      1 MEDIUM	PYTHON	django	CVE-2019-12781
+      1 MEDIUM	PYTHON	django	CVE-2019-12308
+      1 MEDIUM	PYTHON	django	CVE-2019-11358
+      1 MEDIUM	OS	zlib	CVE-2026-27171
+      1 MEDIUM	OS	openssl	CVE-2026-95690
+      1 MEDIUM	OS	openssl	CVE-2026-88822
+      1 MEDIUM	OS	openssl	CVE-2026-35190
+      1 MEDIUM	OS	openssl	CVE-2026-121481
+      1 MEDIUM	OS	glibc	CVE-2026-89092
+      1 MEDIUM	OS	glibc	CVE-2026-86805
+
+[19:54:47] cleanup: put the account back as it was
+deleted atlas-scan-enhanced
+registry scanning restored
+disabling Inspector for ECR
+Inspector ECR now: DISABLED (was DISABLED)
+registry scanning now: {"scanType":"BASIC","rules":[]} (was {"scanType":"BASIC","rules":[]})
