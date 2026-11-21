@@ -18,7 +18,8 @@ cleanup() {
   aws ecs update-service --cluster $CLUSTER --service $SERVICE --desired-count 0 >/dev/null 2>&1 || true
   aws cloudformation delete-stack --stack-name $STACK
   aws cloudformation wait stack-delete-complete --stack-name $STACK && echo "stack $STACK deleted"
-  for arn in $(aws ecs list-task-definitions --family-prefix atlas-alarms-web --status ACTIVE --query 'taskDefinitionArns[]' --output text); do
+  for arn in $(aws ecs list-task-definitions --family-prefix atlas-alarms-web --status ACTIVE --query 'taskDefinitionArns[]' --output text) \
+             $(aws ecs list-task-definitions --family-prefix atlas-alarms-probe --status ACTIVE --query 'taskDefinitionArns[]' --output text); do
     aws ecs deregister-task-definition --task-definition "$arn" >/dev/null
     aws ecs delete-task-definitions --task-definitions "$arn" >/dev/null || true
   done
@@ -55,6 +56,38 @@ BAD=$(bad_revision)
 aws ecs update-service --cluster $CLUSTER --service $SERVICE --task-definition "$BAD" \
   --deployment-configuration 'minimumHealthyPercent=100,maximumPercent=200,deploymentCircuitBreaker={enable=true,rollback=true}' >/dev/null
 ./probe.sh "$URL" 900 > "$OUT/probe-1.txt" & P=$!
+# A second probe inside AWS, in the same VPC, so client-side network trouble on this machine can be told apart
+# from errors the service returned. It runs as a Fargate task and logs to CloudWatch.
+out() { aws cloudformation describe-stacks --stack-name $STACK --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+INPROBE=$(python3 -I - "$URL" "$(out ExecutionRoleArn)" "$AWS_REGION" > "$OUT/probe-td.json" <<'PY'
+import json, sys
+url, role, region = sys.argv[1:]
+code = """import json, signal, sys, time, urllib.request
+url = sys.argv[1]; t0 = time.time(); last = None; n = bad = 0
+def summary(*_):
+    print(f"in-VPC probe: {n} requests, {bad} not HTTP 200", flush=True); sys.exit(0)
+signal.signal(signal.SIGTERM, summary)
+while True:
+    try:
+        with urllib.request.urlopen(url, timeout=5) as r:
+            code, ver = r.status, json.loads(r.read()).get('version', '')
+    except urllib.error.HTTPError as e: code, ver = e.code, ''
+    except Exception as e: code, ver = type(e).__name__, ''
+    n += 1; bad += code != 200
+    now = f"HTTP {code} {ver}".strip()
+    if now != last: print(f"[{int(time.time() - t0)}s] {now}", flush=True); last = now
+    time.sleep(2)
+"""
+print(json.dumps({"family": "atlas-alarms-probe", "requiresCompatibilities": ["FARGATE"], "networkMode": "awsvpc", "cpu": "256", "memory": "512",
+  "executionRoleArn": role, "tags": [{"key": "project", "value": "container-atlas"}],
+  "containerDefinitions": [{"name": "probe", "image": "public.ecr.aws/docker/library/python:3.13-alpine", "essential": True, "stopTimeout": 10,
+    "command": ["python", "-c", code, url],
+    "logConfiguration": {"logDriver": "awslogs", "options": {"awslogs-group": "/container-atlas/ecs-alarms", "awslogs-region": region, "awslogs-stream-prefix": "probe"}}}]}))
+PY
+aws ecs register-task-definition --cli-input-json "file://$OUT/probe-td.json" >/dev/null
+aws ecs run-task --cluster $CLUSTER --launch-type FARGATE --task-definition atlas-alarms-probe \
+  --network-configuration "awsvpcConfiguration={subnets=[$(out SubnetA)],securityGroups=[$(out TaskSg)],assignPublicIp=ENABLED}" \
+  --tags key=project,value=container-atlas --query 'tasks[0].taskArn' --output text)
 for i in $(seq 90); do
   d=$(deployments); s=$(echo "$d" | awk '$1=="PRIMARY"{print $2}')
   echo "$d" | sed "s/^/[$(date -u +%T)]   /" | sort -u >> "$OUT/deployments-1.txt"
@@ -62,7 +95,11 @@ for i in $(seq 90); do
   sleep 10
 done
 sleep 60; kill $P 2>/dev/null || true; wait $P 2>/dev/null || true
-uniq "$OUT/deployments-1.txt" | tail -15; cat "$OUT/probe-1.txt"; alarms
+aws ecs stop-task --cluster $CLUSTER --task "$INPROBE" >/dev/null; aws ecs wait tasks-stopped --cluster $CLUSTER --tasks "$INPROBE"
+uniq "$OUT/deployments-1.txt" | tail -15; echo "-- probe from this machine"; cat "$OUT/probe-1.txt"
+echo "-- probe inside AWS (same VPC)"
+aws logs get-log-events --log-group-name /container-atlas/ecs-alarms --log-stream-name "probe/probe/${INPROBE##*/}" --query 'events[].message' --output text | tr '\t' '\n'
+alarms
 aws ecs describe-services --cluster $CLUSTER --services $SERVICE --query 'services[0].events[0:8].[createdAt,message]' --output text | cut -c1-200 | sed -E "s/$(aws sts get-caller-identity --query Account --output text)/111122223333/g"
 
 el "release 2: the same bad revision, circuit breaker off, minimumHealthyPercent 0"

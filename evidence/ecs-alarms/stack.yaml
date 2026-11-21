@@ -161,3 +161,6 @@ Resources:
       TreatMissingData: breaching
 Outputs:
   Url: { Value: !Sub 'http://${Lb.DNSName}/' }
+  SubnetA: { Value: !Ref SubnetA }
+  TaskSg: { Value: !Ref TaskSg }
+  ExecutionRoleArn: { Value: !GetAtt ExecutionRole.Arn }

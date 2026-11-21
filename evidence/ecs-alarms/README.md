@@ -16,3 +16,7 @@ Cost: about US$0.10 per run. If it's interrupted hard, delete the stack `atlas-e
   deployment IDs in it are partly altered too.
 - `after-run2.txt`: the alarm history and Container Insights metrics for the second run, read from CloudWatch after
   the stack was deleted.
+- `run3-2026-11-21.log`: a third run, with a second probe running as a Fargate task inside the same VPC during the
+  circuit-breaker release. Neither probe saw an error (158 and 167 requests), so the first run's 3 timeouts weren't
+  reproduced. The unprotected release failed 165 of 181 requests, and the 5xx alarm fired 3 min 17 s after the first
+  failure. Account ID masked.
