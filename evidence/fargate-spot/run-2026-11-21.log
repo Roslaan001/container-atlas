@@ -1,0 +1,35 @@
+[14:06:47] eu-west-2, aws-cli/2.41.2
+[14:07:38] == Service: 4 tasks, strategy FARGATE base=1 weight=1, FARGATE_SPOT weight=3
+[14:08:48] stable
+12d8fc2e064d4d70a96041410b83bc32 FARGATE RUNNING
+57eb91cc38b54d5b98d2ccfd5ed0b76c FARGATE RUNNING
+60f928749a774e928e6b950adbb04c8a FARGATE_SPOT RUNNING
+b7777cb61802424ca25b88949fb6969a FARGATE_SPOT RUNNING
+on-demand: 2, Spot: 2
+[14:09:02] == Stopping Spot task 60f928749a774e928e6b950adbb04c8a (stands in for an interruption)
+[14:09:50] task stopped
+{
+    "stoppedReason": "Simulated Spot interruption",
+    "stopCode": "UserInitiated",
+    "exitCode": 0,
+    "stoppingAt": "2026-11-21T15:09:05.384000+01:00",
+    "stoppedAt": "2026-11-21T15:09:49.266000+01:00"
+}
+[14:10:02] == The task's own log
+14:08:42 started
+14:09:05 SIGTERM received, finishing in-flight work
+14:09:15 finished, exiting 0
+[14:10:04] == Waiting for the service to replace it
+[14:10:06] stable again
+12d8fc2e064d4d70a96041410b83bc32 FARGATE RUNNING
+57eb91cc38b54d5b98d2ccfd5ed0b76c FARGATE RUNNING
+77bc3a69233c485aaf4c8c9fab33b08c FARGATE_SPOT RUNNING
+b7777cb61802424ca25b88949fb6969a FARGATE_SPOT RUNNING
+on-demand: 2, Spot: 2
+2026-11-21T15:09:35.537000+01:00	(service spot-demo) has reached a steady state.
+2026-11-21T15:09:16.587000+01:00	(service spot-demo) has started 1 tasks: (task 77bc3a69233c485aaf4c8c9fab33b08c).
+2026-11-21T15:08:46.341000+01:00	(service spot-demo) has reached a steady state.
+2026-11-21T15:08:46.340000+01:00	(service spot-demo) (deployment ecs-svc/5369194166665824021) deployment completed.
+== cleanup
+
+aws: [ERROR]: Could not connect to the endpoint URL: "https://cloudformation.eu-west-2.amazonaws.com/"

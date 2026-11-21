@@ -30,6 +30,7 @@ Fargate runs your containers without servers to manage. You don't call Fargate d
 | Page | Type | What you'll learn |
 |---|---|---|
 | [Fargate task sizes, and what Fargate won't run](/fargate/task-sizes-and-limits/) | Lesson, AWS verified | The CPU and memory pairs Fargate accepts, what falling between two sizes costs, how EKS rounds Pods up, and the settings Fargate refuses |
+| [Run interruptible work on Fargate Spot](/fargate/spot/) | Lesson, AWS verified | How Spot interrupts a task, what a mixed capacity provider strategy really placed, and a measured graceful shutdown and replacement |
 
 ## Facts we've checked
 
@@ -39,7 +40,7 @@ From the AWS documentation and pricing page, checked on 2026-11-21:
 - **Only certain CPU and memory pairs are allowed**, for example 1 to 4 GB with 0.5 vCPU ([pricing](https://aws.amazon.com/fargate/pricing/)).
 - **Storage:** ECS tasks on platform version 1.4.0 or later get at least 20 GiB of ephemeral storage, which can be raised to 200 GiB with `ephemeralStorage`. The pulled image is stored there too ([task storage](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-storage.html)).
 - **Not supported:** privileged containers and GPUs, among other task definition parameters ([ECS differences](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html)). On EKS, DaemonSets, privileged containers, `HostPort` and `HostNetwork` aren't supported, and Fargate Pods run only in private subnets ([EKS on Fargate](https://docs.aws.amazon.com/eks/latest/userguide/fargate.html)).
-- **Fargate Spot** runs ECS tasks on spare capacity at a discount, and interrupts them with a two-minute warning when AWS needs the capacity back ([capacity providers](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html)). [Handle SIGTERM in every container](/practices/handle-sigterm/) is what lets a task use those two minutes.
+- **Fargate Spot** runs ECS tasks on spare capacity at a discount, and interrupts them with a two-minute warning when AWS needs the capacity back ([capacity providers](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html)). [Handle SIGTERM in every container](/practices/handle-sigterm/) is what lets a task use those two minutes, and [Run interruptible work on Fargate Spot](/fargate/spot/) measures it.
 - **Arm (Graviton) and Windows** are available on Fargate for ECS only ([pricing](https://aws.amazon.com/fargate/pricing/)). An image built for the wrong architecture fails with [exec format error](/incidents/exec-format-error/).
 
 ## Everything on the site that runs on Fargate
@@ -50,4 +51,4 @@ Labs, lessons, incidents and practices from other sections where Fargate is the 
 
 ## Not covered yet
 
-Fargate Spot interruptions measured end to end, and raising ephemeral storage. They're on the [roadmap](/roadmap/#fargate).
+Raising ephemeral storage. It's on the [roadmap](/roadmap/#fargate).

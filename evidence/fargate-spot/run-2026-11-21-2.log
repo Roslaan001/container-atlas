@@ -1,0 +1,34 @@
+[15:59:06] eu-west-2, aws-cli/2.41.2
+[15:59:52] == Service: 4 tasks, strategy FARGATE base=1 weight=1, FARGATE_SPOT weight=3
+[16:00:43] stable
+120ffac18a4844adb63d207090bd1bc9 FARGATE RUNNING
+64d511356e8a4633821c9131a9af1423 FARGATE_SPOT RUNNING
+92d22285100f45f3a988a5013e24d5b7 FARGATE RUNNING
+bd6e225e4c854e5585c3f8f3fce62761 FARGATE_SPOT RUNNING
+on-demand: 2, Spot: 2
+[16:00:57] == Stopping Spot task 64d511356e8a4633821c9131a9af1423 (stands in for an interruption)
+[16:01:51] task stopped
+{
+    "stoppedReason": "Simulated Spot interruption",
+    "stopCode": "UserInitiated",
+    "exitCode": 0,
+    "stoppingAt": "2026-11-21T17:01:00.058000+01:00",
+    "stoppedAt": "2026-11-21T17:01:45.303000+01:00"
+}
+[16:02:06] == The task's own log
+16:00:39 started
+16:01:01 SIGTERM received, finishing in-flight work
+16:01:11 finished, exiting 0
+[16:02:08] == Waiting for the service to replace it
+[16:02:11] stable again
+120ffac18a4844adb63d207090bd1bc9 FARGATE RUNNING
+92d22285100f45f3a988a5013e24d5b7 FARGATE RUNNING
+bd6e225e4c854e5585c3f8f3fce62761 FARGATE_SPOT RUNNING
+d375f61040d74afcaef6568c39591dcc FARGATE_SPOT RUNNING
+on-demand: 2, Spot: 2
+2026-11-21T17:01:36.336000+01:00	(service spot-demo) has reached a steady state.
+2026-11-21T17:01:17.863000+01:00	(service spot-demo) has started 1 tasks: (task d375f61040d74afcaef6568c39591dcc).
+2026-11-21T17:00:45.671000+01:00	(service spot-demo) has reached a steady state.
+2026-11-21T17:00:45.669000+01:00	(service spot-demo) (deployment ecs-svc/0998714695187725767) deployment completed.
+== cleanup
+deleted stack atlas-fargate-spot

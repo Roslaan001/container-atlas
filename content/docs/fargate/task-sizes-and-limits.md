@@ -74,7 +74,7 @@ Every refusal had the same message, with the values filled in:
 An error occurred (ClientException) when calling the RegisterTaskDefinition operation: No Fargate configuration exists for given values: 2048 CPU, 3072 memory. See the Amazon ECS documentation for the valid values.
 ```
 
-The script that produced these, which cleans up after itself, is in the repository at `evidence/fargate-limits/reproduce.sh`, with its output in `run-2026-11-21.log`.
+The script that produced these, which cleans up after itself, is in the repository at `evidence/fargate-limits/reproduce.sh`, with its output from two identical runs in `run-2026-11-21.log` and `run-2026-11-21-2.log`.
 
 ## What falling between two sizes costs
 

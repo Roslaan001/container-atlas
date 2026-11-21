@@ -1,0 +1,30 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Container Atlas evidence, Fargate Spot. A VPC with public subnets, a cluster with FARGATE and FARGATE_SPOT, and a log group. Deleted by reproduce.sh.
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties: { CidrBlock: 10.99.0.0/16, Tags: [{ Key: Name, Value: atlas-fargate-spot }] }
+  Igw: { Type: AWS::EC2::InternetGateway }
+  Attach: { Type: AWS::EC2::VPCGatewayAttachment, Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw } }
+  Routes: { Type: AWS::EC2::RouteTable, Properties: { VpcId: !Ref Vpc } }
+  Default: { Type: AWS::EC2::Route, DependsOn: Attach, Properties: { RouteTableId: !Ref Routes, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Igw } }
+  SubnetA: { Type: AWS::EC2::Subnet, Properties: { VpcId: !Ref Vpc, CidrBlock: 10.99.0.0/24, AvailabilityZone: !Select [0, !GetAZs ''] } }
+  SubnetB: { Type: AWS::EC2::Subnet, Properties: { VpcId: !Ref Vpc, CidrBlock: 10.99.1.0/24, AvailabilityZone: !Select [1, !GetAZs ''] } }
+  RouteA: { Type: AWS::EC2::SubnetRouteTableAssociation, Properties: { SubnetId: !Ref SubnetA, RouteTableId: !Ref Routes } }
+  RouteB: { Type: AWS::EC2::SubnetRouteTableAssociation, Properties: { SubnetId: !Ref SubnetB, RouteTableId: !Ref Routes } }
+  Tasks:
+    Type: AWS::EC2::SecurityGroup
+    Properties: { GroupDescription: No inbound access, VpcId: !Ref Vpc }
+  Logs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: /container-atlas/fargate-spot, RetentionInDays: 1 } }
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: { Version: '2012-10-17', Statement: [{ Effect: Allow, Principal: { Service: ecs-tasks.amazonaws.com }, Action: sts:AssumeRole }] }
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy]
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties: { ClusterName: atlas-fargate-spot, CapacityProviders: [FARGATE, FARGATE_SPOT] }
+Outputs:
+  Subnets: { Value: !Join [',', [!Ref SubnetA, !Ref SubnetB]] }
+  SecurityGroup: { Value: !Ref Tasks }
+  ExecutionRole: { Value: !GetAtt ExecutionRole.Arn }

@@ -136,4 +136,4 @@ for r in $(aws ecr describe-repositories --query 'repositories[].repositoryName'
 done
 ```
 
-The test is in the repository at `evidence/ecr-lifecycle/reproduce.sh`, with its output in `run-2026-11-21.log`. It costs under one US cent and deletes the test repository at the end.
+The test is in the repository at `evidence/ecr-lifecycle/reproduce.sh`, with its output from two runs in `run-2026-11-21.log` and `run-2026-11-21-2.log` (they differ only in image sizes, by a byte or two). It costs under one US cent and deletes the test repository at the end.
