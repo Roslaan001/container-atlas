@@ -33,6 +33,7 @@ atlas:
 ---
 
 import ServiceChooser from '../../../apps/website/src/components/ServiceChooser.astro';
+import ChooserRules from '../../../apps/website/src/components/ChooserRules.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 There's no best AWS container service, only a best fit for a workload, a team and a budget. This guide makes the reasoning visible: answer a few questions, and for each service it shows which rules counted **for** or **against** it, and what would change the answer.
@@ -60,28 +61,14 @@ Measured facts come from Container Atlas runs in eu-west-2 on 2026-11-19 and 202
 
 ## Every rule
 
-Each rule adds to or subtracts from a service's score. **+2** is a strong reason for, **+1** a reason for, **−1** a reason against, and **−3** disqualifies the service for your answers. A service with a −3 is always shown as a poor fit, whatever its total.
+Each rule adds to or subtracts from a service's score. **+3** and **+2** are strong reasons for, **+1** a reason for, **−1** a reason against, and **−3** disqualifies the service for your answers. A service with a −3 is always shown as a poor fit, whatever its total. This table is generated from the rules the chooser runs, so it can't fall out of step with them.
 
-| When you answer… | Effect | Why |
-|---|---|---|
-| Long-running web service | ECS +2; EKS, Beanstalk, ROSA +1; Batch −3 | Services need an orchestrator that keeps them running behind a load balancer. Batch runs jobs to completion. |
-| Event-driven, quick requests | Lambda +2; ECS +1 | Lambda's model; ECS tasks can also scale on queue depth. |
-| Batch jobs | Batch +2; ECS, EKS +1; Beanstalk −1 | Batch queues, schedules, retries and scales compute to the queue. |
-| GPU or large-scale compute | Batch +2; EKS +1; ECS −1; Lambda −3 | No GPUs on Lambda or Fargate. |
-| Requests or jobs longer than 30 minutes | Lambda −3 | Lambda's maximum timeout. |
-| Spiky traffic, idle time is expensive | Lambda +2; EKS, ROSA −1 | Lambda is free while idle; EKS and ROSA have hourly cluster fees. |
-| Steady traffic | ECS, EKS +1 | Always-on compute is usually cheaper per request at steady load. |
-| No Kubernetes experience or need | ECS +1; EKS, ROSA −1 | Fewer concepts, no cluster version to upgrade. |
-| Kubernetes API required | EKS +3; ROSA +1; ECS, Beanstalk −1 | Only EKS and ROSA give you the Kubernetes API directly. |
-| Small team, no platform engineers | ECS, Lambda, Beanstalk +1; EKS, ROSA −1 | Less to own. |
-| Dedicated platform team | EKS +1 | A shared cluster spreads the fixed cost over many applications. |
-| Standardised on OpenShift | ROSA +3 | Managed OpenShift on AWS. |
-| Want a PaaS | Beanstalk +2; ECS +1 | Beanstalk runs the infrastructure for you; ECS Express Mode offers a similar one-command start. |
+<ChooserRules />
 
 ## What this guide deliberately ignores
 
 - **Compliance and data residency.** All six services can be used in regulated environments. The answer depends on your controls, not the service name.
-- **Exact cost.** The rules use cost *shape* (idle cost, fixed fees), not totals. Price your own workload with the AWS Pricing Calculator.
+- **Exact cost.** The rules use cost *shape* (idle cost, fixed fees), not totals. Price your own workload with the [cost estimator](/pricing/), which compares the same application on every service, or the AWS Pricing Calculator.
 - **Migration cost.** Moving an existing workload has costs that don't show up in a greenfield comparison.
 - **App Runner.** It no longer accepts new customers (since 30 April 2026), and AWS points new projects to ECS Express Mode.
 
