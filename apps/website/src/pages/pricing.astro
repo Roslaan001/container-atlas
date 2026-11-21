@@ -786,6 +786,11 @@ const regionCount = regionList.length;
 	.est-out tr.est-current td {
 		background: var(--sl-color-accent-low);
 	}
+	/* The accent link colour is too faint on the highlighted row's tinted background (3.95:1 in light mode). */
+	.est-out tr.est-current a {
+		color: var(--sl-color-white);
+		font-weight: 600;
+	}
 	.est-out .est-na {
 		color: var(--sl-color-gray-3);
 		font-style: italic;
