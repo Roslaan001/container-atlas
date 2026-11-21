@@ -17,3 +17,11 @@
 | container-hc-fixed (Python urllib) | n/a | COMPLETED, `HEALTHY` |
 
 Requests to `/wrong-path/orders` through the ALB returned 200 while its only target was unhealthy (ALB fail-open).
+
+## Second run (2026-11-21)
+
+`run-2026-11-21.log` (account ID masked) gave the same outcome for every service: control and slow-grace completed
+cleanly; wrong-path (`Target.ResponseCodeMismatch`) and blocked (`Target.Timeout`) failed after 3 tasks; slow
+completed after ECS replaced 2 tasks that failed the load balancer's health checks; container-hc failed its container
+health check (`UNHEALTHY`) and container-hc-fixed reported `HEALTHY`. The ALB fail-open request above was a manual
+check in the first run and isn't part of the script.

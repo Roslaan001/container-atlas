@@ -43,7 +43,7 @@ atlas:
       url: https://github.com/opencontainers/image-spec/blob/main/image-index.md
   known_limitations:
     - The Apple Silicon laptop is part of the scenario. The images were built on an x86_64 host with `--platform linux/arm64`, which produces the same arm64 image a laptop would.
-    - Docker Buildx's default provenance attestations are a documented cause of the Lambda "media type is not supported" error, but this incident reproduced that error with plain multi-platform indexes built by Podman, not with Buildx.
+    - 'Docker Buildx''s default provenance attestations are a documented cause of the Lambda "media type is not supported" error. This incident reproduced the error with plain multi-platform indexes built by Podman. We also reproduced it with BuildKit through Finch on 2026-11-22: an image built with --provenance=mode=min was pushed as an OCI image index, and Lambda refused it with the same message, while the same image built without it worked (evidence/finch in the repository). Docker Buildx itself wasn''t run.'
     - The developer's laptop is narrative only; no output on this page claims to come from it. Every AWS output was produced in AWS in eu-west-2 on 2026-11-19. The AWS account ID is replaced with 111122223333.
 ---
 
