@@ -542,30 +542,35 @@ const regionCount = regionList.length;
 	const total = (r: Result) => r.lines.reduce((s, l) => s + l.usd, 0);
 	const byGroup = (r: Result, g: Group) => r.lines.filter((l) => l.group === g).reduce((s, l) => s + l.usd, 0);
 
+	// Four columns, so the table fits the content column on any screen: the per-group amounts go in one breakdown line.
 	function compareTable(rows: { key: string; label: string; res: Result; current: boolean; link: string }[], caption: string) {
 		const ok = rows.filter((x) => !x.res.unavailable).map((x) => total(x.res));
 		const best = ok.length ? Math.min(...ok) : 0;
+		const breakdown = (r: Result) =>
+			GROUPS.filter((g) => byGroup(r, g) > 0)
+				.map((g) => `${g} ${usd(byGroup(r, g))}`)
+				.join(' · ');
 		return (
 			`<div class="est-table"><table class="est-compare"><caption>${esc(caption)}</caption><thead><tr><th>${rows[0]?.key === 'platform' ? 'Platform' : 'Region'}</th>` +
-			GROUPS.map((g) => `<th class="num">${g}</th>`).join('') +
-			`<th class="num">Monthly</th><th class="num">vs cheapest</th></tr></thead><tbody>` +
+			`<th class="num">Monthly</th><th class="num">vs cheapest</th><th>Made up of</th></tr></thead><tbody>` +
 			rows
 				.map((x) => {
 					const cls = x.current ? ' class="est-current"' : '';
 					const name = `<a href="${esc(x.link)}">${esc(x.label)}</a>`;
-					if (x.res.unavailable) return `<tr${cls}><td>${name}</td><td colspan="${GROUPS.length + 2}" class="est-na">${esc(x.res.unavailable)}</td></tr>`;
+					if (x.res.unavailable) return `<tr${cls}><td>${name}</td><td colspan="3" class="est-na">${esc(x.res.unavailable)}</td></tr>`;
 					const t = total(x.res);
 					const diff = t - best;
 					return (
 						`<tr${cls}><td>${name}</td>` +
-						GROUPS.map((g) => `<td class="num">${byGroup(x.res, g) ? usd(byGroup(x.res, g)) : '–'}</td>`).join('') +
-						`<td class="num"><strong>${usd(t)}</strong></td><td class="num">${diff < 0.005 ? 'cheapest' : `+${usd(diff)}`}</td></tr>`
+						`<td class="num"><strong>${usd(t)}</strong></td><td class="num">${diff < 0.005 ? 'cheapest' : `+${usd(diff)}`}</td>` +
+						`<td class="est-breakdown">${esc(breakdown(x.res))}</td></tr>`
 					);
 				})
 				.join('') +
 			`</tbody></table></div>`
 		);
 	}
+
 
 	function linkWith(changes: Record<string, string>) {
 		const q = new URLSearchParams(location.search);
@@ -712,14 +717,21 @@ const regionCount = regionList.length;
 		border-radius: 0.5rem;
 		padding: 0.75rem 1rem;
 		margin: 0 0 0.75rem;
-		display: grid;
+		/* Flex rather than a grid, so a field left alone on the last row grows to fill it instead of leaving half empty. */
+		display: flex;
+		flex-wrap: wrap;
 		gap: 0.6rem;
-		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+	}
+	.est fieldset > * {
+		flex: 1 1 14rem;
+	}
+	.est fieldset > legend {
+		flex-basis: 100%;
 	}
 	.est fieldset.inline {
 		margin: 0;
 		padding: 0.5rem 0.75rem;
-		grid-column: 1 / -1;
+		flex-basis: 100%;
 	}
 	.est fieldset[hidden],
 	.est [hidden] {
@@ -742,7 +754,7 @@ const regionCount = regionList.length;
 	}
 	.est label.wide,
 	.est .hint {
-		grid-column: 1 / -1;
+		flex-basis: 100%;
 	}
 	.est input[type='number'],
 	.est select {
@@ -808,6 +820,14 @@ const regionCount = regionList.length;
 	}
 	.est-notes {
 		font-size: var(--sl-text-sm);
+	}
+	.est-out .est-breakdown {
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-2);
+		min-width: 12rem;
+	}
+	.est-out .est-compare td:first-child {
+		min-width: 9rem;
 	}
 	#est-copy {
 		font: inherit;

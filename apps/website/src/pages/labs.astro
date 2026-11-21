@@ -25,51 +25,79 @@ const labs = await getLabs();
 		estimates for the stated Region on the date shown on each lab page.
 	</p>
 
-	<div class="atlas-labs">
-		<table>
-			<thead>
-				<tr>
-					<th>Lab</th>
-					<th>Section</th>
-					<th>Runs in</th>
-					<th>Time</th>
-					<th>Cost to finish</th>
-					<th>If left running</th>
-					<th>Status</th>
-				</tr>
-			</thead>
-			<tbody>
-				{labs.map(({ atlas: a, lab, section, title, url }) => (
-					<tr>
-						<td><a href={url}>{title}</a></td>
-						<td>{SECTION[section] ?? section}</td>
-						<td>{RUNS[lab.tier]}{a.aws_region ? ` (${a.aws_region})` : ''}</td>
-						<td>{lab.duration_minutes} min</td>
-						<td>{lab.tier === 'sandbox' ? 'Free' : (lab.cost?.estimate ?? 'Free')}</td>
-						<td>{lab.tier === 'sandbox' ? 'Deleted automatically' : lab.cost ? `${usd(lab.cost.hourly_if_left_running_usd)} per hour` : '—'}</td>
-						<td>
-							<a href="/about/content-status/" class:list={['atlas-status', `atlas-status--${a.status}`]}>{STATUS[a.status]}</a>
-							<br /><small>{day(a.last_reviewed)}</small>
-						</td>
-					</tr>
-				))}
-			</tbody>
-		</table>
-	</div>
+	<!-- One card per lab: a 7-column table didn't fit a phone or even the desktop content column. -->
+	<ul class="atlas-labs">
+		{labs.map(({ atlas: a, lab, section, title, url }) => (
+			<li>
+				<h2><a href={url}>{title}</a></h2>
+				<p class="facts">
+					<span>{SECTION[section] ?? section}</span>
+					<span>{RUNS[lab.tier]}{a.aws_region ? ` (${a.aws_region})` : ''}</span>
+					<span>{lab.duration_minutes} min</span>
+					<span>
+						<a href="/about/content-status/" class:list={['atlas-status', `atlas-status--${a.status}`]}>{STATUS[a.status]}</a>{' '}
+						<small>{day(a.last_reviewed)}</small>
+					</span>
+				</p>
+				<dl>
+					<dt>Cost to finish</dt>
+					<dd>{lab.tier === 'sandbox' ? 'Free' : (lab.cost?.estimate ?? 'Free')}</dd>
+					<dt>If left running</dt>
+					<dd>{lab.tier === 'sandbox' ? 'Deleted automatically' : lab.cost ? `${usd(lab.cost.hourly_if_left_running_usd)} per hour` : '—'}</dd>
+				</dl>
+			</li>
+		))}
+	</ul>
 	<p>{labs.length} labs. New labs appear here automatically when they are published.</p>
 </StarlightPage>
 
 <style>
 	.atlas-labs {
-		overflow-x: auto;
+		list-style: none;
+		padding: 0;
+		display: grid;
+		gap: 1rem;
 	}
-	.atlas-labs table {
+	.atlas-labs li {
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		padding: 0.9rem 1.1rem;
+		margin: 0;
+	}
+	.atlas-labs h2 {
+		font-size: var(--sl-text-lg);
+		margin: 0;
+	}
+	.atlas-labs .facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
+		margin: 0.4rem 0 0;
 		font-size: var(--sl-text-sm);
-	}
-	.atlas-labs td {
-		vertical-align: top;
+		color: var(--sl-color-gray-2);
 	}
 	.atlas-labs .atlas-status {
 		white-space: nowrap;
+	}
+	.atlas-labs dl {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: 0.25rem 1rem;
+		margin: 0.6rem 0 0;
+		font-size: var(--sl-text-sm);
+	}
+	.atlas-labs dt {
+		font-weight: 600;
+	}
+	.atlas-labs dd {
+		margin: 0;
+	}
+	@media (max-width: 30rem) {
+		.atlas-labs dl {
+			grid-template-columns: 1fr;
+		}
+		.atlas-labs dd {
+			margin-bottom: 0.3rem;
+		}
 	}
 </style>

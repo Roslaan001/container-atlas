@@ -24,30 +24,73 @@ const bySymptom = incidents
 ---
 
 {table === 'list' && (
-<table>
+<table class="atlas-inc atlas-inc--list">
 	<thead><tr><th>Incident</th><th>You'll see</th><th>Services</th><th>Level</th></tr></thead>
 	<tbody>
 		{incidents.map((i) => (
 			<tr>
-				<td><a href={href(i.id)}>{i.data.title}</a></td>
-				<td set:html={i.data.atlas!.symptoms.map(fmt).join(', ')} />
-				<td>{i.data.atlas!.services.join(', ')}</td>
-				<td>{i.data.atlas!.level ? LEVEL[i.data.atlas!.level] : ''}</td>
+				<td data-label="Incident"><a href={href(i.id)}>{i.data.title}</a></td>
+				<td data-label="You'll see" set:html={i.data.atlas!.symptoms.map(fmt).join(', ')} />
+				<td data-label="Services">{i.data.atlas!.services.join(', ')}</td>
+				<td data-label="Level">{i.data.atlas!.level ? LEVEL[i.data.atlas!.level] : ''}</td>
 			</tr>
 		))}
 	</tbody>
 </table>
 )}
 {table === 'symptoms' && (
-<table>
+<table class="atlas-inc atlas-inc--symptoms">
 	<thead><tr><th>If you're seeing…</th><th>Start with</th></tr></thead>
 	<tbody>
 		{bySymptom.map(({ s, i }) => (
 			<tr>
-				<td set:html={fmt(s)} />
-				<td><a href={href(i.id)}>{i.data.title}</a></td>
+				<td data-label="If you're seeing" set:html={fmt(s)} />
+				<td data-label="Start with"><a href={href(i.id)}>{i.data.title}</a></td>
 			</tr>
 		))}
 	</tbody>
 </table>
 )}
+
+<style>
+	/* Desktop: give the incident title room so it doesn't wrap to five or six lines. */
+	.atlas-inc--list td:first-child {
+		min-width: 13rem;
+	}
+	.atlas-inc td {
+		vertical-align: top;
+	}
+	/* Phone: each row becomes a labelled block instead of columns that run off the screen. */
+	@media (max-width: 40rem) {
+		.atlas-inc thead {
+			display: none;
+		}
+		.atlas-inc,
+		.atlas-inc tbody,
+		.atlas-inc tr,
+		.atlas-inc td {
+			display: block;
+			width: 100%;
+		}
+		.atlas-inc tr {
+			border-top: 1px solid var(--sl-color-gray-5);
+			padding-block: 0.6rem;
+		}
+		.atlas-inc td {
+			border: 0;
+			padding: 0.1rem 0;
+			min-width: 0;
+		}
+		/* Starlight spaces consecutive blocks in page content by 1rem; inside one incident that's too loose. */
+		.atlas-inc td + td {
+			margin-top: 0.4rem;
+		}
+		.atlas-inc td::before {
+			content: attr(data-label);
+			display: block;
+			font-size: var(--sl-text-xs);
+			font-weight: 600;
+			color: var(--sl-color-gray-3);
+		}
+	}
+</style>
