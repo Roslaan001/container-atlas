@@ -146,7 +146,7 @@ const paths = ROLES.map((role) => {
 						<summary>
 							<span class="stage-name">Stage {i + 1}: {stage.label}</span>
 							<span class="meta">
-								{stage.steps.length} steps, {stage.steps.filter((s) => s.page).length} with content
+								{stage.steps.length} {stage.steps.length === 1 ? 'step' : 'steps'}, {stage.steps.filter((s) => s.page).length} with content
 								<span class="progress-count" data-of={stage.steps.length}></span>
 							</span>
 						</summary>
@@ -238,13 +238,40 @@ const paths = ROLES.map((role) => {
 		padding: 0.5rem 1rem;
 		margin-block: 0.75rem;
 	}
+	/* Chevron, then the stage name taking the free space, then the counts; on a phone the counts wrap under the name. */
 	.atlas-stage summary {
 		cursor: pointer;
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: space-between;
+		align-items: baseline;
 		gap: 0.25rem 1rem;
 		font-weight: 600;
+		list-style: none;
+	}
+	.atlas-stage summary::-webkit-details-marker {
+		display: none;
+	}
+	.atlas-stage summary::before {
+		content: '▸';
+		display: inline-block;
+		width: 1em;
+		margin-inline-end: -0.5rem;
+		color: var(--sl-color-gray-3);
+	}
+	.atlas-stage[open] > summary::before {
+		content: '▾';
+	}
+	.atlas-stage summary .stage-name {
+		flex: 1 1 14rem;
+	}
+	.atlas-stage summary .meta {
+		margin-inline-start: auto;
+	}
+	@media (max-width: 40rem) {
+		.atlas-stage summary .meta {
+			flex-basis: 100%;
+			margin-inline-start: 1.5rem;
+		}
 	}
 	.atlas-stage summary .meta {
 		font-weight: 400;
