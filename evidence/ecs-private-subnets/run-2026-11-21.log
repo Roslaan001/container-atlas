@@ -1,0 +1,38 @@
+[0s] deploying atlas-ecs-private
+[47s] copying the python image into the private repository
+[78s] phase 1: private subnet, no route out, no endpoints
+[382s] no outbound path: task stopped after 302s
+{
+    "stopCode": "TaskFailedToStart",
+    "stoppedReason": "ResourceInitializationError: unable to pull secrets or registry auth: The task cannot pull registry auth from Amazon ECR: There is a connection issue between the task and Amazon ECR. Check your task network configuration. operation error ECR: GetAuthorizationToken, exceeded maximum number of attempts, 3, https response error StatusCode: 0, RequestID: , request send failed, Post \"https://api.ecr.eu-west-2.amazonaws.com/\": dial tcp 3.8.169.45:443: i/o timeout",
+    "exitCode": null
+}
+(no logs)
+[394s] phase 2: VPC endpoints for ECR (api, dkr), CloudWatch Logs, and an S3 gateway endpoint
+[453s] endpoints available after 59s
+10.99.4.0/24	local
+pl-7ca54015	vpce-0de64f804d18ff1a2
+[599s] endpoints only: task stopped after 142s
+{
+    "stopCode": "EssentialContainerExited",
+    "stoppedReason": "Essential container in task exited",
+    "exitCode": 0
+}
+task started: image pulled, logs delivered
+reach https://example.com/: failed after 16.1s (URLError)
+reach https://pypi.org/simple/: failed after 32.0s (URLError)
+[615s] endpoints deleted
+[615s] phase 3: a NAT gateway and a default route, no endpoints
+[728s] NAT gateway available after 113s
+[778s] NAT gateway only: task stopped after 48s
+{
+    "stopCode": "EssentialContainerExited",
+    "stoppedReason": "Essential container in task exited",
+    "exitCode": 0
+}
+task started: image pulled, logs delivered
+reach https://example.com/: ok
+reach https://pypi.org/simple/: ok
+== cleanup
+stack atlas-ecs-private deleted
+Results kept in /tmp/tmp.5jw26tS21t
