@@ -10,4 +10,4 @@ NAT gateway. It deletes the endpoints, the NAT gateway, its Elastic IP and the s
 If it's interrupted hard, delete the NAT gateway and Elastic IP tagged project=container-atlas, any VPC endpoints in
 the stack's VPC, and then the stack `atlas-ecs-private`.
 
-`run-2026-11-20.log` is the output of the run in eu-west-2 on 2026-11-20 (AWS CLI 2.41.2, Podman 6.1.3).
+`run-2026-11-20.log` is the output of the run in eu-west-2 on 2026-11-20 (AWS CLI 2.41.2, Podman 6.1.3). `run-2026-11-21.log` is a second run on 2026-11-21 with the same results; only IDs, timings and the random test secret differ.

@@ -8,4 +8,4 @@ time, tries to register two invalid task definitions, prints the results and del
 US cents. If it's interrupted hard, delete the stack `atlas-ecs-memory` and any ACTIVE task definitions named
 `atlas-mem-*`.
 
-`run-2026-11-20.log` is the full output of the run in eu-west-2 on 2026-11-20 (AWS CLI 2.41.2).
+`run-2026-11-20.log` is the full output of the run in eu-west-2 on 2026-11-20 (AWS CLI 2.41.2). `run-2026-11-21.log` is a second run on 2026-11-21 with the same results; only IDs, timings and the random test secret differ.
