@@ -1,7 +1,13 @@
 ---
 // An explainable service chooser. Every rule is listed on the page, and every recommendation
 // shows which rules produced it. No hidden weights.
+// Which labs exist for each service comes from src/labs.ts (the same source as the Labs page), never
+// from text written here.
+import { labsByService } from '../labs';
+const labs = await labsByService();
 ---
+
+<script type="application/json" id="chooser-labs" set:html={JSON.stringify(labs)} />
 
 <form class="chooser" id="chooser" aria-describedby="chooser-help">
 	<p id="chooser-help">Answer what you know. Unanswered questions are treated as "doesn't matter".</p>
@@ -105,6 +111,16 @@
 			why: 'Elastic Beanstalk takes your application and runs the infrastructure. ECS Express Mode gives a similar one-command experience while staying plain ECS underneath.' },
 	];
 
+	type LabRef = { title: string; url: string; status: string; statusLabel: string };
+	const LABS: Record<Service, LabRef[]> = JSON.parse(document.getElementById('chooser-labs')!.textContent!);
+	function labLine(s: Service, esc: (t: string) => string) {
+		const list = LABS[s] ?? [];
+		if (!list.length) return `<p class="labs"><strong>Hands-on lab:</strong> none yet. Facts about ${NAMES[s]} here come from AWS documentation and pricing pages, not from our own runs.</p>`;
+		return `<p class="labs"><strong>Hands-on lab${list.length > 1 ? 's' : ''}:</strong> ${list
+			.map((l) => `<a href="${l.url}">${esc(l.title)}</a> (${esc(l.statusLabel)})`)
+			.join(', ')}</p>`;
+	}
+
 	function answers(form: HTMLFormElement): Answers {
 		const a: Answers = {};
 		for (const el of Array.from(form.elements) as HTMLInputElement[]) {
@@ -143,6 +159,7 @@
 						<header><strong>${NAMES[s]}</strong> <span class="tier">${tier(s)}</span></header>
 						${items ? `<ul>${items}</ul>` : '<p class="hint">No rule mentioned this service for your answers.</p>'}
 						<p class="change"><strong>What would change this:</strong> ${esc(CHANGES[s])}</p>
+						${labLine(s, esc)}
 						${disq(s) ? '' : `<p class="estimate"><a href="/pricing/?service=${s}">Estimate what ${NAMES[s]} would cost</a></p>`}
 					</article>`;
 				})

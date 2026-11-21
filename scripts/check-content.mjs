@@ -12,6 +12,7 @@
 //      every image file in content/docs is used by a page. See "Images" in CONTRIBUTING.md.
 //   6. credit: everyone named in reviewed_by or verified_by is in content/contributors.yaml, a
 //      reviewer isn't one of the page's own Git authors, and the registry holds no email addresses.
+//   7. no page claims a service has no lab while one is published (lab availability is derived, not written).
 // Usage: node scripts/check-content.mjs [--fail-on-stale]
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve } from 'node:path';
@@ -181,6 +182,39 @@ for await (const file of walk(ROOT)) {
 	}
 	if (reviewers.every((r) => authorLogins.has(String(r).toLowerCase()))) {
 		errors.push(`${rel}: reviewed_by names only the page's own authors. A review needs someone who didn't write it.`);
+	}
+}
+
+// 7. No page claims a service has no lab when it has one. Which labs exist is derived from each lab's
+//    frontmatter (apps/website/src/labs.ts does the same for the Labs page and the service chooser), so a
+//    hand-written "X has no labs yet" goes stale the day a lab for X is published. This catches that.
+//    Keep in step with SERVICE_OF_SECTION in apps/website/src/labs.ts.
+const LAB_SERVICES = {
+	ecs: { name: 'Amazon ECS', re: /\bECS\b|Elastic Container Service/ },
+	eks: { name: 'Amazon EKS', re: /\bEKS\b|Elastic Kubernetes Service/ },
+	lambda: { name: 'AWS Lambda', re: /\bLambda\b/ },
+	batch: { name: 'AWS Batch', re: /\bBatch\b/ },
+	'elastic-beanstalk': { name: 'Elastic Beanstalk', re: /Beanstalk/ },
+	rosa: { name: 'ROSA', re: /\bROSA\b|OpenShift/ },
+};
+const labsIn = {};
+const pages = [];
+for await (const file of walk(ROOT)) {
+	const raw = await readFile(file, 'utf8');
+	const fm = parse(raw.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '') ?? {};
+	const section = relative(ROOT, file).split('/')[0];
+	if (fm.atlas?.type === 'lab' && fm.atlas.lab && !fm.draft && LAB_SERVICES[section]) (labsIn[section] ??= []).push(relative(ROOT, file));
+	pages.push({ rel: relative(process.cwd(), file), text: raw.replace(/```[\s\S]*?```/g, '') });
+}
+for (const { rel, text } of pages) {
+	// A sentence, list item or table cell that says there is no lab, or no labs yet.
+	for (const sentence of text.split(/(?<=[.!?])\s+|\n|\|/)) {
+		if (!/\b(no|without)\b[^.\n]{0,60}\blabs?\b|\blabs?\b[^.\n]{0,30}\b(not yet|none yet)\b/i.test(sentence)) continue;
+		for (const [section, s] of Object.entries(LAB_SERVICES)) {
+			if (s.re.test(sentence) && labsIn[section]) {
+				errors.push(`${rel}: says ${s.name} has no lab, but it has ${labsIn[section].join(', ')}. Don't state lab availability by hand; the service chooser and Labs page derive it from the labs.`);
+			}
+		}
 	}
 }
 
