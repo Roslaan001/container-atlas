@@ -25,7 +25,7 @@ atlas:
     - title: Amazon ECR pricing
       url: https://aws.amazon.com/ecr/pricing/
   known_limitations:
-    - We used the lifecycle policy preview, which shows what a policy would expire without deleting anything. We didn't apply a policy and wait for ECR to act on it; AWS says that happens within 24 hours.
+    - The tables come from the lifecycle policy preview. We also applied the first policy for real on 2026-11-21 (evidence/ecr-lifecycle/apply.sh) - ECR expired exactly the six images the preview listed, 98 minutes after the policy was set, and CloudTrail recorded it as a PolicyExecutionEvent. AWS says it can take up to 24 hours.
     - The storage cost example is arithmetic from the pricing page, not a measured bill.
 ---
 
