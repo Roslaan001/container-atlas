@@ -3,6 +3,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
 import { published } from '../published';
 import { DOMAINS, LEVELS, ROLES } from '../content.config';
+import { STATES, STATE_LABEL, STATE_MEANING } from '../progress';
 
 const competencies = await getCollection('competencies');
 const docs = await getCollection('docs', published);
@@ -88,6 +89,24 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 		<p>Each area shows how many of its competencies have content.</p>
 	</nav>
 
+	<details class="progress-help">
+		<summary>Track your progress <span class="progress-total" aria-live="polite"></span></summary>
+		<p>
+			Mark each competency as you go. Opening a page doesn't count: a competency is about what you can <em>do</em>,
+			so you decide where you are against its outcome. Your progress is saved in this browser only. There's no account
+			and nothing is sent anywhere, so it won't follow you to another device or browser.
+		</p>
+		<dl>
+			{STATES.map((s) => (
+				<>
+					<dt>{STATE_LABEL[s]}</dt>
+					<dd>{STATE_MEANING[s]}</dd>
+				</>
+			))}
+		</dl>
+		<p><button type="button" class="progress-reset">Clear my progress</button> <span class="progress-msg" role="status"></span></p>
+	</details>
+
 	<fieldset class="roles" aria-label="Filter by role">
 		<legend>View as</legend>
 		<button type="button" data-role="" aria-pressed="true">Everyone</button>
@@ -106,6 +125,12 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 								<div class="head">
 									<span class:list={['level', `level--${c.data.level}`]}>{c.data.level}</span>
 									<strong>{c.data.title}</strong>
+									<label class="progress">
+										<span class="sr-only">Your progress on {c.data.title}</span>
+										<select data-competency={c.id}>
+											{STATES.map((s) => <option value={s}>{STATE_LABEL[s]}</option>)}
+										</select>
+									</label>
 								</div>
 								<p class="outcome">{c.data.outcome}</p>
 								{c.data.requires.length > 0 && (
@@ -141,6 +166,34 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 </StarlightPage>
 
 <script>
+	import { clear, getAll, set, watch, STATE_LABEL, type State } from '../progress';
+
+	// Progress: one selector per competency, saved in this browser.
+	const selects = document.querySelectorAll<HTMLSelectElement>('select[data-competency]');
+	const msg = document.querySelector<HTMLElement>('.progress-msg');
+	const total = document.querySelector<HTMLElement>('.progress-total');
+	watch(() => {
+		const all = getAll();
+		selects.forEach((s) => {
+			s.value = all[s.dataset.competency!] ?? 'not-started';
+			s.closest('.competency')!.setAttribute('data-progress', s.value);
+		});
+		const done = Object.values(all).filter((v) => v === 'demonstrated').length;
+		const started = Object.keys(all).length;
+		if (total) total.textContent = started ? `(${done} of ${selects.length} demonstrated, ${started} started)` : '';
+	});
+	selects.forEach((s) =>
+		s.addEventListener('change', () => {
+			if (!set(s.dataset.competency!, s.value as State) && msg) msg.textContent = 'This browser won’t save progress (storage is blocked).';
+			else if (msg) msg.textContent = '';
+			s.setAttribute('aria-description', `Saved: ${STATE_LABEL[s.value as State]}`);
+		}),
+	);
+	document.querySelector('.progress-reset')?.addEventListener('click', () => {
+		if (!confirm('Clear your progress on every competency? This can’t be undone.')) return;
+		if (msg) msg.textContent = clear() ? 'Progress cleared.' : 'This browser won’t save progress (storage is blocked).';
+	});
+
 	const buttons = document.querySelectorAll<HTMLButtonElement>('.roles button');
 	const items = document.querySelectorAll<HTMLElement>('.competency');
 	const sections = document.querySelectorAll<HTMLElement>('.domain');
@@ -243,6 +296,69 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 		gap: 0.6rem;
 		align-items: baseline;
 		flex-wrap: wrap;
+	}
+	.progress {
+		margin-inline-start: auto;
+	}
+	.progress select {
+		font: inherit;
+		font-size: var(--sl-text-xs);
+		padding: 0.15rem 0.4rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.375rem;
+		background: var(--sl-color-black);
+		color: var(--sl-color-white);
+	}
+	.progress select:focus-visible,
+	.progress-help summary:focus-visible {
+		outline: 2px solid var(--sl-color-accent);
+		outline-offset: 2px;
+	}
+	.competency[data-progress='demonstrated'] {
+		border-inline-start: 4px solid var(--sl-color-green-high);
+	}
+	.competency[data-progress='practised'],
+	.competency[data-progress='learning'] {
+		border-inline-start: 4px solid var(--sl-color-gray-3);
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
+	}
+	.progress-help {
+		font-size: var(--sl-text-sm);
+		margin-block: 1rem;
+	}
+	.progress-help summary {
+		cursor: pointer;
+		font-weight: 600;
+	}
+	.progress-help summary span {
+		font-weight: 400;
+		color: var(--sl-color-gray-3);
+	}
+	.progress-help dt {
+		font-weight: 600;
+		margin-top: 0.4rem;
+	}
+	.progress-help dd {
+		margin-inline-start: 1rem;
+	}
+	.progress-reset {
+		font: inherit;
+		padding: 0.3rem 0.9rem;
+		border-radius: 999px;
+		border: 1px solid var(--sl-color-gray-5);
+		background: transparent;
+		color: var(--sl-color-text);
+		cursor: pointer;
 	}
 	.level {
 		font-size: var(--sl-text-xs);
