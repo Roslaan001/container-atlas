@@ -1,0 +1,59 @@
+
+[19:36:36] eu-west-2, aws-cli/2.41.2, podman version 6.2.0. Before: Inspector ECR DISABLED, registry scanning {"scanType":"BASIC","rules":[]}
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import django, requests, urllib3; print(django.__version__, requests.__version__, urllib3.__version__)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/django/__init__.py", line 1, in <module>
+    from django.utils.version import get_version
+  File "/usr/local/lib/python3.13/site-packages/django/utils/version.py", line 6, in <module>
+    from distutils.version import LooseVersion
+ModuleNotFoundError: No module named 'distutils'
+image runs: 
+
+[19:37:01] 1. basic scanning: scan on push to atlas-scan-basic
+atlas-scan-basic
+pushed
+aws: [ERROR]: Waiter ImageScanComplete failed: An error occurred (ScanNotFoundException): Image scan does not exist for the image with '{imageDigest:'null', imageTag:'v1'}' in the repository with name 'atlas-scan-basic' in the registry with id '111122223333'
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+  File "/usr/lib64/python3.15/json/__init__.py", line 306, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook,
+        array_hook=array_hook, **kw)
+  File "/usr/lib64/python3.15/json/__init__.py", line 371, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib64/python3.15/json/decoder.py", line 358, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/json/decoder.py", line 376, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 2 column 1 (char 1)
+
+[19:38:53] 2. enhanced scanning: Inspector for ECR, scan on push for atlas-scan-* only
+ENABLING
+Inspector ECR: ENABLED
+ENHANCED
+atlas-scan-enhanced
+pushed
+enhanced findings appeared 34 s after the push
+scan status: COMPLETE - The scan was completed successfully.
+severity counts: {'MEDIUM': 1}
+1 enhanced findings; by package manager and package:
+  PYTHON     django                   1
+
+[19:42:00] cleanup: put the account back as it was
+deleted atlas-scan-basic
+deleted atlas-scan-enhanced
+registry scanning restored
+disabling Inspector for ECR
+Inspector ECR now: DISABLED (was DISABLED)
+registry scanning now: {"scanType":"BASIC","rules":[]} (was {"scanType":"BASIC","rules":[]})
+exit 0

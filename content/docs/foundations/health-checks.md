@@ -27,7 +27,7 @@ atlas:
     - title: Kubernetes, configure liveness, readiness and startup probes
       url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
   known_limitations:
-    - Each failure mode was reproduced once on ECS and once on EKS on 2026-11-19. Timings depend on the health check settings listed with each result.
+    - Each failure mode was reproduced once on ECS and once on EKS on 2026-11-19; the EKS probe results were reproduced again on 2026-11-21 with the same outcome. Timings depend on the health check settings listed with each result.
 ---
 
 A health check is a question someone keeps asking your container. Three different "someones" can ask, each with a different question and a different reaction to the answer:

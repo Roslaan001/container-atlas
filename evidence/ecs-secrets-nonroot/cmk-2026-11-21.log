@@ -1,0 +1,23 @@
+[19:22:10] eu-west-2, aws-cli/2.41.2
+created a customer managed key
+created a secret encrypted with it
+[19:23:23] run 1: execution role may read the secret, no kms:Decrypt
+{
+    "stopCode": "TaskFailedToStart",
+    "stoppedReason": "ResourceInitializationError: unable to pull secrets or registry auth: execution resource retrieval failed: unable to retrieve secret from asm: service call has been retried 1 time(s): failed to fetch secret arn:aws:secretsmanager:eu-west-2:111122223333:secret:atlas-cmk-evidence-kRt2pw from secrets manager: operation error Secrets Manager: GetSecretValue, https response error StatusCode: 400, RequestID: 65fbeee6-f160-40ed-b941-6a431ca85b9d, api error AccessDeniedException: Access to KMS is not allowed",
+    "exitCode": null
+}
+[19:24:01] run 2: kms:Decrypt on the key added to the execution role
+{
+    "stopCode": "EssentialContainerExited",
+    "stoppedReason": "Essential container in task exited",
+    "exitCode": 0
+}
+DB_PASSWORD received, length 32
+[19:25:01] cleanup
+deleted cluster
+deleted secret
+deleted role
+deleted log group
+deleted VPC stack
+key scheduled for deletion on 2026-11-28T20:25:49.448000+01:00

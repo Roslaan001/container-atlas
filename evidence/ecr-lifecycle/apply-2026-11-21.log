@@ -1,0 +1,10 @@
+== 2026-11-21T17:23:42Z eu-west-2: pushed 11 images (oldest first)
+v1 v2 v3 pr-101 v4 pr-102 v5 (untagged) v6 (untagged) pr-103 
+== The preview predicts these expire:
+v1 v2 v3 pr-101 pr-102 (untagged) 
+== 2026-11-21T17:23:52Z policy set (keep 3 releases, 1 PR build, 1 untagged image)
+== 2026-11-21T18:55:50Z 91 minutes after the policy was set, the repository holds:
+v1 v2 v3 pr-101 v4 pr-102 v5 (untagged) v6 (untagged) pr-103 
+== 2026-11-21T20:31:03Z 187 minutes after the policy was set, the repository holds:
+v4 v5 v6 (untagged) pr-103 
+deleted atlas-lifecycle-apply

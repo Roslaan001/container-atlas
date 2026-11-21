@@ -35,7 +35,7 @@ atlas:
       url: https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/
   known_limitations:
     - Prices were taken from the AWS Price List API for eu-west-2 on 2026-11-19. Auto Mode chose a c6a.large node in our runs; it may choose a different instance type for you, at a different price.
-    - The lab exposes the app with an Application Load Balancer. A Kubernetes Service of type LoadBalancer (a Network Load Balancer) would also work, but our test account was not allowed to create Network Load Balancers. See Troubleshooting.
+    - 'The lab exposes the app with an Application Load Balancer. A Kubernetes Service of type LoadBalancer (a Network Load Balancer) would also work, but our test account can''t create Network Load Balancers: `CreateLoadBalancer` returns `OperationNotPermitted` (checked again on 2026-11-21 with evidence/eks/nlb-permission-check.sh). It''s an account restriction that only AWS Support can lift. See Troubleshooting.'
     - The rollout failure counts come from a few runs with a request about every half second. They show the effect, not its exact rate.
   lab:
     tier: aws

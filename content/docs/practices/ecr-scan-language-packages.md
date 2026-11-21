@@ -11,6 +11,7 @@ atlas:
   aws_region: eu-west-2
   tested_with:
     - Amazon ECR private repository with basic scan on push
+    - Amazon ECR enhanced scanning with Amazon Inspector, scan on push, on 2026-11-21
   competencies:
     - foundations.images.layers
     - security.images.scan
@@ -20,7 +21,7 @@ atlas:
     - title: Security Hub CSPM controls for Amazon ECR (ECR.1)
       url: https://docs.aws.amazon.com/securityhub/latest/userguide/ecr-controls.html
   known_limitations:
-    - We tested basic scanning only. Enhanced scanning uses Amazon Inspector, which has its own pricing; we haven't run it for this page. The AWS guidance was checked against the AWS page on the date above. The page stays in draft until a second person reviews it.
+    - Basic and enhanced scanning were compared on one image in eu-west-2 on 2026-11-21 (evidence/ecr-enhanced-scan in the repository). Inspector was turned on for ECR only, for that test, and turned off again afterwards. The AWS guidance was checked against the AWS page on the date above. The page stays in draft until a second person reviews it.
 ---
 
 ## AWS guidance
@@ -41,6 +42,22 @@ In the [Lambda container image lab](/lambda/container-first-function/), we pushe
 ```
 
 All the HIGH findings were in the base image's operating system packages (`rpm`, `rpm-libs`). Nothing about the newly added Python packages appeared, because basic scanning didn't examine them. A team reading "no new findings" as "the new dependencies are clean" would be wrong.
+
+### The same image, both ways
+
+To see what basic scanning misses, we built one image on `python:3.13-slim` with three old Python packages that have published CVEs (`django==2.2`, `requests==2.19.1`, `urllib3==1.24.1`), and pushed it to a repository with basic scanning, then to one with enhanced scanning:
+
+| | Basic scanning | Enhanced scanning (Amazon Inspector) |
+|---|---|---|
+| Findings | 34 | **96** |
+| Severity | HIGH 11, MEDIUM 19, LOW 4 | **CRITICAL 6**, HIGH 34, MEDIUM 52, LOW 4 |
+| Operating system packages | 34 (`glibc`, `openssl`, `zlib`, `gcc-14`, `dpkg`) | the same 34 |
+| Python packages | **0** | **62**: `django` 44, `urllib3` 13, `requests` 5 |
+| Time to results after the push | 18 s | about 2 minutes (61 findings after 65 s, all 96 by 136 s) |
+
+Basic scanning gave the same answer it would have given without the Python packages. Every finding enhanced scanning added was in an application dependency, and they included the only CRITICAL ones.
+
+Enhanced scanning costs money: Amazon Inspector charges per image scanned, and with continuous scanning it rescans images when new CVEs are published. To try it without scanning everything, a registry scanning rule can be limited to a repository name pattern, as we did with `atlas-scan-*`.
 
 ## How to apply
 

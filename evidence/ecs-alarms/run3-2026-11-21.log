@@ -1,0 +1,95 @@
+[19:05:54] deploying atlas-ecs-alarms (v1, two tasks)
+[19:10:40] service stable at http://atlas-ecs-Lb-hmLvVKxmAvCs-880145836.eu-west-2.elb.amazonaws.com/
+[19:10:40] baseline: 2 minutes of requests
+[0s] HTTP 200 v1
+probe: 53 requests, 0 not HTTP 200
+atlas-alarms-elb-5xx	OK
+atlas-alarms-no-healthy-targets	OK
+atlas-alarms-unhealthy-targets	OK
+[19:12:43] release 1: bad revision, circuit breaker on, minimumHealthyPercent 100
+[19:16:31]   ACTIVE	COMPLETED	atlas-alarms-web:5	0	2	0
+[19:16:31]   PRIMARY	IN_PROGRESS	atlas-alarms-web:6	2	1	3
+[19:16:42]   ACTIVE	COMPLETED	atlas-alarms-web:5	0	2	0
+[19:16:42]   PRIMARY	IN_PROGRESS	atlas-alarms-web:6	2	0	4
+[19:16:53]   ACTIVE	FAILED	atlas-alarms-web:6	0	0	4
+[19:16:53]   PRIMARY	IN_PROGRESS	atlas-alarms-web:5	2	2	0
+[19:17:05]   DRAINING	FAILED	atlas-alarms-web:6	0	0	4
+[19:17:05]   PRIMARY	IN_PROGRESS	atlas-alarms-web:5	2	2	0
+[19:17:16]   DRAINING	FAILED	atlas-alarms-web:6	0	0	4
+[19:17:16]   PRIMARY	IN_PROGRESS	atlas-alarms-web:5	2	2	0
+[19:17:27]   DRAINING	FAILED	atlas-alarms-web:6	0	0	4
+[19:17:27]   PRIMARY	IN_PROGRESS	atlas-alarms-web:5	2	2	0
+[19:17:39]   DRAINING	FAILED	atlas-alarms-web:6	0	0	4
+[19:17:39]   PRIMARY	IN_PROGRESS	atlas-alarms-web:5	2	2	0
+[19:17:50]   PRIMARY	COMPLETED	atlas-alarms-web:5	2	2	0
+-- probe from this machine
+[0s] HTTP 200 v1
+probe: 158 requests, 0 not HTTP 200
+-- probe inside AWS (same VPC)
+[0s] HTTP 200 v1
+in-VPC probe: 167 requests, 0 not HTTP 200
+atlas-alarms-elb-5xx	OK
+atlas-alarms-no-healthy-targets	OK
+atlas-alarms-unhealthy-targets	OK
+2026-11-21T20:17:41.354000+01:00	(service web) has reached a steady state.
+2026-11-21T20:17:41.353000+01:00	(service web) (deployment ecs-svc/9057018165862974494) deployment completed.
+2026-11-21T20:16:50.457000+01:00	(service web) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-ecs-Tg-ZW2VW0LO8EZT/bb589068dfe6a8e0)
+2026-11-21T20:16:50.273000+01:00	(service web, taskSet ecs-svc/6448663393477991512) has begun draining connections on 1 tasks.
+2026-11-21T20:16:50.268000+01:00	(service web) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-ecs-Tg-ZW2VW0LO8EZT/bb589068dfe6a8e0)
+2026-11-21T20:16:49.139000+01:00	(service web) rolling back to deployment ecs-svc/9057018165862974494.
+2026-11-21T20:16:49.138000+01:00	(service web) (deployment ecs-svc/6448663393477991512) deployment failed: tasks failed to start.
+2026-11-21T20:16:40.084000+01:00	(service web) has stopped 1 running tasks: (task ca95bf9b254a4f79b381b52c91f5ad6c).
+[19:19:36] release 2: the same bad revision, circuit breaker off, minimumHealthyPercent 0
+[19:19:38] deployed
+[0s] HTTP 200 v1
+[37s] HTTP 503 
+[139s] HTTP 502 
+probe: 181 requests, 165 not HTTP 200
+atlas-alarms-elb-5xx	ALARM
+atlas-alarms-no-healthy-targets	ALARM
+atlas-alarms-unhealthy-targets	ALARM
+[19:26:40] restoring the good revision
+[19:29:20] stable again
+[0s] HTTP 200 v1
+probe: 26 requests, 0 not HTTP 200
+atlas-alarms-elb-5xx	ALARM
+atlas-alarms-no-healthy-targets	OK
+atlas-alarms-unhealthy-targets	OK
+[19:32:22] alarm history (state changes)
+2026-11-20T16:19:05.340000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from INSUFFICIENT_DATA to OK
+2026-11-20T16:19:07.783000+01:00	atlas-alarms-no-healthy-targets	Alarm updated from INSUFFICIENT_DATA to ALARM
+2026-11-20T16:19:52.655000+01:00	atlas-alarms-elb-5xx	Alarm updated from INSUFFICIENT_DATA to OK
+2026-11-20T16:21:07.764000+01:00	atlas-alarms-no-healthy-targets	Alarm updated from ALARM to OK
+2026-11-20T16:26:05.337000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from OK to ALARM
+2026-11-20T16:27:05.337000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from ALARM to OK
+2026-11-20T16:37:33.807000+01:00	atlas-alarms-elb-5xx	Alarm updated from INSUFFICIENT_DATA to OK
+2026-11-20T16:37:54.630000+01:00	atlas-alarms-no-healthy-targets	Alarm updated from INSUFFICIENT_DATA to ALARM
+2026-11-20T16:37:59.827000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from INSUFFICIENT_DATA to OK
+2026-11-20T16:40:54.630000+01:00	atlas-alarms-no-healthy-targets	Alarm updated from ALARM to OK
+2026-11-20T16:44:59.825000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from OK to ALARM
+2026-11-20T16:45:59.826000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from ALARM to OK
+2026-11-20T16:46:59.827000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from OK to ALARM
+2026-11-20T16:47:59.826000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from ALARM to OK
+2026-11-20T16:51:33.802000+01:00	atlas-alarms-elb-5xx	Alarm updated from OK to ALARM
+2026-11-20T16:52:54.631000+01:00	atlas-alarms-no-healthy-targets	Alarm updated from OK to ALARM
+2026-11-20T16:52:59.824000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from OK to ALARM
+2026-11-20T16:58:54.632000+01:00	atlas-alarms-no-healthy-targets	Alarm updated from ALARM to OK
+2026-11-20T16:58:59.828000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from ALARM to OK
+2026-11-21T20:09:01.341000+01:00	atlas-alarms-no-healthy-targets	Alarm updated from INSUFFICIENT_DATA to ALARM
+2026-11-21T20:09:10.471000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from INSUFFICIENT_DATA to OK
+2026-11-21T20:09:32.137000+01:00	atlas-alarms-elb-5xx	Alarm updated from INSUFFICIENT_DATA to OK
+2026-11-21T20:12:01.340000+01:00	atlas-alarms-no-healthy-targets	Alarm updated from ALARM to OK
+2026-11-21T20:16:10.470000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from OK to ALARM
+2026-11-21T20:17:10.471000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from ALARM to OK
+2026-11-21T20:23:32.141000+01:00	atlas-alarms-elb-5xx	Alarm updated from OK to ALARM
+2026-11-21T20:25:01.340000+01:00	atlas-alarms-no-healthy-targets	Alarm updated from OK to ALARM
+2026-11-21T20:25:10.472000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from OK to ALARM
+2026-11-21T20:30:01.340000+01:00	atlas-alarms-no-healthy-targets	Alarm updated from ALARM to OK
+2026-11-21T20:31:10.471000+01:00	atlas-alarms-unhealthy-targets	Alarm updated from ALARM to OK
+[19:32:26] Container Insights: metrics it published for the service
+ContainerCpuReserved ContainerCpuUtilization ContainerCpuUtilized ContainerMemoryReserved ContainerMemoryUtilization ContainerMemoryUtilized ContainerNetworkRxBytes ContainerNetworkTxBytes ContainerStorageReadBytes ContainerStorageWriteBytes CpuReserved CpuUtilized DeploymentCount DesiredTaskCount EphemeralStorageReserved EphemeralStorageUtilized MemoryReserved MemoryUtilized NetworkRxBytes NetworkTxBytes PendingTaskCount RunningTaskCount StorageReadBytes StorageWriteBytes TaskCpuUtilization TaskEphemeralStorageUtilization TaskMemoryUtilization TaskSetCount 
+-- per-task memory (MiB), maximum per 5 minutes:
+== cleanup
+stack atlas-ecs-alarms deleted
+deleted the Container Insights log group
+Results kept in /tmp/tmp.C8ZZaJTiHB

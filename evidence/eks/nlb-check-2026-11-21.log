@@ -1,0 +1,6 @@
+== 2026-11-21T19:20:53Z eu-west-2, aws-cli/2.41.2
+subnets: subnet-02dfaeaaec661106c subnet-0c17ff8bef5a1557e
+refused:
+
+aws: [ERROR]: An error occurred (OperationNotPermitted) when calling the CreateLoadBalancer operation: This AWS account currently does not support creating load balancers. For more information, please contact AWS Support.
+deleted VPC stack

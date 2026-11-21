@@ -1,0 +1,61 @@
+
+[19:37:41 +0m] eu-west-2, aws-cli/2.41.2
+
+[19:37:41 +0m] creating the stack: VPC with private subnets and a NAT gateway, Auto Mode cluster (about 13 minutes)
+eks.9	1.37
+
+[19:48:53 +11m] test 1: Fargate profile for namespace fargate-sizes, in the private subnets
+CREATING
+profile ACTIVE
+The Pod "r250m-256Mi" is invalid: metadata.name: Invalid value: "r250m-256Mi": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')
+The Pod "r250m-512Mi" is invalid: metadata.name: Invalid value: "r250m-512Mi": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')
+The Pod "r250m-1792Mi" is invalid: metadata.name: Invalid value: "r250m-1792Mi": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')
+The Pod "r500m-1Gi" is invalid: metadata.name: Invalid value: "r500m-1Gi": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')
+The Pod "r1-1792Mi" is invalid: metadata.name: Invalid value: "r1-1792Mi": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')
+The Pod "r1-2Gi" is invalid: metadata.name: Invalid value: "r1-2Gi": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')
+The Pod "r4-30Gi" is invalid: metadata.name: Invalid value: "r4-30Gi": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')
+all Fargate pods Ready
+POD            CPU_REQ  MEM_REQ  CAPACITY_PROVISIONED         NODE
+none           -        -        0.25vCPU 0.5GB               fargate-ip-10-96-5-105.eu-west-2.compute.internal
+r250m-256Mi    250m     256Mi    Error from server (NotFound): pods "r250m-256Mi" not found Error from server (NotFound): pods "r250m-256Mi" not found
+r250m-512Mi    250m     512Mi    Error from server (NotFound): pods "r250m-512Mi" not found Error from server (NotFound): pods "r250m-512Mi" not found
+r250m-1792Mi   250m     1792Mi   Error from server (NotFound): pods "r250m-1792Mi" not found Error from server (NotFound): pods "r250m-1792Mi" not found
+r500m-1Gi      500m     1Gi      Error from server (NotFound): pods "r500m-1Gi" not found Error from server (NotFound): pods "r500m-1Gi" not found
+r1-1792Mi      1        1792Mi   Error from server (NotFound): pods "r1-1792Mi" not found Error from server (NotFound): pods "r1-1792Mi" not found
+r1-2Gi         1        2Gi      Error from server (NotFound): pods "r1-2Gi" not found Error from server (NotFound): pods "r1-2Gi" not found
+r4-30Gi        4        30Gi     Error from server (NotFound): pods "r4-30Gi" not found Error from server (NotFound): pods "r4-30Gi" not found
+LAST SEEN   TYPE      REASON            OBJECT     MESSAGE
+85s         Warning   LoggingDisabled   pod/none   Disabled logging because aws-logging configmap was not found. configmap "aws-logging" not found
+
+[19:53:37 +15m] test 2: the five probe Deployments from ../eks/manifests-round2.yaml, on Auto Mode, for five minutes
+namespace/evidence2 created
+deployment.apps/probe-control created
+deployment.apps/probe-readiness-wrong-path created
+deployment.apps/probe-liveness-wrong-path created
+deployment.apps/probe-slow-liveness created
+deployment.apps/probe-slow-startupprobe created
+POD                                           READY   RESTARTS   LAST_EXIT   STARTED
+probe-control-756974778f-h42hf                true    0          <none>      2026-11-21T19:54:02Z
+probe-liveness-wrong-path-778954f9b4-bnlp9    false   5          137         2026-11-21T19:54:02Z
+probe-readiness-wrong-path-755f86486f-ltd2h   false   0          <none>      2026-11-21T19:54:03Z
+probe-slow-liveness-76f65f7456-qwpgm          false   5          137         2026-11-21T19:54:02Z
+probe-slow-startupprobe-54dc7fc5bf-kx6gt      true    0          <none>      2026-11-21T19:54:03Z
+      1 REASON OBJECT MESSAGE      
+      1 pod/probe-slow-startupprobe-54dc7fc5bf-kx6gt Startup probe failed: Get "http://10.96.3.68:8080/healthz": dial tcp 10.96.3.68:8080:
+      1 pod/probe-slow-liveness-76f65f7456-qwpgm Readiness probe failed: Get "http://10.96.3.65:8080/healthz": dial tcp 10.96.3.65:8080:
+      1 pod/probe-slow-liveness-76f65f7456-qwpgm Liveness probe failed: Get "http://10.96.3.65:8080/healthz": dial tcp 10.96.3.65:8080:
+      1 pod/probe-readiness-wrong-path-755f86486f-ltd2h Readiness probe failed: HTTP probe failed with statuscode:
+      1 pod/probe-readiness-wrong-path-755f86486f-ltd2h Readiness probe failed: Get "http://10.96.3.67:8080/": dial tcp 10.96.3.67:8080:
+      1 pod/probe-liveness-wrong-path-778954f9b4-bnlp9 Liveness probe failed: HTTP probe failed with statuscode:
+      1 pod/probe-control-756974778f-h42hf Readiness probe failed: Get "http://10.96.3.66:8080/healthz": dial tcp 10.96.3.66:8080:
+
+[19:59:21 +21m] done; cleanup runs on exit
+
+[19:59:21 +21m] cleanup
+deleted Fargate profile
+stack atlas-eks-fargate deleted
+-- left behind (each should be empty)
+cluster: 
+instances: 
+NAT gateways: 
+VPC: 

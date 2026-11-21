@@ -11,6 +11,7 @@ atlas:
   aws_region: eu-west-2
   tested_with:
     - Amazon ECR Public (public.ecr.aws/nginx/nginx), inspected with skopeo
+    - Amazon ECR private repositories with IMMUTABLE and IMMUTABLE_WITH_EXCLUSION, pushed with Podman 6.2.0 and the AWS CLI 2.41.2
   competencies:
     - foundations.images.layers
     - security.images.pin
@@ -20,7 +21,7 @@ atlas:
     - title: Security Hub CSPM controls for Amazon ECR (ECR.2)
       url: https://docs.aws.amazon.com/securityhub/latest/userguide/ecr-controls.html
   known_limitations:
-    - The tag behaviour we observed was on a public repository on Amazon ECR Public, which ECR private repository settings don't control. It illustrates why a tag alone isn't a reliable reference; it is not a test of the tag immutability setting.
+    - The moving-tag example is from Amazon ECR Public, which private repository settings don't control. The immutability setting itself was tested on private repositories in eu-west-2 on 2026-11-21 (evidence/ecr-immutable-tags in the repository).
     - The AWS guidance was checked against the AWS page on the date above. The page stays in draft until a second person reviews it.
 ---
 
@@ -39,6 +40,24 @@ AWS Security Hub checks this as control **[ECR.2] "ECR private repositories shou
 A tag is a movable pointer to a manifest. With mutable tags, `orders-api:1.4.2` can mean one image on Monday and another on Tuesday, and every task that starts afterwards silently runs the new one.
 
 While building the [ECS Express Mode lab](/ecs/express-first-deployment/), we saw what that looks like from the outside. On Amazon ECR Public, the tag `nginx:1.28-alpine` pointed at an image whose own metadata said `NGINX_VERSION=1.30.0`, and the running server answered as `nginx/1.30.0`. Whatever the reason, anyone who deployed `1.28-alpine` expecting nginx 1.28 didn't get it.
+
+## What happens when you push an existing tag
+
+We pushed a tag twice to two private repositories in eu-west-2, with Podman and with the ECR API:
+
+| Repository setting | Second push of `1.0.0` | Second push of `latest` | Second push of `dev-42` |
+|---|---|---|---|
+| `IMMUTABLE` | Refused | Refused | |
+| `IMMUTABLE_WITH_EXCLUSION`, excluding `latest` and `dev-*` | Refused | Accepted | Accepted |
+
+The registry refused the push when it uploaded the manifest, after the layers:
+
+```text
+Error: Uploading manifest failed, … tag invalid: The image tag '1.0.0' already exists in the 'atlas-immutable'
+repository and cannot be overwritten because the tag is immutable.
+```
+
+and the API refused it with `ImageTagAlreadyExistsException`. Where an excluded tag was pushed again, the tag moved to the new image and the old image stayed in the repository **untagged**. A lifecycle rule for untagged images cleans those up ([Expire old images with ECR lifecycle policies](/ecr/lifecycle-policies/)).
 
 ## How to apply
 

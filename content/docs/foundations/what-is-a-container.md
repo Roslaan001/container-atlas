@@ -31,7 +31,7 @@ atlas:
     - title: OCI Runtime Specification
       url: https://github.com/opencontainers/runtime-spec
   known_limitations:
-    - Commands were run with rootless Podman. Docker gives the same results, but the namespace IDs and host-side user will differ.
+    - 'Commands were run with rootless Podman. Repeated with Finch (rootful, nerdctl 2.0.3) on 2026-11-21: the container had its own pid, net, mnt and uts namespaces and the same cgroup limits, but on the host its process belonged to root, not to your user (evidence/finch in the repository). Docker wasn''t run.'
     - On macOS and Windows, Docker runs containers inside a Linux VM, so the host-side checks have to be run inside that VM.
 ---
 
