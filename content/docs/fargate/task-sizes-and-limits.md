@@ -30,7 +30,7 @@ atlas:
       url: https://docs.aws.amazon.com/eks/latest/userguide/fargate.html
   known_limitations:
     - The errors come from registering ECS task definitions, which AWS validates without running anything. The EKS behaviour (the 256 MB overhead and rounding up) is from the EKS documentation, not measured.
-    - The table of sizes is AWS's, from the Fargate pricing page. We registered nine pairs from it, not every combination, and didn't try the 32 vCPU sizes.
+    - The table of sizes is AWS's, from the Fargate pricing page. We registered every pair in it (77, including the 32 vCPU sizes) on 2026-11-21, and all were accepted.
 ---
 
 On Fargate you don't pick a server, you pick a **task size**: a CPU and memory pair from a fixed list. You pay for that size for as long as the task runs, whatever your containers actually use. This page covers which sizes exist, what it costs when your container falls between two of them, and the settings Fargate refuses outright.
@@ -54,7 +54,7 @@ In a task definition, CPU is in units of 1/1,024 vCPU and memory is in MiB, so 0
 
 ## What AWS says when a size doesn't exist
 
-We registered task definitions that require Fargate, with nine CPU and memory pairs. AWS checks the pair when you register, so nothing ran and nothing was billed:
+We registered task definitions that require Fargate with CPU and memory pairs from inside and outside the table. AWS checks the pair when you register, so nothing ran and nothing was billed:
 
 | `cpu` | `memory` | Result |
 |---|---|---|
@@ -66,6 +66,8 @@ We registered task definitions that require Fargate, with nine CPU and memory pa
 | 1024 | 1536 | Refused: memory must be whole GB at this size |
 | 2048 | 3072 | Refused: 2 vCPU needs at least 4 GB |
 | 16384 | 131072 | Refused: 16 vCPU allows at most 120 GB |
+| 32768 | 61440, 122880, 249856 | Accepted (32 vCPU with 60, 120 or 244 GB) |
+| 32768 | 65536 | Refused: 32 vCPU allows only those three |
 | 300 | 512 | Refused: CPU must be one of the listed values |
 
 Every refusal had the same message, with the values filled in:
@@ -74,7 +76,7 @@ Every refusal had the same message, with the values filled in:
 An error occurred (ClientException) when calling the RegisterTaskDefinition operation: No Fargate configuration exists for given values: 2048 CPU, 3072 memory. See the Amazon ECS documentation for the valid values.
 ```
 
-The script that produced these, which cleans up after itself, is in the repository at `evidence/fargate-limits/reproduce.sh`, with its output from two identical runs in `run-2026-11-21.log` and `run-2026-11-21-2.log`.
+A third run also registered **every pair in the table above: all 77 were accepted.** The script that produced these, which cleans up after itself, is in the repository at `evidence/fargate-limits/reproduce.sh`, with its output in `run-2026-11-21.log`, `run-2026-11-21-2.log` and (with the full table and the 32 vCPU sizes) `run-2026-11-21-3.log`.
 
 ## What falling between two sizes costs
 

@@ -1,0 +1,20 @@
+
+Waiting for changeset to be created..
+Waiting for stack create/update to complete
+Successfully created/updated stack - atlas-net-evidence
+fake-db at 10.93.0.90
+-- client from the app's security group
+10.93.0.90:5432                      278 ms  connected in 278 ms: 'hello from fake-db'
+10.93.0.90:5433                        1 ms  ConnectionRefusedError: [Errno 111] Connection refused
+db.orders.internal:5432                3 ms  gaierror: [Errno -2] Name does not resolve
+api.ecr.eu-west-2.amazonaws.com:443    3005 ms  connected in 2 ms; the server sent nothing in 3 s (normal for HTTPS)
+-- client from a security group the database doesn't allow
+10.93.0.90:5432                    10117 ms  TimeoutError: timed out
+-- fake-db log
+fake-db listening on :5432
+connection from 10.93.0.51
+== cleanup
+deleted arn:aws:ecs:eu-west-2:111122223333:task-definition/atlas-net-db:4
+deleted arn:aws:ecs:eu-west-2:111122223333:task-definition/atlas-net-client:4
+stack atlas-net-evidence deleted
+Results kept in /tmp/tmp.LKfEimpclU

@@ -30,8 +30,8 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/capacity-tasksize.html
   known_limitations:
     - Each measurement was repeated three times; the tables show the second and third runs (the first includes warm-up). Absolute times depend on the processor, which varied between Fargate tasks of the same size.
-    - On the laptop, throttled runs used noticeably more CPU time than unthrottled runs for the same work, and varied a lot. We did not investigate why and don't use those numbers.
-    - Four worker processes used about 3 seconds of CPU for work that takes one process about 0.5 seconds, on both EKS and Fargate. We did not investigate why.
+    - Laptop numbers aren't used. On our laptop (Intel Core i7-8850H, `powersave` governor) the same work cost between 0.72 and 1.15 s of CPU from run to run even without a limit, and throttled runs fell in the same range, so it was the machine varying, not the limit (evidence/cpu-throttling/laptop-2026-11-21.txt).
+    - Why parallel workers cost more CPU time than the same work done one at a time was measured on Fargate on 2026-11-21 (evidence/cpu-throttling/workers-2026-11-21.log); see "Parallelism hits the limit faster".
 ---
 
 [What a container actually is](/foundations/what-is-a-container/) showed the asymmetry: **too little memory kills, too little CPU slows down.** This lesson measures the slowing down, because it is the harder failure to notice. Nothing restarts, nothing logs an error, and dashboards look fine.
@@ -63,6 +63,16 @@ cpu.max=100000 100000  workers=4 wall= 2997 ms  cpu_used= 3005 ms  periods= 30 t
 ```
 
 With one worker, the 1-CPU limit never throttled. With four processes running at once, the container burned through its 100 ms of CPU per period in less than 100 ms of real time and was throttled in **every** period. A multi-threaded application (a JVM, a Go service, a Node.js worker pool) behaves the same way: its average CPU use can look fine while every period ends in a stall.
+
+Notice that four workers used **3.0 s** of CPU, although each does the work that took one worker 0.51 s: 4 × 0.51 is 2.04 s. The extra half comes from the hardware. On these machines the two CPUs a container sees are two **hyperthreads of one physical core**, and two busy hyperthreads share that core, so each gets its work done more slowly and is billed more CPU time for it. We measured it in one 1-vCPU Fargate task, where `/sys/devices/system/cpu` showed `cpu0` and `cpu1` as siblings on core 0:
+
+| Workers | Spread over both CPUs | Pinned to one CPU |
+|---|---|---|
+| 1 | 0.36 s of CPU | 0.36 s |
+| 2 | 1.05 s | 0.71 s |
+| 4 | 2.03–2.12 s | 1.40 s |
+
+Pinned to one CPU, cost grows exactly with the work. Spread over both hyperthreads, the same work costs about **1.5×** as much CPU, and because a 1-vCPU task gets one CPU-second per second in total, it also takes about 1.5× as long. The EKS run above shows the same ratio: 3.0 s against 2.04 s. On a small task or a tight limit, **more busy processes than vCPUs you pay for makes the work slower, not faster.**
 
 ## On Fargate: the limit is invisible from inside
 

@@ -16,4 +16,4 @@
 | EKS Service name that doesn't exist | 5.0 s | `Try again` |
 | EKS Service in the wrong namespace | 3 ms | `Name does not resolve` |
 
-An extra check from the Fargate client to `api.ecr.eu-west-2.amazonaws.com:443` timed out in two runs although the task pulled its image from the internet. The cause wasn't found; that result isn't used in the content.
+An extra check from the Fargate client to `api.ecr.eu-west-2.amazonaws.com:443` timed out in the first two runs although the task pulled its image from the internet. The cause was the client, not the network: `app/client.py` read from every connection, and an HTTPS server sends nothing until the client starts TLS. The client now times the connect and the read separately. `run-2026-11-21.log` (account ID masked) shows the connection to ECR succeeding in 2 ms, and the other results unchanged.
