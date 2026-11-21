@@ -40,5 +40,5 @@ jobs:
         run: |
           pip install --quiet boto3 'moto[all]' pytest cfn-lint
           python -m pytest -q sandbox/cleanup
-      - name: Lint CloudFormation
-        run: cfn-lint sandbox/infra/*.yaml
+      - name: Lint CloudFormation (sandbox, labs and evidence templates)
+        run: cfn-lint sandbox/infra/*.yaml labs/*/stack.yaml evidence/*/stack.yaml
