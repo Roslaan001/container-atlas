@@ -11,6 +11,8 @@ const base: EligibilityInput = {
 	now: NOW,
 	githubCreatedAt: '2020-01-01T00:00:00Z',
 	recent: [],
+	login: 'Octo-Cat',
+	testers: [],
 	sessionsToday: 0,
 	dailyCap: 30,
 	budget: { actual: 3, limit: 20 },
@@ -37,6 +39,20 @@ test('three sessions a day', () => {
 	const r = eligibility({ ...base, recent });
 	assert.match((r as { reason: string }).reason, /used your 3 sessions/);
 	assert.match((r as { reason: string }).reason, /in about 21 hours/);
+});
+
+test('beta: five sessions every 30 days', () => {
+	const DAY = 24 * 60 * MIN;
+	const recent = [20, 15, 10, 5, 2].map((d) => ({ started_at: NOW - d * DAY, ended_at: NOW - d * DAY + 30 * MIN }));
+	const r = eligibility({ ...base, recent });
+	assert.match((r as { reason: string }).reason, /5 sessions every 30 days/);
+	assert.match((r as { reason: string }).reason, /in about 10 days/);
+	assert.equal(eligibility({ ...base, recent: recent.slice(1) }).ok, true);
+});
+
+test('beta: a closed tester list, matched case-insensitively', () => {
+	assert.equal(eligibility({ ...base, testers: ['octo-cat'] }).ok, true);
+	assert.match((eligibility({ ...base, testers: ['someone-else'] }) as { reason: string }).reason, /closed beta/);
 });
 
 test('ten minutes between sessions', () => {

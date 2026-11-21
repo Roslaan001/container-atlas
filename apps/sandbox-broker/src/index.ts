@@ -27,6 +27,8 @@ export interface Env {
 	CLEANUP_FUNCTION: string;
 	BUDGET_NAME: string;
 	DAILY_SESSION_CAP: string;
+	/** Comma-separated GitHub logins for a closed beta. Empty or unset: open to everyone eligible. */
+	BETA_TESTERS?: string;
 	SITE_URL: string;
 }
 
@@ -202,15 +204,17 @@ async function route(req: Request, env: Env): Promise<Response> {
 			if (!user) return redirect('/');
 			const now = Date.now();
 			const recent = await env.DB.prepare("SELECT started_at, ended_at FROM leases WHERE github_id = ?1 AND started_at > ?2 AND (end_reason IS NULL OR end_reason != 'error')")
-				.bind(user.id, now - DAY).all<{ started_at: number; ended_at: number | null }>();
+				.bind(user.id, now - 30 * DAY).all<{ started_at: number; ended_at: number | null }>();
 			const today = await env.DB.prepare('SELECT COUNT(*) AS n FROM leases WHERE started_at > ?1').bind(now - DAY).first<{ n: number }>();
 			const budget = await readBudget(broker(env), env.MANAGEMENT_ACCOUNT_ID, env.BUDGET_NAME).catch(() => null);
 			const verdict = eligibility({
 				now,
 				githubCreatedAt: user.created_at,
+				login: user.login,
+				testers: (env.BETA_TESTERS ?? '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean),
 				recent: recent.results,
 				sessionsToday: today?.n ?? 0,
-				dailyCap: Number(env.DAILY_SESSION_CAP) || 30,
+				dailyCap: Number(env.DAILY_SESSION_CAP) || 6,
 				budget,
 			});
 			if (!verdict.ok) return home(req, env, verdict.reason);

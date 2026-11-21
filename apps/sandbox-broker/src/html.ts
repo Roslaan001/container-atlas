@@ -23,6 +23,7 @@ h1 { font-size: 1.75rem; line-height: 1.2; margin: 0.5rem 0 1rem; }
 h2 { font-size: 1.15rem; margin: 1.75rem 0 0.5rem; }
 a { color: var(--accent); }
 .muted { color: var(--muted); font-size: 0.9rem; }
+.beta { display: inline-block; margin-left: 0.25rem; padding: 0 0.5rem; border: 1px solid var(--warn); border-radius: 999px; color: var(--warn); font-size: 0.8rem; font-weight: 600; }
 .box { border: 1px solid var(--line); border-radius: 0.5rem; padding: 1rem; margin: 1rem 0; }
 .warn { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
 .timer { font-size: 2.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -36,8 +37,11 @@ ul { padding-left: 1.25rem; }
 </style>
 </head>
 <body>
-<header><a href="${esc(siteUrl)}/">Container Atlas</a> <span class="muted">sandbox</span></header>
-<main>${body}</main>
+<header><a href="${esc(siteUrl)}/">Container Atlas</a> <span class="muted">sandbox</span> <span class="beta">Beta</span></header>
+<main>
+<p class="box muted"><strong>The sandbox is in beta.</strong> Limits may change, and it closes for the rest of the month if its budget runs out.
+Found a problem? <a href="https://github.com/Roslaan001/container-atlas/issues/new?template=problem-with-page.yml&amp;title=Sandbox%3A%20">Report it</a>.</p>
+${body}</main>
 </body>
 </html>`;
 	return new Response(html, {
@@ -54,7 +58,7 @@ ul { padding-left: 1.25rem; }
 export const RULES = `
 <ul>
 	<li><strong>60 minutes</strong> per session, no extensions. Everything is deleted when it ends.</li>
-	<li>Up to <strong>3 sessions a day</strong>, one at a time.</li>
+	<li>Up to <strong>3 sessions a day and 5 every 30 days</strong> during the beta, one at a time.</li>
 	<li>Only <strong>ECS, ECR, Lambda, CloudWatch, load balancers, CloudShell and ECS Exec</strong>, in Europe (London), eu-west-2.</li>
 	<li>Nothing you build is reachable from the internet, except a public load balancer that answers only your IP address.</li>
 	<li>Tasks are limited to 1 vCPU and 4 GB, four at a time; functions to 1,024 MB and 60 seconds. Larger ones are stopped.</li>

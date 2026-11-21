@@ -1,5 +1,5 @@
 ---
-title: Hosted sandbox
+title: Hosted sandbox (beta)
 description: A real AWS account for 60 minutes, free, to work through the ECS and Lambda sandbox labs without an AWS account of your own.
 draft: true
 sidebar:
@@ -13,6 +13,10 @@ atlas:
 
 The sandbox gives you a real AWS account for 60 minutes. It's free, you sign in with GitHub, and you don't need an AWS account or a card. When the hour is up, everything you built is deleted and the account goes back into the pool for the next learner.
 
+:::caution[Beta]
+The sandbox is new. Limits may change, and it runs on a fixed monthly budget: if the budget runs out, it closes until the 1st. Please [report anything that doesn't work](https://github.com/Roslaan001/container-atlas/issues/new?template=problem-with-page.yml&title=Sandbox%3A%20).
+:::
+
 **[Start a sandbox session](https://container-atlas-sandbox.abdulsomad005.workers.dev/)**
 
 ## Labs
@@ -25,7 +29,7 @@ The sandbox gives you a real AWS account for 60 minutes. It's free, you sign in 
 ## The rules
 
 - **60 minutes per session**, no extensions. A countdown warns you at 10 and 5 minutes. Nothing is kept afterwards.
-- **Up to 3 sessions a day**, one at a time, with 10 minutes between sessions while your last account is cleaned.
+- **Up to 5 sessions every 30 days during the beta**, and at most 3 in a day, one at a time, with 10 minutes between sessions while your last account is cleaned. The sandbox as a whole starts a limited number of sessions each day, so the budget lasts the month.
 - **Your GitHub account must be at least 90 days old.** This keeps out throwaway accounts.
 - **Europe (London), eu-west-2, only**, and only the services the labs use: ECS, ECR, Lambda, CloudWatch, Elastic Load Balancing, CloudShell and ECS Exec.
 - **Size limits:** ECS tasks can use up to 1 vCPU and 4 GB, with four running at a time; Lambda functions up to 1,024 MB and 60 seconds. Anything larger is stopped within 5 minutes.

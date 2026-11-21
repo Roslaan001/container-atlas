@@ -4,6 +4,8 @@
 export const LIMITS = {
 	sessionMinutes: 60,
 	perUserPerDay: 3,
+	/** Beta: spread the monthly budget across more people. */
+	perUserPer30Days: 5,
 	cooldownMinutes: 10,
 	minGithubAccountAgeDays: 90,
 	/** Refuse new sessions once actual spend reaches this share of the monthly budget. */
@@ -26,8 +28,12 @@ export interface Budget {
 export interface EligibilityInput {
 	now: number;
 	githubCreatedAt: string;
-	/** This user's sessions that started in the last 24 hours. */
+	/** This user's sessions that started in the last 30 days. */
 	recent: PastSession[];
+	/** GitHub login, checked against the beta tester list. */
+	login: string;
+	/** Closed beta: only these logins (lower case) may start sessions. Empty means open to everyone eligible. */
+	testers: string[];
 	/** Sessions started by anyone in the last 24 hours. */
 	sessionsToday: number;
 	dailyCap: number;
@@ -42,6 +48,9 @@ export function eligibility(i: EligibilityInput): Eligibility {
 	if (Number.isNaN(created) || i.now - created < LIMITS.minGithubAccountAgeDays * DAY) {
 		return { ok: false, reason: `Sandbox sessions need a GitHub account at least ${LIMITS.minGithubAccountAgeDays} days old. This keeps out throwaway accounts.` };
 	}
+	if (i.testers.length > 0 && !i.testers.includes(i.login.toLowerCase())) {
+		return { ok: false, reason: 'The sandbox is in a closed beta. Ask to join on the Container Atlas GitHub repository.' };
+	}
 	if (i.recent.some((s) => s.ended_at === null)) {
 		return { ok: false, reason: 'You already have a session running.' };
 	}
@@ -49,6 +58,11 @@ export function eligibility(i: EligibilityInput): Eligibility {
 	if (today.length >= LIMITS.perUserPerDay) {
 		const oldest = Math.min(...today.map((s) => s.started_at));
 		return { ok: false, reason: `You've used your ${LIMITS.perUserPerDay} sessions for today. The next one is available ${until(oldest + DAY - i.now)}.` };
+	}
+	const month = i.recent.filter((s) => i.now - s.started_at < 30 * DAY);
+	if (month.length >= LIMITS.perUserPer30Days) {
+		const oldest = Math.min(...month.map((s) => s.started_at));
+		return { ok: false, reason: `During the beta, each person gets ${LIMITS.perUserPer30Days} sessions every 30 days. Your next one is available ${until(oldest + 30 * DAY - i.now)}.` };
 	}
 	const lastEnd = Math.max(0, ...i.recent.map((s) => s.ended_at ?? 0));
 	if (i.now - lastEnd < LIMITS.cooldownMinutes * MINUTE) {
@@ -70,7 +84,8 @@ function until(ms: number): string {
 	const minutes = Math.max(1, Math.ceil(ms / MINUTE));
 	if (minutes < 60) return `in ${minutes} minute${minutes === 1 ? '' : 's'}`;
 	const hours = Math.ceil(minutes / 60);
-	return `in about ${hours} hour${hours === 1 ? '' : 's'}`;
+	if (hours < 48) return `in about ${hours} hour${hours === 1 ? '' : 's'}`;
+	return `in about ${Math.ceil(hours / 24)} days`;
 }
 
 /** Credentials for the rest of the session, never past its end. STS needs at least 15 minutes. */

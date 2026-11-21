@@ -9,6 +9,19 @@
 | Cleanup and watchdog | `cleanup/handler.py` | Wipes an account after a session and checks it's empty; every 5 minutes, stops oversized tasks and throttles oversized functions |
 | Broker | `apps/sandbox-broker/` | Cloudflare Worker: GitHub login, leases, console and CLI sign-in, the learner-IP rule on the public load balancer |
 
+## Beta settings
+
+The sandbox launches as a beta, sized so the US$20 monthly budget lasts the whole month (about US$0.10 per ECS session, under US$0.01 per Lambda session):
+
+| Setting | Beta value | Where |
+|---|---|---|
+| Sessions per person | 5 every 30 days, at most 3 a day | `LIMITS` in `apps/sandbox-broker/src/rules.ts` |
+| Sessions per day, site-wide | 6 (about 180 a month, roughly US$18 if all are ECS) | `DAILY_SESSION_CAP` in `wrangler.jsonc` |
+| Who can join | Everyone with a GitHub account 90+ days old; set `BETA_TESTERS` to a comma-separated list of GitHub logins for a closed beta | `BETA_TESTERS` in `wrangler.jsonc` |
+| Public load balancer step | Optional in the ECS lab | `content/docs/sandbox/ecs-private-service.md` |
+
+To leave beta, raise the budget (`MonthlyBudgetUsd` in `infra/management.yaml`) and `DAILY_SESSION_CAP` together, about 30 sessions a day per US$100 a month, and remove the beta labels from the broker (`src/html.ts`) and the sandbox pages.
+
 ## Set up (once)
 
 Only the project owner can do steps 1 to 3: they need an email address, a payment card and GitHub and Cloudflare logins.
@@ -48,7 +61,7 @@ Only the project owner can do steps 1 to 3: they need an email address, a paymen
    ```
 7. **Check the quotas** in one sandbox account (Service Quotas, eu-west-2): *Fargate On-Demand vCPU resource count* and Lambda *Concurrent executions*. New accounts start low, which is what we want. Note the values in `docs/adr/0004-hosted-sandbox.md`.
 8. **Run the end-to-end test** below before linking the sandbox from the site.
-9. **Go live.** Remove `draft: true` from the pages in `content/docs/sandbox/`, set each lab's status and `environment: aws` to what the end-to-end run showed, add `{ label: 'Hosted sandbox', collapsed: true, items: section('sandbox') }` to the *Library* group in `apps/website/astro.config.mjs`, and link it from the homepage.
+9. **Go live.** Remove `draft: true` from the pages in `content/docs/sandbox/`, set each lab's status and `environment: aws` to what the end-to-end run showed, add `{ label: 'Hosted sandbox (beta)', collapsed: true, items: section('sandbox') }` to the *Library* group in `apps/website/astro.config.mjs`, and link it from the homepage.
 
 ## End-to-end test
 

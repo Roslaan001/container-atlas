@@ -31,7 +31,7 @@ atlas:
     resources:
       - An ECS cluster, task definition and service (two Fargate tasks, 0.25 vCPU and 512 MiB each)
       - An internal Application Load Balancer and target group
-      - A public Application Load Balancer and target group, reachable only from your IP address
+      - Optional, step 7, a public Application Load Balancer and target group, reachable only from your IP address
       - A CloudWatch Logs log group
     cleanup:
       automated: true
@@ -149,7 +149,9 @@ aws ssm start-session --target "ecs:lab_${TASK##*/}_${RUNTIME}" \
 
 Open `http://localhost:8080` in your browser. The connection goes through Session Manager, so nothing about the task changed: it's still private.
 
-## 7. Way 3: a public load balancer only you can reach
+## 7. Optional, way 3: a public load balancer only you can reach
+
+This step adds a second load balancer, which is most of what a session costs the project. If you've seen the nginx page through ways 1 or 2, you can skip it and go to step 8.
 
 Back in CloudShell:
 
