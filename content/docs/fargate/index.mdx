@@ -25,6 +25,12 @@ import ServicePages from '../../../apps/website/src/components/ServicePages.astr
 
 Fargate runs your containers without servers to manage. You don't call Fargate directly: you choose it as the capacity for an **ECS** task, an **EKS** Pod or an **AWS Batch** job. So most of what you need is in those sections. This one collects what's specific to Fargate, whichever of them you use. The [roadmap](/roadmap/#fargate) lists the Fargate competencies and where each is taught.
 
+## In this section
+
+| Page | Type | What you'll learn |
+|---|---|---|
+| [Fargate task sizes, and what Fargate won't run](/fargate/task-sizes-and-limits/) | Lesson, AWS verified | The CPU and memory pairs Fargate accepts, what falling between two sizes costs, how EKS rounds Pods up, and the settings Fargate refuses |
+
 ## Facts we've checked
 
 From the AWS documentation and pricing page, checked on 2026-11-21:
@@ -44,4 +50,4 @@ Labs, lessons, incidents and practices from other sections where Fargate is the 
 
 ## Not covered yet
 
-Fargate Spot interruptions measured end to end, raising ephemeral storage, and choosing EC2 capacity or EKS Auto Mode for what Fargate can't run. They're on the [roadmap](/roadmap/#fargate).
+Fargate Spot interruptions measured end to end, and raising ephemeral storage. They're on the [roadmap](/roadmap/#fargate).

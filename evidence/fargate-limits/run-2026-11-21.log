@@ -1,0 +1,17 @@
+== 2026-11-21T13:56:35Z eu-west-2, aws-cli/2.41.2
+== CPU and memory pairs
+cpu=256 memory=512: accepted
+cpu=256 memory=4096: No Fargate configuration exists for given values: 256 CPU, 4096 memory. See the Amazon ECS documentation for the valid values.
+cpu=512 memory=1024: accepted
+cpu=1024 memory=1536: No Fargate configuration exists for given values: 1024 CPU, 1536 memory. See the Amazon ECS documentation for the valid values.
+cpu=2048 memory=3072: No Fargate configuration exists for given values: 2048 CPU, 3072 memory. See the Amazon ECS documentation for the valid values.
+cpu=4096 memory=30720: accepted
+cpu=16384 memory=122880: accepted
+cpu=16384 memory=131072: No Fargate configuration exists for given values: 16384 CPU, 131072 memory. See the Amazon ECS documentation for the valid values.
+cpu=300 memory=512: No Fargate configuration exists for given values: 300 CPU, 512 memory. See the Amazon ECS documentation for the valid values.
+== Container settings
+cpu=256 memory=512 ,"privileged":true: Fargate requires that the ‘privileged’ setting be ‘false’ at the container level.
+cpu=256 memory=512 ,"resourceRequirements":[{"type":"GPU","value":"1"}]: Tasks using the Fargate launch type do not support GPU resource requirements.
+cpu=256 memory=512 ,"linuxParameters":{"capabilities":{"add":["SYS_ADMIN"]}}: SYS_ADMIN is not allowed on Fargate.
+== cleanup
+active atlas-fargate-limits definitions left: 0
