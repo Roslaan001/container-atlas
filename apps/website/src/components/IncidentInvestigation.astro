@@ -1,0 +1,209 @@
+---
+// Prototype: an incident worked through step by step. The reader opens evidence one piece at a time, can ask for
+// hints in order, and names a cause for each affected service, with feedback that points at the evidence that
+// decides it. Everything shown comes from the incident page's own Evidence, Hints and Root cause sections (passed in
+// as props), so the interactive version adds no claims of its own. It needs JavaScript; without it, the page's own
+// Evidence, Hints and Root cause sections are still there, unchanged.
+interface Evidence { label: string; body: string }
+interface Option { id: string; label: string }
+interface Service {
+	name: string;
+	evidence: Evidence[];
+	answer: string;
+	/** Feedback per option id: why that cause does or doesn't fit this service's evidence. */
+	feedback: Record<string, string>;
+}
+interface Props {
+	services: Service[];
+	options: Option[];
+	hints: string[];
+	/** Where to go once every service is diagnosed. */
+	next: { label: string; href: string }[];
+}
+const { services, options, hints, next } = Astro.props;
+const data = JSON.stringify({ services: services.map((s) => ({ name: s.name, answer: s.answer, feedback: s.feedback })), options, hints: hints.length });
+---
+
+<details class="investigation">
+	<summary>Work through it step by step (interactive prototype)</summary>
+	<div class="inv" data-inv={data}>
+		<p class="inv-status" aria-live="polite">
+			Open the evidence you want to see, one piece at a time, then name the cause for each service. <span class="inv-count"></span>
+		</p>
+		{
+			services.map((s, si) => (
+				<section class="inv-service" data-service={si}>
+					<h4><code>{s.name}</code></h4>
+					<ul class="inv-evidence">
+						{s.evidence.map((e) => (
+							<li>
+								<button type="button" class="inv-open" aria-expanded="false">{e.label}</button>
+								<pre class="inv-body" hidden>{e.body}</pre>
+							</li>
+						))}
+					</ul>
+					<fieldset class="inv-decide" disabled>
+						<legend>What caused the exit code 137 for <code>{s.name}</code>?</legend>
+						{options.map((o) => (
+							<label>
+								<input type="radio" name={`inv-${si}`} value={o.id} /> {o.label}
+							</label>
+						))}
+						<p class="inv-feedback" aria-live="polite" />
+					</fieldset>
+				</section>
+			))
+		}
+		<div class="inv-hints">
+			<button type="button" class="inv-hint">I'm stuck: show a hint</button>
+			<ol>
+				{hints.map((h) => <li hidden>{h}</li>)}
+			</ol>
+		</div>
+		<p class="inv-done" hidden>
+			<strong>Both causes found.</strong> You opened <span class="inv-opened"></span> pieces of evidence and used <span class="inv-used"></span> hints. Next:{' '}
+			{next.map((n, i) => (
+				<>
+					{i > 0 && ' · '}
+					<a href={n.href}>{n.label}</a>
+				</>
+			))}
+		</p>
+	</div>
+</details>
+
+<script>
+	for (const root of document.querySelectorAll<HTMLElement>('.inv')) {
+		const d = JSON.parse(root.dataset.inv!) as { services: { name: string; answer: string; feedback: Record<string, string> }[] };
+		let opened = 0;
+		let hintsUsed = 0;
+		const solved = new Set<number>();
+		const count = root.querySelector<HTMLElement>('.inv-count')!;
+		const update = () => {
+			count.textContent = opened ? `Evidence opened: ${opened}.` : '';
+			const done = solved.size === d.services.length;
+			root.querySelector<HTMLElement>('.inv-done')!.hidden = !done;
+			if (done) {
+				root.querySelector<HTMLElement>('.inv-opened')!.textContent = String(opened);
+				root.querySelector<HTMLElement>('.inv-used')!.textContent = String(hintsUsed);
+			}
+		};
+		root.querySelectorAll<HTMLElement>('.inv-service').forEach((sec) => {
+			const si = Number(sec.dataset.service);
+			const decide = sec.querySelector<HTMLFieldSetElement>('.inv-decide')!;
+			sec.querySelectorAll<HTMLButtonElement>('.inv-open').forEach((b) =>
+				b.addEventListener('click', () => {
+					const body = b.nextElementSibling as HTMLElement;
+					if (body.hidden) opened++;
+					body.hidden = false;
+					b.setAttribute('aria-expanded', 'true');
+					decide.disabled = false; // name a cause once you've looked at something
+					update();
+				}),
+			);
+			decide.addEventListener('change', (e) => {
+				const pick = (e.target as HTMLInputElement).value;
+				const s = d.services[si];
+				const ok = pick === s.answer;
+				const fb = decide.querySelector<HTMLElement>('.inv-feedback')!;
+				fb.textContent = (ok ? 'Yes. ' : 'Not quite. ') + (s.feedback[pick] ?? '');
+				fb.dataset.ok = String(ok);
+				ok ? solved.add(si) : solved.delete(si);
+				update();
+			});
+		});
+		const hintBtn = root.querySelector<HTMLButtonElement>('.inv-hint')!;
+		const hintItems = [...root.querySelectorAll<HTMLElement>('.inv-hints li')];
+		hintBtn.addEventListener('click', () => {
+			const next = hintItems.find((h) => h.hidden);
+			if (next) {
+				next.hidden = false;
+				hintsUsed++;
+			}
+			if (!hintItems.some((h) => h.hidden)) hintBtn.disabled = true;
+			update();
+		});
+		update();
+	}
+</script>
+
+<style>
+	.investigation {
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		padding: 0.5rem 1rem;
+		margin-block: 1rem;
+	}
+	.investigation > summary {
+		cursor: pointer;
+		font-weight: 600;
+	}
+	.investigation summary:focus-visible,
+	.inv button:focus-visible {
+		outline: 2px solid var(--sl-color-accent);
+		outline-offset: 2px;
+	}
+	.inv-evidence {
+		list-style: none;
+		padding: 0;
+	}
+	.inv-evidence li {
+		margin-block: 0.4rem;
+	}
+	.inv button {
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		padding: 0.3rem 0.8rem;
+		border-radius: 999px;
+		border: 1px solid var(--sl-color-gray-5);
+		background: transparent;
+		color: var(--sl-color-text);
+		cursor: pointer;
+	}
+	.inv button[aria-expanded='true'] {
+		border-color: var(--sl-color-accent);
+	}
+	.inv button:disabled {
+		opacity: 0.6;
+		cursor: default;
+	}
+	.inv-body {
+		font-size: var(--sl-text-xs);
+		white-space: pre-wrap;
+		overflow-x: auto;
+		margin-top: 0.4rem;
+	}
+	.inv-decide {
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		padding: 0.5rem 0.75rem;
+		display: grid;
+		gap: 0.3rem;
+	}
+	.inv-decide[disabled] {
+		opacity: 0.6;
+	}
+	.inv-decide label {
+		font-size: var(--sl-text-sm);
+	}
+	.inv-feedback[data-ok='true'] {
+		color: var(--sl-color-green-high);
+	}
+	.inv-feedback[data-ok='false'] {
+		color: var(--sl-color-orange-high);
+	}
+	.inv-status,
+	.inv-feedback {
+		font-size: var(--sl-text-sm);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.inv-body {
+			animation: inv-in 0.15s ease-out;
+		}
+	}
+	@keyframes inv-in {
+		from {
+			opacity: 0;
+		}
+	}
+</style>
