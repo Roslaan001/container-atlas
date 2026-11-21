@@ -73,7 +73,43 @@ function pathFor(role: string) {
 		page: pagesFor.get(id)?.[0],
 	}));
 }
-const paths = ROLES.map((role) => ({ role, steps: pathFor(role) }));
+// Stages split a long path into milestones. A competency's stage comes from its area, and it is never placed
+// before anything it requires: if a prerequisite sits in a later stage, it moves to that stage too. Within a
+// stage the path keeps its order, so prerequisites still always come first.
+const STAGES = [
+	{ id: 'foundations', label: 'Foundations', intro: 'What a container is, how images, limits and shutdown work, and how to read what went wrong.' },
+	{ id: 'build', label: 'Build and deploy', intro: 'Package images and run them on each AWS service.' },
+	{ id: 'operate', label: 'Operate and troubleshoot', intro: 'Diagnose failures, watch health and metrics, and run reliably.' },
+	{ id: 'secure', label: 'Secure and connect', intro: 'Identities, secrets, hardened images and network boundaries.' },
+	{ id: 'cost', label: 'Cost and capacity', intro: 'What it costs, what keeps charging, quotas and right-sizing.' },
+	{ id: 'advanced', label: 'Advanced', intro: 'Deeper topics once the rest is solid.' },
+] as const;
+function baseStage(id: string): number {
+	const c = byId.get(id)!.data;
+	const area = id.split('.')[1] ?? '';
+	if (c.level === 'advanced' || c.level === 'expert') return 5;
+	if (c.domain === 'foundations' && area !== 'diagnose') return 0;
+	if (area === 'diagnose' || c.domain === 'observability' || ['spot', 'storage', 'health'].includes(area)) return 2;
+	if (c.domain === 'security' || c.domain === 'networking' || area === 'security') return 3;
+	if (c.domain === 'finops' || ['lifecycle', 'cache', 'quotas', 'rightsizing'].includes(area)) return 4;
+	return 1;
+}
+function staged(steps: ReturnType<typeof pathFor>) {
+	const stageOf = new Map<string, number>();
+	for (const s of steps) {
+		const reqs = (s.c.data.requires ?? []).map((r) => stageOf.get(r.id) ?? 0);
+		stageOf.set(s.id, Math.max(baseStage(s.id), ...reqs));
+	}
+	// Number the steps in the order they're shown, so numbering runs on from one stage to the next.
+	let n = 0;
+	return STAGES.map((stage, i) => ({ ...stage, steps: steps.filter((s) => stageOf.get(s.id) === i) }))
+		.filter((g) => g.steps.length)
+		.map((g) => ({ ...g, steps: g.steps.map((s) => ({ ...s, n: ++n })) }));
+}
+const paths = ROLES.map((role) => {
+	const steps = pathFor(role);
+	return { role, steps, stages: staged(steps) };
+});
 ---
 
 <StarlightPage
@@ -84,7 +120,7 @@ const paths = ROLES.map((role) => ({ role, steps: pathFor(role) }));
 	}}
 >
 	<p>
-		Pick your role and work down the list. Each step is a <a href="/roadmap/">competency</a>, something you'll be able
+		Pick your role and work through its stages in order; open a stage to see its steps. Each step is a <a href="/roadmap/">competency</a>, something you'll be able
 		to do, with the page that teaches it. Steps marked <em>prerequisite</em> belong to another role but are needed by a
 		later step. Paths are generated from the roadmap, so they grow as content is added.
 	</p>
@@ -94,28 +130,39 @@ const paths = ROLES.map((role) => ({ role, steps: pathFor(role) }));
 	</nav>
 
 	{
-		paths.map(({ role, steps }) => (
+		paths.map(({ role, steps, stages }) => (
 			<section class="atlas-path">
 				<h2 id={role}>{ROLE_LABEL[role]}</h2>
 				<p>
-					{ROLE_INTRO[role]} {steps.length} steps, {steps.filter((s) => s.page).length} with content.
+					{ROLE_INTRO[role]} {steps.length} steps in {stages.length} stages, {steps.filter((s) => s.page).length} with content.
 				</p>
-				<ol>
-					{steps.map(({ id, c, own, page }) => (
-						<li>
-							<span class="title">
-								{page ? <a href={page.href}>{c.data.title}</a> : c.data.title}
-							</span>
+				{stages.map((stage, i) => (
+					<details class="atlas-stage" open={i === 0}>
+						<summary>
+							<span class="stage-name">Stage {i + 1}: {stage.label}</span>
 							<span class="meta">
-								{LEVEL_LABEL[c.data.level]}
-								{!own && ' · prerequisite'}
-								{page ? '' : ' · planned'}
-								{' · '}
-								<a href={`/roadmap/#${id}`}>roadmap</a>
+								{stage.steps.length} steps, {stage.steps.filter((s) => s.page).length} with content
 							</span>
-						</li>
-					))}
-				</ol>
+						</summary>
+						<p class="stage-intro">{stage.intro}</p>
+						<ol start={stage.steps[0].n}>
+							{stage.steps.map(({ id, c, own, page }) => (
+								<li>
+									<span class="title">
+										{page ? <a href={page.href}>{c.data.title}</a> : c.data.title}
+									</span>
+									<span class="meta">
+										{LEVEL_LABEL[c.data.level]}
+										{!own && ' · prerequisite'}
+										{page ? '' : ' · planned'}
+										{' · '}
+										<a href={`/roadmap/#${id}`}>roadmap</a>
+									</span>
+								</li>
+							))}
+						</ol>
+					</details>
+				))}
 			</section>
 		))
 	}
@@ -140,7 +187,33 @@ const paths = ROLES.map((role) => ({ role, steps: pathFor(role) }));
 		scroll-margin-top: 5rem;
 	}
 	.atlas-path ol {
-		padding-inline-start: 1.5rem;
+		padding-inline-start: 2rem;
+	}
+	.atlas-stage {
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		padding: 0.5rem 1rem;
+		margin-block: 0.75rem;
+	}
+	.atlas-stage summary {
+		cursor: pointer;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.25rem 1rem;
+		font-weight: 600;
+	}
+	.atlas-stage summary .meta {
+		font-weight: 400;
+	}
+	.atlas-stage summary:focus-visible {
+		outline: 2px solid var(--sl-color-accent);
+		outline-offset: 2px;
+	}
+	.atlas-stage .stage-intro {
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+		margin-block: 0.5rem 0;
 	}
 	.atlas-path li {
 		margin-block: 0.35rem;
