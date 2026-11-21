@@ -1,0 +1,49 @@
+== 2026-11-21T13:59:20Z eu-west-2, aws-cli/2.41.2, podman version 6.2.0
+111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lifecycle-test
+pushed v1
+pushed v2
+pushed v3
+pushed pr-101
+pushed v4
+pushed pr-102
+pushed v5
+pushed pr-103
+pushed v6
+pushed pr-103
+pushed pr-103
+== Repository contents (oldest first)
+v1	648
+v2	648
+v3	649
+pr-101	652
+v4	647
+pr-102	651
+v5	647
+(untagged)	649
+v6	648
+(untagged)	652
+pr-103	651
+== Preview: keep 3 releases, 1 PR build, 1 untagged image
+status: COMPLETE
+v1	3	EXPIRE
+v2	3	EXPIRE
+v3	3	EXPIRE
+pr-101	2	EXPIRE
+pr-102	2	EXPIRE
+(untagged)	1	EXPIRE
+{
+    "expiringImageTotalCount": 6
+}
+== Preview: keep the newest 5 of anything
+status: COMPLETE
+v1	1	EXPIRE
+v2	1	EXPIRE
+v3	1	EXPIRE
+pr-101	1	EXPIRE
+v4	1	EXPIRE
+pr-102	1	EXPIRE
+{
+    "expiringImageTotalCount": 6
+}
+== cleanup
+deleted atlas-lifecycle-test

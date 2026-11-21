@@ -21,6 +21,12 @@ import ServicePages from '../../../apps/website/src/components/ServicePages.astr
 
 Amazon Elastic Container Registry (ECR) stores your images. ECS, EKS, Lambda, Batch and Elastic Beanstalk all pull from it, so many problems that look like a platform problem start here: the wrong image, a pull that's denied, or a registry the task can't reach. The [roadmap](/roadmap/#ecr) lists the ECR competencies and where each is taught.
 
+## In this section
+
+| Page | Type | What you'll learn |
+|---|---|---|
+| [Expire old images with ECR lifecycle policies](/ecr/lifecycle-policies/) | Lesson, AWS verified | A policy that keeps what you deploy and roll back to, measured with AWS's preview, and the common one that deletes a release while keeping junk |
+
 ## Best practices
 
 | Practice | Why |
@@ -33,7 +39,7 @@ Amazon Elastic Container Registry (ECR) stores your images. ECS, EKS, Lambda, Ba
 From the AWS documentation and pricing page, checked on 2026-11-21:
 
 - **Storage costs US$0.10 per GB-month**, and pulls by ECS, EKS on EC2, Lambda or Fargate in the **same Region are free**. Pulls from another Region are charged as data transfer ([pricing](https://aws.amazon.com/ecr/pricing/)).
-- **Images are kept until you delete them.** A lifecycle policy expires them by age or count. Preview a policy before applying it: once applied, matching images are expired within 24 hours ([lifecycle policies](https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html)).
+- **Images are kept until you delete them.** A lifecycle policy expires them by age or count. Preview a policy before applying it: once applied, matching images are expired within 24 hours ([lifecycle policies](https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html)). [Our lesson](/ecr/lifecycle-policies/) shows a policy that's safe for rollbacks.
 - **The identity that pulls isn't your application.** On ECS, it's the task *execution* role. [Migration day: three services won't start](/incidents/image-pull-failures/) shows what happens when it can't pull, and what a task in a private subnet needs to reach ECR.
 
 ## Everything on the site that uses ECR
@@ -44,4 +50,4 @@ Labs, lessons, incidents and practices from other sections. This list is generat
 
 ## Not covered yet
 
-Lifecycle policies measured on a real repository, cross-Region and cross-account replication, and pull-through cache for public registries. They're on the [roadmap](/roadmap/#ecr).
+Cross-Region and cross-account replication, and pull-through cache for public registries. They're on the [roadmap](/roadmap/#ecr).

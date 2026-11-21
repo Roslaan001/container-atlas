@@ -26,6 +26,7 @@ Cost engineering here means three habits: **know the cost shape** of what you ru
 | Compare the cost shape of container services | [Choosing an AWS container service](/architecture/choosing-a-service/), [ROSA compared with EKS](/rosa/openshift-vs-eks/), [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/) |
 | Spot defaults that overprovision | [Task memory and container memory on ECS](/ecs/task-memory/), [ECS Express Mode lab](/ecs/express-first-deployment/) (its default task is four times the size the lab needs) |
 | Plan around service quotas | [Beanstalk Standard lab](/elastic-beanstalk/standard-first-environment/): an Immutable deploy that hung on an 8-vCPU quota |
+| Stop paying for images nobody runs | [Expire old images with ECR lifecycle policies](/ecr/lifecycle-policies/) |
 | Prove that cleanup worked | Every AWS lab ends with `verify-cleanup.sh`; the [lab safety standard](/about/lab-safety/) explains why |
 
 To estimate a workload's monthly bill on each service before you build it, use the [cost estimator](/pricing/). It shows the formula behind every line.
