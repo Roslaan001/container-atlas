@@ -66,7 +66,7 @@ Live site: https://container-atlas.abdulsomad005.workers.dev
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Corrections to technical content are the most valuable contribution of all.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Corrections to technical content are the most valuable contribution of all. New here? Start with an issue labelled [good first issue](https://github.com/Roslaan001/container-atlas/labels/good%20first%20issue), or [propose a page or competency](https://github.com/Roslaan001/container-atlas/issues/new?template=propose-content.yml) before writing one.
 
 ## Licence
 
