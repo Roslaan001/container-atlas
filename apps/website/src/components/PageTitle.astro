@@ -37,9 +37,25 @@ const lab = atlas?.lab;
 const usd = (n: number) => (n > 0 && n < 0.01 ? 'less than US$0.01' : `about US$${n.toFixed(2)}`);
 const reviewed = atlas?.last_reviewed.toISOString().slice(0, 10);
 const verifiers = showMeta ? ((await Promise.all(atlas.verified_by.map(byLogin))).filter(Boolean) as Person[]) : [];
+// Search results show only a title, so the title they index says what kind of page it is and, where the page
+// declares them, which services it covers: "Incident (ECS, EKS): It keeps restarting". Lab titles already
+// start with "Lab:"; overview and meta pages keep their plain title.
+const SEARCH_TYPE: Record<string, string> = {
+	lesson: 'Lesson',
+	concept: 'Concept',
+	practice: 'Practice',
+	incident: 'Incident',
+	'decision-guide': 'Decision guide',
+	'case-study': 'Case study',
+};
+const searchType = atlas ? SEARCH_TYPE[atlas.type] : undefined;
+const searchTitle = searchType
+	? `${searchType}${atlas!.services.length ? ` (${atlas!.services.join(', ')})` : ''}: ${entry.data.title}`
+	: undefined;
 ---
 
 <Default />
+{searchTitle && <span hidden data-pagefind-meta={`title:${searchTitle}`} />}
 {
 	showMeta && (
 		<div class="atlas-meta">
