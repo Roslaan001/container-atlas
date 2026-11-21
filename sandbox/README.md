@@ -1,0 +1,70 @@
+# Container Atlas sandbox
+
+60-minute AWS sessions for the sandbox labs, in accounts the project pays for. Why it's built this way, and its limits: [ADR 0004](../docs/adr/0004-hosted-sandbox.md).
+
+| Part | Where | What it does |
+|---|---|---|
+| Guardrails, budget, cleanup | `infra/management.yaml` | The Sandbox OU and its service control policies, the US$20 budget that attaches a deny-all policy at 100%, the cleanup and watchdog function, and the broker's IAM user |
+| Account baseline | `infra/account-baseline.yaml` | In every sandbox account: a VPC, locked security groups, the learner role and the roles learners pass to ECS and Lambda |
+| Cleanup and watchdog | `cleanup/handler.py` | Wipes an account after a session and checks it's empty; every 5 minutes, stops oversized tasks and throttles oversized functions |
+| Broker | `apps/sandbox-broker/` | Cloudflare Worker: GitHub login, leases, console and CLI sign-in, the learner-IP rule on the public load balancer |
+
+## Set up (once)
+
+Only the project owner can do steps 1 to 3: they need an email address, a payment card and GitHub and Cloudflare logins.
+
+1. **Create a new AWS account** to be the sandbox's management account. Don't use an account that runs anything else: everything in its organization is in reach of the sandbox automation.
+   - Turn on MFA for the root user, then create an administrator you sign in with (IAM Identity Center or an IAM user) and a CLI profile for it, for example `atlas-sandbox-admin`.
+   - Create the organization: `AWS_PROFILE=atlas-sandbox-admin aws organizations create-organization --feature-set ALL`
+2. **Create a GitHub OAuth app** (GitHub → Settings → Developer settings → OAuth Apps → New):
+   - Homepage URL: `https://container-atlas.abdulsomad005.workers.dev`
+   - Authorization callback URL: `https://container-atlas-sandbox.abdulsomad005.workers.dev/callback`
+   - Keep the client ID, and generate a client secret.
+3. **Create the D1 database.** The site's deploy token can only edit Worker scripts, so sign in to Wrangler instead: `cd apps/sandbox-broker && npx wrangler login && npx wrangler d1 create atlas-sandbox`. Put the database ID it prints into `wrangler.jsonc`, then:
+   ```console
+   npx wrangler d1 execute atlas-sandbox --remote --file schema.sql
+   ```
+4. **Deploy the AWS side**, with the new account's credentials:
+   ```console
+   export AWS_PROFILE=atlas-sandbox-admin
+   export CALLBACK_SECRET=$(openssl rand -hex 32)   # keep it for step 6
+   BUDGET_EMAIL=you@example.com ./sandbox/deploy.sh infra
+   aws iam create-access-key --user-name atlas-sandbox-broker   # for step 6; don't save it anywhere else
+   ```
+   Confirm the budget subscription email that AWS sends.
+5. **Add sandbox accounts.** Each needs its own email address; plus-addressing works with most providers. Start with two:
+   ```console
+   ./sandbox/deploy.sh add-account you+atlas-sbx-1@example.com atlas-sbx-1
+   ./sandbox/deploy.sh add-account you+atlas-sbx-2@example.com atlas-sbx-2
+   ```
+   When `./sandbox/deploy.sh status` shows the baseline `SUCCEEDED` for an account, add it to the pool with the `INSERT` command the script printed.
+6. **Deploy the broker**:
+   ```console
+   cd apps/sandbox-broker
+   # Set MANAGEMENT_ACCOUNT_ID in wrangler.jsonc, then:
+   for s in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET CALLBACK_SECRET; do npx wrangler secret put $s; done
+   openssl rand -hex 32 | npx wrangler secret put SESSION_SECRET
+   npx wrangler deploy
+   ```
+7. **Check the quotas** in one sandbox account (Service Quotas, eu-west-2): *Fargate On-Demand vCPU resource count* and Lambda *Concurrent executions*. New accounts start low, which is what we want. Note the values in `docs/adr/0004-hosted-sandbox.md`.
+8. **Run the end-to-end test** below before linking the sandbox from the site.
+9. **Go live.** Remove `draft: true` from the pages in `content/docs/sandbox/`, set each lab's status and `environment: aws` to what the end-to-end run showed, add `{ label: 'Hosted sandbox', collapsed: true, items: section('sandbox') }` to the *Library* group in `apps/website/astro.config.mjs`, and link it from the homepage.
+
+## End-to-end test
+
+Run as a learner, with a second GitHub account older than 90 days if you have one:
+
+- [ ] Sign in, start a session, open CloudShell, and run `aws sts get-caller-identity`. The ARN ends in `AtlasLearner/gh-<login>`.
+- [ ] Each guardrail refuses: `aws ec2 run-instances …`, `aws ec2 authorize-security-group-ingress --group-name atlas-tasks …`, `aws s3 ls`, `aws iam create-user --user-name x`, a Lambda function URL with `--auth-type NONE`, and any command with `--region us-east-1`.
+- [ ] Both sandbox labs, end to end, including all three ways of reaching the service.
+- [ ] A task with 2 vCPU is stopped within 5 minutes; a function with 2,048 MB is throttled.
+- [ ] End the session. Within a few minutes the account is `available` again (`SELECT * FROM accounts`), and the old CLI credentials are refused.
+- [ ] Let a session expire. The same happens, and an open console tab stops working.
+
+## Run it
+
+- **Budget reached.** AWS attaches `atlas-sandbox-budget-stop` to the Sandbox OU and the broker stops starting sessions. To reopen next month, detach it: `aws organizations detach-policy --policy-id <id> --target-id <Sandbox OU id>`. Budget data lags by hours, so the daily session cap (`DAILY_SESSION_CAP`, 30) is the tighter limit.
+- **A quarantined account** wasn't left empty by cleanup. The reason is in `accounts.note` and in the cleanup function's logs (`/aws/lambda/atlas-sandbox-cleanup`). Fix it by hand, then run cleanup again: `aws lambda invoke --function-name atlas-sandbox-cleanup --payload '{"mode":"clean","account_id":"<id>","lease_id":"<lease_id>"}' --cli-binary-format raw-in-base64-out /dev/stdout`. (The account must be in `cleaning` status with that `lease_id` for the result to be recorded.)
+- **Abuse report from AWS.** End the session (`UPDATE leases SET expires_at = 0 WHERE account_id = '<id>' AND ended_at IS NULL`; the next sweep cleans it), check CloudTrail in the sandbox account for the GitHub user ID in `sourceIdentity`, and block the user.
+- **Rotate the broker key** every 90 days: create a new key, `wrangler secret put` both values, then delete the old key.
+- **Change the cleanup code:** `./sandbox/deploy.sh code`. Tests: `python -m pytest sandbox/cleanup` (needs `boto3`, `moto[all]` and `pytest`).

@@ -2,6 +2,7 @@
 // The Incident Library's two tables, built from each incident's `atlas` frontmatter so a new
 // incident can't be left out.
 import { getCollection } from 'astro:content';
+import { published } from '../published';
 
 interface Props {
 	/** `list`: every incident. `symptoms`: one row per symptom. */
@@ -9,7 +10,7 @@ interface Props {
 }
 const { table } = Astro.props;
 
-const incidents = (await getCollection('docs', (d) => d.data.atlas?.type === 'incident')).sort((a, b) =>
+const incidents = (await getCollection('docs', (d) => published(d) && d.data.atlas?.type === 'incident')).sort((a, b) =>
 	a.data.title.localeCompare(b.data.title),
 );
 const LEVEL: Record<string, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', expert: 'Expert' };

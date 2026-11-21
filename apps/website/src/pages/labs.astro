@@ -3,6 +3,7 @@
 // shown here always match the lab page itself.
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
+import { published } from '../published';
 
 const SECTION: Record<string, string> = {
 	foundations: 'Foundations',
@@ -21,12 +22,12 @@ const STATUS: Record<string, string> = {
 	'aws-verified': 'AWS verified',
 	'needs-revalidation': 'Needs revalidation',
 };
-const RUNS: Record<string, string> = { aws: 'Your AWS account', local: 'Your machine', browser: 'Your browser' };
+const RUNS: Record<string, string> = { aws: 'Your AWS account', sandbox: 'Hosted sandbox (60 min)', local: 'Your machine', browser: 'Your browser' };
 const usd = (n: number) => (n === 0 ? 'nothing' : n < 0.01 ? 'under US$0.01' : `US$${n.toFixed(2)}`);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const day = (d: Date) => d.toISOString().slice(0, 10);
 
-const labs = (await getCollection('docs', (d) => d.data.atlas?.type === 'lab' && !!d.data.atlas.lab))
+const labs = (await getCollection('docs', (d) => published(d) && d.data.atlas?.type === 'lab' && !!d.data.atlas.lab))
 	.map((d) => ({ d, a: d.data.atlas!, lab: d.data.atlas!.lab!, section: d.id.split('/')[0] }))
 	.sort((x, y) => Object.keys(SECTION).indexOf(x.section) - Object.keys(SECTION).indexOf(y.section) || x.lab.duration_minutes - y.lab.duration_minutes);
 ---
@@ -64,8 +65,8 @@ const labs = (await getCollection('docs', (d) => d.data.atlas?.type === 'lab' &&
 						<td>{SECTION[section] ?? section}</td>
 						<td>{RUNS[lab.tier]}{a.aws_region ? ` (${a.aws_region})` : ''}</td>
 						<td>{lab.duration_minutes} min</td>
-						<td>{lab.cost?.estimate ?? 'Free'}</td>
-						<td>{lab.cost ? `${usd(lab.cost.hourly_if_left_running_usd)} per hour` : '—'}</td>
+						<td>{lab.tier === 'sandbox' ? 'Free' : (lab.cost?.estimate ?? 'Free')}</td>
+						<td>{lab.tier === 'sandbox' ? 'Deleted automatically' : lab.cost ? `${usd(lab.cost.hourly_if_left_running_usd)} per hour` : '—'}</td>
 						<td>
 							<a href="/about/content-status/" class:list={['atlas-status', `atlas-status--${a.status}`]}>{STATUS[a.status]}</a>
 							<br /><small>{day(a.last_reviewed)}</small>

@@ -1,0 +1,160 @@
+"""Tests for the sandbox cleanup function, against moto's in-memory AWS.
+
+    python -m pytest sandbox/cleanup   # needs boto3, moto[all], pytest
+"""
+
+import io
+import json
+import os
+import zipfile
+
+import boto3
+import pytest
+from moto import mock_aws
+
+os.environ.update({
+    "AWS_DEFAULT_REGION": "eu-west-2",
+    "AWS_ACCESS_KEY_ID": "testing",
+    "AWS_SECRET_ACCESS_KEY": "testing",
+    "SANDBOX_REGION": "eu-west-2",
+    "RETRY_ATTEMPTS": "2",
+    "RETRY_DELAY": "0",
+    "CALLBACK_SECRET": "x" * 32,
+})
+os.environ.pop("BROKER_URL", None)
+
+import handler  # noqa: E402
+
+ACCOUNT = "123456789012"  # moto's default account: assume_role returns credentials for it
+
+
+def zip_bytes():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("app.py", "def handler(e, c):\n    return 1\n")
+    return buf.getvalue()
+
+
+@pytest.fixture(autouse=True)
+def no_session_manager(monkeypatch):
+    """moto doesn't implement ssm:DescribeSessions; the real call is a plain list-and-terminate."""
+    monkeypatch.setattr(handler, "STEPS", [st if st is not handler.terminate_sessions else (lambda s: None) for st in handler.STEPS])
+
+
+@pytest.fixture
+def aws():
+    with mock_aws():
+        iam = boto3.client("iam")
+        trust = json.dumps({"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Principal": {"Service": "lambda.amazonaws.com"}, "Action": "sts:AssumeRole"}]})
+        for name in ("AtlasCleanup", "AtlasLearner", "atlas-lambda"):
+            iam.create_role(RoleName=name, AssumeRolePolicyDocument=trust)
+        ec2 = boto3.client("ec2")
+        vpc = ec2.create_vpc(CidrBlock="10.42.0.0/16")["Vpc"]["VpcId"]
+        subnet = ec2.create_subnet(VpcId=vpc, CidrBlock="10.42.0.0/20", AvailabilityZone="eu-west-2a")["Subnet"]["SubnetId"]
+        subnet_b = ec2.create_subnet(VpcId=vpc, CidrBlock="10.42.16.0/20", AvailabilityZone="eu-west-2b")["Subnet"]["SubnetId"]
+        sg = ec2.create_security_group(GroupName="atlas-alb-public", Description="public", VpcId=vpc)["GroupId"]
+        yield {"vpc": vpc, "subnets": [subnet, subnet_b], "public_sg": sg}
+
+
+def fill_account(env):
+    """Create one of everything a learner can create."""
+    ec2 = boto3.client("ec2")
+    ec2.authorize_security_group_ingress(GroupId=env["public_sg"], IpPermissions=[
+        {"IpProtocol": "tcp", "FromPort": 80, "ToPort": 80, "IpRanges": [{"CidrIp": "203.0.113.7/32"}]}])
+    ecs = boto3.client("ecs")
+    ecs.create_cluster(clusterName="lab")
+    ecs.register_task_definition(family="web", networkMode="awsvpc", requiresCompatibilities=["FARGATE"], cpu="256", memory="512",
+                                 containerDefinitions=[{"name": "web", "image": "nginx", "essential": True}])
+    ecs.create_service(cluster="lab", serviceName="web", taskDefinition="web", desiredCount=1, launchType="FARGATE",
+                       networkConfiguration={"awsvpcConfiguration": {"subnets": env["subnets"], "securityGroups": [env["public_sg"]], "assignPublicIp": "ENABLED"}})
+    elb = boto3.client("elbv2")
+    lb = elb.create_load_balancer(Name="lab", Subnets=env["subnets"], Scheme="internal")["LoadBalancers"][0]["LoadBalancerArn"]
+    tg = elb.create_target_group(Name="web", Protocol="HTTP", Port=80, VpcId=env["vpc"], TargetType="ip")["TargetGroups"][0]["TargetGroupArn"]
+    elb.create_listener(LoadBalancerArn=lb, Protocol="HTTP", Port=80, DefaultActions=[{"Type": "forward", "TargetGroupArn": tg}])
+    boto3.client("lambda").create_function(FunctionName="hello", Runtime="python3.13", Role=f"arn:aws:iam::{ACCOUNT}:role/atlas-lambda",
+                                           Handler="app.handler", Code={"ZipFile": zip_bytes()})
+    boto3.client("ecr").create_repository(repositoryName="lab/web")
+    boto3.client("logs").create_log_group(logGroupName="/ecs/web")
+    boto3.client("cloudwatch").put_metric_alarm(AlarmName="5xx", MetricName="HTTPCode_Target_5XX_Count", Namespace="AWS/ApplicationELB",
+                                                Statistic="Sum", Period=60, EvaluationPeriods=1, Threshold=1, ComparisonOperator="GreaterThanThreshold")
+
+
+def test_clean_empties_the_account(aws):
+    fill_account(aws)
+    assert handler.leftovers(handler.session_for(ACCOUNT)), "fixture should create resources"
+
+    result = handler.handler({"mode": "clean", "account_id": ACCOUNT, "lease_id": "l1"})
+
+    assert result == {"status": "available", "detail": ""}
+    assert boto3.client("cloudwatch").describe_alarms()["MetricAlarms"] == []
+    assert boto3.client("ecs").list_task_definitions(status="ACTIVE")["taskDefinitionArns"] == []
+
+
+def test_clean_revokes_older_learner_sessions(aws):
+    handler.handler({"mode": "clean", "account_id": ACCOUNT, "lease_id": "l1"})
+    doc = boto3.client("iam").get_role_policy(RoleName="AtlasLearner", PolicyName="AtlasRevokeOlderSessions")["PolicyDocument"]
+    doc = json.loads(doc) if isinstance(doc, str) else doc
+    stmt = doc["Statement"][0]
+    assert stmt["Effect"] == "Deny" and stmt["Action"] == "*"
+    assert "aws:TokenIssueTime" in stmt["Condition"]["DateLessThan"]
+
+
+def test_clean_quarantines_when_something_is_left(aws, monkeypatch):
+    fill_account(aws)
+    # Simulate a step that silently does nothing.
+    monkeypatch.setattr(handler, "STEPS", [st for st in handler.STEPS if st is not handler.delete_ecr])
+
+    result = handler.handler({"mode": "clean", "account_id": ACCOUNT, "lease_id": "l1"})
+
+    assert result["status"] == "quarantined"
+    assert "repository lab/web" in result["detail"]
+
+
+def test_clean_reports_to_the_broker(aws, monkeypatch):
+    sent = []
+    monkeypatch.setattr(handler, "report", lambda *a: sent.append(a))
+    handler.handler({"mode": "clean", "account_id": ACCOUNT, "lease_id": "l9"})
+    assert sent == [(ACCOUNT, "l9", "available", "")]
+
+
+def test_report_signs_the_body(monkeypatch):
+    captured = {}
+
+    class Res:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return b"ok"
+
+    def fake_urlopen(req, timeout):
+        captured["req"] = req
+        return Res()
+
+    monkeypatch.setenv("BROKER_URL", "https://broker.example")
+    monkeypatch.setattr(handler.urllib.request, "urlopen", fake_urlopen)
+    handler.report(ACCOUNT, "l1", "available", "")
+    req = captured["req"]
+    import hashlib, hmac
+    expected = hmac.new(("x" * 32).encode(), req.data, hashlib.sha256).hexdigest()
+    assert req.full_url == "https://broker.example/internal/cleanup-result"
+    assert req.get_header("X-atlas-signature") == expected
+
+
+def test_watchdog_throttles_oversized_functions(aws):
+    lam = boto3.client("lambda")
+    for name, mem, timeout in (("ok", 512, 30), ("big", 4096, 30), ("slow", 512, 900)):
+        lam.create_function(FunctionName=name, Runtime="python3.13", Role=f"arn:aws:iam::{ACCOUNT}:role/atlas-lambda",
+                            Handler="app.handler", Code={"ZipFile": zip_bytes()}, MemorySize=mem, Timeout=timeout)
+
+    actions = handler.police(handler.session_for(ACCOUNT), ACCOUNT)
+
+    throttled = sorted(a.split("throttled ")[1].split(" ")[0] for a in actions)
+    assert throttled == ["big", "slow"]
+    assert lam.get_function_concurrency(FunctionName="big")["ReservedConcurrentExecutions"] == 0
+    assert "ReservedConcurrentExecutions" not in lam.get_function_concurrency(FunctionName="ok")
+
+
+def test_unknown_mode_is_rejected():
+    with pytest.raises(ValueError):
+        handler.handler({"mode": "nope"})
+    with pytest.raises(ValueError):
+        handler.handler({"mode": "clean", "account_id": "abc"})

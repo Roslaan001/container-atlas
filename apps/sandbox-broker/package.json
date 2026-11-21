@@ -1,0 +1,17 @@
+{
+	"name": "@container-atlas/sandbox-broker",
+	"private": true,
+	"type": "module",
+	"description": "Cloudflare Worker that hands out 60-minute sandbox AWS sessions. See docs/adr/0004-hosted-sandbox.md.",
+	"scripts": {
+		"test": "node --test test/*.test.ts",
+		"dev": "wrangler dev",
+		"deploy": "wrangler deploy"
+	},
+	"dependencies": {
+		"aws4fetch": "1.0.20"
+	},
+	"devDependencies": {
+		"wrangler": "^4.165.0"
+	}
+}

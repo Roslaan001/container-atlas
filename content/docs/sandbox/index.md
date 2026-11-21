@@ -1,0 +1,47 @@
+---
+title: Hosted sandbox
+description: A real AWS account for 60 minutes, free, to work through the ECS and Lambda sandbox labs without an AWS account of your own.
+draft: true
+sidebar:
+  order: 0
+  label: Overview
+atlas:
+  type: meta
+  status: draft
+  last_reviewed: 2026-11-21
+---
+
+The sandbox gives you a real AWS account for 60 minutes. It's free, you sign in with GitHub, and you don't need an AWS account or a card. When the hour is up, everything you built is deleted and the account goes back into the pool for the next learner.
+
+**[Start a sandbox session](https://container-atlas-sandbox.abdulsomad005.workers.dev/)**
+
+## Labs
+
+| Lab | What you'll build | Time |
+|---|---|---|
+| [Lab: a private web service on ECS, reached three ways](/sandbox/ecs-private-service/) | A Fargate service behind an internal load balancer, reached from CloudShell inside the VPC, through ECS Exec and port forwarding, and through a load balancer only you can reach | About 40 minutes |
+| [Lab: a Lambda function from a container image](/sandbox/lambda-container/) | A function built from your own image, invoked directly and through a function URL that requires AWS sign-in | About 25 minutes |
+
+## The rules
+
+- **60 minutes per session**, no extensions. A countdown warns you at 10 and 5 minutes. Nothing is kept afterwards.
+- **Up to 3 sessions a day**, one at a time, with 10 minutes between sessions while your last account is cleaned.
+- **Your GitHub account must be at least 90 days old.** This keeps out throwaway accounts.
+- **Europe (London), eu-west-2, only**, and only the services the labs use: ECS, ECR, Lambda, CloudWatch, Elastic Load Balancing, CloudShell and ECS Exec.
+- **Size limits:** ECS tasks can use up to 1 vCPU and 4 GB, with four running at a time; Lambda functions up to 1,024 MB and 60 seconds. Anything larger is stopped within 5 minutes.
+
+## Why nothing you build is public
+
+You can't make anything reachable from the internet. Security groups are set up for you, and you can't change them. Lambda function URLs must require AWS sign-in. This isn't a gap in the labs: it's how most production services are built, and it means nobody can use the sandbox to host something harmful.
+
+You can still reach everything you build, in three ways:
+
+| Way | How | Works for |
+|---|---|---|
+| **From inside the account** | CloudShell in the sandbox VPC, `aws lambda invoke`, signed function URL calls, ECS Exec | ECS and Lambda |
+| **From your own machine** | Temporary CLI credentials from your session page, then Session Manager port forwarding to `localhost` | ECS and Lambda |
+| **In your browser** | A public load balancer using the `atlas-alb-public` security group, which allows only the IP address you started the session from | ECS |
+
+## What we store
+
+Your GitHub user ID and login, when each session started and ended, and the IP address allowed through the public load balancer. Actions in the sandbox are recorded in AWS CloudTrail with your GitHub user ID. How the sandbox works, and its safeguards, are documented in the repository's `docs/adr/0004-hosted-sandbox.md`.

@@ -96,7 +96,7 @@ const reviewed = atlas?.last_reviewed.toISOString().slice(0, 10);
 {
 	lab && (
 		<dl class="atlas-lab">
-			<div><dt>Runs</dt><dd>{lab.tier === 'aws' ? 'In your AWS account' : lab.tier === 'local' ? 'On your machine, no AWS account' : 'In your browser'}</dd></div>
+			<div><dt>Runs</dt><dd>{lab.tier === 'aws' ? 'In your AWS account' : lab.tier === 'sandbox' ? 'In the Container Atlas sandbox: a real AWS account for 60 minutes, free' : lab.tier === 'local' ? 'On your machine, no AWS account' : 'In your browser'}</dd></div>
 			<div><dt>Time</dt><dd>About {lab.duration_minutes} minutes</dd></div>
 			{lab.cleanup && <div><dt>Cleanup</dt><dd>{lab.cleanup.automated ? 'Scripted, with a verification step' : 'Manual, step by step'}</dd></div>}
 		</dl>

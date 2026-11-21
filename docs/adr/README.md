@@ -7,3 +7,4 @@ Short records of decisions that shape Container Atlas, so contributors can see *
 | [0001](0001-static-first.md) | Static site, no backend | Accepted |
 | [0002](0002-no-hosted-account-connection.md) | Never connect to learners' AWS accounts from a hosted service | Accepted |
 | [0003](0003-competency-graph.md) | Competencies are the core data model | Accepted |
+| [0004](0004-hosted-sandbox.md) | A hosted AWS sandbox for 60-minute labs (amends 0001) | Accepted |

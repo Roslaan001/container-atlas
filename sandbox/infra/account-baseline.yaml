@@ -1,0 +1,275 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Container Atlas sandbox, per-account baseline. Deployed to every account in the Sandbox OU by a
+  service-managed StackSet (sandbox/deploy.sh). A VPC with locked security groups, the learner role,
+  the roles the broker and cleanup use, and the roles learners pass to ECS and Lambda.
+
+Parameters:
+  ManagementAccountId:
+    Type: String
+    AllowedPattern: '^\d{12}$'
+
+Mappings:
+  Net:
+    Vpc: { Cidr: 10.42.0.0/16 }
+    SubnetA: { Cidr: 10.42.0.0/20 }
+    SubnetB: { Cidr: 10.42.16.0/20 }
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !FindInMap [Net, Vpc, Cidr]
+      EnableDnsHostnames: true
+      EnableDnsSupport: true
+      Tags: [{ Key: Name, Value: atlas-sandbox }]
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref InternetGateway }
+
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties: { VpcId: !Ref Vpc }
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties: { RouteTableId: !Ref RouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref InternetGateway }
+
+  # Public subnets so tasks can reach ECR and Session Manager without a NAT gateway or endpoints
+  # (which cost money while idle). Nothing can reach the tasks: their security group only admits
+  # the load balancers and the VPC itself, and learners can't change security groups.
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: !FindInMap [Net, SubnetA, Cidr]
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags: [{ Key: Name, Value: atlas-sandbox-a }]
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: !FindInMap [Net, SubnetB, Cidr]
+      AvailabilityZone: !Select [1, !GetAZs '']
+      Tags: [{ Key: Name, Value: atlas-sandbox-b }]
+  SubnetARoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetA, RouteTableId: !Ref RouteTable }
+  SubnetBRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetB, RouteTableId: !Ref RouteTable }
+
+  # A public load balancer uses this group. It starts with no inbound rules; the broker adds one
+  # rule for the learner's IP address when a session starts, and cleanup removes it.
+  PublicAlbGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: atlas-alb-public
+      GroupDescription: Public load balancer, reachable only from the learner IP address
+      VpcId: !Ref Vpc
+
+  InternalAlbGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: atlas-alb-internal
+      GroupDescription: Internal load balancer, reachable from inside the VPC
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: !FindInMap [Net, Vpc, Cidr] }
+
+  TasksGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: atlas-tasks
+      GroupDescription: ECS tasks and Lambda functions, reachable only from the load balancers and the VPC
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 8080, CidrIp: !FindInMap [Net, Vpc, Cidr] }
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 8080, SourceSecurityGroupId: !Ref PublicAlbGroup }
+
+  CloudShellGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: atlas-cloudshell
+      GroupDescription: CloudShell VPC environments (outbound only)
+      VpcId: !Ref Vpc
+
+  # The role learners use, through the broker. One hour at most: sessions can't outlast it.
+  LearnerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: AtlasLearner
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !Sub 'arn:aws:iam::${ManagementAccountId}:user/atlas-sandbox-broker' }
+            Action: ['sts:AssumeRole', 'sts:TagSession', 'sts:SetSourceIdentity']
+      Policies:
+        - PolicyName: lab
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # The service control policies on the Sandbox OU narrow this further.
+              - Effect: Allow
+                Action:
+                  - 'ecs:*'
+                  - 'ecr:*'
+                  - 'lambda:*'
+                  - 'logs:*'
+                  - 'cloudwatch:*'
+                  - 'elasticloadbalancing:*'
+                  - 'application-autoscaling:*'
+                  - 'cloudshell:*'
+                  - 'ec2:Describe*'
+                  - 'ec2:CreateNetworkInterface'
+                  - 'ec2:CreateNetworkInterfacePermission'
+                  - 'ec2:DeleteNetworkInterface'
+                  - 'ec2:CreateTags'
+                  - 'ssm:StartSession'
+                  - 'ssm:ResumeSession'
+                  - 'ssm:TerminateSession'
+                  - 'ssm:DescribeSessions'
+                  - 'ssm:GetConnectionStatus'
+                  - 'ssmmessages:*'
+                  - 'iam:Get*'
+                  - 'iam:List*'
+                  - 'servicequotas:Get*'
+                  - 'servicequotas:List*'
+                  - 'kms:ListAliases'
+                Resource: '*'
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  - !GetAtt TaskExecutionRole.Arn
+                  - !GetAtt TaskRole.Arn
+                  - !GetAtt FunctionRole.Arn
+              - Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    'iam:AWSServiceName':
+                      - ecs.amazonaws.com
+                      - elasticloadbalancing.amazonaws.com
+                      - ecs.application-autoscaling.amazonaws.com
+
+  BrokerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: AtlasBroker
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !Sub 'arn:aws:iam::${ManagementAccountId}:user/atlas-sandbox-broker' }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: learner-ip
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ec2:DescribeSecurityGroups
+                Resource: '*'
+              - Effect: Allow
+                Action: ['ec2:AuthorizeSecurityGroupIngress', 'ec2:RevokeSecurityGroupIngress']
+                Resource: !Sub 'arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/${PublicAlbGroup.GroupId}'
+
+  CleanupRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: AtlasCleanup
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !Sub 'arn:aws:iam::${ManagementAccountId}:role/atlas-sandbox-cleanup' }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: wipe
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - 'ecs:*'
+                  - 'ecr:*'
+                  - 'lambda:*'
+                  - 'logs:*'
+                  - 'elasticloadbalancing:*'
+                  - 'application-autoscaling:*'
+                  - 'cloudwatch:DescribeAlarms'
+                  - 'cloudwatch:DeleteAlarms'
+                  - 'cloudwatch:ListDashboards'
+                  - 'cloudwatch:DeleteDashboards'
+                  - 'ssm:DescribeSessions'
+                  - 'ssm:TerminateSession'
+                  - 'ec2:Describe*'
+                  - 'ec2:DeleteNetworkInterface'
+                  - 'ec2:RevokeSecurityGroupIngress'
+                Resource: '*'
+              - Effect: Allow
+                Action: ['iam:PutRolePolicy', 'iam:GetRolePolicy']
+                Resource: !GetAtt LearnerRole.Arn
+
+  TaskExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: atlas-ecs-task-execution
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns: ['arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy']
+
+  # The task role allows ECS Exec (and so Session Manager port forwarding) into a running task.
+  TaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: atlas-ecs-task
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ecs-exec
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ssmmessages:CreateControlChannel
+                  - ssmmessages:CreateDataChannel
+                  - ssmmessages:OpenControlChannel
+                  - ssmmessages:OpenDataChannel
+                Resource: '*'
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: atlas-lambda
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns: ['arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole']
+
+Outputs:
+  VpcId: { Value: !Ref Vpc }
+  Subnets: { Value: !Join [',', [!Ref SubnetA, !Ref SubnetB]] }
+  PublicAlbGroupId: { Value: !GetAtt PublicAlbGroup.GroupId }
+  InternalAlbGroupId: { Value: !GetAtt InternalAlbGroup.GroupId }
+  TasksGroupId: { Value: !GetAtt TasksGroup.GroupId }
+  CloudShellGroupId: { Value: !GetAtt CloudShellGroup.GroupId }

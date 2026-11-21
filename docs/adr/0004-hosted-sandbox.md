@@ -1,0 +1,40 @@
+# 0004: A hosted AWS sandbox for 60-minute labs
+
+- **Status:** Accepted
+- **Date:** 2026-11-21
+- **Amends:** [0001](0001-static-first.md) (the website stays static; the sandbox is a separate, optional service). [0002](0002-no-hosted-account-connection.md) is unchanged: we still never touch learners' own accounts.
+
+## Context
+
+The AWS labs run in the learner's own account. That teaches real skills, but many learners can't or won't open an AWS account, add a card and trust a cleanup script. Hands-on sites such as Killercoda solve this with short, disposable environments. We want the same for ECS and Lambda container images, in real AWS.
+
+Running code for strangers in accounts we pay for creates three risks: **cost** (someone runs large tasks, or mines cryptocurrency), **abuse** (someone hosts phishing or malware, and AWS reports it to us), and **leakage between learners**.
+
+## Decision
+
+A separate AWS Organization, with no other workloads, holds a small pool of sandbox accounts in a Sandbox OU. Code is in `sandbox/`.
+
+| Concern | Control |
+|---|---|
+| Who can start a session | GitHub login. The GitHub account must be at least 90 days old. One session at a time, at most 3 a day, 10 minutes between sessions, and a site-wide cap on sessions per day. |
+| How long | **60 minutes, no extensions.** The learner role's maximum session is one hour. At the end, older sessions are revoked and the account is wiped. |
+| Isolation | One account per session. Learners never share an account. |
+| What learners can do | Service control policies (SCPs) on the Sandbox OU, which no one in the account can change: one Region (eu-west-2); only ECS, ECR, Lambda, CloudWatch Logs and metrics, Elastic Load Balancing, CloudShell and ECS Exec; no EC2 instances, no security group changes, no NAT gateways or VPC endpoints, no IAM changes beyond passing the pre-made roles. |
+| Public exposure | Nothing is reachable from the internet except by the learner. Security groups are pre-made and locked. A public load balancer's group allows only the IP address the learner started the session from. Lambda function URLs must use `AWS_IAM` auth. Lambda resource policies, ECR repository policies and SSM document sharing are denied. |
+| Cost | A US$20 monthly AWS Budget whose action attaches a deny-all SCP to the Sandbox OU at 100%. The broker refuses new sessions at 90%. A watchdog every 5 minutes stops ECS tasks over 1 vCPU / 4 GB or beyond 4 per account, and throttles Lambda functions over 1,024 MB or 60 seconds. |
+| Cleanup | A Lambda function deletes everything the learner could create (ECS, ELB, Lambda, ECR, logs, alarms, ENIs, sessions) and checks the account is empty. An account that isn't empty is quarantined, not reused. |
+
+Learners reach what they build in three ways, all without exposing it publicly: from inside the account (CloudShell in the sandbox VPC, `aws lambda invoke`, signed function URL calls, ECS Exec); through Session Manager port forwarding from their own machine; and through a public load balancer that answers only their IP.
+
+The broker is a Cloudflare Worker with a D1 database (`apps/sandbox-broker/`). It stores GitHub user IDs and logins, session times, and the IP address used for the load balancer rule. It holds an AWS access key for an IAM user that can only assume the sandbox roles, invoke the cleanup function and read the budget.
+
+## Consequences
+
+- There is now something to run: a Worker, a database, a Lambda function and an AWS Organization. The website itself still builds and deploys without any of it.
+- Budget data can lag by hours, so the US$20 action is a backstop, not a precise cap. The real bounds are the 60-minute limit, low default quotas in new accounts, the watchdog and the daily session cap.
+- Progress isn't kept between sessions.
+- Labs written for the sandbox stay in draft until they've been run end to end in it.
+
+## Revisit when
+
+Abuse reports arrive, monthly spend reaches the budget twice, or learners ask for services beyond ECS and Lambda.

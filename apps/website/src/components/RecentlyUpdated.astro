@@ -3,6 +3,7 @@
 // maintaining a list.
 import { execFileSync } from 'node:child_process';
 import { getCollection } from 'astro:content';
+import { published } from '../published';
 
 interface Props {
 	limit?: number;
@@ -35,7 +36,7 @@ const changedOn = (filePath: string | undefined, fallback: Date): Date => {
 		return fallback;
 	}
 };
-const pages = (await getCollection('docs', (d) => !!d.data.atlas && d.data.atlas.type !== 'meta' && d.id !== '404'))
+const pages = (await getCollection('docs', (d) => published(d) && !!d.data.atlas && d.data.atlas.type !== 'meta' && d.id !== '404'))
 	.map((p) => ({ p, when: changedOn(p.filePath, p.data.atlas!.last_reviewed) }))
 	.sort((a, b) => b.when.getTime() - a.when.getTime() || a.p.data.title.localeCompare(b.p.data.title))
 	.slice(0, limit);

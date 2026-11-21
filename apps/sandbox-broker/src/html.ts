@@ -1,0 +1,81 @@
+// Server-rendered pages. Plain HTML and a few lines of script, so the page works on any phone.
+
+export const esc = (s: unknown) =>
+	String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+export function page(title: string, body: string, siteUrl: string): Response {
+	const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${esc(title)} · Container Atlas sandbox</title>
+<style>
+:root { color-scheme: light dark; --fg: #17181c; --muted: #545861; --bg: #fff; --line: #d5d8de; --accent: #3447d4; --warn: #9a3d00; --warn-bg: #fff1e6; }
+@media (prefers-color-scheme: dark) { :root { --fg: #eceef2; --muted: #a8adb8; --bg: #17181c; --line: #3a3d45; --accent: #8b98ff; --warn: #ffb784; --warn-bg: #3a2414; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.55 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+header { border-bottom: 1px solid var(--line); padding: 0.75rem 1rem; }
+header a { color: var(--accent); font-weight: 700; text-decoration: none; }
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0.5rem 0 1rem; }
+h2 { font-size: 1.15rem; margin: 1.75rem 0 0.5rem; }
+a { color: var(--accent); }
+.muted { color: var(--muted); font-size: 0.9rem; }
+.box { border: 1px solid var(--line); border-radius: 0.5rem; padding: 1rem; margin: 1rem 0; }
+.warn { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+.timer { font-size: 2.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.6rem; }
+.btn, button { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.5rem 1rem; border-radius: 0.5rem;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--bg); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; width: 100%; }
+.btn.secondary, button.secondary { background: transparent; color: var(--accent); }
+form { margin: 0; }
+pre { overflow-x: auto; padding: 0.75rem; border: 1px solid var(--line); border-radius: 0.5rem; font-size: 0.85rem; }
+ul { padding-left: 1.25rem; }
+</style>
+</head>
+<body>
+<header><a href="${esc(siteUrl)}/">Container Atlas</a> <span class="muted">sandbox</span></header>
+<main>${body}</main>
+</body>
+</html>`;
+	return new Response(html, {
+		headers: {
+			'content-type': 'text/html; charset=utf-8',
+			'cache-control': 'no-store',
+			'x-frame-options': 'DENY',
+			'referrer-policy': 'no-referrer',
+			'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'",
+		},
+	});
+}
+
+export const RULES = `
+<ul>
+	<li><strong>60 minutes</strong> per session, no extensions. Everything is deleted when it ends.</li>
+	<li>Up to <strong>3 sessions a day</strong>, one at a time.</li>
+	<li>Only <strong>ECS, ECR, Lambda, CloudWatch, load balancers, CloudShell and ECS Exec</strong>, in Europe (London), eu-west-2.</li>
+	<li>Nothing you build is reachable from the internet, except a public load balancer that answers only your IP address.</li>
+	<li>Tasks are limited to 1 vCPU and 4 GB, four at a time; functions to 1,024 MB and 60 seconds. Larger ones are stopped.</li>
+</ul>`;
+
+export function countdown(expiresAt: number): string {
+	return `<div class="box" id="timer-box"><div class="muted">Time left</div><div class="timer" id="timer">--:--</div><div id="timer-note" class="muted"></div></div>
+<script>
+(() => {
+	const end = ${Number(expiresAt)};
+	const t = document.getElementById('timer'), note = document.getElementById('timer-note'), box = document.getElementById('timer-box');
+	const tick = () => {
+		const left = Math.max(0, end - Date.now());
+		const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+		t.textContent = m + ':' + String(s).padStart(2, '0');
+		if (left === 0) { note.textContent = 'Session over. The account is being cleaned.'; setTimeout(() => location.reload(), 3000); return; }
+		if (left <= 5 * 60000) { box.className = 'box warn'; note.textContent = 'Less than 5 minutes left. Everything will be deleted.'; }
+		else if (left <= 10 * 60000) { box.className = 'box warn'; note.textContent = 'Less than 10 minutes left.'; }
+		setTimeout(tick, 1000);
+	};
+	tick();
+})();
+</script>`;
+}

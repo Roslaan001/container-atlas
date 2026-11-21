@@ -63,7 +63,8 @@ export const CONTENT_TYPES = [
  */
 const labMeta = z
 	.object({
-		tier: z.enum(['browser', 'local', 'aws']),
+		/** `sandbox`: the project's hosted 60-minute AWS sessions (docs/adr/0004-hosted-sandbox.md). No cost to the learner. */
+		tier: z.enum(['browser', 'local', 'aws', 'sandbox']),
 		duration_minutes: z.number().int().positive(),
 		cost: z
 			.object({

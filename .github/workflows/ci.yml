@@ -21,3 +21,24 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+
+  sandbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Broker tests
+        run: npm test -w @container-atlas/sandbox-broker
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Cleanup function tests
+        run: |
+          pip install --quiet boto3 'moto[all]' pytest cfn-lint
+          python -m pytest -q sandbox/cleanup
+      - name: Lint CloudFormation
+        run: cfn-lint sandbox/infra/*.yaml

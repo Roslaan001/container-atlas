@@ -1,10 +1,11 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
+import { published } from '../published';
 import { DOMAINS, LEVELS, ROLES } from '../content.config';
 
 const competencies = await getCollection('competencies');
-const docs = await getCollection('docs');
+const docs = await getCollection('docs', published);
 
 const DOMAIN_LABEL: Record<string, string> = {
 	foundations: 'Foundations',

@@ -1,0 +1,21 @@
+// Container Atlas sandbox broker. Setup steps: sandbox/README.md.
+// Secrets (npx wrangler secret put NAME): AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, GITHUB_CLIENT_ID,
+// GITHUB_CLIENT_SECRET, SESSION_SECRET, CALLBACK_SECRET.
+{
+	"name": "container-atlas-sandbox",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-11-01",
+	"triggers": { "crons": ["* * * * *"] },
+	"d1_databases": [
+		{ "binding": "DB", "database_name": "atlas-sandbox", "database_id": "REPLACE_WITH_D1_DATABASE_ID" }
+	],
+	"vars": {
+		"SANDBOX_REGION": "eu-west-2",
+		"MANAGEMENT_ACCOUNT_ID": "REPLACE_WITH_MANAGEMENT_ACCOUNT_ID",
+		"CLEANUP_FUNCTION": "atlas-sandbox-cleanup",
+		"BUDGET_NAME": "atlas-sandbox",
+		"DAILY_SESSION_CAP": "30",
+		"SITE_URL": "https://container-atlas.abdulsomad005.workers.dev"
+	},
+	"observability": { "enabled": true }
+}

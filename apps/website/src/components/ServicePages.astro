@@ -4,6 +4,7 @@
 // competencies it teaches and the services it lists), so a new page shows up without anyone
 // editing the service overview.
 import { getCollection, getEntries } from 'astro:content';
+import { published } from '../published';
 
 interface Props {
 	/** Competency domain and content folder, for example `eks`. */
@@ -38,9 +39,7 @@ const STATUS: Record<string, string> = {
 	'needs-revalidation': 'Needs revalidation',
 };
 
-const candidates = await getCollection(
-	'docs',
-	(d) => !!d.data.atlas && d.data.atlas.type !== 'meta' && !d.id.startsWith(`${domain}/`) && d.id !== '404',
+const candidates = await getCollection('docs', (d) => published(d) && !!d.data.atlas && d.data.atlas.type !== 'meta' && !d.id.startsWith(`${domain}/`) && d.id !== '404',
 );
 const pages = [];
 for (const p of candidates) {

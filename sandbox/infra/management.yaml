@@ -1,0 +1,301 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Container Atlas sandbox, management account. The Sandbox OU and its guardrail SCPs, the monthly
+  budget with a deny-all action, the cleanup and watchdog function, and the broker's IAM user.
+  Deploy in eu-west-2 with sandbox/deploy.sh. See docs/adr/0004-hosted-sandbox.md.
+
+Parameters:
+  OrganizationRootId:
+    Type: String
+    AllowedPattern: '^r-[0-9a-z]{4,32}$'
+    Description: The organization root ID (aws organizations list-roots).
+  OrganizationId:
+    Type: String
+    AllowedPattern: '^o-[a-z0-9]{10,32}$'
+    Description: The organization ID (aws organizations describe-organization).
+  SandboxRegion:
+    Type: String
+    Default: eu-west-2
+  MonthlyBudgetUsd:
+    Type: Number
+    Default: 20
+    MinValue: 1
+  BudgetEmail:
+    Type: String
+    Description: Where budget alerts go.
+  BrokerUrl:
+    Type: String
+    AllowedPattern: '^https://.+[^/]$'
+    Description: The broker Worker's URL, without a trailing slash.
+  CallbackSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    Description: Shared secret the cleanup function uses to report results to the broker.
+
+Resources:
+  SandboxOU:
+    Type: AWS::Organizations::OrganizationalUnit
+    Properties:
+      Name: Sandbox
+      ParentId: !Ref OrganizationRootId
+
+  # Principals the guardrails don't apply to: our own automation in each sandbox account.
+  # Every statement below repeats this condition.
+  GuardrailsPolicy:
+    Type: AWS::Organizations::Policy
+    Properties:
+      Name: atlas-sandbox-guardrails
+      Description: What learners in sandbox accounts may do.
+      Type: SERVICE_CONTROL_POLICY
+      TargetIds: [!Ref SandboxOU]
+      Content:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: OneRegion
+            Effect: Deny
+            NotAction: ['iam:*', 'sts:*', 'organizations:*', 'support:*', 'health:*']
+            Resource: '*'
+            Condition:
+              StringNotEquals: { 'aws:RequestedRegion': !Ref SandboxRegion }
+              ArnNotLike:
+                'aws:PrincipalArn':
+                  - 'arn:aws:iam::*:role/AtlasCleanup'
+                  - 'arn:aws:iam::*:role/AtlasBroker'
+                  - 'arn:aws:iam::*:role/OrganizationAccountAccessRole'
+                  - 'arn:aws:iam::*:role/stacksets-exec-*'
+          - Sid: OnlyLabActions
+            Effect: Deny
+            NotAction:
+              - 'ecs:*'
+              - 'ecr:*'
+              - 'lambda:*'
+              - 'logs:*'
+              - 'cloudwatch:*'
+              - 'elasticloadbalancing:*'
+              - 'application-autoscaling:*'
+              # EC2: read, plus the network interface calls CloudShell VPC environments and Lambda
+              # functions in a VPC make. No instances, security group changes, NAT or endpoints.
+              - 'ec2:Describe*'
+              - 'ec2:Get*'
+              - 'ec2:CreateNetworkInterface'
+              - 'ec2:CreateNetworkInterfacePermission'
+              - 'ec2:DeleteNetworkInterface'
+              - 'ec2:AssignPrivateIpAddresses'
+              - 'ec2:UnassignPrivateIpAddresses'
+              - 'ec2:CreateTags'
+              - 'cloudshell:*'
+              - 'ssmmessages:*'
+              - 'ssm:StartSession'
+              - 'ssm:ResumeSession'
+              - 'ssm:TerminateSession'
+              - 'ssm:DescribeSessions'
+              - 'ssm:GetConnectionStatus'
+              - 'iam:*'
+              - 'sts:*'
+              - 'servicequotas:Get*'
+              - 'servicequotas:List*'
+              - 'tag:Get*'
+              - 'health:Describe*'
+              - 'kms:ListAliases'
+            Resource: '*'
+            Condition: { ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] } }
+          - Sid: NoIamChanges
+            Effect: Deny
+            NotAction: ['iam:Get*', 'iam:List*', 'iam:PassRole', 'iam:CreateServiceLinkedRole']
+            Resource: 'arn:aws:iam::*:*'
+            Condition: { ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] } }
+          - Sid: NoSharingOrLimitChanges
+            Effect: Deny
+            Action:
+              - 'lambda:AddPermission'
+              - 'lambda:AddLayerVersionPermission'
+              - 'lambda:PutProvisionedConcurrencyConfig'
+              - 'lambda:PutFunctionConcurrency'
+              - 'lambda:DeleteFunctionConcurrency'
+              - 'ecr:SetRepositoryPolicy'
+              - 'ecr:PutRegistryPolicy'
+              - 'ecr:PutReplicationConfiguration'
+              - 'ecr:PutPullThroughCacheRule'
+              - 'logs:PutResourcePolicy'
+              - 'logs:PutDestination'
+            Resource: '*'
+            Condition: { ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] } }
+          - Sid: SignedFunctionUrlsOnly
+            Effect: Deny
+            Action: ['lambda:CreateFunctionUrlConfig', 'lambda:UpdateFunctionUrlConfig']
+            Resource: '*'
+            Condition:
+              StringNotEquals: { 'lambda:FunctionUrlAuthType': 'AWS_IAM' }
+              ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] }
+
+  # Attached to the Sandbox OU by the budget action when spend reaches the monthly budget.
+  BudgetStopPolicy:
+    Type: AWS::Organizations::Policy
+    Properties:
+      Name: atlas-sandbox-budget-stop
+      Description: Attached automatically when the sandbox reaches its monthly budget. Detach to reopen.
+      Type: SERVICE_CONTROL_POLICY
+      Content:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: BudgetReached
+            Effect: Deny
+            Action: '*'
+            Resource: '*'
+            Condition: { ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] } }
+
+  Budget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: atlas-sandbox
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref MonthlyBudgetUsd, Unit: USD }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 80, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 90, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+
+  BudgetActionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: budgets.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition: { StringEquals: { 'aws:SourceAccount': !Ref AWS::AccountId } }
+      Policies:
+        - PolicyName: attach-budget-stop
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['organizations:AttachPolicy', 'organizations:DetachPolicy']
+                Resource: '*'
+              - Effect: Allow
+                Action: ['organizations:DescribePolicy', 'organizations:ListTargetsForPolicy']
+                Resource: '*'
+
+  BudgetStopAction:
+    Type: AWS::Budgets::BudgetsAction
+    Properties:
+      BudgetName: !Ref Budget
+      ActionType: APPLY_SCP_POLICY
+      ApprovalModel: AUTOMATIC
+      NotificationType: ACTUAL
+      ActionThreshold: { Type: PERCENTAGE, Value: 100 }
+      ExecutionRoleArn: !GetAtt BudgetActionRole.Arn
+      Definition:
+        ScpActionDefinition:
+          PolicyId: !GetAtt BudgetStopPolicy.Id
+          TargetIds: [!Ref SandboxOU]
+      Subscribers: [{ Type: EMAIL, Address: !Ref BudgetEmail }]
+
+  CleanupRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: atlas-sandbox-cleanup
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns: ['arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole']
+      Policies:
+        - PolicyName: sandbox-accounts
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: sts:AssumeRole
+                Resource: 'arn:aws:iam::*:role/AtlasCleanup'
+                Condition: { StringEquals: { 'aws:ResourceOrgID': !Ref OrganizationId } }
+              - Effect: Allow
+                Action: organizations:ListAccountsForParent
+                Resource: '*'
+
+  CleanupLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/atlas-sandbox-cleanup
+      RetentionInDays: 30
+
+  # The code is uploaded by deploy.sh (sandbox/cleanup/handler.py); this placeholder is replaced.
+  CleanupFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: CleanupLogGroup
+    Properties:
+      FunctionName: atlas-sandbox-cleanup
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: handler.handler
+      Role: !GetAtt CleanupRole.Arn
+      Timeout: 900
+      MemorySize: 256
+      ReservedConcurrentExecutions: 5
+      Environment:
+        Variables:
+          SANDBOX_REGION: !Ref SandboxRegion
+          SANDBOX_OU_ID: !Ref SandboxOU
+          BROKER_URL: !Ref BrokerUrl
+          CALLBACK_SECRET: !Ref CallbackSecret
+      Code:
+        ZipFile: |
+          def handler(event, context):
+              raise RuntimeError("Deploy the real code with sandbox/deploy.sh")
+
+  WatchdogSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: Every 5 minutes, stop oversized ECS tasks and throttle oversized Lambda functions.
+      ScheduleExpression: rate(5 minutes)
+      Targets:
+        - Id: watchdog
+          Arn: !GetAtt CleanupFunction.Arn
+          Input: '{"mode": "watch"}'
+
+  WatchdogPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref CleanupFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt WatchdogSchedule.Arn
+
+  # The broker Worker signs AWS requests as this user. Create its access key by hand
+  # (deploy.sh prints the command) so the secret never appears in stack outputs.
+  BrokerUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: atlas-sandbox-broker
+      Policies:
+        - PolicyName: broker
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: sts:AssumeRole
+                Resource: ['arn:aws:iam::*:role/AtlasLearner', 'arn:aws:iam::*:role/AtlasBroker']
+                Condition: { StringEquals: { 'aws:ResourceOrgID': !Ref OrganizationId } }
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt CleanupFunction.Arn
+              - Effect: Allow
+                Action: budgets:ViewBudget
+                Resource: !Sub 'arn:aws:budgets::${AWS::AccountId}:budget/atlas-sandbox'
+
+Outputs:
+  SandboxOuId:
+    Value: !Ref SandboxOU
+  CleanupRoleArn:
+    Value: !GetAtt CleanupRole.Arn
+  BrokerUserArn:
+    Value: !GetAtt BrokerUser.Arn
+  CleanupFunctionName:
+    Value: !Ref CleanupFunction
