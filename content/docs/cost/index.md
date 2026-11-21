@@ -29,7 +29,7 @@ Cost engineering here means three habits: **know the cost shape** of what you ru
 | Stop paying for images nobody runs | [Expire old images with ECR lifecycle policies](/ecr/lifecycle-policies/) |
 | Prove that cleanup worked | Every AWS lab ends with `verify-cleanup.sh`; the [lab safety standard](/about/lab-safety/) explains why |
 
-To estimate a workload's monthly bill on each service before you build it, use the [cost estimator](/pricing/). It shows the formula behind every line.
+To estimate a whole application's monthly bill before you build it, such as a three-tier web app with a database, use the [cost estimator](/pricing/). It prices the same application on every container platform and in every commercial AWS Region, and shows the formula behind every line.
 
 The [Labs page](/labs/) lists every lab with its cost to finish and its cost per hour if left running.
 
