@@ -286,7 +286,7 @@ const regionCount = regionList.length;
 	// Default root volume per node, in GiB, for each node-based platform.
 	const NODE_DISK: Record<string, { gb: number; what: string }> = {
 		'ecs-ec2': { gb: 30, what: 'the ECS-optimized Amazon Linux 2023 AMI' },
-		'eks-auto': { gb: 80, what: 'the EKS Auto Mode NodeClass example in the AWS documentation (not yet checked on a cluster)' },
+		'eks-auto': { gb: 80, what: 'the default EKS Auto Mode NodeClass (read from a cluster on 2026-11-21)' },
 		'eks-mng': { gb: 20, what: 'a managed node group without a launch template' },
 		beanstalk: { gb: 8, what: 'Elastic Beanstalk on Amazon Linux 2023' },
 		rosa: { gb: 300, what: 'ROSA hosted control planes worker nodes' },

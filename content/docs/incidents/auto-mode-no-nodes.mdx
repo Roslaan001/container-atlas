@@ -1,0 +1,232 @@
+---
+title: 'Moving to Auto Mode: three NodePools that never get a node'
+description: A team moves its Karpenter manifests to EKS Auto Mode. Three node pools never launch a node, and every pending pod shows the same unhelpful event. Find the three causes from the NodePool and NodeClass status.
+sidebar:
+  label: Auto Mode NodePools without nodes
+atlas:
+  type: incident
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-11-21
+  level: intermediate
+  environment: aws
+  evidence_source: reproduced-aws
+  services: [EKS]
+  symptoms:
+    - Pods stuck in `Pending` on a new NodePool
+    - '`no matches for kind "EC2NodeClass"`'
+    - '`NodePoolValidationFailed`'
+    - '`UnauthorizedNodeRole`'
+  aws_region: eu-west-2
+  tested_with:
+    - Amazon EKS 1.37 (v1.37.1-eks) with EKS Auto Mode, authentication mode API_AND_CONFIG_MAP
+    - kubectl 1.37.0
+    - AWS CLI 2.41.2
+  competencies:
+    - eks.auto-mode.nodepools
+    - eks.auto-mode.components
+  references:
+    - title: Create a Node Pool for EKS Auto Mode
+      url: https://docs.aws.amazon.com/eks/latest/userguide/create-node-pool.html
+    - title: Create a Node Class for Amazon EKS
+      url: https://docs.aws.amazon.com/eks/latest/userguide/create-node-class.html
+    - title: Create an access entry (EC2 type for Auto Mode node roles)
+      url: https://docs.aws.amazon.com/eks/latest/userguide/creating-access-entries.html
+  known_limitations:
+    - Reproduced on one Auto Mode cluster in eu-west-2 on 2026-11-21 (evidence/eks-auto-mode in the repository). The NodePool, NodeClass and role names were changed to match the scenario; every message is otherwise unedited.
+    - Each cause was reproduced on its own NodePool, one after another, with the built-in general-purpose pool working throughout as the control.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="tip" title="How to work through this incident">
+All three pools show the same symptom. Decide what is wrong with each one **before** opening the hints. The skill here is knowing where Auto Mode reports a problem, because it's not where you look first.
+</Aside>
+
+## Briefing
+
+The platform team moved a cluster from self-managed Karpenter to **EKS Auto Mode**. Auto Mode runs the node provisioner for you, so they deleted their Karpenter installation and applied their existing node configuration to the new cluster, with small edits.
+
+Three node pools came across:
+
+| Pool | What it's for | What the team applied |
+|---|---|---|
+| `batch` | Nightly jobs | Their old Karpenter `EC2NodeClass`, unchanged, and a NodePool pointing at it |
+| `arm` | Graviton services | A NodePool on Auto Mode's `default` NodeClass, keeping their old instance-family requirement: `m7g` |
+| `secure` | Workloads that need a separate node IAM role | A new `NodeClass` (copied from `default`) with its own node role, `secure-nodes`, created by the security team |
+
+Workloads on Auto Mode's built-in `general-purpose` pool run fine. Pods for the three new pools stay `Pending`. Nobody sees an error in the deployment pipeline: every `kubectl apply` but one succeeded.
+
+## Evidence
+
+### `batch`: the apply
+
+```text
+$ kubectl apply -f batch-nodeclass.yaml
+error: resource mapping not found for name: "batch" namespace: "" from "batch-nodeclass.yaml":
+no matches for kind "EC2NodeClass" in version "karpenter.k8s.aws/v1"
+ensure CRDs are installed first
+```
+
+The NodePool in the same pipeline step applied without error.
+
+### The node-related APIs the cluster has
+
+```text
+$ kubectl api-resources | grep -i -E 'nodeclass|nodepool|nodeclaim'
+nodeclasses    eks.amazonaws.com/v1    false   NodeClass
+nodeclaims     karpenter.sh/v1         false   NodeClaim
+nodepools      karpenter.sh/v1         false   NodePool
+```
+
+### `arm` and `secure`: the pending pods
+
+The newest event for each pending pod is the same:
+
+```text
+Warning  FailedScheduling  pod/arm-api-75d859b8cc-4ljr9      Failed to schedule pod, incompatible requirements,
+         key karpenter.sh/nodepool, karpenter.sh/nodepool In [arm] not in karpenter.sh/nodepool In […]
+Warning  FailedScheduling  pod/secure-api-79976c6bd5-h5fhb   Failed to schedule pod, incompatible requirements,
+         key karpenter.sh/nodepool, karpenter.sh/nodepool In [secure] not in karpenter.sh/nodepool In […]
+```
+
+`kubectl get nodeclaims` shows no NodeClaims for either pool, and the EC2 console shows no instances for them.
+
+### `arm`: the NodePool's status
+
+```text
+$ kubectl get nodepool arm -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason} {.message}{"\n"}{end}'
+NodeRegistrationHealthy=Unknown AwaitingReconciliation object is awaiting reconciliation
+NodeClassReady=True NodeClassReady
+ValidationSucceeded=False NodePoolValidationFailed invalid value: using label karpenter.k8s.aws/instance-family
+    is not allowed as it might interfere with the internal provisioning logic; specify a well known label: […]
+Ready=False UnhealthyDependents ValidationSucceeded=False
+```
+
+### `secure`: the NodeClass's status
+
+```text
+$ kubectl get nodeclass secure -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason} {.message}{"\n"}{end}'
+SubnetsReady=True SubnetsReady
+SecurityGroupsReady=True SecurityGroupsReady
+InstanceProfileReady=False UnauthorizedNodeRole Role secure-nodes is unauthorized to join nodes to the cluster
+ValidationSucceeded=False DependenciesNotReady Awaiting Instance Profile, Security Group, and Subnet resolution
+Ready=False UnhealthyDependents ValidationSucceeded=False, InstanceProfileReady=False
+```
+
+Some conditions are left out (all `True`). The line breaks are added for reading.
+
+### The cluster's access entries
+
+```text
+$ aws eks list-access-entries, describe-access-entry and list-associated-access-policies (condensed)
+arn:aws:iam::111122223333:role/platform-auto-node-role      (type EC2, AmazonEKSAutoNodePolicy)
+arn:aws:iam::111122223333:role/aws-service-role/eks.amazonaws.com/AWSServiceRoleForAmazonEKS
+arn:aws:iam::111122223333:user/platform-admin
+```
+
+## Investigate
+
+1. The `arm` and `secure` pods show the same event. Does it tell you why no node was launched?
+2. Where does Auto Mode report that a NodePool or NodeClass can't be used?
+3. Which API group does Auto Mode use for its NodeClass, and which for its NodePool?
+4. Two of the node roles are in the IAM console with the same policies. Why can only one of them join nodes?
+
+<details>
+<summary>Hint 1: the pod event describes the pod, not the pool</summary>
+
+`incompatible requirements, key karpenter.sh/nodepool` says only that no existing or launchable node matches the pod's `nodeSelector`. It's the same message whatever stops the pool from launching a node, so it can't tell the three causes apart. Look one level up: NodePools and NodeClasses have their own status conditions.
+
+</details>
+
+<details>
+<summary>Hint 2: Auto Mode is Karpenter, but not its API group for node classes</summary>
+
+The cluster lists `NodeClass` in `eks.amazonaws.com/v1`, and `NodePool` and `NodeClaim` in `karpenter.sh/v1`. There is no `karpenter.k8s.aws` group at all. Auto Mode's NodeClass replaces Karpenter's `EC2NodeClass`, and NodePools refer to it with `group: eks.amazonaws.com, kind: NodeClass`. Labels follow the same split: Auto Mode's instance labels start with `eks.amazonaws.com/`.
+
+</details>
+
+<details>
+<summary>Hint 3: joining a cluster is an EKS permission, not an IAM one</summary>
+
+A node proves who it is with its IAM role, but the cluster decides whether that role may join. On EKS that's an **access entry**. Auto Mode created one for the node role the cluster was created with: type `EC2`, policy `AmazonEKSAutoNodePolicy`. A role you add later needs the same.
+
+</details>
+
+<details>
+<summary>Root causes</summary>
+
+| Pool | Cause | Where it's reported |
+|---|---|---|
+| `batch` | `EC2NodeClass` (`karpenter.k8s.aws/v1`) doesn't exist on Auto Mode, so the node class was never created. The NodePool pointed at nothing. | The `kubectl apply` error, which the pipeline didn't treat as fatal |
+| `arm` | The NodePool requires `karpenter.k8s.aws/instance-family`, a label Auto Mode doesn't allow. The NodePool is accepted by the API, then fails validation. | NodePool condition `ValidationSucceeded=False`, reason `NodePoolValidationFailed` |
+| `secure` | The NodeClass's node role `secure-nodes` has no EKS access entry. Auto Mode refuses the NodeClass up front, so it never launches an instance with that role. | NodeClass condition `InstanceProfileReady=False`, reason `UnauthorizedNodeRole` |
+
+None of them fails on the pod. None of them launches an EC2 instance, so there's nothing in EC2 to find either.
+
+</details>
+
+## Resolution
+
+| Pool | Fix | Verify |
+|---|---|---|
+| `batch` | Rewrite the node class as an Auto Mode `NodeClass` (`apiVersion: eks.amazonaws.com/v1`, `kind: NodeClass`), or use the `default` one. Point the NodePool at it with `nodeClassRef: { group: eks.amazonaws.com, kind: NodeClass, name: … }`. Make the pipeline fail on any `kubectl apply` error. | `kubectl get nodeclass` lists it with `Ready=True` |
+| `arm` | Use Auto Mode's label: `eks.amazonaws.com/instance-family`, values `[m7g]`. | The NodePool reports `Ready=True`. In our run a pod was running on an **m7g.large** node within 37 seconds of the fix. |
+| `secure` | Create an access entry for the role, of type `EC2`, with `AmazonEKSAutoNodePolicy` at cluster scope. | `NodeClass secure` reports `Ready=True`. In our run the pod was running on a new node **67 seconds** after the access entry was added. |
+
+The access entry for `secure`:
+
+```bash
+aws eks create-access-entry --cluster-name platform \
+  --principal-arn arn:aws:iam::111122223333:role/secure-nodes --type EC2
+aws eks associate-access-policy --cluster-name platform \
+  --principal-arn arn:aws:iam::111122223333:role/secure-nodes \
+  --policy-arn arn:aws:eks::aws:cluster-access-policy/AmazonEKSAutoNodePolicy \
+  --access-scope type=cluster
+```
+
+The corrected `arm` NodePool:
+
+```yaml
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata: { name: arm }
+spec:
+  template:
+    spec:
+      nodeClassRef: { group: eks.amazonaws.com, kind: NodeClass, name: default }
+      requirements:
+        - { key: eks.amazonaws.com/instance-family, operator: In, values: [m7g] }
+        - { key: karpenter.sh/capacity-type, operator: In, values: [on-demand] }
+```
+
+## The control
+
+Throughout the run, pods on Auto Mode's built-in `general-purpose` pool were scheduled normally: a node joined and a pod was running within 41 seconds of it being created. The cluster used authentication mode `API_AND_CONFIG_MAP`, not only `API`, so that setting isn't the problem either.
+
+## Prevention
+
+- **Check status, not just apply.** After applying node configuration, wait for `kubectl wait --for=condition=Ready nodepool/<name> nodeclass/<name>` in the pipeline. A `kubectl apply` that succeeds only means the object was accepted.
+- **Fail the pipeline on any apply error,** including "resource mapping not found".
+- **Translate Karpenter manifests deliberately:** `EC2NodeClass` → `NodeClass` in `eks.amazonaws.com/v1`, and `karpenter.k8s.aws/*` labels → `eks.amazonaws.com/*`.
+- **Create the access entry with the role.** Whoever creates a node role for Auto Mode creates its `EC2` access entry in the same change.
+
+## Lessons learned
+
+- **A pending pod's event describes the pod.** For "why is there no node", read the NodePool and NodeClass conditions.
+- **Auto Mode refuses early.** None of the three causes launched an instance, so there was nothing to find in EC2 or in node logs.
+- **Joining a cluster takes an EKS access entry, not just an IAM role.**
+
+## Senior engineer challenge
+
+<details>
+<summary>The team adds <code>kubectl wait</code> for the NodePools to the pipeline. A week later a NodePool is <code>Ready</code>, but its pods still stay Pending. What else could stop Auto Mode launching a node for them?</summary>
+
+`Ready` means the pool and its class are valid, not that a node fits the pods. Check the pods' requests against the pool's requirements and `limits` (a pool whose CPU limit is already used can't launch more), the pod's tolerations against the pool's taints, and whether any instance type matching the requirements is available in the subnets' Availability Zones. The NodePool's events and the NodeClaims it creates (or fails to) show which.
+
+</details>
+
+## Related
+
+- [Your first deployment on EKS Auto Mode](/eks/auto-mode-first-deployment/): the built-in pools, and the lab this cluster was based on.
+- [What EKS Auto Mode runs for you](/eks/auto-mode-components/): what's managed outside the cluster, and what you still install.
