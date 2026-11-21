@@ -1,0 +1,47 @@
+---
+title: AWS Fargate
+description: Serverless compute for containers under ECS, EKS and Batch. What's specific to Fargate, what we've checked, and every page on the site that runs on it.
+sidebar:
+  order: 0
+  label: Overview
+atlas:
+  type: meta
+  status: draft
+  last_reviewed: 2026-11-21
+  references:
+    - title: Amazon ECS task definition differences for Fargate
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html
+    - title: Fargate task ephemeral storage for Amazon ECS
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-storage.html
+    - title: Amazon ECS clusters for Fargate (Fargate and Fargate Spot capacity providers)
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html
+    - title: Simplify compute management with AWS Fargate (Amazon EKS)
+      url: https://docs.aws.amazon.com/eks/latest/userguide/fargate.html
+    - title: AWS Fargate pricing
+      url: https://aws.amazon.com/fargate/pricing/
+---
+
+import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
+
+Fargate runs your containers without servers to manage. You don't call Fargate directly: you choose it as the capacity for an **ECS** task, an **EKS** Pod or an **AWS Batch** job. So most of what you need is in those sections. This one collects what's specific to Fargate, whichever of them you use. The [roadmap](/roadmap/#fargate) lists the Fargate competencies and where each is taught.
+
+## Facts we've checked
+
+From the AWS documentation and pricing page, checked on 2026-11-21:
+
+- **Billing** is per second with a one-minute minimum, for the vCPU, memory and storage you request. It runs from when the image starts downloading until the task or Pod stops ([pricing](https://aws.amazon.com/fargate/pricing/)). You pay for the size you ask for, not what the container uses: see [task memory and container memory](/ecs/task-memory/) and the [cost estimator](/pricing/).
+- **Only certain CPU and memory pairs are allowed**, for example 1 to 4 GB with 0.5 vCPU ([pricing](https://aws.amazon.com/fargate/pricing/)).
+- **Storage:** ECS tasks on platform version 1.4.0 or later get at least 20 GiB of ephemeral storage, which can be raised to 200 GiB with `ephemeralStorage`. The pulled image is stored there too ([task storage](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-storage.html)).
+- **Not supported:** privileged containers and GPUs, among other task definition parameters ([ECS differences](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html)). On EKS, DaemonSets, privileged containers, `HostPort` and `HostNetwork` aren't supported, and Fargate Pods run only in private subnets ([EKS on Fargate](https://docs.aws.amazon.com/eks/latest/userguide/fargate.html)).
+- **Fargate Spot** runs ECS tasks on spare capacity at a discount, and interrupts them with a two-minute warning when AWS needs the capacity back ([capacity providers](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html)). [Handle SIGTERM in every container](/practices/handle-sigterm/) is what lets a task use those two minutes.
+- **Arm (Graviton) and Windows** are available on Fargate for ECS only ([pricing](https://aws.amazon.com/fargate/pricing/)). An image built for the wrong architecture fails with [exec format error](/incidents/exec-format-error/).
+
+## Everything on the site that runs on Fargate
+
+Labs, lessons, incidents and practices from other sections where Fargate is the compute. This list is generated from each page's metadata, so it stays complete.
+
+<ServicePages domain="fargate" />
+
+## Not covered yet
+
+Fargate Spot interruptions measured end to end, raising ephemeral storage, and choosing EC2 capacity or EKS Auto Mode for what Fargate can't run. They're on the [roadmap](/roadmap/#fargate).

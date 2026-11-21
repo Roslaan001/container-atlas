@@ -6,6 +6,7 @@ sidebar:
   label: Private subnets, NAT or endpoints
 atlas:
   type: lesson
+  services: [Fargate, ECR]
   status: aws-verified
   verified_by: [Roslaan001]
   last_reviewed: 2026-11-20

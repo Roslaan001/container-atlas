@@ -35,10 +35,12 @@ function section(dir) {
 const SERVICES = [
 	['Amazon ECS', 'ecs'],
 	['Amazon EKS', 'eks'],
+	['AWS Fargate', 'fargate'],
 	['Lambda container images', 'lambda'],
 	['AWS Batch', 'batch'],
 	['Elastic Beanstalk', 'elastic-beanstalk'],
 	['ROSA', 'rosa'],
+	['Amazon ECR', 'ecr'],
 ];
 const TOPICS = [
 	['Networking', 'networking'],

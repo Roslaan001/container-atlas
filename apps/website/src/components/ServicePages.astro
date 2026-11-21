@@ -8,7 +8,7 @@ import { published } from '../published';
 
 interface Props {
 	/** Competency domain and content folder, for example `eks`. */
-	domain: 'ecs' | 'eks' | 'lambda' | 'batch' | 'elastic-beanstalk' | 'rosa';
+	domain: 'ecs' | 'eks' | 'fargate' | 'lambda' | 'batch' | 'elastic-beanstalk' | 'rosa' | 'ecr';
 }
 const { domain } = Astro.props;
 
@@ -20,6 +20,8 @@ const SERVICE: Record<Props['domain'], string> = {
 	batch: 'Batch',
 	'elastic-beanstalk': 'Beanstalk',
 	rosa: 'ROSA',
+	fargate: 'Fargate',
+	ecr: 'ECR',
 };
 const TYPE: Record<string, string> = {
 	lab: 'Lab',

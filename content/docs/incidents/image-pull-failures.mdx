@@ -11,7 +11,7 @@ atlas:
   level: beginner
   environment: aws
   evidence_source: reproduced-aws
-  services: [ECS, EKS]
+  services: [ECS, EKS, ECR]
   symptoms:
     - '`CannotPullContainerError`'
     - '`ResourceInitializationError`'
@@ -28,6 +28,7 @@ atlas:
     - eks.diagnose.image-pull
     - security.iam.workload-roles
     - networking.private.egress
+    - ecr.access.pull-permissions
   references:
     - title: Amazon ECS stopped task errors
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/stopped-task-errors.html

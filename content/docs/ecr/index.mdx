@@ -1,0 +1,47 @@
+---
+title: Amazon ECR
+description: The container registry every AWS container service pulls from. Pushing and pulling, access, image hygiene, and every page on the site that uses ECR.
+sidebar:
+  order: 0
+  label: Overview
+atlas:
+  type: meta
+  status: draft
+  last_reviewed: 2026-11-21
+  references:
+    - title: What is Amazon Elastic Container Registry?
+      url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html
+    - title: Automate the cleanup of images by using lifecycle policies in Amazon ECR
+      url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html
+    - title: Amazon ECR pricing
+      url: https://aws.amazon.com/ecr/pricing/
+---
+
+import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
+
+Amazon Elastic Container Registry (ECR) stores your images. ECS, EKS, Lambda, Batch and Elastic Beanstalk all pull from it, so many problems that look like a platform problem start here: the wrong image, a pull that's denied, or a registry the task can't reach. The [roadmap](/roadmap/#ecr) lists the ECR competencies and where each is taught.
+
+## Best practices
+
+| Practice | Why |
+|---|---|
+| [Make image tags immutable, and deploy by digest](/practices/ecr-immutable-tags/) | So what you tested is what runs, and a rollback really goes back |
+| [Scan language packages, not just the OS](/practices/ecr-scan-language-packages/) | Basic scanning misses vulnerabilities in your application's dependencies |
+
+## Facts we've checked
+
+From the AWS documentation and pricing page, checked on 2026-11-21:
+
+- **Storage costs US$0.10 per GB-month**, and pulls by ECS, EKS on EC2, Lambda or Fargate in the **same Region are free**. Pulls from another Region are charged as data transfer ([pricing](https://aws.amazon.com/ecr/pricing/)).
+- **Images are kept until you delete them.** A lifecycle policy expires them by age or count. Preview a policy before applying it: once applied, matching images are expired within 24 hours ([lifecycle policies](https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html)).
+- **The identity that pulls isn't your application.** On ECS, it's the task *execution* role. [Migration day: three services won't start](/incidents/image-pull-failures/) shows what happens when it can't pull, and what a task in a private subnet needs to reach ECR.
+
+## Everything on the site that uses ECR
+
+Labs, lessons, incidents and practices from other sections. This list is generated from each page's metadata, so it stays complete.
+
+<ServicePages domain="ecr" />
+
+## Not covered yet
+
+Lifecycle policies measured on a real repository, cross-Region and cross-account replication, and pull-through cache for public registries. They're on the [roadmap](/roadmap/#ecr).

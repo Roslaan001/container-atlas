@@ -6,6 +6,7 @@ sidebar:
   label: Task and container memory
 atlas:
   type: lesson
+  services: [Fargate]
   status: aws-verified
   verified_by: [Roslaan001]
   last_reviewed: 2026-11-20
@@ -19,6 +20,7 @@ atlas:
   competencies:
     - ecs.resources.task-memory
     - finops.rightsizing.defaults
+    - fargate.sizing.task-sizes
   references:
     - title: Amazon ECS task definition parameters (task size, memory, memoryReservation)
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html

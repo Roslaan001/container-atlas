@@ -6,6 +6,7 @@ sidebar:
   label: "Lab: first function from an image"
 atlas:
   type: lab
+  services: [ECR]
   status: aws-verified
   verified_by: [Roslaan001]
   last_reviewed: 2026-11-20
@@ -24,6 +25,7 @@ atlas:
     - security.images.scan
     - security.images.pin
     - finops.costs.cleanup
+    - ecr.basics.push-pull
   references:
     - title: Create a Lambda function using a container image
       url: https://docs.aws.amazon.com/lambda/latest/dg/images-create.html

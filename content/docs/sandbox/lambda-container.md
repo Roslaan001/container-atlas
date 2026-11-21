@@ -13,6 +13,7 @@ atlas:
   environment: conceptual
   competencies:
     - lambda.images.requirements
+    - ecr.basics.push-pull
   references:
     - title: Create a Lambda function using a container image
       url: https://docs.aws.amazon.com/lambda/latest/dg/images-create.html

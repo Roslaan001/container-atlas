@@ -1,0 +1,31 @@
+- id: fargate.sizing.task-sizes
+  title: Size Fargate tasks within the allowed combinations
+  outcome: Choose a CPU and memory pair that Fargate accepts, explain what you're billed for, and size from measured use rather than guesswork.
+  domain: fargate
+  level: beginner
+  roles: [developer, devops, sre, platform, finops]
+  requires: [foundations.resources.memory-limits]
+
+- id: fargate.spot.interruptions
+  title: Run interruptible work on Fargate Spot
+  outcome: Explain how Fargate Spot interrupts a task with a two-minute warning, which workloads tolerate it, and how to mix Spot and on-demand with capacity providers.
+  domain: fargate
+  level: intermediate
+  roles: [devops, sre, platform, finops]
+  requires: [fargate.sizing.task-sizes, foundations.shutdown.graceful]
+
+- id: fargate.storage.ephemeral
+  title: Work within Fargate task storage
+  outcome: Explain the default ephemeral storage, when and how to raise it, and when a workload needs a mounted volume instead.
+  domain: fargate
+  level: intermediate
+  roles: [developer, devops, platform]
+  requires: [fargate.sizing.task-sizes]
+
+- id: fargate.limits.capabilities
+  title: Know what Fargate can't run
+  outcome: Recognise workloads Fargate doesn't support, such as privileged containers, GPUs and Kubernetes DaemonSets, and choose EC2 capacity or EKS Auto Mode for them.
+  domain: fargate
+  level: intermediate
+  roles: [developer, devops, platform, architect]
+  requires: [fargate.sizing.task-sizes]

@@ -1,0 +1,39 @@
+- id: ecr.basics.push-pull
+  title: Push and pull images with Amazon ECR
+  outcome: Create a repository, authenticate Docker to the registry, push an image, and reference it by tag and by digest from ECS, EKS and Lambda.
+  domain: ecr
+  level: beginner
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.images.layers]
+
+- id: ecr.access.pull-permissions
+  title: Grant pull access to the right identity
+  outcome: Explain which identity pulls the image (an ECS task execution role, an EKS node or Pod role, a Lambda service principal) and fix a pull that's denied.
+  domain: ecr
+  level: intermediate
+  roles: [developer, devops, sre, platform, security]
+  requires: [ecr.basics.push-pull]
+
+- id: ecr.lifecycle.policies
+  title: Expire images with lifecycle policies
+  outcome: Write and preview a lifecycle policy that keeps what deployments and rollbacks need and expires the rest, so image storage doesn't grow forever.
+  domain: ecr
+  level: intermediate
+  roles: [devops, platform, finops]
+  requires: [ecr.basics.push-pull]
+
+- id: ecr.replication.cross-region
+  title: Replicate images across Regions and accounts
+  outcome: Configure registry replication so workloads in another Region or account pull locally, and explain what it costs and what isn't replicated.
+  domain: ecr
+  level: advanced
+  roles: [platform, architect]
+  requires: [ecr.basics.push-pull]
+
+- id: ecr.cache.pull-through
+  title: Cache upstream images with pull-through cache
+  outcome: Set up a pull-through cache rule for a public registry so builds and nodes pull through ECR, and explain how it avoids upstream rate limits and outages.
+  domain: ecr
+  level: advanced
+  roles: [devops, platform, security]
+  requires: [ecr.basics.push-pull]

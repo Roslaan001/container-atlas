@@ -5,6 +5,7 @@ sidebar:
   order: 1
 atlas:
   type: concept
+  services: [Fargate]
   status: draft
   last_reviewed: 2026-11-19
   level: beginner

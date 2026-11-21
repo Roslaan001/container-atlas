@@ -5,6 +5,7 @@ sidebar:
   order: 4
 atlas:
   type: lesson
+  services: [ECR]
   status: locally-tested
   verified_by: [Roslaan001]
   last_reviewed: 2026-11-19

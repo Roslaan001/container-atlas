@@ -3,6 +3,7 @@ title: Make image tags immutable, and deploy by digest
 description: AWS lets you stop ECR tags from being overwritten. Why that matters, what we saw when a tag didn't mean what it said, and how to check every repository.
 atlas:
   type: practice
+  services: [ECR]
   status: draft
   last_reviewed: 2026-11-20
   level: beginner

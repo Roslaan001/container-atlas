@@ -5,6 +5,7 @@ sidebar:
   order: 2
 atlas:
   type: lesson
+  services: [Fargate]
   status: locally-tested
   verified_by: [Roslaan001]
   last_reviewed: 2026-11-19

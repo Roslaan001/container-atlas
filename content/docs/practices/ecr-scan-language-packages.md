@@ -3,6 +3,7 @@ title: Scan language packages, not just the OS
 description: Amazon ECR basic scanning only checks operating system packages. Your Python, Node.js or Java dependencies need Enhanced scanning. What AWS documents, and what we saw.
 atlas:
   type: practice
+  services: [ECR]
   status: draft
   last_reviewed: 2026-11-20
   level: beginner

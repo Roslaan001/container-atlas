@@ -6,6 +6,7 @@ sidebar:
   label: Load balancer only, security groups
 atlas:
   type: lesson
+  services: [Fargate]
   status: aws-verified
   verified_by: [Roslaan001]
   last_reviewed: 2026-11-20

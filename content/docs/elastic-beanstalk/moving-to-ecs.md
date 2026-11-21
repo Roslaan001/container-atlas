@@ -6,6 +6,7 @@ sidebar:
   label: Moving to ECS
 atlas:
   type: concept
+  services: [Fargate]
   status: draft
   last_reviewed: 2026-11-20
   level: advanced

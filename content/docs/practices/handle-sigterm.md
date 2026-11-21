@@ -3,7 +3,7 @@ title: Handle SIGTERM in every container
 description: Every container should exit cleanly and quickly on SIGTERM. Without this, deployments and scale-in drop requests and wait out their full stop timeout.
 atlas:
   type: practice
-  services: [ECS, EKS]
+  services: [ECS, EKS, Fargate]
   status: locally-tested
   verified_by: [Roslaan001]
   last_reviewed: 2026-11-19
