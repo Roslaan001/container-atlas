@@ -1,0 +1,28 @@
+== deploying atlas-ecs-memory in eu-west-2
+== writing task definitions
+== registering
+-- container limit above task memory:
+aws: [ERROR]: An error occurred (ClientException) when calling the RegisterTaskDefinition operation: The 'memory' setting for container 'worker' is greater than for the task.
+-- 0.25 vCPU with 4 GiB (not a Fargate size):
+aws: [ERROR]: An error occurred (ClientException) when calling the RegisterTaskDefinition operation: No Fargate configuration exists for given values: 256 CPU, 4096 memory. See the Amazon ECS documentation for the valid values.
+== running tasks
+== results
+atlas-mem-hard-128: last line before the kill: loaded batch 15 (120 MiB in memory)
+atlas-mem-task-only: last line before the kill: loaded batch 63 (504 MiB in memory)
+atlas-mem-soft-128: last line before the kill: loaded batch 63 (504 MiB in memory)
+atlas-mem-two-containers: last line before the kill: loaded batch 62 (496 MiB in memory)
+atlas-mem-hard-and-soft: last line before the kill: loaded batch 31 (248 MiB in memory)
+atlas-mem-task-only:2              stopCode=EssentialContainerExited stoppedReason='Essential container in task exited'
+    worker   exitCode=137 reason='OutOfMemoryError: container killed due to memory usage'
+atlas-mem-soft-128:2               stopCode=EssentialContainerExited stoppedReason='Essential container in task exited'
+    worker   exitCode=137 reason='OutOfMemoryError: container killed due to memory usage'
+atlas-mem-hard-128:2               stopCode=EssentialContainerExited stoppedReason='Essential container in task exited'
+    worker   exitCode=137 reason='OutOfMemoryError: container killed due to memory usage'
+atlas-mem-two-containers:2         stopCode=EssentialContainerExited stoppedReason='Essential container in task exited'
+    worker   exitCode=137 reason='OutOfMemoryError: container killed due to memory usage'
+    sidecar  exitCode=137 reason=None
+atlas-mem-hard-and-soft:2          stopCode=EssentialContainerExited stoppedReason='Essential container in task exited'
+    worker   exitCode=137 reason='OutOfMemoryError: container killed due to memory usage'
+== cleanup
+stack atlas-ecs-memory deleted
+Results kept in /tmp/tmp.RTstq1OfMs

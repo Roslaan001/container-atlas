@@ -11,4 +11,4 @@ without a recovery window). Cost: a few US cents. If it's interrupted hard, dele
 the secret `atlas-evidence/db-password`, the parameter `/atlas-evidence/api-url` and any ACTIVE task definitions
 named `atlas-sec-*` or `atlas-run-*`.
 
-`run-2026-11-20.log` is the full output of the run in eu-west-2 on 2026-11-20 (AWS CLI 2.41.2).
+`run-2026-11-20.log` is the full output of the run in eu-west-2 on 2026-11-20 (AWS CLI 2.41.2). `run-2026-11-21.log` is a second run on 2026-11-21 with the same results; only IDs, timings and the random test secret differ.
