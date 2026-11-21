@@ -67,6 +67,26 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 		and ordered from beginner to expert. {covered} of {total} competencies have content so far; the others
 		are planned and open to contributions.
 	</p>
+	<p>
+		<strong>New here?</strong> This page is the full map. To work through it in order, in stages, start from the
+		<a href="/paths/">learning path</a> for your role.
+	</p>
+
+	<nav class="areas" aria-label="Areas">
+		<ul>
+			{
+				groups.map((g) => (
+					<li data-domain={g.domain}>
+						<a href={`#${g.domain}`}>{DOMAIN_LABEL[g.domain]}</a>{' '}
+						<span>
+							{g.items.filter((c) => coverage.has(c.id)).length}/{g.items.length}
+						</span>
+					</li>
+				))
+			}
+		</ul>
+		<p>Each area shows how many of its competencies have content.</p>
+	</nav>
 
 	<fieldset class="roles" aria-label="Filter by role">
 		<legend>View as</legend>
@@ -134,6 +154,10 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 			if (match) shown++;
 		});
 		sections.forEach((s) => (s.hidden = !s.querySelector('.competency:not([hidden])')));
+		// The area index lists only the areas still shown.
+		document.querySelectorAll<HTMLElement>('.areas li[data-domain]').forEach((li) => {
+			li.hidden = !!document.querySelector<HTMLElement>(`section.domain[data-domain="${li.dataset.domain}"]`)?.hidden;
+		});
 		buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.role === role)));
 		if (empty) empty.hidden = shown > 0;
 	}
@@ -151,6 +175,26 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 </script>
 
 <style>
+	.areas ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 1.25rem;
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		font-size: var(--sl-text-sm);
+	}
+	.areas li {
+		margin: 0;
+	}
+	.areas span,
+	.areas p {
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-xs);
+	}
+	.areas p {
+		margin-block: 0.25rem 0;
+	}
 	.roles {
 		display: flex;
 		flex-wrap: wrap;
