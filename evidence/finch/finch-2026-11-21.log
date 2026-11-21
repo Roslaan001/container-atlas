@@ -1,0 +1,37 @@
+== 2026-11-21T19:43:49Z Version: a7d1a28055983643f2c9f3362d02f3868274fe11, nerdctl v2.0.3, Linux 7.3.4-300.fc45.x86_64
+
+== 1. PID namespace
+PID of my shell: 1
+PID   USER     TIME  COMMAND
+    1 root      0:00 ps
+
+== 2. The host sees an ordinary process
+    PID USER     CMD
+ 164084 root     sleep 60
+
+== 3. Namespace IDs, container then host
+pid:[4026532421]
+net:[4026533067]
+mnt:[4026532328]
+uts:[4026532373]
+6663c388f2e6
+pid:[4026531836]
+net:[4026531833]
+mnt:[4026531832]
+uts:[4026531838]
+fedora
+
+== 4. Limits are kernel settings
+memory.max: 67108864
+cpu.max: 50000 100000
+
+== 5. The runtime's own exit statuses
+time="2026-11-21T20:44:15+01:00" level=fatal msg="unknown flag: --no-such-option"
+exit status: 1  (bad option; Docker and Podman use 125)
+time="2026-11-21T20:44:16+01:00" level=fatal msg="failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: \"/etc/hostname\": permission denied"
+exit status: 1  (not executable; Docker and Podman use 126)
+time="2026-11-21T20:44:16+01:00" level=fatal msg="failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: \"pyhton\": executable file not found in $PATH"
+exit status: 1  (command not found; Docker and Podman use 127)
+exit status: 3  (the application's own exit code)
+
+== done; containers removed

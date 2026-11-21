@@ -11,11 +11,12 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 LOG=finch-$(date -u +%F).log
-F="sudo finch"
+S="sudo ${SUDO_OPTS:-}"   # SUDO_OPTS=-A uses $SUDO_ASKPASS instead of prompting
+F="$S finch"
 IMG=public.ecr.aws/docker/library/python:3.13-alpine
 exec > >(tee "$LOG") 2>&1
-sudo -v || { echo "needs sudo"; exit 1; }
-sudo systemctl start containerd
+$S -v || { echo "needs sudo"; exit 1; }
+$S systemctl start containerd
 echo "== $(date -u +%FT%TZ) $($F version 2>/dev/null | grep -m1 -E '^ Version' | xargs), nerdctl $($F version 2>/dev/null | grep -A1 nerdctl | grep -m1 Version | awk '{print $2}'), $(uname -sr)"
 $F pull -q $IMG >/dev/null
 
