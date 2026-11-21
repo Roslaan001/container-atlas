@@ -53,3 +53,78 @@
   level: beginner
   roles: [developer, devops, sre, platform, finops]
   requires: [foundations.container.explain]
+
+# Kubernetes on EKS, beyond the first deployment. Added from the EKS curriculum audit (2026-11-21): the path
+# went from a first deployment straight to diagnosis. Ordered so each builds on the one before.
+
+- id: eks.concepts.workloads
+  title: Explain pods, Deployments and Services
+  outcome: Explain how a Deployment keeps a set of pods running, how a Service gives them one stable name and address, and what EKS manages versus what you manage in the cluster.
+  domain: eks
+  level: beginner
+  roles: [developer, devops, sre, platform]
+  requires: [eks.deploy.auto-first]
+
+- id: eks.auto-mode.components
+  title: Know what EKS Auto Mode runs for you
+  outcome: List the components EKS Auto Mode runs outside your cluster (node provisioning, networking, DNS, block storage, load balancing), tell which add-ons you still install, and check what a new cluster actually contains.
+  domain: eks
+  level: intermediate
+  roles: [devops, sre, platform]
+  requires: [eks.concepts.workloads]
+
+- id: eks.auto-mode.nodepools
+  title: Configure Auto Mode NodePools and NodeClasses
+  outcome: Write NodePools and NodeClasses for EKS Auto Mode (instance families, capacity types, taints, a custom node role), and diagnose a NodePool or NodeClass that never launches a node from its status conditions.
+  domain: eks
+  level: intermediate
+  roles: [devops, sre, platform]
+  requires: [eks.auto-mode.components, eks.scheduling.node-architecture]
+
+- id: eks.networking.pod-ips
+  title: Explain how pods get VPC IP addresses
+  outcome: Explain how the VPC CNI gives each pod an address from the VPC, estimate how many addresses a cluster needs, and recognise pods failing because a subnet ran out of addresses.
+  domain: eks
+  level: intermediate
+  roles: [devops, sre, platform]
+  requires: [eks.concepts.workloads, foundations.networking.basics]
+
+- id: eks.iam.pod-identity
+  title: Give pods AWS permissions with EKS Pod Identity
+  outcome: Grant a pod AWS permissions through EKS Pod Identity instead of node or static credentials, and explain when IAM roles for service accounts (IRSA) is still the right choice.
+  domain: eks
+  level: intermediate
+  roles: [developer, devops, platform, security]
+  requires: [eks.concepts.workloads, security.iam.workload-roles]
+
+- id: eks.ingress.load-balancing
+  title: Expose services through a load balancer
+  outcome: Expose an HTTP service through an Application Load Balancer with an Ingress, and a TCP service through a Network Load Balancer, and know which annotations control health checks and the subnets used.
+  domain: eks
+  level: intermediate
+  roles: [developer, devops, platform]
+  requires: [eks.concepts.workloads, networking.exposure.load-balancer-only]
+
+- id: eks.storage.volumes
+  title: Run a pod with a persistent EBS volume
+  outcome: Give a pod a persistent EBS volume through a StorageClass and PersistentVolumeClaim, and explain what happens to the volume when the pod moves to another node or Availability Zone.
+  domain: eks
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [eks.concepts.workloads]
+
+- id: eks.autoscaling.pods
+  title: Scale pods and let nodes follow
+  outcome: Scale a Deployment with the Horizontal Pod Autoscaler, and explain how node provisioning follows pending pods and removes nodes that are no longer needed.
+  domain: eks
+  level: intermediate
+  roles: [devops, sre, platform, finops]
+  requires: [eks.resources.requests-limits, eks.auto-mode.nodepools]
+
+- id: eks.operations.upgrades
+  title: Upgrade a cluster's Kubernetes version
+  outcome: Plan and run a Kubernetes version upgrade on EKS, check workloads for removed APIs first, and explain the cost of staying on a version in extended support.
+  domain: eks
+  level: advanced
+  roles: [devops, sre, platform]
+  requires: [eks.concepts.workloads]
