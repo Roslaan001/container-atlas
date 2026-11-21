@@ -17,40 +17,44 @@ atlas:
   last_reviewed: 2026-11-20
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 import RecentlyUpdated from '../../apps/website/src/components/RecentlyUpdated.astro';
 
-Container Atlas covers containers on AWS from first principles to production: **Amazon ECS, Amazon EKS, Lambda container images, AWS Batch, Elastic Beanstalk and ROSA**. Every command, log and error on this site comes from something we actually ran, and every page says how far you can trust it.
+Container Atlas covers containers on AWS from first principles to production: **Amazon ECS, Amazon EKS, Lambda container images, AWS Batch, Elastic Beanstalk and ROSA**. Every command, log and error on this site comes from something we actually ran, and every page shows its [status](/about/content-status/) (draft, locally tested or AWS verified) and when it was last reviewed.
+
+## Where to start
 
 <CardGrid>
-	<Card title="Understand" icon="open-book">
-		The [foundations](/foundations/what-is-a-container/): what a container really is, images and layers, exit codes, health checks, CPU limits and networking, each shown with real output.
-	</Card>
-	<Card title="Build" icon="rocket">
-		[Labs](/labs/) in your own AWS account, each with a cost estimate, a resource list and a cleanup check that proves nothing is left. The labs page compares their time, cost and status.
-	</Card>
-	<Card title="Break and investigate" icon="warning">
-		The [Incident Library](/incidents/): real failures with the evidence first and the answer last.
-	</Card>
-	<Card title="Decide" icon="setting">
-		[Choosing an AWS container service](/architecture/choosing-a-service/) shows every rule it uses, the measured costs behind them, and what would change its answer.
-	</Card>
-	<Card title="Practise" icon="approve-check">
-		[Best practices](/practices/) taken from the AWS documentation, each with our own evidence and a way to check your environment.
-	</Card>
-	<Card title="Trust, but verify" icon="information">
-		Every page shows its [status](/about/content-status/) (draft, locally tested or AWS verified) and when it was last reviewed. AWS labs follow the [lab safety standard](/about/lab-safety/).
-	</Card>
+	<LinkCard title="Learning paths" description="An ordered route through the site for your role: developer, DevOps, SRE, platform, architect, security or FinOps." href="/paths/" />
+	<LinkCard title="Foundations" description="What a container really is, images and layers, exit codes, health checks, CPU limits and networking, each shown with real output." href="/foundations/what-is-a-container/" />
+	<LinkCard title="Labs" description="Build in your own AWS account, each lab with a cost estimate, a resource list and a cleanup check that proves nothing is left." href="/labs/" />
+	<LinkCard title="Incident Library" description="Real failures with the evidence first and the answer last." href="/incidents/" />
+	<LinkCard title="Choosing a service" description="Every rule the comparison uses, the measured costs behind them, and what would change its answer." href="/architecture/choosing-a-service/" />
+	<LinkCard title="Best practices" description="Taken from the AWS documentation, each with our own evidence and a way to check your environment." href="/practices/" />
 </CardGrid>
 
-## New here?
+## Browse by service
 
-Pick the [learning path](/paths/) for your role. It puts every page in order, prerequisites first. If you'd rather explore, the sidebar has four parts:
+<nav class="atlas-tiles" aria-label="Services">
+	<a href="/ecs/">Amazon ECS</a>
+	<a href="/eks/">Amazon EKS</a>
+	<a href="/lambda/">Lambda container images</a>
+	<a href="/batch/">AWS Batch</a>
+	<a href="/elastic-beanstalk/">Elastic Beanstalk</a>
+	<a href="/rosa/">ROSA</a>
+</nav>
 
-- **Start here**: learning paths, choosing a service, and the foundations every other page builds on.
-- **Services**: one section per AWS service, each listing every page on the site about it.
-- **Topics**: networking, observability, security and cost, across all services.
-- **Library**: every lab, incident and best practice in one place, plus the [roadmap](/roadmap/) of what the site teaches.
+## Browse by topic
+
+<nav class="atlas-tiles" aria-label="Topics">
+	<a href="/networking/">Networking</a>
+	<a href="/observability/">Observability</a>
+	<a href="/security/">Security</a>
+	<a href="/cost/">Cost (FinOps)</a>
+	<a href="/roadmap/">Roadmap</a>
+	<a href="/about/lab-safety/">Lab safety</a>
+	<a href="/news/">AWS container news</a>
+</nav>
 
 ## Recently updated
 

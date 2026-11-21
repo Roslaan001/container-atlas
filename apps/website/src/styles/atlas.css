@@ -18,6 +18,13 @@
 .atlas-status {
 	font-weight: 600;
 }
+.atlas-status:hover,
+.atlas-chip:hover,
+.atlas-status:focus-visible,
+.atlas-chip:focus-visible {
+	border-color: var(--sl-color-accent);
+	text-decoration: underline;
+}
 .atlas-status--draft,
 .atlas-status--needs-revalidation {
 	border-color: var(--sl-color-orange);
@@ -145,4 +152,28 @@
 	margin-top: 2rem;
 	font-size: var(--sl-text-sm);
 	color: var(--sl-color-gray-3);
+}
+
+/* Homepage tiles: the whole tile is the link, two per row on a phone. */
+.atlas-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+	gap: 0.75rem;
+}
+.sl-markdown-content .atlas-tiles a {
+	display: flex;
+	align-items: center;
+	min-height: 3.25rem;
+	padding: 0.75rem 1rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+	color: var(--sl-color-white);
+	font-weight: 600;
+	text-decoration: none;
+	line-height: 1.3;
+}
+.sl-markdown-content .atlas-tiles a:hover,
+.sl-markdown-content .atlas-tiles a:focus-visible {
+	border-color: var(--sl-color-accent);
+	background: var(--sl-color-gray-7, var(--sl-color-gray-6));
 }

@@ -7,7 +7,9 @@ atlas:
   last_reviewed: 2026-11-19
 ---
 
-AWS services change constantly, so every page carries a status that tells you how far you can trust it.
+AWS services change constantly, so every page carries a status that tells you how far you can trust it. The labels under each page title link here.
+
+## Status
 
 | Status | Meaning |
 |---|---|
@@ -17,7 +19,44 @@ AWS services change constantly, so every page carries a status that tells you ho
 | **AWS verified** | Exercised in a real AWS account, in the listed Region, on the listed date. |
 | **Needs revalidation** | Was trusted once, but its review date has passed or a relevant AWS change was announced. |
 
-Each page also states its **environment**: *conceptual*, *simulated*, *local* or *aws*. A page can be locally tested while still describing ECS or EKS behaviour that comes from documentation only. When it does, the page says so in that section.
+## Environments
+
+Each page also states its **environment**: where its commands and output were run.
+
+| Environment | Meaning |
+|---|---|
+| **Conceptual** | Explanation only. Nothing on the page was run. |
+| **Simulation** | Output comes from a simulation that models the behaviour, not from the real service. |
+| **Local environment** | Run on a local machine, for example with Docker. |
+| **AWS environment** | Run in a real AWS account. |
+
+A page can be locally tested while still describing ECS or EKS behaviour that comes from documentation only. When it does, the page says so in that section.
+
+## Evidence
+
+Incidents also say where their logs, errors and output came from: **reproduced in AWS**, **reproduced locally**, or **from AWS documentation**. Evidence is never invented.
+
+## Page types
+
+| Type | What it is |
+|---|---|
+| **Concept** | An explanation with no hands-on part. |
+| **Lesson** | An explanation with steps you can run yourself. |
+| **Lab** | A guided build, locally or in your own AWS account. See [all labs](/labs/). |
+| **Incident** | A failure to investigate, evidence first and answer last. See the [Incident Library](/incidents/). |
+| **Practice** | An AWS best practice with our evidence and a way to check it. See [best practices](/practices/). |
+| **Reference** | Tables and cheat sheets to look things up. |
+
+## Levels
+
+| Level | Who it's for |
+|---|---|
+| **Beginner** | New to the topic. Needs only the pages it links as prerequisites. |
+| **Intermediate** | Has deployed containers before and wants to understand or tune what happens. |
+| **Advanced** | Runs production workloads and is debugging or designing for edge cases. |
+| **Expert** | Deep internals and trade-offs, for people who already operate the service at scale. |
+
+The [learning paths](/paths/) order pages so that each level's prerequisites come first.
 
 ## Rules the site enforces
 

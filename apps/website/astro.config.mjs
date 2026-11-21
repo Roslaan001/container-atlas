@@ -91,6 +91,7 @@ export default defineConfig({
 						{ label: 'Incident Library', collapsed: true, items: section('incidents') },
 						{ label: 'Best practices', collapsed: true, items: section('practices') },
 						{ label: 'Roadmap', link: '/roadmap/' },
+						{ label: 'AWS container news', link: '/news/' },
 					],
 				},
 				{ label: 'About', collapsed: true, items: section('about') },

@@ -6,6 +6,9 @@ name: Deploy
 on:
   push:
     branches: [main]
+  # Daily rebuild so the AWS container news page (/news/) stays current.
+  schedule:
+    - cron: '30 5 * * *'
   workflow_dispatch:
 
 permissions:

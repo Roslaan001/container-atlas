@@ -24,6 +24,14 @@ const EVIDENCE_LABEL: Record<string, string> = {
 	documented: 'from AWS documentation',
 };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+// Every chip is a link: to the list of pages of that type where one exists, otherwise to the
+// explanation on the content status page. Plain labels styled as pills read as broken buttons.
+const TYPE_HREF: Record<string, string> = {
+	practice: '/practices/',
+	incident: '/incidents/',
+	lab: '/labs/',
+};
+const typeHref = (t: string) => TYPE_HREF[t] ?? '/about/content-status/#page-types';
 const lab = atlas?.lab;
 const usd = (n: number) => (n > 0 && n < 0.01 ? 'less than US$0.01' : `about US$${n.toFixed(2)}`);
 const reviewed = atlas?.last_reviewed.toISOString().slice(0, 10);
@@ -33,16 +41,28 @@ const reviewed = atlas?.last_reviewed.toISOString().slice(0, 10);
 {
 	showMeta && (
 		<div class="atlas-meta">
-			<a href="/about/content-status/" class:list={['atlas-status', `atlas-status--${atlas.status}`]}>
+			<a href="/about/content-status/#status" title="What this status means" class:list={['atlas-status', `atlas-status--${atlas.status}`]}>
 				{STATUS_LABEL[atlas.status]}
 			</a>
-			<span class="atlas-chip">{cap(atlas.type.replace('-', ' '))}</span>
-			{atlas.level && <span class="atlas-chip">{cap(atlas.level)}</span>}
-			<span class="atlas-chip">{ENV_LABEL[atlas.environment]}</span>
+			<a href={typeHref(atlas.type)} class="atlas-chip" title="Page type: see all pages of this kind">
+				{cap(atlas.type.replace('-', ' '))}
+			</a>
+			{atlas.level && (
+				<a href="/about/content-status/#levels" class="atlas-chip" title="What the levels mean">
+					{cap(atlas.level)}
+				</a>
+			)}
+			<a href="/about/content-status/#environments" class="atlas-chip" title="Where the commands and output on this page were run">
+				{ENV_LABEL[atlas.environment]}
+			</a>
 			{atlas.evidence_source && (
-				<span class="atlas-chip atlas-evidence" title="Where the logs, errors and output on this page came from">
+				<a
+					href="/about/content-status/#evidence"
+					class="atlas-chip atlas-evidence"
+					title="Where the logs, errors and output on this page came from"
+				>
 					Evidence: {EVIDENCE_LABEL[atlas.evidence_source]}
-				</span>
+				</a>
 			)}
 			<span class="atlas-reviewed">
 				Last reviewed <time datetime={reviewed}>{reviewed}</time>
