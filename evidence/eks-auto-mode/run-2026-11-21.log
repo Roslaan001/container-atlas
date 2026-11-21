@@ -1,0 +1,198 @@
+
+[18:07:08 +0m] eu-west-2, aws-cli/2.41.2, kubectl v1.37.0
+
+[18:07:08 +0m] creating the stack: VPC, roles, Auto Mode cluster with authentication mode API_AND_CONFIG_MAP (about 12 minutes)
+{
+    "version": "1.37",
+    "platform": "eks.9",
+    "auth": "API_AND_CONFIG_MAP",
+    "compute": true,
+    "storage": true
+}
+
+[18:18:13 +11m] test 1: do nodes join with API_AND_CONFIG_MAP? A pod on the built-in general-purpose NodePool
+pod Running
+i-06aaf5b30ddbf8a16   Ready   <none>   8s    v1.37.1-eks-577a51e   c6a.large   general-purpose
+-- access entries EKS created
+EC2	arn:aws:iam::111122223333:role/atlas-auto-evidence-NodeRole-apNK1rIRjPOw
+arn:aws:eks::aws:cluster-access-policy/AmazonEKSAutoNodePolicy
+STANDARD	arn:aws:iam::111122223333:role/aws-service-role/eks.amazonaws.com/AWSServiceRoleForAmazonEKS
+arn:aws:eks::aws:cluster-access-policy/AmazonEKSBlockStorageClusterPolicy	arn:aws:eks::aws:cluster-access-policy/AmazonEKSBlockStoragePolicy	arn:aws:eks::aws:cluster-access-policy/AmazonEKSComputeClusterPolicy	arn:aws:eks::aws:cluster-access-policy/AmazonEKSComputePolicy	arn:aws:eks::aws:cluster-access-policy/AmazonEKSEventPolicy	arn:aws:eks::aws:cluster-access-policy/AmazonEKSLoadBalancingClusterPolicy	arn:aws:eks::aws:cluster-access-policy/AmazonEKSLoadBalancingPolicy	arn:aws:eks::aws:cluster-access-policy/AmazonEKSNetworkingClusterPolicy	arn:aws:eks::aws:cluster-access-policy/AmazonEKSNetworkingPolicy	arn:aws:eks::aws:cluster-access-policy/AmazonEKSPodIdentityPolicy
+STANDARD	arn:aws:iam::111122223333:user/<admin>
+arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy
+-- kube-system on an Auto Mode cluster
+No resources found in kube-system namespace.
+-- storage classes
+gp2   kubernetes.io/aws-ebs   Delete   WaitForFirstConsumer   false   5m53s
+-- the default NodeClass
+spec:
+  ephemeralStorage:
+    iops: 3000
+    size: 80Gi
+    throughput: 125
+  networkPolicy: DefaultAllow
+  networkPolicyEventLogs: Disabled
+  role: atlas-auto-evidence-NodeRole-apNK1rIRjPOw
+  securityGroupSelectorTerms:
+  - id: sg-0993ae1e96b61f916
+  snatPolicy: Random
+  subnetSelectorTerms:
+  - id: subnet-0d4912458785f9e25
+  - id: subnet-0c1fefb0d35722321
+status:
+
+[18:18:54 +11m] test 2a: a Karpenter EC2NodeClass (karpenter.k8s.aws/v1)
+nodeclasses                                      eks.amazonaws.com/v1              false        NodeClass
+nodeclaims                                       karpenter.sh/v1                   false        NodeClaim
+nodepools                                        karpenter.sh/v1                   false        NodePool
+error: resource mapping not found for name: "from-karpenter" namespace: "" from "STDIN": no matches for kind "EC2NodeClass" in version "karpenter.k8s.aws/v1"
+ensure CRDs are installed first
+(exit code 1)
+
+[18:19:00 +11m] test 2b: NodePool requiring karpenter.k8s.aws/instance-family=m7g (Karpenter's key)
+nodepool.karpenter.sh/wrongkey created
+(exit code 0)
+-- NodePool wrongkey conditions
+NodeRegistrationHealthy=Unknown AwaitingReconciliation object is awaiting reconciliation
+NodeClassReady=True NodeClassReady 
+ValidationSucceeded=False NodePoolValidationFailed invalid value: using label karpenter.k8s.aws/instance-family is not allowed as it might interfere with the internal provisioning logic; specify a well known label: [app.kubernetes.io/managed-by eks.amazonaws.com/capacity-reservation-id eks.amazonaws.com/capacity-reservation-interruptible eks.amazonaws.com/capacity-reservation-type eks.amazonaws.com/compute-type eks.amazonaws.com/device-manager-efa eks.amazonaws.com/device-manager-nvidia eks.amazonaws.com/instance-accelerator-count eks.amazonaws.com/instance-accelerator-manufacturer eks.amazonaws.com/instance-accelerator-name eks.amazonaws.com/instance-capability-flex eks.amazonaws.com/instance-category eks.amazonaws.com/instance-cpu eks.amazonaws.com/instance-cpu-manufacturer eks.amazonaws.com/instance-cpu-sustained-clock-speed-mhz eks.amazonaws.com/instance-ebs-bandwidth eks.amazonaws.com/instance-encryption-in-transit-supported eks.amazonaws.com/instance-family eks.amazonaws.com/instance-generation eks.amazonaws.com/instance-gpu-count eks.amazonaws.com/instance-gpu-manufacturer eks.amazonaws.com/instance-gpu-memory eks.amazonaws.com/instance-gpu-name eks.amazonaws.com/instance-hypervisor eks.amazonaws.com/instance-local-nvme eks.amazonaws.com/instance-memory eks.amazonaws.com/instance-min-cpus-per-numa eks.amazonaws.com/instance-min-memory-per-numa eks.amazonaws.com/instance-network-bandwidth eks.amazonaws.com/instance-numa-nodes eks.amazonaws.com/instance-size eks.amazonaws.com/instance-tenancy eks.amazonaws.com/nitro-sandbox eks.amazonaws.com/nodeclass eks.amazonaws.com/placement-group-id eks.amazonaws.com/placement-group-partition karpenter.sh/capacity-type karpenter.sh/nodepool kubernetes.io/arch kubernetes.io/os node.kubernetes.io/instance-type node.kubernetes.io/windows-build topology.k8s.aws/zone-id topology.kubernetes.io/region topology.kubernetes.io/zone], or a custom label that does not use a restricted domain: [karpenter.k8s.aws karpenter.sh] in requirements, restricted
+Ready=False UnhealthyDependents ValidationSucceeded=False
+-- NodeClaims
+NAME   TYPE   READY   NODE
+-- pod
+wrongkey-75d859b8cc-4ljr9 Pending <none>
+4m5s        Warning   FailedScheduling   pod/wrongkey-75d859b8cc-4ljr9   0/1 nodes are available: 1 node(s) didn't match Pod's node affinity/selector. preemption: 0/1 nodes are available: 1 Preemption is not helpful for 
+4m4s        Warning   FailedScheduling   pod/wrongkey-75d859b8cc-4ljr9   Failed to schedule pod, incompatible requirements, key karpenter.sh/nodepool, karpenter.sh/nodepool In [wrongkey] not in karpenter.sh/nodepool In [
+3m31s       Warning   FailedScheduling   pod/wrongkey-75d859b8cc-4ljr9   Failed to schedule pod, incompatible requirements, key karpenter.sh/nodepool, karpenter.sh/nodepool In [wrongkey] not in karpenter.sh/nodepool In [
+
+[18:23:12 +16m] test 2c: the same NodePool with eks.amazonaws.com/instance-family=m7g (Auto Mode's key)
+nodepool.karpenter.sh/rightkey created
+pod Running
+-- NodePool rightkey conditions
+ValidationSucceeded=True ValidationSucceeded 
+NodeClassReady=True NodeClassReady 
+NodeRegistrationHealthy=True NodeRegistrationHealthy 
+Ready=True Ready 
+-- NodeClaims
+NAME             TYPE        READY   NODE
+rightkey-kx27l   m7g.large   True    i-035e3875cb5f0b394
+-- pod
+rightkey-f8b5c99fc-frkvn Running i-035e3875cb5f0b394
+5s          Normal    Created            pod/rightkey-f8b5c99fc-frkvn    Container created
+5s          Normal    Started            pod/rightkey-f8b5c99fc-frkvn    Container started
+5s          Normal    Pulled             pod/rightkey-f8b5c99fc-frkvn    Successfully pulled image "public.ecr.aws/docker/library/busybox:stable" in 1.605s (1.605s including waiting). Image size: 1906887 bytes.
+
+[18:23:49 +16m] test 3: a NodeClass whose node role has no access entry
+nodeclass.eks.amazonaws.com/customrole created
+-- NodeClass customrole conditions
+SubnetsReady=True SubnetsReady 
+SecurityGroupsReady=True SecurityGroupsReady 
+PodSubnetsReady=True PodSubnetsReady 
+PodSecurityGroupsReady=True PodSecurityGroupsReady 
+InstanceProfileReady=False UnauthorizedNodeRole Role atlas-auto-evidence-CustomNodeRole-s1LUhTsh7m8a is unauthorized to join nodes to the cluster
+CapacityReservationsReady=True CapacityReservationsReady 
+PlacementGroupReady=True PlacementGroupReady 
+ValidationSucceeded=False DependenciesNotReady Awaiting Instance Profile, Security Group, and Subnet resolution
+Ready=False UnhealthyDependents ValidationSucceeded=False, InstanceProfileReady=False
+-- NodePool customrole conditions
+ValidationSucceeded=True ValidationSucceeded 
+NodeRegistrationHealthy=Unknown AwaitingReconciliation object is awaiting reconciliation
+NodeClassReady=False UnhealthyDependents ValidationSucceeded=False, InstanceProfileReady=False
+Ready=False UnhealthyDependents NodeClassReady=False
+-- NodeClaims
+NAME   TYPE   READY   NODE
+-- pod
+customrole-79976c6bd5-h5fhb Pending <none>
+25m         Warning   FailedScheduling   pod/customrole-79976c6bd5-h5fhb   0/1 nodes are available: 1 node(s) had untolerated taint(s). preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
+4m34s       Warning   FailedScheduling   pod/customrole-79976c6bd5-h5fhb   no nodes available to schedule pods
+3s          Warning   FailedScheduling   pod/customrole-79976c6bd5-h5fhb   Failed to schedule pod, incompatible requirements, key karpenter.sh/nodepool, karpenter.sh/nodepool In [customrole] not in karpenter.sh/nodepool 
+-- EC2 instances for this NodePool
+-- NodeClass customrole conditions now
+SubnetsReady=True SubnetsReady 
+SecurityGroupsReady=True SecurityGroupsReady 
+PodSubnetsReady=True PodSubnetsReady 
+PodSecurityGroupsReady=True PodSecurityGroupsReady 
+InstanceProfileReady=False UnauthorizedNodeRole Role atlas-auto-evidence-CustomNodeRole-s1LUhTsh7m8a is unauthorized to join nodes to the cluster
+CapacityReservationsReady=True CapacityReservationsReady 
+PlacementGroupReady=True PlacementGroupReady 
+ValidationSucceeded=False DependenciesNotReady Awaiting Instance Profile, Security Group, and Subnet resolution
+Ready=False UnhealthyDependents ValidationSucceeded=False, InstanceProfileReady=False
+
+[18:49:45 +42m] test 3b: add an EC2 access entry with AmazonEKSAutoNodePolicy for that role
+EC2
+arn:aws:eks::aws:cluster-access-policy/AmazonEKSAutoNodePolicy
+pod Running 67 s after the access entry was added
+-- NodePool customrole conditions
+ValidationSucceeded=True ValidationSucceeded 
+NodeClassReady=True NodeClassReady 
+NodeRegistrationHealthy=True NodeRegistrationHealthy 
+Ready=True Ready 
+-- NodeClaims
+NAME               TYPE        READY   NODE
+customrole-z865h   m6g.large   True    i-0927aa77f6663e7ae
+-- pod
+customrole-79976c6bd5-h5fhb Running i-0927aa77f6663e7ae
+19s         Normal    Created            pod/customrole-79976c6bd5-h5fhb   Container created
+19s         Normal    Pulled             pod/customrole-79976c6bd5-h5fhb   Successfully pulled image "public.ecr.aws/docker/library/busybox:stable" in 1.369s (1.369s including waiting). Image size: 1906887 bytes.
+18s         Normal    Started            pod/customrole-79976c6bd5-h5fhb   Container started
+
+[18:51:04 +43m] test 4: EKS add-ons on an Auto Mode cluster
+-- creating add-on aws-ebs-csi-driver (v1.68.1-eksbuild.1)
+CREATING
+-- creating add-on coredns (v1.14.7-eksbuild.35)
+CREATING
+{
+    "name": "aws-ebs-csi-driver",
+    "status": "DEGRADED",
+    "issues": [
+        {
+            "code": "InsufficientNumberOfReplicas",
+            "message": "The add-on is unhealthy because all deployments have all pods unscheduled 0/1 nodes are available: 1 node(s) had untolerated taint(s). preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling."
+        }
+    ]
+}
+{
+    "name": "coredns",
+    "status": "DEGRADED",
+    "issues": [
+        {
+            "code": "InsufficientNumberOfReplicas",
+            "message": "The add-on is unhealthy because all deployments have all pods unscheduled 0/1 nodes are available: 1 node(s) had untolerated taint(s). preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling."
+        }
+    ]
+}
+-- kube-system now
+deployment.apps/coredns              2/2   2     2     33s
+deployment.apps/ebs-csi-controller   0/2   2     0     31s
+daemonset.apps/ebs-csi-node           0     0     0     0     0     kubernetes.io/os=linux     31s
+daemonset.apps/ebs-csi-node-windows   0     0     0     0     0     kubernetes.io/os=windows   32s
+coredns-594cbd6679-87gm2 1/1 Running i-0414b3db1f73f29b9
+coredns-594cbd6679-mqhjs 1/1 Running i-0414b3db1f73f29b9
+ebs-csi-controller-5489bb9954-mb9wn 5/6 Running 33s
+ebs-csi-controller-5489bb9954-xsl8v 5/6 Running 33s
+-- storage classes and CSI drivers now
+gp2   kubernetes.io/aws-ebs   Delete   WaitForFirstConsumer   false   38m
+ebs.csi.aws.com                true    false   false   <unset>                  false   Persistent   37s
+ebs.csi.eks.amazonaws.com      true    false   false   <unset>                  false   Persistent   36m
+efs.csi.aws.com                false   false   false   <unset>                  false   Persistent   39m
+spiffe.csi.eks.amazonaws.com   false   true    false   pods.eks.amazonaws.com   false   Ephemeral    36m
+-- does Auto Mode's own block storage still work? A gp3 volume through ebs.csi.eks.amazonaws.com
+pod with volume Running
+data   Bound   pvc-cce79a41-564d-4db1-b593-3fa21a58c0e8   1Gi   RWO   auto-ebs   <unset>   26s
+21s         Normal    SuccessfulAttachVolume           pod/withvolume-8697cb665c-8ssjg    AttachVolume.Attach succeeded for volume "pvc-cce79a41-564d-4db1-b593-3fa21a58c0e8"
+12s         Normal    Pulling                          pod/withvolume-8697cb665c-8ssjg    Pulling image "public.ecr.aws/docker/library/busybox:stable"
+11s         Normal    Started                          pod/withvolume-8697cb665c-8ssjg    Container started
+11s         Normal    Created                          pod/withvolume-8697cb665c-8ssjg    Container created
+11s         Normal    Pulled                           pod/withvolume-8697cb665c-8ssjg    Successfully pulled image "public.ecr.aws/docker/library/busybox:stable" in 1.557s (1.558s including waiting). Image size: 2217006
+
+[18:53:05 +45m] done; cleanup runs on exit
+
+[18:53:05 +45m] cleanup
+deleting add-on aws-ebs-csi-driver
+deleting add-on coredns
+stack atlas-auto-evidence deleted
+-- left behind (each should be empty)
+cluster: 
+instances: 
+volumes: 
+VPC: 
