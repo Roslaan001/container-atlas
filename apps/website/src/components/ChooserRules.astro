@@ -1,0 +1,21 @@
+---
+// The "Every rule" table, generated from the rules the service chooser runs (src/chooser.ts).
+import { effectText, feesFromPrices, rules } from '../chooser';
+import prices from '../../../../content/pricing/prices.json';
+const list = rules(feesFromPrices(prices));
+---
+
+<table>
+	<thead>
+		<tr><th>When you answer…</th><th>Effect</th><th>Why</th></tr>
+	</thead>
+	<tbody>
+		{list.map((r) => (
+			<tr>
+				<td>{r.label}</td>
+				<td>{effectText(r.effects)}</td>
+				<td>{r.brief}</td>
+			</tr>
+		))}
+	</tbody>
+</table>
