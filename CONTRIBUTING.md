@@ -2,6 +2,8 @@
 
 Thank you for helping. Accuracy matters more than volume here: a correction to an existing page is worth more than a new page.
 
+**Where to start:** issues labelled [good first issue](https://github.com/Roslaan001/container-atlas/labels/good%20first%20issue) are small and self-contained, and most need no AWS account. To propose a new page or competency, open a [content proposal](https://github.com/Roslaan001/container-atlas/issues/new?template=propose-content.yml) first, so nobody writes a page that overlaps another one.
+
 ## Ground rules
 
 1. **Never invent technical evidence.** Commands, output, logs, error messages and events must come from something you actually ran. Say where it came from (`environment`, `tested_with`, and `evidence_source` for incidents).
@@ -97,6 +99,19 @@ The build converts them to WebP, sizes them, and lazy-loads them. `npm run check
 ### Evidence scripts
 
 Incidents and labs that show AWS output keep the script that produced it in `evidence/<incident>/`. Scripts must clean up after themselves on exit, including on failure, and state their cost in a header comment.
+
+## Reviewing a page
+
+A page moves from `draft` to `reviewed` when someone other than its author has checked it, and that person adds their GitHub login to `reviewed_by` (the check refuses a page reviewed only by its own authors). A review is a check of the claims, not of the writing style:
+
+1. **Every technical claim has a source.** Follow each reference link and confirm it says what the page says, today. Note the date you checked.
+2. **Every command, log and error came from a run.** For `locally-tested` and `aws-verified` pages, find the evidence: `tested_with`, and for incidents and labs the script in `evidence/` or `labs/`. If you can, run it. A page that shows output nobody produced can't pass review.
+3. **The status is honest.** `aws-verified` needs a run in AWS; `locally-tested` a run on a machine. If the page claims more than was done, lower the status rather than approve it.
+4. **"How we tested" (`known_limitations`) says what wasn't covered,** as scope, without excuses, and without causes nobody measured.
+5. **Labs:** the cost disclosure is priced for the stated Region, cleanup deletes everything, and `verify-cleanup.sh` proves it (see the [lab safety standard](content/docs/about/lab-safety.md)).
+6. **A learner can follow it.** Prerequisites are linked, and the competencies listed in the frontmatter are what the page actually teaches.
+
+Leave what you found as review comments on the pull request. When everything holds, approve it and add yourself to `reviewed_by` in a commit on the same pull request.
 
 ## Before you open a pull request
 
