@@ -32,7 +32,7 @@ atlas:
     - title: Kubernetes, Deployments (progress deadline)
       url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#progress-deadline-seconds
   known_limitations:
-    - Reproduced in the Beanstalk Cluster lab on 2026-11-20. The environment names are the lab's; the "checkout" story around them is invented for the exercise, but every event, log line and count comes from that run.
+    - Reproduced in the Beanstalk Cluster lab on 2026-11-20. The environment names are the lab's; the "checkout" scenario is framing for the exercise. Every event, log line and count is unedited output from that run.
     - The pod's own log line in the evidence comes from a second deployment of the same v3 image in the same run, with a readiness probe turned on. The first deployment's pod logs weren't captured because Auto Mode evicted those pods.
     - The automatic rollback is what we observed. The Beanstalk Cluster pages we read don't describe it.
 ---

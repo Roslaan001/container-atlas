@@ -86,8 +86,8 @@ const verifiers = showMeta ? ((await Promise.all(atlas.verified_by.map(byLogin))
 }
 {
 	showMeta && atlas.known_limitations.length > 0 && (
-		<aside class="atlas-limitations" aria-label="Known limitations">
-			<strong>Known limitations</strong>
+		<aside class="atlas-limitations" aria-label="How we tested">
+			<strong>How we tested</strong>
 			<ul>
 				{atlas.known_limitations.map((l) => (
 					<li>{l}</li>

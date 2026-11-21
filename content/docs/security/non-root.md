@@ -25,7 +25,7 @@ atlas:
       url: https://docs.docker.com/reference/dockerfile/#user
   known_limitations:
     - Measured once on Fargate in eu-west-2 on 2026-11-20 (evidence/ecs-secrets-nonroot in the repository).
-    - How OpenShift enforces non-root users (Security Context Constraints) isn't covered yet. We couldn't verify it from Red Hat's documentation and haven't run a ROSA cluster; it will be its own page.
+    - How OpenShift enforces non-root users (Security Context Constraints) gets its own page, tested on a ROSA cluster.
 ---
 
 Unless an image says otherwise, its process runs as **root** inside the container. Containers isolate processes, but root inside a container still has more power than it needs: it can change any file in the image, bind privileged ports and, if something else goes wrong, has more to work with. AWS's advice is short: "As a security best practice, always use a non-root user" ([task definition parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html)).

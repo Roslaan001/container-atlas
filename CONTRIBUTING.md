@@ -8,7 +8,7 @@ Thank you for helping. Accuracy matters more than volume here: a correction to a
 2. **Never label content `aws-verified` unless you ran it in AWS**, in the Region you list, on the date you list.
 3. **Link primary sources.** Prefer official AWS, Kubernetes and Linux documentation. Every lesson, practice, incident and lab beyond `draft` needs at least one reference.
 4. **Don't copy AWS documentation or AWS best-practice guides.** Link to them and add what they don't give: why, evidence, trade-offs, how to check.
-5. **State uncertainty.** If you are not sure, say so on the page under `known_limitations`.
+5. **State your scope.** Under `known_limitations` (shown on the page as "How we tested"), say where and how you tested, and what you didn't. Write it as scope, not apology, and never fill a gap with a cause you didn't measure or source: investigate, or say plainly that it's unexplained.
 
 ## Page metadata
 
