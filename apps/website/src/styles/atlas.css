@@ -154,11 +154,26 @@
 	color: var(--sl-color-gray-3);
 }
 
-/* Homepage tiles: the whole tile is the link, two per row on a phone. */
+/* Homepage tiles: the whole tile is the link. Two per row on a phone, four from tablet width, so the eight tiles
+   in each group fill whole rows instead of leaving holes in a six-column grid. */
 .atlas-tiles {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 0.75rem;
+}
+@media (min-width: 40rem) {
+	.atlas-tiles {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+/* Starlight's hero keeps a second column and up to 10rem of padding for an image. Without one (our homepage and
+   404), that left an empty right half and tall blank bands. Starlight's own rules are in a cascade layer, so these win. */
+@media (min-width: 50rem) {
+	.hero:not(:has(> img, > .hero-html)) {
+		grid-template-columns: 100%;
+		padding-block: 3rem 1.5rem;
+	}
 }
 .sl-markdown-content .atlas-tiles a {
 	display: flex;
