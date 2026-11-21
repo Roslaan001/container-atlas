@@ -1,0 +1,27 @@
+# Local runs, 2026-11-21: the same work as app/work.py, one worker, five runs per case, in rootless Podman 6.2.0.
+# Host: Intel(R) Core(TM) i7-8850H CPU @ 2.60GHz, 6 cores / 12 threads, cpufreq governor powersave, cgroup v2.
+# PIN=1 restricts the process to one CPU (os.sched_setaffinity); rootless Podman here doesn't allow --cpuset-cpus.
+== no limit
+pin=- wall=   765 ms  cpu_used=   762 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+pin=- wall=   721 ms  cpu_used=   719 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+pin=- wall=   897 ms  cpu_used=   892 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+pin=- wall=  1033 ms  cpu_used=  1030 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+pin=- wall=  1154 ms  cpu_used=  1147 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+== --cpus=0.5
+pin=- wall=  2185 ms  cpu_used=  1082 ms  periods= 22 throttled_periods= 22 throttled_time=   981 ms
+pin=- wall=  2178 ms  cpu_used=  1081 ms  periods= 21 throttled_periods= 21 throttled_time=   121 ms
+pin=- wall=  1891 ms  cpu_used=   940 ms  periods= 19 throttled_periods= 19 throttled_time=   460 ms
+pin=- wall=  1900 ms  cpu_used=   948 ms  periods= 19 throttled_periods= 19 throttled_time=   789 ms
+pin=- wall=  2101 ms  cpu_used=  1051 ms  periods= 21 throttled_periods=  1 throttled_time=     2 ms
+== --cpus=0.5, process pinned to one CPU
+pin=1 wall=  2294 ms  cpu_used=  1143 ms  periods= 23 throttled_periods= 23 throttled_time=  1117 ms
+pin=1 wall=  1900 ms  cpu_used=   949 ms  periods= 19 throttled_periods= 19 throttled_time=   633 ms
+pin=1 wall=  2002 ms  cpu_used=  1002 ms  periods= 20 throttled_periods= 20 throttled_time=   959 ms
+pin=1 wall=  2087 ms  cpu_used=  1036 ms  periods= 21 throttled_periods= 21 throttled_time=  1043 ms
+pin=1 wall=  2196 ms  cpu_used=  1095 ms  periods= 22 throttled_periods= 22 throttled_time=   550 ms
+== no limit, process pinned to one CPU
+pin=1 wall=  1295 ms  cpu_used=  1282 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+pin=1 wall=  1076 ms  cpu_used=  1067 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+pin=1 wall=  1175 ms  cpu_used=  1161 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+pin=1 wall=  1113 ms  cpu_used=  1103 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+pin=1 wall=  1042 ms  cpu_used=  1032 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms

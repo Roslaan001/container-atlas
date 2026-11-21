@@ -1,0 +1,13 @@
+== 2026-11-21T17:22:00Z created budget atlas-evidence-alert-fires (limit <amount>, alert at 1% of actual spend) -> SNS -> SQS
+== 2026-11-21T17:22:01Z checking, 0 minutes after the budget was created
+{
+    "updated": "2026-11-21T18:22:00.691000+01:00",
+    "actual": "0.0"
+}
+no alert yet
+== 2026-11-21T18:55:54Z checking, 93 minutes after the budget was created
+{
+    "updated": "2026-11-21T18:22:00.691000+01:00",
+    "actual": "0.0"
+}
+no alert yet

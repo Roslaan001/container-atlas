@@ -1,0 +1,47 @@
+== 2026-11-21T19:12:07Z eu-west-2, aws-cli/2.41.2, podman version 6.2.0
+== IMMUTABLE
+IMMUTABLE
+push atlas-immutable:1.0.0: ok
+push atlas-immutable:1.0.0: FAILED
+    Writing manifest to image destination
+    Error: Uploading manifest failed, attempted the following formats: application/vnd.oci.image.manifest.v1+json(writing manifest: uploading manifest 1.0.0 to 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-immutable: tag invalid: The image tag '1.0.0' already exists in the 'atlas-immutable' repository and cannot be overwritten because the tag is immutable.), application/vnd.docker.distribution.manifest.v2+json(writing manifest: uploading manifest 1.0.0 to 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-immutable: tag invalid: The image tag '1.0.0' already exists in the 'atlas-immutable' repository and cannot be overwritten because the tag is immutable.), application/vnd.docker.distribution.manifest.v1+prettyjws(writing manifest: uploading manifest 1.0.0 to 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-immutable: tag invalid: The image tag '1.0.0' already exists in the 'atlas-immutable' repository and cannot be overwritten because the tag is immutable.), application/vnd.oci.image.index.v1+json(creating an updated image manifest: Unsupported conversion type: application/vnd.oci.image.index.v1+json), application/vnd.docker.distribution.manifest.list.v2+json(creating an updated image manifest: Unsupported conversion type: application/vnd.docker.distribution.manifest.list.v2+json), application/vnd.docker.distribution.manifest.v1+json(writing manifest: uploading manifest 1.0.0 to 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-immutable: tag invalid: The image tag '1.0.0' already exists in the 'atlas-immutable' repository and cannot be overwritten because the tag is immutable.)
+push atlas-immutable:latest: ok
+push atlas-immutable:latest: FAILED
+    Writing manifest to image destination
+    Error: Uploading manifest failed, attempted the following formats: application/vnd.oci.image.manifest.v1+json(writing manifest: uploading manifest latest to 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-immutable: tag invalid: The image tag 'latest' already exists in the 'atlas-immutable' repository and cannot be overwritten because the tag is immutable.), application/vnd.docker.distribution.manifest.v2+json(writing manifest: uploading manifest latest to 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-immutable: tag invalid: The image tag 'latest' already exists in the 'atlas-immutable' repository and cannot be overwritten because the tag is immutable.), application/vnd.docker.distribution.manifest.v1+prettyjws(writing manifest: uploading manifest latest to 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-immutable: tag invalid: The image tag 'latest' already exists in the 'atlas-immutable' repository and cannot be overwritten because the tag is immutable.), application/vnd.oci.image.index.v1+json(creating an updated image manifest: Unsupported conversion type: application/vnd.oci.image.index.v1+json), application/vnd.docker.distribution.manifest.list.v2+json(creating an updated image manifest: Unsupported conversion type: application/vnd.docker.distribution.manifest.list.v2+json), application/vnd.docker.distribution.manifest.v1+json(writing manifest: uploading manifest latest to 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-immutable: tag invalid: The image tag 'latest' already exists in the 'atlas-immutable' repository and cannot be overwritten because the tag is immutable.)
+  the second push, through the API instead of the registry:
+aws: [ERROR]: An error occurred (ImageTagAlreadyExistsException) when calling the PutImage operation: The image tag '1.0.0' already exists in the 'atlas-immutable' repository and cannot be overwritten because the tag is immutable.
+  images:
+    1.0.0 sha256:4c1917601b96
+    latest sha256:e679ce4e285d
+== IMMUTABLE_WITH_EXCLUSION (latest and dev-* stay mutable)
+[
+    "IMMUTABLE_WITH_EXCLUSION",
+    [
+        {
+            "filterType": "WILDCARD",
+            "filter": "latest"
+        },
+        {
+            "filterType": "WILDCARD",
+            "filter": "dev-*"
+        }
+    ]
+]
+push atlas-immutable-excl:1.0.0: ok
+push atlas-immutable-excl:1.0.0: FAILED
+    Writing manifest to image destination
+    Error: Uploading manifest failed, attempted the following formats: application/vnd.oci.image.manifest.v1+json(writing manifest: uploading manifest 1.0.0 to 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-immutable-excl: tag invalid: The image tag '1.0.0' already exists in the 'atlas-immutable-excl' repository and cannot be overwritten because the tag is immutable.), application/vnd.docker.distribution.manifest.v2+json(writing manifest: uploading manifest 1.0.0 to 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-immutable-excl: tag invalid: The image tag '1.0.0' already exists in the 'atlas-immutable-excl' repository and cannot be overwritten because the tag is immutable.), application/vnd.docker.distribution.manifest.v1+prettyjws(writing manifest: uploading manifest 1.0.0 to 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-immutable-excl: tag invalid: The image tag '1.0.0' already exists in the 'atlas-immutable-excl' repository and cannot be overwritten because the tag is immutable.), application/vnd.oci.image.index.v1+json(creating an updated image manifest: Unsupported conversion type: application/vnd.oci.image.index.v1+json), application/vnd.docker.distribution.manifest.list.v2+json(creating an updated image manifest: Unsupported conversion type: application/vnd.docker.distribution.manifest.list.v2+json), application/vnd.docker.distribution.manifest.v1+json(writing manifest: uploading manifest 1.0.0 to 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-immutable-excl: tag invalid: The image tag '1.0.0' already exists in the 'atlas-immutable-excl' repository and cannot be overwritten because the tag is immutable.)
+push atlas-immutable-excl:latest: ok
+push atlas-immutable-excl:latest: ok
+push atlas-immutable-excl:dev-42: ok
+push atlas-immutable-excl:dev-42: ok
+  images:
+    1.0.0 sha256:62ec4cf5fee8
+    (untagged) sha256:7ac0fcc4d784
+    latest sha256:3a4e80f88421
+    (untagged) sha256:33bed1a7d515
+    dev-42 sha256:51f68b090c44
+== cleanup
+deleted atlas-immutable
+deleted atlas-immutable-excl

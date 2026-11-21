@@ -1,0 +1,24 @@
+== 2026-11-21T19:03:28Z eu-west-2, aws-cli/2.41.2
+== One 1-vCPU task; exit code 0
+nproc=2
+model name
+: Intel(R) Xeon(R) 6975P-C
+cpu0: core 0 siblings 0-1
+cpu1: core 0 siblings 0-1
+cgroup v1 limit=-1 100000      workers=1 pin=- wall=   468 ms  cpu_used=   473 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+cgroup v1 limit=-1 100000      workers=1 pin=- wall=   360 ms  cpu_used=   369 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+cgroup v1 limit=-1 100000      workers=1 pin=- wall=   358 ms  cpu_used=   368 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+cgroup v1 limit=-1 100000      workers=2 pin=- wall=  1049 ms  cpu_used=  1051 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+cgroup v1 limit=-1 100000      workers=2 pin=- wall=  1020 ms  cpu_used=  1062 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+cgroup v1 limit=-1 100000      workers=2 pin=- wall=  1017 ms  cpu_used=  1055 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+cgroup v1 limit=-1 100000      workers=4 pin=- wall=  2034 ms  cpu_used=  2034 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+cgroup v1 limit=-1 100000      workers=4 pin=- wall=  2077 ms  cpu_used=  2120 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+cgroup v1 limit=-1 100000      workers=4 pin=- wall=  2080 ms  cpu_used=  2089 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+cgroup v1 limit=-1 100000      workers=2 pin=1 wall=   709 ms  cpu_used=   709 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+cgroup v1 limit=-1 100000      workers=2 pin=1 wall=   712 ms  cpu_used=   711 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+cgroup v1 limit=-1 100000      workers=2 pin=1 wall=   715 ms  cpu_used=   714 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+cgroup v1 limit=-1 100000      workers=4 pin=1 wall=  1402 ms  cpu_used=  1402 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+cgroup v1 limit=-1 100000      workers=4 pin=1 wall=  1395 ms  cpu_used=  1394 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+cgroup v1 limit=-1 100000      workers=4 pin=1 wall=  1403 ms  cpu_used=  1402 ms  periods=  0 throttled_periods=  0 throttled_time=     0 ms
+== cleanup
+stack atlas-cpu-workers deleted

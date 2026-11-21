@@ -32,9 +32,9 @@ atlas:
     - title: Amazon CloudWatch pricing
       url: https://aws.amazon.com/cloudwatch/pricing/
   known_limitations:
-    - Measured in two runs in eu-west-2 on 2026-11-20 (evidence/ecs-alarms in the repository). The alarm timeline comes from the second run; the first stopped before the outage because of a setting ECS rejected (see "A setting ECS refused").
-    - In the first run, the safe failed release had 3 timeouts out of 147 requests; in the second, none out of 150. We couldn't tell whether the first run's timeouts came from the service or from this machine's network, which was unreliable that day.
-    - We didn't measure what Container Insights cost for these runs. Check the CloudWatch pricing page for your Region.
+    - Measured in three runs in eu-west-2, two on 2026-11-20 and one on 2026-11-21 (evidence/ecs-alarms in the repository). The alarm timeline comes from the second run; the first stopped before the outage because of a setting ECS rejected (see "A setting ECS refused"). The third run gave the same pattern.
+    - 'In the first run, the safe failed release had 3 timeouts out of 147 requests. They didn''t happen again: none out of 150 in the second run, and in the third none out of 158 from this machine and none out of 167 from a second probe running inside the same VPC.'
+    - 'Container Insights cost nothing in our account this month: its metrics are billed as CloudWatch custom metrics, and our use stayed inside the free tier. To see yours, open Cost Explorer, filter Service to CloudWatch and group by Usage type (`CW:MetricMonitorUsage` for metrics); figures appear about a day later.'
 ---
 
 A service has many signals: target health, task counts, CPU, memory, error rates. When something goes wrong, most of them move. The question for an alarm is simple: **does it fire when users are affected, and stay quiet when they aren't?** We measured three common ones.
@@ -74,7 +74,7 @@ Only the **5xx alarm** matched what users got in all three cases.
 | 15:52:54 | No-healthy-targets alarm fires |
 | 15:52:59 | Unhealthy-targets alarm fires |
 
-Even a one-minute alarm on the right metric took **three and a half minutes** to fire. Metrics arrive in CloudWatch after the minute they describe, and the alarm then evaluates them. Plan your alerting around that delay, not around the period.
+Even a one-minute alarm on the right metric took **three and a half minutes** to fire. In a third run on 2026-11-21 it took 3 minutes 17 seconds. Metrics arrive in CloudWatch after the minute they describe, and the alarm then evaluates them. Plan your alerting around that delay, not around the period.
 
 ## What the circuit breaker did
 

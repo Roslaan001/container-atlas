@@ -32,7 +32,7 @@ atlas:
       url: https://aws.amazon.com/systems-manager/pricing/
   known_limitations:
     - Measured twice on Fargate in eu-west-2, on 2026-11-20 and 2026-11-21, with the same results (evidence/ecs-secrets-nonroot in the repository). The secret values were random and are never printed; the container prints only a short fingerprint of each.
-    - Both the secret and the parameter used AWS managed keys. A customer managed KMS key also needs kms:Decrypt, according to the documentation; that wasn't tested.
+    - 'The main runs used AWS managed keys. A separate run on 2026-11-21 used a customer managed KMS key (evidence/ecs-secrets-nonroot/cmk.sh): without kms:Decrypt on the key, the task stopped with ResourceInitializationError and "AccessDeniedException: Access to KMS is not allowed"; with it, the task received the secret.'
 ---
 
 A password in an image is visible to everyone who can pull the image. A password in a task definition's `environment` is visible to everyone who can read the task definition. ECS has a better way: the task definition holds a **reference**, and ECS fetches the value when the task starts.

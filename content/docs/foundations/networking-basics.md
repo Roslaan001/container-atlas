@@ -29,7 +29,7 @@ atlas:
       url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
   known_limitations:
     - Error messages are from Python on Alpine (musl). Other languages and C libraries word the same errors differently, but the error class and the timing pattern are the same.
-    - An outbound check from the Fargate client task to api.ecr.eu-west-2.amazonaws.com on port 443 timed out in two runs, although the same task pulled its image from the internet. We did not find the cause, so that result is not used here.
+    - Reproduced on Fargate in eu-west-2 on 2026-11-19 and again on 2026-11-21 (evidence/networking in the repository).
 ---
 
 When a container "can't connect", the error message already tells you which layer to look at. Most engineers skip straight to "it's the network". This lesson shows the three errors you will see most, what each one means, and how long each takes, which is itself a clue.
@@ -57,6 +57,7 @@ Learn the pattern:
 - **Refused is fast.** Something received the connection and said no. The network path works; the problem is the port, or the process isn't listening.
 - **A DNS error is fast and happens before any connection.** No packet was sent to the database at all. Check the name, and which DNS server the container uses.
 - **A timeout is slow, and its length is your client's timeout.** Security groups don't reject, they **drop**, so the client waits until it gives up. A 10-second hang that ends in a timeout almost always means a security group, network ACL or route problem.
+- **Check *which* step timed out.** Our first test also "timed out" connecting to `api.ecr.eu-west-2.amazonaws.com:443`, from a task that could clearly reach the internet. The connection itself took 2 ms. What timed out was the client then waiting to *read*: the fake database speaks first, but an HTTPS server sends nothing until the client starts TLS. A timeout after a successful connection is an application or protocol problem, not a network one. Time the connect and the first read separately, as `curl -v` and most client libraries can.
 
 The fake database's own log confirms it: it recorded the allowed connection and **nothing at all** from the blocked one.
 

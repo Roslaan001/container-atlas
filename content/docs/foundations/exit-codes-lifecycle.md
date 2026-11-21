@@ -26,7 +26,7 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/stopped-task-errors.html
   known_limitations:
     - The ECS and EKS behaviour in this lesson was reproduced on Fargate and on EKS Auto Mode in eu-west-2 on 2026-11-19; the evidence is in the "It keeps restarting" incident.
-    - All local output was produced with Podman. Docker's command-line exit statuses follow the same convention (125, 126, 127), but its error messages are worded differently.
+    - 'Local output was produced with Podman. Docker''s CLI documents the same exit statuses (125, 126, 127); we didn''t run Docker. Finch was run on 2026-11-21 and returned 1 for all three (evidence/finch in the repository).'
 ---
 
 A container's life is short to describe: it's **created**, its main process **runs**, and when that process ends the container has **exited**. Nothing keeps a plain container alive except its main process. When the process exits, the container is done.
@@ -119,6 +119,8 @@ ExitCode=0 Error=crun: the path `/app/entrypoint.sh` exists but it is not execut
 ```
 
 **The container's exit code is 0**, because no process ever ran to produce one. The 127 and 126 you saw came from the `podman run` **command**, which follows the shell convention: 127 means "command not found" and 126 means "found but can't be executed". Docker's CLI uses the same numbers, plus 125 when the CLI or daemon itself failed.
+
+**Not every runtime does.** We ran the same three failures with Finch (nerdctl 2.0.3, on Linux): a bad option, a file that isn't executable and a misspelled command all ended with exit status **1**, with the reason only in the error message (`exec: "pyhton": executable file not found in $PATH`). The application's own exit code still came through unchanged. If a script or CI step decides what went wrong from 125, 126 or 127, check which runtime it runs under.
 
 So "exit code 127" can mean two different things depending on where you read it: the CLI's status, or the exit code of a shell *inside* the container that failed to find a command. Always note which one you are looking at.
 

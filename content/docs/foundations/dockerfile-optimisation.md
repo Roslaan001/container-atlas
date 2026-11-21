@@ -1,6 +1,6 @@
 ---
 title: Writing a good Dockerfile
-description: Four changes to a naive Dockerfile, measured. From 1.36 GB and a 19-second rebuild to 138 MB and 1.3 seconds, and a process that no longer runs as root.
+description: Four changes to a naive Dockerfile, measured. From 1.36 GB and a 19-second rebuild to 138 MB and under a second, and a process that no longer runs as root.
 sidebar:
   order: 4
 atlas:
@@ -30,7 +30,7 @@ atlas:
     - title: Amazon ECR pricing
       url: https://aws.amazon.com/ecr/pricing/
   known_limitations:
-    - Timings come from single builds on one laptop with a warm package download cache. They show relative differences, not absolute numbers you will get.
+    - Timings are the range of three builds of each version on one laptop (Intel Core i7-8850H) on 2026-11-21, with base images already pulled and every first build run with `--no-cache` (evidence/dockerfile-optimisation in the repository). They show relative differences, not absolute numbers you will get.
     - Builds used Podman. Docker BuildKit caches the same way for these Dockerfiles, but its output and timings differ.
 ---
 
@@ -60,8 +60,8 @@ CMD ["gunicorn", "-b", "0.0.0.0:8080", "app.main:app"]
 | Measurement | Result |
 |---|---|
 | Image size | **1,363 MB** |
-| First build | 19.9 s |
-| Rebuild after changing one line of `main.py` | **19.3 s**: it reinstalled every dependency |
+| First build | 18.4–20.6 s |
+| Rebuild after changing one line of `main.py` | **18.2–20.3 s**: it reinstalled every dependency |
 | Process runs as | `uid=0(root)` |
 
 `podman history` shows where the size comes from:
@@ -85,7 +85,7 @@ __pycache__/
 *.pyc
 ```
 
-Same Dockerfile, with the ignore file: **1,154 MB**, and the build took 14.6 s instead of 19.9 s. Everything in the build context is sent to the builder before the first instruction runs, and `COPY . .` copies whatever arrives. `.dockerignore` is the cheapest fix there is, and it also keeps secrets such as `.env` files out of your image.
+Same Dockerfile, with the ignore file: **1,154 MB**, and the build took 11.3–14.0 s instead of 18.4–20.6 s. Everything in the build context is sent to the builder before the first instruction runs, and `COPY . .` copies whatever arrives. `.dockerignore` is the cheapest fix there is, and it also keeps secrets such as `.env` files out of your image.
 
 ## Fix 2: a smaller base image
 
@@ -111,7 +111,7 @@ CMD ["gunicorn", "-b", "0.0.0.0:8080", "app.main:app"]
 | Measurement | Naive | Ordered + slim |
 |---|---|---|
 | Image size | 1,363 MB | **138 MB** |
-| Rebuild after a code change | 19.3 s | **1.3 s** |
+| Rebuild after a code change | 18.2–20.3 s | **0.5–0.6 s** |
 
 Each instruction produces a cached layer, and a cache hit requires everything **before** it to be unchanged. In the naive version, `COPY . .` came first, so any code change invalidated the `pip install` layer after it. Copying `requirements.txt` on its own, installing, and only then copying the code means a code change rebuilds just the last layer. Dependencies are rebuilt only when `requirements.txt` changes. See [Images, layers and platforms](/foundations/images-layers-platforms/) for how layers are cached and shared.
 
@@ -159,16 +159,16 @@ This version uses two stages, and the result was **141 MB**, not smaller than th
 
 Multi-stage builds shrink images when the build needs things the runtime doesn't: compilers for C extensions, `npm` and a frontend toolchain, the Go or Java SDK. A Go service can go from an SDK image of hundreds of megabytes to a runtime image of a few megabytes. When the build and runtime need the same things, multi-stage mostly buys you a cleaner separation, not a smaller image. Measure before assuming.
 
-The multi-stage rebuild after a code change took 6.3 s, against 1.3 s for the single-stage version. We measured it once and didn't investigate the difference, so treat it as a reason to measure your own builds rather than a rule.
+The multi-stage rebuild after a code change took 5.2–5.5 s, against 0.5–0.6 s for the single-stage version, although every step before `COPY app/` came from the cache. Timing each step showed where it went: in the multi-stage build, each of the two `FROM python:3.13-slim` lines took about 1.6 s, because Podman checked the registry for the base image again; in the single-stage build, `FROM` took about 10 ms. With `podman build --pull=never` the multi-stage rebuild took 2.1 s. If your multi-stage rebuilds feel slow, time the steps before blaming the stages.
 
 ## Summary
 
 | Version | Size | Rebuild after code change | Runs as |
 |---|---|---|---|
-| Naive | 1,363 MB | 19.3 s | root |
+| Naive | 1,363 MB | 18.2–20.3 s | root |
 | Naive + `.dockerignore` | 1,154 MB | | root |
-| Ordered, `-slim` base | 138 MB | 1.3 s | root |
-| Multi-stage, non-root | 141 MB | 6.3 s | uid 10001 |
+| Ordered, `-slim` base | 138 MB | 0.5–0.6 s | root |
+| Multi-stage, non-root | 141 MB | 5.2–5.5 s | uid 10001 |
 
 Image size matters on AWS beyond disk space: every new Fargate task and every new EKS node **pulls the image**, so a 1.36 GB image slows down scale-out and deployments. Data transfer from ECR to tasks in the same Region is free, but if tasks pull through a NAT gateway, you pay NAT data processing on every gigabyte.
 

@@ -32,10 +32,14 @@ def sample():
 
 if __name__ == "__main__":
     n = int(os.environ.get("WORKERS", "1"))
+    # PIN=k restricts this process and its workers to the first k visible CPUs.
+    pin = int(os.environ.get("PIN", "0"))
+    if pin:
+        os.sched_setaffinity(0, sorted(os.sched_getaffinity(0))[:pin])
     b = sample(); t = time.perf_counter()
     with mp.Pool(n) as p:
         p.map(burn, range(n))
     wall = (time.perf_counter() - t) * 1000; a = sample()
-    print(f"cgroup {a['version']} limit={a['limit']:<14} workers={n} wall={wall:6.0f} ms  cpu_used={a['usage_ms']-b['usage_ms']:6.0f} ms  "
+    print(f"cgroup {a['version']} limit={a['limit']:<14} workers={n} pin={pin or '-'} wall={wall:6.0f} ms  cpu_used={a['usage_ms']-b['usage_ms']:6.0f} ms  "
           f"periods={a['periods']-b['periods']:3d} throttled_periods={a['throttled']-b['throttled']:3d} "
           f"throttled_time={a['throttled_ms']-b['throttled_ms']:6.0f} ms", flush=True)
