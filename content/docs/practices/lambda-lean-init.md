@@ -3,6 +3,7 @@ title: Keep Lambda initialisation lean
 description: What runs outside your handler runs on every cold start. AWS's guidance on using the execution environment well, and what one heavy import cost us.
 atlas:
   type: practice
+  services: [Lambda]
   status: draft
   last_reviewed: 2026-11-20
   level: intermediate

@@ -116,7 +116,8 @@ const atlasMeta = z
 		evidence_source: z
 			.enum(['reproduced-local', 'reproduced-aws', 'documented'])
 			.optional(),
-		/** Incidents only: services the incident covers, and the symptoms a reader would search for.
+		/** Services the page covers (incidents and practices; service overviews list pages by it), and,
+		 *  for incidents, the symptoms a reader would search for.
 		 *  The Incident Library tables are built from these. Inline `code` is allowed. */
 		services: z.array(z.string()).default([]),
 		symptoms: z.array(z.string()).default([]),

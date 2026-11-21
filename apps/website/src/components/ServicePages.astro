@@ -1,0 +1,73 @@
+---
+// Everything on the site about one service that lives outside its own section: incidents, best
+// practices, labs and lessons filed elsewhere. Built from each page's `atlas` frontmatter (the
+// competencies it teaches and the services it lists), so a new page shows up without anyone
+// editing the service overview.
+import { getCollection, getEntries } from 'astro:content';
+
+interface Props {
+	/** Competency domain and content folder, for example `eks`. */
+	domain: 'ecs' | 'eks' | 'lambda' | 'batch' | 'elastic-beanstalk' | 'rosa';
+}
+const { domain } = Astro.props;
+
+// The names pages use in `atlas.services` for each domain.
+const SERVICE: Record<Props['domain'], string> = {
+	ecs: 'ECS',
+	eks: 'EKS',
+	lambda: 'Lambda',
+	batch: 'Batch',
+	'elastic-beanstalk': 'Beanstalk',
+	rosa: 'ROSA',
+};
+const TYPE: Record<string, string> = {
+	lab: 'Lab',
+	lesson: 'Lesson',
+	concept: 'Concept',
+	practice: 'Best practice',
+	incident: 'Incident',
+	'case-study': 'Case study',
+	reference: 'Reference',
+};
+const ORDER = ['lab', 'lesson', 'concept', 'practice', 'incident', 'case-study', 'reference'];
+const STATUS: Record<string, string> = {
+	draft: 'Draft',
+	reviewed: 'Reviewed',
+	'locally-tested': 'Locally tested',
+	'aws-verified': 'AWS verified',
+	'needs-revalidation': 'Needs revalidation',
+};
+
+const candidates = await getCollection(
+	'docs',
+	(d) => !!d.data.atlas && d.data.atlas.type !== 'meta' && !d.id.startsWith(`${domain}/`) && d.id !== '404',
+);
+const pages = [];
+for (const p of candidates) {
+	const atlas = p.data.atlas!;
+	const byService = atlas.services.includes(SERVICE[domain]);
+	const competencies = atlas.competencies.length > 0 ? await getEntries(atlas.competencies) : [];
+	const byCompetency = competencies.some((c) => c.data.domain === domain);
+	if (byService || byCompetency) pages.push(p);
+}
+pages.sort(
+	(a, b) =>
+		ORDER.indexOf(a.data.atlas!.type) - ORDER.indexOf(b.data.atlas!.type) ||
+		a.data.title.localeCompare(b.data.title),
+);
+---
+
+{pages.length > 0 && (
+	<table>
+		<thead><tr><th>Page</th><th>Type</th><th>Status</th></tr></thead>
+		<tbody>
+			{pages.map((p) => (
+				<tr>
+					<td><a href={`/${p.id}/`}>{p.data.title}</a></td>
+					<td>{TYPE[p.data.atlas!.type] ?? p.data.atlas!.type}</td>
+					<td>{STATUS[p.data.atlas!.status] ?? p.data.atlas!.status}</td>
+				</tr>
+			))}
+		</tbody>
+	</table>
+)}

@@ -3,6 +3,7 @@ title: Tune load balancer health checks and draining for ECS
 description: AWS's recommendations for health check intervals, thresholds and deregistration delay on ECS services, and what we measured when health checks were wrong.
 atlas:
   type: practice
+  services: [ECS]
   status: draft
   last_reviewed: 2026-11-20
   level: intermediate

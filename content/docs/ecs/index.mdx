@@ -1,0 +1,33 @@
+---
+title: Amazon ECS learning path
+description: Learn Amazon ECS from a first deployment to production operations, with every ECS page on the site in one place.
+sidebar:
+  order: 0
+atlas:
+  type: meta
+  status: draft
+  last_reviewed: 2026-11-19
+  references:
+    - title: Amazon ECS best practices
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-best-practices.html
+---
+
+import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
+
+Start with the concepts page, then deploy something real in the lab. The [roadmap](/roadmap/#ecs) shows every ECS competency and where each one is taught.
+
+## In this section
+
+| Page | Type | Runs |
+|---|---|---|
+| [Task definitions, tasks, services and clusters](/ecs/concepts/) | Concept | Read-only |
+| [Lab: your first deployment with ECS Express Mode](/ecs/express-first-deployment/) | Lab | Your AWS account, about US$0.10 |
+| [Task memory and container memory on ECS](/ecs/task-memory/) | Lesson | Read-only; measured on Fargate |
+
+## Elsewhere on the site
+
+Incidents, best practices and labs filed in other sections that cover this service. This list is generated from each page's metadata, so it stays complete.
+
+<ServicePages domain="ecs" />
+
+For everything else, the [Amazon ECS best practices](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-best-practices.html) in the AWS documentation are the authoritative reference.

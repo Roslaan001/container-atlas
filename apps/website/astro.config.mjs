@@ -29,23 +29,25 @@ function section(dir) {
 	return pages.map(({ slug, label }) => ({ slug, label }));
 }
 
-const SECTIONS = [
-	['Foundations', 'foundations'],
+// The sidebar has four groups, each organised one way: where to start, the services, cross-cutting
+// topics, and the libraries of labs, incidents and practices. Mixing service, topic and content-type
+// sections at one level made it hard to tell where anything lived.
+const SERVICES = [
 	['Amazon ECS', 'ecs'],
 	['Amazon EKS', 'eks'],
 	['Lambda container images', 'lambda'],
 	['AWS Batch', 'batch'],
 	['Elastic Beanstalk', 'elastic-beanstalk'],
 	['ROSA', 'rosa'],
-	['Architecture', 'architecture'],
+];
+const TOPICS = [
 	['Networking', 'networking'],
 	['Observability', 'observability'],
 	['Security', 'security'],
-	['Cost engineering', 'cost'],
-	['Best practices', 'practices'],
-	['Incident Library', 'incidents'],
-	['About', 'about'],
+	['Cost (FinOps)', 'cost'],
 ];
+/** @param {[string, string][]} list */
+const groups = (list) => list.map(([label, dir]) => ({ label, collapsed: true, items: section(dir) }));
 
 export default defineConfig({
 	// Change when a custom domain is set up.
@@ -72,10 +74,26 @@ export default defineConfig({
 				MarkdownContent: './src/components/MarkdownContent.astro',
 			},
 			sidebar: [
-				{ label: 'Learning paths', link: '/paths/' },
-				{ label: 'Roadmap', link: '/roadmap/' },
-				{ label: 'Labs', link: '/labs/' },
-				...SECTIONS.map(([label, dir]) => ({ label, collapsed: true, items: section(dir) })),
+				{
+					label: 'Start here',
+					items: [
+						{ label: 'Learning paths', link: '/paths/' },
+						{ label: 'Choosing a service', slug: 'architecture/choosing-a-service' },
+						{ label: 'Foundations', collapsed: true, items: section('foundations') },
+					],
+				},
+				{ label: 'Services', items: groups(SERVICES) },
+				{ label: 'Topics', items: groups(TOPICS) },
+				{
+					label: 'Library',
+					items: [
+						{ label: 'Labs', link: '/labs/' },
+						{ label: 'Incident Library', collapsed: true, items: section('incidents') },
+						{ label: 'Best practices', collapsed: true, items: section('practices') },
+						{ label: 'Roadmap', link: '/roadmap/' },
+					],
+				},
+				{ label: 'About', collapsed: true, items: section('about') },
 			],
 		}),
 	],

@@ -3,6 +3,7 @@ title: Set CPU requests and limits deliberately on EKS
 description: AWS's EKS guidance on sizing requests and limits, and what a CPU limit actually does to your application's speed.
 atlas:
   type: practice
+  services: [EKS]
   status: draft
   last_reviewed: 2026-11-20
   level: intermediate

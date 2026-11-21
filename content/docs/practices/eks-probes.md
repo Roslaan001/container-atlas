@@ -3,6 +3,7 @@ title: Configure EKS probes for how your application behaves
 description: AWS's EKS guidance on liveness, readiness and startup probes, and what we measured when probes didn't match the application.
 atlas:
   type: practice
+  services: [EKS]
   status: draft
   last_reviewed: 2026-11-20
   level: intermediate

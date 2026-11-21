@@ -19,15 +19,21 @@ atlas:
       url: https://aws.amazon.com/elasticbeanstalk/pricing/
 ---
 
-## Available now
+import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
+
+## In this section
 
 | Page | Type | Runs |
 |---|---|---|
 | [Lab: your first Beanstalk Cluster environment](/elastic-beanstalk/cluster-first-environment/) | Lab | Your AWS account, about US$0.50 plus up to about US$1.00 while Beanstalk keeps its cluster |
 | [Lab: your first Beanstalk Standard environment](/elastic-beanstalk/standard-first-environment/) | Lab | Your AWS account, about US$0.10 |
 | [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/) | Guide (draft) | Read-only |
-| [The release that never went live](/incidents/beanstalk-release-never-live/) | Incident | Read-only; evidence from AWS (Cluster) |
-| [The deploy that succeeded](/incidents/beanstalk-deploy-that-succeeded/) | Incident | Read-only; evidence from AWS (Standard) |
+
+## Elsewhere on the site
+
+Incidents, best practices and labs filed in other sections that cover this service. This list is generated from each page's metadata, so it stays complete.
+
+<ServicePages domain="elastic-beanstalk" />
 
 ## Two kinds of environment
 
@@ -55,6 +61,4 @@ There is **no additional charge** for Elastic Beanstalk itself; you pay for the 
 
 - With default settings, a Standard environment deploys **all at once**: a healthy release gave about 19 seconds of 502 errors, and a broken one was reported as a success while 92 of 98 requests failed ([Standard lab](/elastic-beanstalk/standard-first-environment/), 2026-11-20).
 
-## Coming next
-
-More Elastic Beanstalk competencies are listed on the [roadmap](/roadmap/#elastic-beanstalk).
+The [roadmap](/roadmap/#elastic-beanstalk) lists every Elastic Beanstalk competency and where each one is taught.

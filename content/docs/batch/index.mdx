@@ -17,21 +17,26 @@ atlas:
       url: https://aws.amazon.com/batch/pricing/
 ---
 
-The AWS Batch section is being written. The [roadmap](/roadmap/#batch) shows every planned Batch competency and which ones already have content.
+import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
-## Available now
+The [roadmap](/roadmap/#batch) shows every Batch competency and where each one is taught.
+
+## In this section
 
 | Page | Type | Runs |
 |---|---|---|
 | [Lab: your first AWS Batch jobs on Fargate](/batch/first-job/) | Lab | Your AWS account, well under US$0.01 |
-| [Choosing an AWS container service](/architecture/choosing-a-service/) | Decision guide | Read-only |
-| [The overnight queue that never moved](/incidents/batch-stuck-runnable/) | Incident | Read-only; evidence from AWS |
-| [It keeps restarting](/incidents/container-exits-immediately/) | Incident | Why a job that finishes doesn't belong in an ECS service or a Kubernetes Deployment |
+
+## Elsewhere on the site
+
+Incidents, best practices and labs filed in other sections that cover this service. This list is generated from each page's metadata, so it stays complete.
+
+<ServicePages domain="batch" />
 
 ## Facts we've checked
 
 - There is **no additional charge** for AWS Batch. You pay for the compute and other AWS resources your jobs use ([AWS Batch pricing](https://aws.amazon.com/batch/pricing/), checked 2026-11-19).
 
-## Coming next
+## Further reading
 
-More Batch competencies are listed on the [roadmap](/roadmap/#batch). Meanwhile, the [AWS Batch best practices](https://docs.aws.amazon.com/batch/latest/userguide/best-practices.html) in the AWS documentation are the reference.
+For anything this section doesn't cover, the [AWS Batch best practices](https://docs.aws.amazon.com/batch/latest/userguide/best-practices.html) in the AWS documentation are the reference.
