@@ -29,7 +29,7 @@ atlas:
     - title: Simplify compute management with AWS Fargate (Amazon EKS)
       url: https://docs.aws.amazon.com/eks/latest/userguide/fargate.html
   known_limitations:
-    - The errors come from registering ECS task definitions, which AWS validates without running anything. The EKS behaviour (the 256 MB overhead and rounding up) is from the EKS documentation, not measured.
+    - The errors come from registering ECS task definitions, which AWS validates without running anything. The EKS rounding was measured with seven Pods on EKS on Fargate on 2026-11-21 (evidence/eks-fargate in the repository); a 4 vCPU / 30 GiB Pod was also tried but its result wasn't captured.
     - The table of sizes is AWS's, from the Fargate pricing page. We registered every pair in it (77, including the 32 vCPU sizes) on 2026-11-21, and all were accepted.
 ---
 
@@ -101,6 +101,20 @@ With EKS, you don't choose a task size. Fargate works it out from the Pod's requ
 3. It **rounds up** to the nearest size in the table above.
 
 So a Pod requesting 0.25 vCPU and 512 MiB becomes 0.25 vCPU with 1 GB: the 256 MB overhead pushes it past 0.5 GB. The size you pay for is in the Pod's `CapacityProvisioned` annotation (`kubectl describe pod`), not in `kubectl get nodes`, which reports a larger node.
+
+We ran Pods with different requests on EKS on Fargate and read that annotation:
+
+| Pod requests | Plus 256 MB | `CapacityProvisioned` |
+|---|---|---|
+| none | | 0.25vCPU 0.5GB |
+| 250m, 256Mi | 0.5 GB | 0.25vCPU 0.5GB |
+| 250m, 512Mi | 0.75 GB | **0.25vCPU 1GB** |
+| 250m, 1792Mi | 2 GB | 0.25vCPU 2GB |
+| 500m, 1Gi | 1.25 GB | **0.5vCPU 2GB** (0.5 vCPU starts at 1 GB, in 1 GB steps) |
+| 1, 1792Mi | 2 GB | 1vCPU 2GB |
+| 1, 2Gi | 2.25 GB | **1vCPU 3GB** |
+
+Every result matches the rule. The expensive cases are the ones where a round-number request, such as `2Gi`, lands just past a size once the 256 MB is added: that Pod pays for 3 GB. Requesting 1792Mi instead fits in 2 GB.
 
 ## Settings Fargate refuses
 

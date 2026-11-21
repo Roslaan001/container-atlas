@@ -1,0 +1,7 @@
+POD             CPU    MEM      PROVISIONED      STATUS
+c1-m1792mi      1      1792Mi   1vCPU 2GB        Running
+c1-m2gi         1      2Gi      1vCPU 3GB        Running
+c250m-m1792mi   250m   1792Mi   0.25vCPU 2GB     Running
+c250m-m256mi    250m   256Mi    0.25vCPU 0.5GB   Running
+c250m-m512mi    250m   512Mi    0.25vCPU 1GB     Running
+c500m-m1gi      500m   1Gi      0.5vCPU 2GB      Running
