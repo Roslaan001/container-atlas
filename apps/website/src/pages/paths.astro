@@ -124,6 +124,10 @@ const paths = ROLES.map((role) => {
 		to do, with the page that teaches it. Steps marked <em>prerequisite</em> belong to another role but are needed by a
 		later step. Paths are generated from the roadmap, so they grow as content is added.
 	</p>
+	<p>
+		Mark your progress on the <a href="/roadmap/">roadmap</a> (under "Track your progress"); it shows here too. A step
+		counts as done when it's <strong>Demonstrated</strong>: you can do its outcome on your own, not just read about it.
+	</p>
 
 	<nav class="atlas-path-nav" aria-label="Roles">
 		{paths.map(({ role }) => <a href={`#${role}`}>{ROLE_LABEL[role]}</a>)}
@@ -135,6 +139,7 @@ const paths = ROLES.map((role) => {
 				<h2 id={role}>{ROLE_LABEL[role]}</h2>
 				<p>
 					{ROLE_INTRO[role]} {steps.length} steps in {stages.length} stages, {steps.filter((s) => s.page).length} with content.
+					<span class="progress-count" data-of={steps.length}></span>
 				</p>
 				{stages.map((stage, i) => (
 					<details class="atlas-stage" open={i === 0}>
@@ -142,12 +147,14 @@ const paths = ROLES.map((role) => {
 							<span class="stage-name">Stage {i + 1}: {stage.label}</span>
 							<span class="meta">
 								{stage.steps.length} steps, {stage.steps.filter((s) => s.page).length} with content
+								<span class="progress-count" data-of={stage.steps.length}></span>
 							</span>
 						</summary>
 						<p class="stage-intro">{stage.intro}</p>
 						<ol start={stage.steps[0].n}>
 							{stage.steps.map(({ id, c, own, page }) => (
-								<li>
+								<li data-competency={id}>
+									<span class="state" hidden></span>
 									<span class="title">
 										{page ? <a href={page.href}>{c.data.title}</a> : c.data.title}
 									</span>
@@ -168,7 +175,43 @@ const paths = ROLES.map((role) => {
 	}
 </StarlightPage>
 
+<script>
+	import { getAll, watch, STATE_LABEL } from '../progress';
+
+	// Show the progress recorded on the roadmap. Nothing is shown until something has been recorded.
+	watch(() => {
+		const all = getAll();
+		const any = Object.keys(all).length > 0;
+		document.querySelectorAll<HTMLElement>('li[data-competency]').forEach((li) => {
+			const s = all[li.dataset.competency!];
+			const el = li.querySelector<HTMLElement>('.state')!;
+			el.hidden = !s;
+			el.textContent = s ? STATE_LABEL[s] : '';
+			el.dataset.state = s ?? '';
+		});
+		// Each count sits in a role's intro or a stage's summary; count the steps that container holds.
+		document.querySelectorAll<HTMLElement>('.progress-count').forEach((el) => {
+			const scope = el.closest('summary') ? el.closest('details')! : el.closest('section')!;
+			const ids = [...scope.querySelectorAll<HTMLElement>('li[data-competency]')].map((li) => li.dataset.competency!);
+			const done = ids.filter((id) => all[id] === 'demonstrated').length;
+			el.textContent = any ? ` · ${done} of ${el.dataset.of} demonstrated` : '';
+		});
+	});
+</script>
+
 <style>
+	.atlas-path .state {
+		font-size: var(--sl-text-xs);
+		font-weight: 600;
+		padding: 0 0.4rem;
+		border-radius: 999px;
+		border: 1px solid var(--sl-color-gray-4);
+		margin-inline-end: 0.4rem;
+	}
+	.atlas-path .state[data-state='demonstrated'] {
+		border-color: var(--sl-color-green-high);
+		color: var(--sl-color-green-high);
+	}
 	.atlas-path-nav {
 		display: flex;
 		flex-wrap: wrap;
