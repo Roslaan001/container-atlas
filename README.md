@@ -42,6 +42,18 @@ npm run dev      # http://localhost:4321
 npm run check    # content checks, build and internal link check (what CI runs)
 ```
 
+Or skip the setup: the repository has a dev container (`.devcontainer/`) with Node.js, Docker, the AWS CLI and kubectl, so it opens ready to use in GitHub Codespaces or in an editor with Dev Containers support. The same environment runs the foundations lessons and the labs.
+
+### Update prices
+
+The [cost estimator](https://container-atlas.abdulsomad005.workers.dev/pricing/) reads `content/pricing/prices.json`, a dated snapshot of the AWS Price List. To refresh it (needs the AWS CLI with any credentials, for EC2 prices):
+
+```console
+node scripts/update-prices.mjs
+```
+
+Check the diff before committing. If ROSA's fees changed, update `ROSA_FEES` in the script from the ROSA pricing page.
+
 ## Deploy
 
 The site is deployed to Cloudflare as static assets only, with no Worker code. The configuration is in `apps/website/wrangler.jsonc`.

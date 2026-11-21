@@ -143,6 +143,7 @@
 						<header><strong>${NAMES[s]}</strong> <span class="tier">${tier(s)}</span></header>
 						${items ? `<ul>${items}</ul>` : '<p class="hint">No rule mentioned this service for your answers.</p>'}
 						<p class="change"><strong>What would change this:</strong> ${esc(CHANGES[s])}</p>
+						${disq(s) ? '' : `<p class="estimate"><a href="/pricing/?service=${s}">Estimate what ${NAMES[s]} would cost</a></p>`}
 					</article>`;
 				})
 				.join('');

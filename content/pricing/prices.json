@@ -1,0 +1,762 @@
+{
+	"priced_on": "2026-11-21",
+	"currency": "USD",
+	"sources": {
+		"bulk": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/{AmazonECS,AWSLambda,AmazonEKS,AWSELB}/current/{region}/index.json",
+		"ec2": "AWS Price List Query API: aws pricing get-products --service-code AmazonEC2 (Linux, shared tenancy, on-demand)",
+		"rosa": "https://aws.amazon.com/rosa/pricing/"
+	},
+	"rosa": {
+		"checked_on": "2026-11-20",
+		"source": "https://aws.amazon.com/rosa/pricing/",
+		"cluster_per_hour": 0.25,
+		"worker_per_4_vcpu_hour": 0.171,
+		"min_workers": 2
+	},
+	"regions": {
+		"us-east-1": {
+			"name": "US East (N. Virginia)",
+			"fargate": {
+				"x86": {
+					"vcpu_hour": 0.04048,
+					"gb_hour": 0.004445
+				},
+				"arm": {
+					"vcpu_hour": 0.03238,
+					"gb_hour": 0.00356
+				}
+			},
+			"lambda": {
+				"x86": {
+					"gb_second": 0.0000166667,
+					"request": 2e-7
+				},
+				"arm": {
+					"gb_second": 0.0000133334,
+					"request": 2e-7
+				}
+			},
+			"eks": {
+				"cluster_hour": 0.1,
+				"extended_support_cluster_hour": 0.5
+			},
+			"alb": {
+				"hour": 0.0225,
+				"lcu_hour": 0.008
+			},
+			"instances": {
+				"t3.medium": {
+					"usd_per_hour": 0.0416,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.00499
+				},
+				"t3.large": {
+					"usd_per_hour": 0.0832,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.00998
+				},
+				"m5.large": {
+					"usd_per_hour": 0.096,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01152
+				},
+				"m5.xlarge": {
+					"usd_per_hour": 0.192,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.02304
+				},
+				"m6i.large": {
+					"usd_per_hour": 0.096,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01152
+				},
+				"m6i.xlarge": {
+					"usd_per_hour": 0.192,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.02304
+				},
+				"m7i.large": {
+					"usd_per_hour": 0.1008,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.0121
+				},
+				"m7i.xlarge": {
+					"usd_per_hour": 0.2016,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.02419
+				},
+				"m7g.large": {
+					"usd_per_hour": 0.0816,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.00979
+				},
+				"m7g.xlarge": {
+					"usd_per_hour": 0.1632,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.01958
+				},
+				"c7i.large": {
+					"usd_per_hour": 0.08925,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01071
+				},
+				"c7g.large": {
+					"usd_per_hour": 0.0725,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.0087
+				},
+				"r7i.large": {
+					"usd_per_hour": 0.1323,
+					"vcpu": 2,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01588
+				}
+			}
+		},
+		"us-west-2": {
+			"name": "US West (Oregon)",
+			"fargate": {
+				"x86": {
+					"vcpu_hour": 0.04048,
+					"gb_hour": 0.004445
+				},
+				"arm": {
+					"vcpu_hour": 0.03238,
+					"gb_hour": 0.00356
+				}
+			},
+			"lambda": {
+				"x86": {
+					"gb_second": 0.0000166667,
+					"request": 2e-7
+				},
+				"arm": {
+					"gb_second": 0.0000133334,
+					"request": 2e-7
+				}
+			},
+			"eks": {
+				"cluster_hour": 0.1,
+				"extended_support_cluster_hour": 0.5
+			},
+			"alb": {
+				"hour": 0.0225,
+				"lcu_hour": 0.008
+			},
+			"instances": {
+				"t3.medium": {
+					"usd_per_hour": 0.0416,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.00499
+				},
+				"t3.large": {
+					"usd_per_hour": 0.0832,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.00998
+				},
+				"m5.large": {
+					"usd_per_hour": 0.096,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01152
+				},
+				"m5.xlarge": {
+					"usd_per_hour": 0.192,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.02304
+				},
+				"m6i.large": {
+					"usd_per_hour": 0.096,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01152
+				},
+				"m6i.xlarge": {
+					"usd_per_hour": 0.192,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.02304
+				},
+				"m7i.large": {
+					"usd_per_hour": 0.1008,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.0121
+				},
+				"m7i.xlarge": {
+					"usd_per_hour": 0.2016,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.02419
+				},
+				"m7g.large": {
+					"usd_per_hour": 0.0816,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.00979
+				},
+				"m7g.xlarge": {
+					"usd_per_hour": 0.1632,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.01958
+				},
+				"c7i.large": {
+					"usd_per_hour": 0.08925,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01071
+				},
+				"c7g.large": {
+					"usd_per_hour": 0.0725,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.0087
+				},
+				"r7i.large": {
+					"usd_per_hour": 0.1323,
+					"vcpu": 2,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01588
+				}
+			}
+		},
+		"eu-west-1": {
+			"name": "Europe (Ireland)",
+			"fargate": {
+				"x86": {
+					"vcpu_hour": 0.04048,
+					"gb_hour": 0.004445
+				},
+				"arm": {
+					"vcpu_hour": 0.03238,
+					"gb_hour": 0.00356
+				}
+			},
+			"lambda": {
+				"x86": {
+					"gb_second": 0.0000166667,
+					"request": 2e-7
+				},
+				"arm": {
+					"gb_second": 0.0000133334,
+					"request": 2e-7
+				}
+			},
+			"eks": {
+				"cluster_hour": 0.1,
+				"extended_support_cluster_hour": 0.5
+			},
+			"alb": {
+				"hour": 0.0252,
+				"lcu_hour": 0.008
+			},
+			"instances": {
+				"t3.medium": {
+					"usd_per_hour": 0.0456,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.00547
+				},
+				"t3.large": {
+					"usd_per_hour": 0.0912,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01094
+				},
+				"m5.large": {
+					"usd_per_hour": 0.107,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01284
+				},
+				"m5.xlarge": {
+					"usd_per_hour": 0.214,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.02568
+				},
+				"m6i.large": {
+					"usd_per_hour": 0.107,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01284
+				},
+				"m6i.xlarge": {
+					"usd_per_hour": 0.214,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.02568
+				},
+				"m7i.large": {
+					"usd_per_hour": 0.11235,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01348
+				},
+				"m7i.xlarge": {
+					"usd_per_hour": 0.2247,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.02696
+				},
+				"m7g.large": {
+					"usd_per_hour": 0.091,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.01092
+				},
+				"m7g.xlarge": {
+					"usd_per_hour": 0.1819,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.02183
+				},
+				"c7i.large": {
+					"usd_per_hour": 0.09576,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01149
+				},
+				"c7g.large": {
+					"usd_per_hour": 0.0775,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.0093
+				},
+				"r7i.large": {
+					"usd_per_hour": 0.14805,
+					"vcpu": 2,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01777
+				}
+			}
+		},
+		"eu-west-2": {
+			"name": "Europe (London)",
+			"fargate": {
+				"x86": {
+					"vcpu_hour": 0.04656,
+					"gb_hour": 0.00511
+				},
+				"arm": {
+					"vcpu_hour": 0.03725,
+					"gb_hour": 0.00409
+				}
+			},
+			"lambda": {
+				"x86": {
+					"gb_second": 0.0000166667,
+					"request": 2e-7
+				},
+				"arm": {
+					"gb_second": 0.0000133334,
+					"request": 2e-7
+				}
+			},
+			"eks": {
+				"cluster_hour": 0.1,
+				"extended_support_cluster_hour": 0.5
+			},
+			"alb": {
+				"hour": 0.02646,
+				"lcu_hour": 0.0084
+			},
+			"instances": {
+				"t3.medium": {
+					"usd_per_hour": 0.0472,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.00566
+				},
+				"t3.large": {
+					"usd_per_hour": 0.0944,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01133
+				},
+				"m5.large": {
+					"usd_per_hour": 0.111,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01332
+				},
+				"m5.xlarge": {
+					"usd_per_hour": 0.222,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.02664
+				},
+				"m6i.large": {
+					"usd_per_hour": 0.111,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01332
+				},
+				"m6i.xlarge": {
+					"usd_per_hour": 0.222,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.02664
+				},
+				"m7i.large": {
+					"usd_per_hour": 0.11655,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01399
+				},
+				"m7i.xlarge": {
+					"usd_per_hour": 0.2331,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.02797
+				},
+				"m7g.large": {
+					"usd_per_hour": 0.0944,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.01133
+				},
+				"m7g.xlarge": {
+					"usd_per_hour": 0.1887,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.02264
+				},
+				"c7i.large": {
+					"usd_per_hour": 0.10605,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01273
+				},
+				"c7g.large": {
+					"usd_per_hour": 0.0859,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.01031
+				},
+				"r7i.large": {
+					"usd_per_hour": 0.1554,
+					"vcpu": 2,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01865
+				}
+			}
+		},
+		"eu-central-1": {
+			"name": "Europe (Frankfurt)",
+			"fargate": {
+				"x86": {
+					"vcpu_hour": 0.04656,
+					"gb_hour": 0.00511
+				},
+				"arm": {
+					"vcpu_hour": 0.03725,
+					"gb_hour": 0.00409
+				}
+			},
+			"lambda": {
+				"x86": {
+					"gb_second": 0.0000166667,
+					"request": 2e-7
+				},
+				"arm": {
+					"gb_second": 0.0000133334,
+					"request": 2e-7
+				}
+			},
+			"eks": {
+				"cluster_hour": 0.1,
+				"extended_support_cluster_hour": 0.5
+			},
+			"alb": {
+				"hour": 0.027,
+				"lcu_hour": 0.008
+			},
+			"instances": {
+				"t3.medium": {
+					"usd_per_hour": 0.048,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.00576
+				},
+				"t3.large": {
+					"usd_per_hour": 0.096,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01152
+				},
+				"m5.large": {
+					"usd_per_hour": 0.115,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.0138
+				},
+				"m5.xlarge": {
+					"usd_per_hour": 0.23,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.0276
+				},
+				"m6i.large": {
+					"usd_per_hour": 0.115,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.0138
+				},
+				"m6i.xlarge": {
+					"usd_per_hour": 0.23,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.0276
+				},
+				"m7i.large": {
+					"usd_per_hour": 0.12075,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01449
+				},
+				"m7i.xlarge": {
+					"usd_per_hour": 0.2415,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.02898
+				},
+				"m7g.large": {
+					"usd_per_hour": 0.0978,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.01174
+				},
+				"m7g.xlarge": {
+					"usd_per_hour": 0.1955,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.02346
+				},
+				"c7i.large": {
+					"usd_per_hour": 0.10185,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01222
+				},
+				"c7g.large": {
+					"usd_per_hour": 0.0825,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.0099
+				},
+				"r7i.large": {
+					"usd_per_hour": 0.1596,
+					"vcpu": 2,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01915
+				}
+			}
+		},
+		"ap-southeast-1": {
+			"name": "Asia Pacific (Singapore)",
+			"fargate": {
+				"x86": {
+					"vcpu_hour": 0.05056,
+					"gb_hour": 0.00553
+				},
+				"arm": {
+					"vcpu_hour": 0.04045,
+					"gb_hour": 0.00442
+				}
+			},
+			"lambda": {
+				"x86": {
+					"gb_second": 0.0000166667,
+					"request": 2e-7
+				},
+				"arm": {
+					"gb_second": 0.0000133334,
+					"request": 2e-7
+				}
+			},
+			"eks": {
+				"cluster_hour": 0.1,
+				"extended_support_cluster_hour": 0.5
+			},
+			"alb": {
+				"hour": 0.0252,
+				"lcu_hour": 0.008
+			},
+			"instances": {
+				"t3.medium": {
+					"usd_per_hour": 0.0528,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.00634
+				},
+				"t3.large": {
+					"usd_per_hour": 0.1056,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01267
+				},
+				"m5.large": {
+					"usd_per_hour": 0.12,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.0144
+				},
+				"m5.xlarge": {
+					"usd_per_hour": 0.24,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.0288
+				},
+				"m6i.large": {
+					"usd_per_hour": 0.12,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.0144
+				},
+				"m6i.xlarge": {
+					"usd_per_hour": 0.24,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.0288
+				},
+				"m7i.large": {
+					"usd_per_hour": 0.126,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01512
+				},
+				"m7i.xlarge": {
+					"usd_per_hour": 0.252,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.03024
+				},
+				"m7g.large": {
+					"usd_per_hour": 0.102,
+					"vcpu": 2,
+					"memory_gib": 8,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.01224
+				},
+				"m7g.xlarge": {
+					"usd_per_hour": 0.204,
+					"vcpu": 4,
+					"memory_gib": 16,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.02448
+				},
+				"c7i.large": {
+					"usd_per_hour": 0.1029,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01235
+				},
+				"c7g.large": {
+					"usd_per_hour": 0.0833,
+					"vcpu": 2,
+					"memory_gib": 4,
+					"arm": true,
+					"eks_auto_mode_fee_per_hour": 0.01
+				},
+				"r7i.large": {
+					"usd_per_hour": 0.1596,
+					"vcpu": 2,
+					"memory_gib": 16,
+					"arm": false,
+					"eks_auto_mode_fee_per_hour": 0.01915
+				}
+			}
+		}
+	}
+}

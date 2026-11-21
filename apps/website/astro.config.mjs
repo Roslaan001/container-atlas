@@ -79,6 +79,7 @@ export default defineConfig({
 					items: [
 						{ label: 'Learning paths', link: '/paths/' },
 						{ label: 'Choosing a service', slug: 'architecture/choosing-a-service' },
+						{ label: 'Cost estimator', link: '/pricing/' },
 						{ label: 'Foundations', collapsed: true, items: section('foundations') },
 					],
 				},

@@ -28,6 +28,8 @@ Cost engineering here means three habits: **know the cost shape** of what you ru
 | Plan around service quotas | [Beanstalk Standard lab](/elastic-beanstalk/standard-first-environment/): an Immutable deploy that hung on an 8-vCPU quota |
 | Prove that cleanup worked | Every AWS lab ends with `verify-cleanup.sh`; the [lab safety standard](/about/lab-safety/) explains why |
 
+To estimate a workload's monthly bill on each service before you build it, use the [cost estimator](/pricing/). It shows the formula behind every line.
+
 The [Labs page](/labs/) lists every lab with its cost to finish and its cost per hour if left running.
 
 The [roadmap](/roadmap/#finops) lists every cost competency and which ones have content.

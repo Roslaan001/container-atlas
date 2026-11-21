@@ -1,0 +1,378 @@
+---
+// Cost estimator. Prices come from content/pricing/prices.json, a dated snapshot of official AWS price
+// data written by scripts/update-prices.mjs; the arithmetic runs in the browser and every line of the
+// result shows its formula. The whole form is kept in the URL so a team can share an estimate.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import prices from '../../../../content/pricing/prices.json';
+
+const regions = Object.entries(prices.regions).map(([id, r]) => ({ id, name: r.name }));
+const instanceTypes = Object.entries(prices.regions['us-east-1'].instances).map(([id, i]) => ({
+	id,
+	label: `${id} (${i.vcpu} vCPU, ${i.memory_gib} GiB${i.arm ? ', Arm' : ''})`,
+}));
+---
+
+<StarlightPage
+	frontmatter={{
+		title: 'Container cost estimator',
+		description: 'Estimate the monthly AWS bill for a container workload on ECS, EKS, Lambda, Batch, Elastic Beanstalk or ROSA, with every formula shown.',
+		tableOfContents: false,
+	}}
+>
+	<p>
+		Describe the workload, pick the service you're considering, and see the monthly on-demand cost with the formula
+		behind each line. Not sure which service fits? <a href="/architecture/choosing-a-service/">Choosing a service</a>{' '}
+		links each recommendation here.
+	</p>
+	<p class="est-note">
+		Prices are AWS on-demand list prices in US dollars from the AWS Price List, saved on{' '}
+		<strong>{prices.priced_on}</strong>. This is an estimate, not a quote: check it in the{' '}
+		<a href="https://calculator.aws/" rel="external">AWS Pricing Calculator</a> before you commit to a budget.
+	</p>
+
+	<form id="est" class="est">
+		<fieldset>
+			<legend>Service and Region</legend>
+			<label>
+				Service
+				<select name="service">
+					<option value="ecs">Amazon ECS on Fargate</option>
+					<option value="eks">Amazon EKS Auto Mode</option>
+					<option value="lambda">AWS Lambda (container image)</option>
+					<option value="batch">AWS Batch on Fargate</option>
+					<option value="beanstalk">AWS Elastic Beanstalk (Standard)</option>
+					<option value="rosa">ROSA with hosted control planes</option>
+				</select>
+			</label>
+			<label>
+				Region
+				<select name="region">
+					{regions.map((r) => <option value={r.id} selected={r.id === 'us-east-1'}>{r.name} ({r.id})</option>)}
+				</select>
+			</label>
+		</fieldset>
+
+		<fieldset data-for="ecs eks beanstalk rosa">
+			<legend>Always-on service</legend>
+			<label>Copies running (tasks, pods or instances) <input name="copies" type="number" min="1" step="1" value="2" /></label>
+			<label data-for="ecs eks rosa">vCPU per copy <input name="vcpu" type="number" min="0.25" step="0.25" value="0.5" /></label>
+			<label data-for="ecs eks rosa">Memory per copy (GB) <input name="mem" type="number" min="0.5" step="0.5" value="1" /></label>
+			<label>Hours running per month <input name="hours" type="number" min="1" max="744" step="1" value="730" /></label>
+			<label class="check"><input name="alb" type="checkbox" checked /> Application Load Balancer in front</label>
+			<label data-needs="alb">Average load balancer capacity units (LCUs) <input name="lcu" type="number" min="0" step="0.5" value="1" /></label>
+		</fieldset>
+
+		<fieldset data-for="eks beanstalk rosa">
+			<legend>Nodes</legend>
+			<label>
+				Instance type
+				<select name="itype">
+					{instanceTypes.map((t) => <option value={t.id} selected={t.id === 'm7i.large'}>{t.label}</option>)}
+				</select>
+			</label>
+			<label data-for="eks rosa">Number of nodes (0 = work it out from the copies) <input name="nodes" type="number" min="0" step="1" value="0" /></label>
+			<p class="hint" data-for="beanstalk">A Standard environment runs one copy of your application per instance.</p>
+		</fieldset>
+
+		<fieldset data-for="lambda">
+			<legend>Function</legend>
+			<label>Requests per month <input name="requests" type="number" min="0" step="1000" value="1000000" /></label>
+			<label>Average duration (ms) <input name="duration" type="number" min="1" step="1" value="200" /></label>
+			<label>Memory (MB) <input name="lmem" type="number" min="128" max="10240" step="64" value="512" /></label>
+		</fieldset>
+
+		<fieldset data-for="batch">
+			<legend>Jobs</legend>
+			<label>Jobs per month <input name="jobs" type="number" min="0" step="1" value="100" /></label>
+			<label>Minutes per job <input name="minutes" type="number" min="1" step="1" value="10" /></label>
+			<label>vCPU per job <input name="jvcpu" type="number" min="0.25" step="0.25" value="1" /></label>
+			<label>Memory per job (GB) <input name="jmem" type="number" min="0.5" step="0.5" value="2" /></label>
+		</fieldset>
+
+		<fieldset data-for="ecs lambda batch">
+			<legend>CPU architecture</legend>
+			<label class="check"><input type="radio" name="arch" value="x86" checked /> x86_64</label>
+			<label class="check"><input type="radio" name="arch" value="arm" /> Arm64 (Graviton)</label>
+		</fieldset>
+	</form>
+
+	<section id="est-out" class="est-out" aria-live="polite"></section>
+
+	<h2 id="not-included">Not included</h2>
+	<ul>
+		<li>Data transfer out to the internet and between Availability Zones.</li>
+		<li>NAT gateways and public IPv4 addresses. <a href="/cost/idle-costs/">Costs that keep running</a> shows what these add.</li>
+		<li>CloudWatch Logs, ECR image storage, and EBS volumes attached to nodes.</li>
+		<li>The AWS Free Tier, Savings Plans, Reserved Instances and Spot, all of which lower the bill.</li>
+		<li>System pods and agents on nodes. The node count assumes about 90% of a node's vCPU and 80% of its memory is available to your workload.</li>
+	</ul>
+	<p>
+		Prices are refreshed with <code>scripts/update-prices.mjs</code> in the repository, which reads the AWS Price List.
+		ROSA's service fees aren't in the Price List; they come from the <a href={prices.rosa.source} rel="external">ROSA pricing page</a>,
+		checked on {prices.rosa.checked_on}.
+	</p>
+
+	<script type="application/json" id="est-prices" set:html={JSON.stringify(prices)} />
+</StarlightPage>
+
+<script>
+	type Arch = 'x86' | 'arm';
+	interface Instance { usd_per_hour: number; vcpu: number; memory_gib: number; arm: boolean; eks_auto_mode_fee_per_hour: number }
+	interface Region {
+		name: string;
+		fargate: Record<Arch, { vcpu_hour: number; gb_hour: number }>;
+		lambda: Record<Arch, { gb_second: number; request: number }>;
+		eks: { cluster_hour: number; extended_support_cluster_hour: number };
+		alb: { hour: number; lcu_hour: number };
+		instances: Record<string, Instance>;
+	}
+	interface Prices {
+		priced_on: string;
+		rosa: { cluster_per_hour: number; worker_per_4_vcpu_hour: number; min_workers: number };
+		regions: Record<string, Region>;
+	}
+	type Line = { item: string; how: string; usd: number };
+
+	const P: Prices = JSON.parse(document.getElementById('est-prices')!.textContent!);
+	const form = document.getElementById('est') as HTMLFormElement;
+	const out = document.getElementById('est-out')!;
+
+	const usd = (n: number) =>
+		n === 0 ? 'US$0.00' : n < 0.01 ? 'under US$0.01' : `US$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+	const rate = (n: number) => `$${Number(n.toPrecision(4))}`;
+	const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+	const nodes = (n: number) => `${n} node${n === 1 ? '' : 's'}`;
+	const num = (name: string, min = 0) => {
+		const v = Number((form.elements.namedItem(name) as HTMLInputElement).value);
+		return Number.isFinite(v) ? Math.max(min, v) : min;
+	};
+	const val = (name: string) => (form.elements.namedItem(name) as RadioNodeList | HTMLSelectElement).value;
+	const checked = (name: string) => (form.elements.namedItem(name) as HTMLInputElement).checked;
+
+	function alb(r: Region, hours: number): Line[] {
+		if (!checked('alb')) return [];
+		const lcu = num('lcu');
+		const lines: Line[] = [{ item: 'Application Load Balancer', how: `${fmt(hours)} h × ${rate(r.alb.hour)}/h`, usd: hours * r.alb.hour }];
+		if (lcu > 0) lines.push({ item: 'Load balancer capacity units', how: `${fmt(lcu)} LCU × ${fmt(hours)} h × ${rate(r.alb.lcu_hour)}/LCU-h`, usd: lcu * hours * r.alb.lcu_hour });
+		return lines;
+	}
+
+	function nodesFor(i: Instance, copies: number, vcpu: number, mem: number, min: number) {
+		const asked = Math.round(num('nodes'));
+		if (asked > 0) return { n: Math.max(asked, min), auto: false };
+		const byCpu = Math.ceil((copies * vcpu) / (i.vcpu * 0.9));
+		const byMem = Math.ceil((copies * mem) / (i.memory_gib * 0.8));
+		return { n: Math.max(byCpu, byMem, min, 1), auto: true };
+	}
+
+	function estimate(): { lines: Line[]; notes: string[] } {
+		const service = val('service');
+		const r = P.regions[val('region')];
+		const arch = val('arch') as Arch;
+		const hours = num('hours', 1);
+		const copies = Math.max(1, Math.round(num('copies', 1)));
+		const vcpu = num('vcpu', 0.25);
+		const mem = num('mem', 0.5);
+		const lines: Line[] = [];
+		const notes: string[] = [];
+
+		if (service === 'ecs') {
+			const f = r.fargate[arch];
+			lines.push(
+				{ item: `Fargate vCPU (${arch === 'arm' ? 'Arm' : 'x86'})`, how: `${copies} × ${fmt(vcpu)} vCPU × ${fmt(hours)} h × ${rate(f.vcpu_hour)}/vCPU-h`, usd: copies * vcpu * hours * f.vcpu_hour },
+				{ item: 'Fargate memory', how: `${copies} × ${fmt(mem)} GB × ${fmt(hours)} h × ${rate(f.gb_hour)}/GB-h`, usd: copies * mem * hours * f.gb_hour },
+				...alb(r, hours),
+			);
+			notes.push('Fargate accepts only certain vCPU and memory pairs; for example, 0.5 vCPU allows 1 to 4 GB. AWS bills the size you request.');
+			notes.push('There is no extra charge for ECS itself.');
+		} else if (service === 'batch') {
+			const f = r.fargate[arch];
+			const jobs = Math.round(num('jobs'));
+			const h = num('minutes', 1) / 60;
+			const jv = num('jvcpu', 0.25);
+			const jm = num('jmem', 0.5);
+			lines.push(
+				{ item: `Fargate vCPU (${arch === 'arm' ? 'Arm' : 'x86'})`, how: `${fmt(jobs)} jobs × ${fmt(h)} h × ${fmt(jv)} vCPU × ${rate(f.vcpu_hour)}/vCPU-h`, usd: jobs * h * jv * f.vcpu_hour },
+				{ item: 'Fargate memory', how: `${fmt(jobs)} jobs × ${fmt(h)} h × ${fmt(jm)} GB × ${rate(f.gb_hour)}/GB-h`, usd: jobs * h * jm * f.gb_hour },
+			);
+			notes.push('There is no extra charge for AWS Batch: you pay for the compute your jobs use. Fargate bills per second with a one-minute minimum.');
+		} else if (service === 'lambda') {
+			const l = r.lambda[arch];
+			const req = Math.round(num('requests'));
+			const gbs = req * (num('duration', 1) / 1000) * (num('lmem', 128) / 1024);
+			lines.push(
+				{ item: 'Requests', how: `${fmt(req)} × ${rate(l.request * 1e6)} per million`, usd: req * l.request },
+				{ item: `Compute (${arch === 'arm' ? 'Arm' : 'x86'})`, how: `${fmt(gbs)} GB-seconds × ${rate(l.gb_second)}/GB-s`, usd: gbs * l.gb_second },
+			);
+			notes.push('Compute uses the first pricing tier. Very large workloads (billions of GB-seconds a month) get lower tiers.');
+			notes.push('The monthly Free Tier (1 million requests and 400,000 GB-seconds) isn’t subtracted.');
+		} else {
+			const type = val('itype');
+			const i = r.instances[type];
+			if (service === 'beanstalk') {
+				lines.push({ item: `EC2 ${type}`, how: `${copies} instances × ${fmt(hours)} h × ${rate(i.usd_per_hour)}/h`, usd: copies * hours * i.usd_per_hour }, ...alb(r, hours));
+				notes.push('There is no extra charge for Elastic Beanstalk. A Beanstalk Cluster environment runs on an EKS Auto Mode cluster instead: estimate it as EKS Auto Mode.');
+			} else {
+				const min = service === 'rosa' ? P.rosa.min_workers : 1;
+				const { n, auto } = nodesFor(i, copies, vcpu, mem, min);
+				if (auto) notes.push(`${n} node${n > 1 ? 's' : ''} of ${type} fit ${copies} copies of ${fmt(vcpu)} vCPU and ${fmt(mem)} GB, leaving room for system pods.`);
+				if (service === 'eks') {
+					lines.push(
+						{ item: 'EKS cluster', how: `${fmt(hours)} h × ${rate(r.eks.cluster_hour)}/h`, usd: hours * r.eks.cluster_hour },
+						{ item: `EC2 ${type}`, how: `${nodes(n)} × ${fmt(hours)} h × ${rate(i.usd_per_hour)}/h`, usd: n * hours * i.usd_per_hour },
+						{ item: 'EKS Auto Mode management', how: `${nodes(n)} × ${fmt(hours)} h × ${rate(i.eks_auto_mode_fee_per_hour)}/h`, usd: n * hours * i.eks_auto_mode_fee_per_hour },
+						...alb(r, hours),
+					);
+					notes.push(`The cluster fee is for a Kubernetes version in standard support. A version in extended support adds ${rate(r.eks.extended_support_cluster_hour)} per hour.`);
+				} else {
+					lines.push(
+						{ item: 'ROSA cluster fee', how: `${fmt(hours)} h × ${rate(P.rosa.cluster_per_hour)}/h`, usd: hours * P.rosa.cluster_per_hour },
+						{ item: 'ROSA worker fee', how: `${nodes(n)} × ${i.vcpu / 4} × ${fmt(hours)} h × ${rate(P.rosa.worker_per_4_vcpu_hour)} per 4 vCPU-h`, usd: n * (i.vcpu / 4) * hours * P.rosa.worker_per_4_vcpu_hour },
+						{ item: `EC2 ${type}`, how: `${nodes(n)} × ${fmt(hours)} h × ${rate(i.usd_per_hour)}/h`, usd: n * hours * i.usd_per_hour },
+						...alb(r, hours),
+					);
+					notes.push(`ROSA needs at least ${P.rosa.min_workers} worker nodes. Its service fees are on top of the EC2 instances it runs on.`);
+					if (checked('alb')) notes.push('ROSA creates its own load balancers for its ingress routers; the load balancer lines approximate one of them.');
+				}
+			}
+		}
+		return { lines, notes };
+	}
+
+	// Show only the fields that apply to the chosen service.
+	function toggle() {
+		const service = val('service');
+		form.querySelectorAll<HTMLElement>('[data-for]').forEach((el) => (el.hidden = !el.dataset.for!.split(' ').includes(service)));
+		form.querySelectorAll<HTMLElement>('[data-needs]').forEach((el) => (el.hidden = !checked(el.dataset.needs!)));
+	}
+
+	function render() {
+		toggle();
+		const { lines, notes } = estimate();
+		const total = lines.reduce((s, l) => s + l.usd, 0);
+		const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+		out.innerHTML =
+			`<h2>Estimated monthly cost</h2><p class="est-total">${usd(total)} <span>per month, ${esc(P.regions[val('region')].name)}</span></p>` +
+			`<div class="est-table"><table><thead><tr><th>Item</th><th>How it's worked out</th><th>Monthly</th></tr></thead><tbody>` +
+			lines.map((l) => `<tr><td>${esc(l.item)}</td><td>${esc(l.how)}</td><td>${usd(l.usd)}</td></tr>`).join('') +
+			`</tbody></table></div>` +
+			(notes.length ? `<ul class="est-notes">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '') +
+			`<p><button type="button" id="est-copy">Copy a link to this estimate</button> <span id="est-copied" role="status"></span></p>`;
+		document.getElementById('est-copy')!.addEventListener('click', async () => {
+			const msg = document.getElementById('est-copied')!;
+			try {
+				await navigator.clipboard.writeText(location.href);
+				msg.textContent = 'Link copied.';
+			} catch {
+				msg.textContent = 'Copy the address from your browser’s address bar.';
+			}
+		});
+		save();
+	}
+
+	// Keep the form in the URL so an estimate can be shared.
+	function save() {
+		const q = new URLSearchParams();
+		for (const el of Array.from(form.elements) as HTMLInputElement[]) {
+			if (!el.name || (el.type === 'radio' && !el.checked)) continue;
+			q.set(el.name, el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value);
+		}
+		history.replaceState(null, '', `${location.pathname}?${q}`);
+	}
+	function load() {
+		const q = new URLSearchParams(location.search);
+		for (const el of Array.from(form.elements) as HTMLInputElement[]) {
+			if (!el.name || !q.has(el.name)) continue;
+			const v = q.get(el.name)!;
+			if (el.type === 'radio') el.checked = el.value === v;
+			else if (el.type === 'checkbox') el.checked = v === '1';
+			else if (el.tagName === 'SELECT') {
+				if (Array.from((el as unknown as HTMLSelectElement).options).some((o) => o.value === v)) el.value = v;
+			} else if (Number.isFinite(Number(v))) el.value = v;
+		}
+	}
+
+	load();
+	form.addEventListener('input', render);
+	form.addEventListener('change', render);
+	render();
+</script>
+
+<!-- Global: the result is built with innerHTML, which scoped styles don't reach. Every selector is prefixed. -->
+<style is:global>
+	.est fieldset {
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		padding: 0.75rem 1rem;
+		margin: 0 0 0.75rem;
+		display: grid;
+		gap: 0.6rem;
+		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+	}
+	.est fieldset[hidden],
+	.est [hidden] {
+		display: none;
+	}
+	.est legend {
+		font-weight: 600;
+		padding: 0 0.25rem;
+	}
+	.est label {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		font-size: var(--sl-text-sm);
+	}
+	.est label.check {
+		flex-direction: row;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.est input[type='number'],
+	.est select {
+		font: inherit;
+		font-size: var(--sl-text-base);
+		padding: 0.4rem 0.5rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.375rem;
+		background: var(--sl-color-black);
+		color: var(--sl-color-white);
+		width: 100%;
+		min-height: 2.5rem;
+	}
+	.est .hint,
+	.est-note {
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+		margin: 0;
+	}
+	.est-total {
+		font-size: var(--sl-text-3xl);
+		font-weight: 700;
+		margin: 0;
+	}
+	.est-total span {
+		display: block;
+		font-size: var(--sl-text-base);
+		font-weight: 400;
+		color: var(--sl-color-gray-3);
+	}
+	.est-table {
+		overflow-x: auto;
+	}
+	.est-notes {
+		font-size: var(--sl-text-sm);
+	}
+	#est-copy {
+		font: inherit;
+		padding: 0.4rem 1rem;
+		border-radius: 999px;
+		border: 1px solid var(--sl-color-gray-5);
+		background: transparent;
+		color: var(--sl-color-text);
+		cursor: pointer;
+	}
+	#est-copy:hover {
+		border-color: var(--sl-color-accent);
+	}
+</style>
