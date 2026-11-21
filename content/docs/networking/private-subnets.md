@@ -33,7 +33,7 @@ atlas:
     - title: Amazon VPC pricing (NAT gateways)
       url: https://aws.amazon.com/vpc/pricing/
   known_limitations:
-    - Measured once in eu-west-2 on 2026-11-20 with one subnet in one Availability Zone (evidence/ecs-private-subnets in the repository). Production setups use at least two, which doubles the hourly endpoint and NAT charges.
+    - Measured twice in eu-west-2, on 2026-11-20 and 2026-11-21, with the same results with one subnet in one Availability Zone (evidence/ecs-private-subnets in the repository). Production setups use at least two, which doubles the hourly endpoint and NAT charges.
     - Prices are from the AWS Price List API for eu-west-2 on 2026-11-20.
 ---
 
@@ -100,7 +100,7 @@ pl-7ca54015    vpce-064a92d816b60680b
 | What the task can reach | Only the AWS services you create endpoints for | Anything on the internet, including AWS services |
 | Price in eu-west-2 | **US$0.011 per hour per interface endpoint per AZ**, plus US$0.01 per GB. S3 and DynamoDB gateway endpoints are free | **US$0.05 per hour per NAT gateway**, plus US$0.05 per GB |
 | This setup, one AZ | 3 interface endpoints = US$0.033 per hour | US$0.05 per hour, plus a public IPv4 address at US$0.005 |
-| Time to create | 49 s for all four | 124 s |
+| Time to create (two runs) | 49 s and 59 s for all four | 124 s and 113 s |
 | Good for | Workloads that only call AWS services; tighter security | Workloads that call third-party APIs or package registries |
 
 The per-GB price often decides it. Pulling large images through a NAT gateway costs US$0.05 per GB, while through the S3 gateway endpoint (where ECR keeps the layers) it costs nothing. Many teams use **both**: endpoints for ECR, S3 and Logs, and a NAT gateway only for the traffic that really has to reach the internet.

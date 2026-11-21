@@ -28,7 +28,7 @@ atlas:
     - title: Security groups for your Application Load Balancer
       url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html
   known_limitations:
-    - Measured once in eu-west-2 on 2026-11-20 (evidence/ecs-exposure-sg in the repository).
+    - Measured twice in eu-west-2, on 2026-11-20 and 2026-11-21, with the same results (evidence/ecs-exposure-sg in the repository).
     - The clients ran in the same VPC. Reaching a service in another VPC or account needs peering, Transit Gateway or PrivateLink as well, which this page doesn't cover.
 ---
 

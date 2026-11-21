@@ -24,7 +24,7 @@ atlas:
     - title: Dockerfile reference, USER
       url: https://docs.docker.com/reference/dockerfile/#user
   known_limitations:
-    - Measured once on Fargate in eu-west-2 on 2026-11-20 (evidence/ecs-secrets-nonroot in the repository).
+    - Measured twice on Fargate in eu-west-2, on 2026-11-20 and 2026-11-21, with the same results (evidence/ecs-secrets-nonroot in the repository).
     - How OpenShift enforces non-root users (Security Context Constraints) gets its own page, tested on a ROSA cluster.
 ---
 

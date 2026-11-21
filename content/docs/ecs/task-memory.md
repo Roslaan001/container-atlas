@@ -29,7 +29,7 @@ atlas:
     - title: Amazon ECS task definition differences for Fargate
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html
   known_limitations:
-    - Measured once on Fargate in eu-west-2 on 2026-11-20 (evidence/ecs-task-memory in the repository). On the EC2 launch type, memoryReservation also affects where tasks are placed; that part comes from the AWS documentation and wasn't measured here.
+    - Measured twice on Fargate in eu-west-2, on 2026-11-20 and 2026-11-21, with the same results (evidence/ecs-task-memory in the repository). On the EC2 launch type, memoryReservation also affects where tasks are placed; that part comes from the AWS documentation and wasn't measured here.
 ---
 
 An ECS task definition has memory settings at **two levels**, and they do different things:

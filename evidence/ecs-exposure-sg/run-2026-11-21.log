@@ -1,0 +1,36 @@
+[17:28:55] deploying atlas-ecs-exposure (NAT gateway, load balancer, one api task in private subnets)
+[17:32:48] stable
+[17:32:48] 1. from the internet (this machine) to the load balancer
+api: ok
+
+   HTTP 200
+api: ok
+
+   HTTP 200
+api: ok
+
+   HTTP 200
+[17:32:55] 2. the api task's network interface
+{
+    "PrivateIp": "10.99.6.154",
+    "PublicIp": null,
+    "Subnet": "subnet-024cf76efa3da163c",
+    "SecurityGroups": [
+        "atlas-ecs-exposure-ApiSg-eRcKxXANo8SR"
+    ]
+}
+   the api security group's inbound rules:
+tcp	8080	8080	sg-0386a28db506fbb7d	None
+[17:34:03] 3. a task in the client security group, before any rule allows it
+   http://10.99.6.154:8080/: URLError after 5.1s
+   http://atlas-ecs-Lb-DX34x7jUstKT-2032289662.eu-west-2.elb.amazonaws.com/: api: ok (0.0s)
+[17:34:04] 4. adding a rule to the api security group: TCP 8080 from the client security group
+[17:34:59] 5. the client task again
+   http://10.99.6.154:8080/: api: ok (0.1s)
+   http://atlas-ecs-Lb-DX34x7jUstKT-2032289662.eu-west-2.elb.amazonaws.com/: api: ok (0.0s)
+[17:36:00] 6. a task in a different security group
+   http://10.99.6.154:8080/: URLError after 5.2s
+   http://atlas-ecs-Lb-DX34x7jUstKT-2032289662.eu-west-2.elb.amazonaws.com/: api: ok (0.0s)
+== cleanup
+removed the added rule
+stack atlas-ecs-exposure deleted

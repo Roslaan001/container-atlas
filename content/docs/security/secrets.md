@@ -31,7 +31,7 @@ atlas:
     - title: AWS Systems Manager pricing (Parameter Store)
       url: https://aws.amazon.com/systems-manager/pricing/
   known_limitations:
-    - Measured once on Fargate in eu-west-2 on 2026-11-20 (evidence/ecs-secrets-nonroot in the repository). The secret values were random and are never printed; the container prints only a short fingerprint of each.
+    - Measured twice on Fargate in eu-west-2, on 2026-11-20 and 2026-11-21, with the same results (evidence/ecs-secrets-nonroot in the repository). The secret values were random and are never printed; the container prints only a short fingerprint of each.
     - 'The main runs used AWS managed keys. A separate run on 2026-11-21 used a customer managed KMS key (evidence/ecs-secrets-nonroot/cmk.sh): without kms:Decrypt on the key, the task stopped with ResourceInitializationError and "AccessDeniedException: Access to KMS is not allowed"; with it, the task received the secret.'
 ---
 
