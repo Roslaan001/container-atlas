@@ -177,3 +177,28 @@
 	border-color: var(--sl-color-accent);
 	background: var(--sl-color-gray-7, var(--sl-color-gray-6));
 }
+
+/* Contributors at the foot of a page. */
+.atlas-credits dl {
+	margin: 0;
+	display: grid;
+	gap: 0.25rem;
+}
+.atlas-credits dl > div {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.5rem;
+}
+.atlas-credits dt {
+	color: var(--sl-color-gray-3);
+}
+.atlas-credits dd {
+	margin: 0;
+}
+.atlas-credits {
+	margin-top: 2rem;
+	font-size: var(--sl-text-sm);
+}
+.atlas-credits h2 {
+	font-size: var(--sl-text-h5);
+}

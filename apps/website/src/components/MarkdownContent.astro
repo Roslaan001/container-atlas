@@ -4,12 +4,17 @@
 // readers should be able to see them.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 import { getEntries } from 'astro:content';
+import { creditsFor, profileUrl, type Person } from '../credits';
 
 const atlas = Astro.locals.starlightRoute?.entry.data.atlas;
 const show = atlas && atlas.type !== 'meta';
 const references = show ? atlas.references : [];
 const competencies = show && atlas.competencies.length > 0 ? await getEntries(atlas.competencies) : [];
 const route = Astro.locals.starlightRoute;
+// Credits: Git authors, plus reviewers and verifiers from frontmatter. Not on generated pages or the 404.
+const credits = atlas && route && route.entry.id !== '404' ? await creditsFor(route.entry) : null;
+const hasCredits = credits && (credits.authors.length || credits.reviewers.length || credits.verifiers.length);
+const list = (people: Person[]) => people;
 const pageUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
 // Opens the "Problem with a page" issue form with the title and page already filled in.
 const issue = new URL('https://github.com/Roslaan001/container-atlas/issues/new');
@@ -49,6 +54,33 @@ issue.searchParams.set('page', pageUrl);
 				</section>
 			)}
 		</footer>
+	)
+}
+{
+	hasCredits && (
+		<section class="atlas-credits" aria-labelledby="atlas-credits-heading">
+			<h2 id="atlas-credits-heading">Contributors</h2>
+			<dl>
+				{[
+					['Written by', credits!.authors],
+					['Reviewed by', credits!.reviewers],
+					['Verified by', credits!.verifiers],
+				].filter(([, people]) => (people as Person[]).length > 0).map(([label, people]) => (
+					<div>
+						<dt>{label as string}</dt>
+						<dd>
+							{list(people as Person[]).map((p, i) => (
+								<>
+									{i > 0 && ', '}
+									{profileUrl(p) ? <a href={profileUrl(p)} rel="external">{p.name}</a> : p.name}
+								</>
+							))}
+						</dd>
+					</div>
+				))}
+			</dl>
+			<p><a href="/about/contributors/">Everyone who has contributed</a></p>
+		</section>
 	)
 }
 {

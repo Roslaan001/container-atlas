@@ -1,0 +1,12 @@
+# Everyone credited on the site, keyed by GitHub login. See "Credit" in CONTRIBUTING.md.
+# Pages credit their Git authors automatically. Add yourself here to:
+#   - link your commits to your GitHub profile (list the author names you commit with in git_names;
+#     commits from your GitHub noreply address are matched without this),
+#   - be named in reviewed_by or verified_by on a page,
+#   - record contributions Git can't see (notes), or opt out entirely (hidden: true).
+# Never add email addresses here.
+
+- id: Roslaan001
+  name: Abdulsomad Olayiwola Abdulwahab
+  git_names: [Abdulsomad Olayiwola Abdulwahab]
+  role: Maintainer

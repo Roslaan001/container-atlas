@@ -1,5 +1,6 @@
 ---
 import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { byLogin, type Person } from '../credits';
 
 const { entry } = Astro.locals.starlightRoute;
 const atlas = entry.data.atlas;
@@ -35,6 +36,7 @@ const typeHref = (t: string) => TYPE_HREF[t] ?? '/about/content-status/#page-typ
 const lab = atlas?.lab;
 const usd = (n: number) => (n > 0 && n < 0.01 ? 'less than US$0.01' : `about US$${n.toFixed(2)}`);
 const reviewed = atlas?.last_reviewed.toISOString().slice(0, 10);
+const verifiers = showMeta ? ((await Promise.all(atlas.verified_by.map(byLogin))).filter(Boolean) as Person[]) : [];
 ---
 
 <Default />
@@ -66,6 +68,7 @@ const reviewed = atlas?.last_reviewed.toISOString().slice(0, 10);
 			)}
 			<span class="atlas-reviewed">
 				Last reviewed <time datetime={reviewed}>{reviewed}</time>
+				{verifiers.length > 0 && <> · {atlas.status === 'aws-verified' ? 'Verified in AWS' : 'Tested'} by {verifiers.map((p) => p.name).join(', ')}</>}
 			</span>
 			{atlas.tested_with.length > 0 && (
 				<details class="atlas-tested">

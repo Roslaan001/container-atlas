@@ -1,0 +1,59 @@
+---
+// Everyone credited anywhere on the site, with what they did. Built from Git history, the
+// reviewed_by and verified_by fields, and content/contributors.yaml, so it can't go out of date.
+import { getCollection } from 'astro:content';
+import { creditsFor, profileUrl, registered, type Person } from '../credits';
+import { published } from '../published';
+
+interface Row { person: Person; written: number; reviewed: number; verified: number }
+const rows = new Map<string, Row>();
+const row = (p: Person) => {
+	const k = p.key.toLowerCase();
+	if (!rows.has(k)) rows.set(k, { person: p, written: 0, reviewed: 0, verified: 0 });
+	return rows.get(k)!;
+};
+const pages = await getCollection('docs', (d) => published(d) && !!d.data.atlas && d.id !== '404');
+for (const page of pages) {
+	const c = await creditsFor(page);
+	c.authors.forEach((p) => row(p).written++);
+	c.reviewers.forEach((p) => row(p).reviewed++);
+	c.verifiers.forEach((p) => row(p).verified++);
+}
+for (const p of await registered()) if (p.notes.length || p.role) row(p);
+const sorted = [...rows.values()].sort(
+	(a, b) => b.written + b.reviewed + b.verified - (a.written + a.reviewed + a.verified) || a.person.name.localeCompare(b.person.name),
+);
+const n = (x: number) => (x ? String(x) : '—');
+---
+
+<div class="atlas-contributors">
+	<table>
+		<thead><tr><th>Contributor</th><th>Pages written</th><th>Reviewed</th><th>Verified</th></tr></thead>
+		<tbody>
+			{sorted.map(({ person: p, written, reviewed, verified }) => (
+				<tr>
+					<td>
+						{profileUrl(p) ? <a href={profileUrl(p)} rel="external">{p.name}</a> : p.name}
+						{p.login && p.login !== p.name && <span class="login"> @{p.login}</span>}
+						{p.role && <div class="role">{p.role}</div>}
+						{p.notes.map((note) => <div class="role">{note}</div>)}
+					</td>
+					<td>{n(written)}</td>
+					<td>{n(reviewed)}</td>
+					<td>{n(verified)}</td>
+				</tr>
+			))}
+		</tbody>
+	</table>
+</div>
+
+<style>
+	.atlas-contributors {
+		overflow-x: auto;
+	}
+	.login,
+	.role {
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+	}
+</style>

@@ -1,12 +1,16 @@
 import { defineCollection, reference } from 'astro:content';
-import { glob } from 'astro/loaders';
+import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { fileURLToPath } from 'node:url';
 import { docsSchema } from '@astrojs/starlight/schema';
 import { competencyLoader } from './loaders/competencies';
 
 // All content lives in the top-level `content/` directory so contributors never
 // need to touch the website app. See docs/adr/0003-competency-graph.md.
 const CONTENT = new URL('../../../content/', import.meta.url);
+
+/** GitHub usernames: letters, digits and single hyphens, at most 39 characters. */
+const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 
 export const LEVELS = ['beginner', 'intermediate', 'advanced', 'expert'] as const;
 export const ROLES = [
@@ -108,6 +112,11 @@ const atlasMeta = z
 			.enum(['conceptual', 'simulated', 'local', 'aws'])
 			.default('conceptual'),
 		tested_with: z.array(z.string()).default([]),
+		/** GitHub logins (listed in content/contributors.yaml) of who checked the page against its
+		 *  references. Required for status "reviewed". */
+		reviewed_by: z.array(z.string().regex(GITHUB_LOGIN, 'use a GitHub login')).default([]),
+		/** GitHub logins of who ran it: in AWS for "aws-verified", locally for "locally-tested". Required for both. */
+		verified_by: z.array(z.string().regex(GITHUB_LOGIN, 'use a GitHub login')).default([]),
 		aws_region: z.string().optional(),
 		references: z
 			.array(z.object({ title: z.string(), url: z.url() }))
@@ -137,6 +146,12 @@ const atlasMeta = z
 				message: 'status "aws-verified" requires environment: aws, aws_region and tested_with',
 			});
 		}
+		if (m.status === 'reviewed' && m.reviewed_by.length === 0) {
+			ctx.addIssue({ code: 'custom', message: 'status "reviewed" requires reviewed_by: who checked it' });
+		}
+		if ((m.status === 'aws-verified' || m.status === 'locally-tested') && m.verified_by.length === 0) {
+			ctx.addIssue({ code: 'custom', message: `status "${m.status}" requires verified_by: who ran it` });
+		}
 		if (m.status === 'locally-tested' && m.tested_with.length === 0) {
 			ctx.addIssue({ code: 'custom', message: 'status "locally-tested" requires tested_with' });
 		}
@@ -160,6 +175,21 @@ export const collections = {
 		// `atlas` is optional here only because Starlight's generated pages (404, roadmap)
 		// share this schema. scripts/check-content.mjs requires it on every file in content/docs.
 		schema: docsSchema({ extend: z.object({ atlas: atlasMeta.optional() }) }),
+	}),
+	// Everyone credited on the site, keyed by GitHub login. See "Credit" in CONTRIBUTING.md.
+	contributors: defineCollection({
+		loader: file(fileURLToPath(new URL('contributors.yaml', CONTENT))),
+		schema: z.object({
+			id: z.string().regex(GITHUB_LOGIN, 'use the GitHub login as id'),
+			name: z.string().min(1),
+			/** Author names this person has used in Git commits, so their commits are credited to them. */
+			git_names: z.array(z.string()).default([]),
+			role: z.string().optional(),
+			/** Contributions Git doesn't record, such as reporting an AWS change. */
+			notes: z.array(z.string()).default([]),
+			/** Opt out: never shown on the site. */
+			hidden: z.boolean().default(false),
+		}),
 	}),
 	competencies: defineCollection({
 		loader: competencyLoader(new URL('competencies/', CONTENT)),

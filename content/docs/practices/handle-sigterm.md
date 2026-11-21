@@ -5,6 +5,7 @@ atlas:
   type: practice
   services: [ECS, EKS]
   status: locally-tested
+  verified_by: [Roslaan001]
   last_reviewed: 2026-11-19
   level: intermediate
   environment: local

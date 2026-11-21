@@ -30,6 +30,8 @@ atlas:
     - 'Exit code 137'
     - '`OOMKilled`'
   tested_with: [Podman 6.1.3, python:3.13-alpine image]
+  verified_by: [Roslaan001]           # GitHub logins of who ran it; required for locally-tested and aws-verified
+  reviewed_by: []                      # GitHub logins of who checked it; required for reviewed
   competencies: [foundations.diagnose.oom]
   references:
     - title: Troubleshooting Amazon ECS OutOfMemoryError errors
@@ -66,6 +68,15 @@ An incident teaches investigation, not memorisation. Include: briefing, impact, 
 ### AWS labs
 
 Every AWS lab must meet the [lab safety standard](content/docs/about/lab-safety.md), and the build enforces the metadata part of it: a priced cost disclosure, a resource inventory, the permissions needed, and a cleanup verification command. Start from `labs/ecs-express-first-deployment/`, which has a CloudFormation stack, `cleanup.sh`, a read-only `verify-cleanup.sh`, and a `lab-test.sh` that runs the whole lab end to end so it can be re-verified. `labs/beanstalk-cluster-first-environment/` shows the patterns for harder cases: resources that AWS deletes on its own schedule (cleanup waits, and treats a failed AWS call as "still there", never as "gone"), a minimum AWS CLI version check, and `START_AT` to resume a long run after a failure. Open an issue before starting a new lab, because labs are expensive to maintain.
+
+### Credit
+
+Contributors are credited on the pages they work on and on the [Contributors](content/docs/about/contributors.mdx) page:
+
+- **Written by** comes from Git history automatically.
+- **Reviewed by** and **Verified by** come from the page's frontmatter. Add your GitHub login when you check a page against its references (`reviewed_by`) or run it in AWS or locally (`verified_by`). Status `reviewed` requires `reviewed_by`, and `aws-verified` and `locally-tested` require `verified_by`. A reviewer must be someone other than the page's authors.
+
+Add yourself to `content/contributors.yaml` to be named in those fields, to link your commits to your GitHub profile (list the author names you commit with in `git_names`; commits from your GitHub noreply address are matched without it), or to record contributions Git can't see, such as reporting an AWS change, in `notes`. To opt out of being named anywhere, add `hidden: true`. Never put an email address in that file; `npm run check` rejects it.
 
 ### Images
 

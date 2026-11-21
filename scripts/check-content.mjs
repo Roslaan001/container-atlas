@@ -10,9 +10,12 @@
 //   5. images: every image has alt text, is stored next to the page (no hotlinking, no absolute
 //      paths, which skip optimisation), exists, is a supported format within the size limit, and
 //      every image file in content/docs is used by a page. See "Images" in CONTRIBUTING.md.
+//   6. credit: everyone named in reviewed_by or verified_by is in content/contributors.yaml, a
+//      reviewer isn't one of the page's own Git authors, and the registry holds no email addresses.
 // Usage: node scripts/check-content.mjs [--fail-on-stale]
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { parse } from 'yaml';
 
 const ROOT = new URL('../content/docs/', import.meta.url).pathname;
@@ -141,6 +144,43 @@ for await (const file of walk(ROOT)) {
 for await (const file of allFiles(ROOT)) {
 	if (IMAGE_EXT.test(file) && !usedImages.has(file)) {
 		errors.push(`${relative(process.cwd(), file)}: image isn't used by any page. Delete it or reference it.`);
+	}
+}
+
+// 6. Credit.
+const REGISTRY = new URL('../content/contributors.yaml', import.meta.url).pathname;
+const registryText = await readFile(REGISTRY, 'utf8');
+if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(registryText.replace(/^\s*#.*$/gm, ''))) {
+	errors.push('content/contributors.yaml: contains an email address. Credit people by GitHub login and name only.');
+}
+const people = parse(registryText) ?? [];
+const byLogin = new Map(people.map((p) => [String(p.id).toLowerCase(), p]));
+const shallowRepo = (() => {
+	try {
+		return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() === 'true';
+	} catch {
+		return true;
+	}
+})();
+const NOREPLY = /^(?:\d+\+)?([A-Za-z0-9-]+)@users\.noreply\.github\.com$/i;
+for await (const file of walk(ROOT)) {
+	const rel = relative(process.cwd(), file);
+	const fm = parse((await readFile(file, 'utf8')).match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '') ?? {};
+	const reviewers = fm.atlas?.reviewed_by ?? [];
+	for (const login of [...reviewers, ...(fm.atlas?.verified_by ?? [])]) {
+		if (!byLogin.has(String(login).toLowerCase())) errors.push(`${rel}: "${login}" isn't in content/contributors.yaml`);
+	}
+	if (reviewers.length === 0 || shallowRepo) continue;
+	// The Git authors of the page, as logins where the registry or a noreply address tells us.
+	const log = execFileSync('git', ['log', '--follow', '--format=%aN%x09%aE', '--', file], { encoding: 'utf8' });
+	const authorLogins = new Set();
+	for (const line of log.split('\n').filter(Boolean)) {
+		const [name, email = ''] = line.split('\t');
+		const login = email.match(NOREPLY)?.[1] ?? people.find((p) => (p.git_names ?? []).includes(name))?.id;
+		if (login) authorLogins.add(String(login).toLowerCase());
+	}
+	if (reviewers.every((r) => authorLogins.has(String(r).toLowerCase()))) {
+		errors.push(`${rel}: reviewed_by names only the page's own authors. A review needs someone who didn't write it.`);
 	}
 }
 

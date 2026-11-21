@@ -1,0 +1,20 @@
+---
+title: Contributors
+description: Everyone who has written, reviewed or verified pages on Container Atlas.
+atlas:
+  type: meta
+  status: draft
+  last_reviewed: 2026-11-21
+---
+
+import ContributorList from '../../../apps/website/src/components/ContributorList.astro';
+
+Container Atlas is written and checked by the people below. Every page also credits its own contributors at the bottom.
+
+- **Pages written** counts pages someone has changed, from the repository's Git history.
+- **Reviewed** counts pages someone checked against the AWS documentation they cite.
+- **Verified** counts pages someone ran: in a real AWS account for *AWS verified*, or on their own machine for *locally tested*.
+
+<ContributorList />
+
+Want to be on this list? Reviewing a page, re-running a lab, or reporting something AWS has changed all count. See how to contribute in the repository's `CONTRIBUTING.md`. To opt out of being named, add `hidden: true` to your entry in `content/contributors.yaml`.
