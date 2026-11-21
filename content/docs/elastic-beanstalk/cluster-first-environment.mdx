@@ -110,7 +110,7 @@ The [architecture page](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/b
 - Read the [lab safety standard](/about/lab-safety/).
 - **AWS CLI 2.36.47 or later.** Earlier versions don't know `--image-configuration` and can't create Cluster environments. We tested with 2.41.2. The scripts check the version and stop if it's too old.
 - Podman or Docker, to build the image. The tested commands use Podman.
-- Get the lab files from `labs/beanstalk-cluster-first-environment/`.
+- Get the lab files: download [`beanstalk-cluster-first-environment.tar.gz`](/lab-files/beanstalk-cluster-first-environment.tar.gz), or in a terminal run `curl -sSL https://container-atlas.abdulsomad005.workers.dev/lab-files/beanstalk-cluster-first-environment.tar.gz | tar xz && cd beanstalk-cluster-first-environment`. It's the `labs/beanstalk-cluster-first-environment/` folder of the repository.
 
 ```bash
 export AWS_REGION=eu-west-2
