@@ -1,0 +1,53 @@
+name: Propose a page or competency
+description: Suggest a new lesson, incident, lab, practice or competency before writing it.
+title: "Proposal: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for proposing it. Agreeing on scope first saves you from writing a page that overlaps another one or
+        can't be verified. Read the ground rules in CONTRIBUTING.md: evidence is never invented, and every claim needs
+        a primary source.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of content?
+      options:
+        - Competency (something a learner will be able to do)
+        - Lesson or concept
+        - Incident (investigation built from reproduced evidence)
+        - Lab (hands-on, in a learner's own account or machine)
+        - Practice
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What will a learner be able to do afterwards?
+      description: One or two sentences, as an action. If it fits an existing competency on the roadmap, name its id.
+      placeholder: "Diagnose a pod stuck in Pending on EKS Auto Mode from its NodePool's status conditions (eks.auto-mode.nodepools)."
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How will it be verified?
+      description: What will you run, where (locally, or in AWS and which Region), and roughly what it costs. For documentation-only content, which primary sources.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Primary sources
+      description: Links to the AWS, Kubernetes or Linux documentation it relies on.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the roadmap and existing pages, and this isn't covered yet.
+          required: true
+        - label: I'll only show commands, output and errors from something I actually ran, or mark them as documented-only.
+          required: true
