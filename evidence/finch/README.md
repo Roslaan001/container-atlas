@@ -11,5 +11,14 @@ Results (`finch-2026-11-21.log`, Finch on Fedora with nerdctl 2.0.3): namespaces
 Podman runs; the container's process belonged to root on the host; and all three runtime failures (bad option, not
 executable, command not found) exited with status 1, not 125/126/127 as with Docker and Podman.
 
-Not covered: building images. Finch's build path needs BuildKit (`buildkitd`), which isn't installed on the test
-machine, so the Dockerfile and Lambda image builds remain Podman-only.
+## Builds with BuildKit (2026-11-22)
+
+BuildKit v0.34.2 (`buildkitd` and `buildctl`, release digest checked) was installed and run as a temporary systemd
+unit on Finch's socket, `/var/lib/finch/buildkit/buildkitd.sock`, with the containerd worker in the `default`
+namespace. `lambda-provenance.sh` builds the Lambda lab's v1 image with Finch and pushes it to ECR twice:
+
+- Without an attestation: an OCI image manifest. `CreateFunction` accepted it and the function returned the lab's
+  normal output (`lambda-provenance-2026-11-22.log`).
+- With `--provenance=mode=min`: an OCI image **index** with one entry. `CreateFunction` refused it with
+  `InvalidParameterValueException: The image manifest, config or layer media type for the source image … is not
+  supported` (`lambda-provenance-2-2026-11-22.log`, which reruns only this case to record the full message).

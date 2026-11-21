@@ -1,0 +1,19 @@
+
+[23:17:07] eu-west-2, Version: a7d1a28055983643f2c9f3362d02f3868274fe11, buildctl v0.34.2
+atlas-finch-lambda
+logged in to ECR
+
+[23:17:25] build provenance: finch build --platform linux/amd64 --provenance=mode=min
+built
+pushed
+manifest media type in ECR: application/vnd.oci.image.index.v1+json
+  entry: application/vnd.oci.image.manifest.v1+json linux amd64 
+  index entries: 1
+create-function: REFUSED
+An error occurred (InvalidParameterValueException) when calling the CreateFunction operation: The image manifest, config or layer media type for the source image 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-finch-lambda:provenance is not supported.  Additional error details: Type: User 
+
+[23:23:32] done; cleanup runs on exit
+
+[23:23:32] cleanup
+deleted repository atlas-finch-lambda
+deleted role atlas-finch-lambda

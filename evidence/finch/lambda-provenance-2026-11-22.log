@@ -1,0 +1,26 @@
+
+[23:07:20] eu-west-2, Version: a7d1a28055983643f2c9f3362d02f3868274fe11, buildctl v0.34.2
+atlas-finch-lambda
+logged in to ECR
+
+[23:07:41] build plain: finch build --platform linux/amd64 
+built
+pushed
+manifest media type in ECR: application/vnd.oci.image.manifest.v1+json
+create-function: accepted (Pending)
+invoke: {"version": "v1", "orders": 2, "total": 50.5, "environment_age_seconds": 0.0}
+
+[23:16:22] build provenance: finch build --platform linux/amd64 --provenance=mode=min
+built
+pushed
+manifest media type in ECR: application/vnd.oci.image.index.v1+json
+  entry: v1+json linux amd64 
+create-function: REFUSED
+Type: User
+
+[23:16:33] done; cleanup runs on exit
+
+[23:16:33] cleanup
+deleted function atlas-finch-lambda-plain
+deleted repository atlas-finch-lambda
+deleted role atlas-finch-lambda

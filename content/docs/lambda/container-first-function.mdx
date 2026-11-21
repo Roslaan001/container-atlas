@@ -41,7 +41,7 @@ atlas:
       url: https://aws.amazon.com/lambda/pricing/
   known_limitations:
     - Cold start times come from two full runs of the lab (six cold starts per version). They show the size of the effect, not a benchmark; your numbers will differ.
-    - The tested commands use Podman. The Docker commands shown are the documented equivalents but were not run for this page.
+    - 'The tested commands use Podman. The Docker commands shown are the documented equivalents and weren''t run. The same v1 image built with Finch and BuildKit on 2026-11-22 worked on Lambda; built with --provenance=mode=min, Lambda refused it as an unsupported media type, which is why the page tells Docker users to pass --provenance=false (evidence/finch in the repository).'
     - Prices were taken from the AWS Price List API for eu-west-2 on 2026-11-19. The Lambda free tier, if your account has it, covers this lab's usage.
   lab:
     tier: aws
