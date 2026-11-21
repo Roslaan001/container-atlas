@@ -61,6 +61,9 @@ export default defineConfig({
 			// base points there and the URL resolves to the file's real place in the repository.
 			editLink: { baseUrl: 'https://github.com/Roslaan001/container-atlas/edit/main/apps/website/' },
 			customCss: ['./src/styles/atlas.css'],
+			// Starlight's Markdown features (asides such as :::caution, heading anchor links) only apply to
+			// its default docs folder unless other folders are listed here. Our content lives outside it.
+			markdown: { processedDirs: ['../../content/docs'] },
 			// Link previews (Slack, LinkedIn, X). Regenerate with scripts/make-og-image.py.
 			head: [
 				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://container-atlas.abdulsomad005.workers.dev/og.png' } },
