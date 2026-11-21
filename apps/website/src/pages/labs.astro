@@ -1,35 +1,15 @@
 ---
 // Every lab on the site, built from each lab's `atlas.lab` frontmatter, so cost, time and status
-// shown here always match the lab page itself.
+// shown here always match the lab page itself. The list comes from src/labs.ts, which the service
+// chooser also uses, so the two can't disagree about which labs exist.
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { getCollection } from 'astro:content';
-import { published } from '../published';
+import { getLabs, SECTION, STATUS } from '../labs';
 
-const SECTION: Record<string, string> = {
-	foundations: 'Foundations',
-	ecs: 'Amazon ECS',
-	eks: 'Amazon EKS',
-	lambda: 'Lambda',
-	batch: 'AWS Batch',
-	'elastic-beanstalk': 'Elastic Beanstalk',
-	rosa: 'ROSA',
-	architecture: 'Architecture',
-};
-const STATUS: Record<string, string> = {
-	draft: 'Draft',
-	reviewed: 'Reviewed',
-	'locally-tested': 'Locally tested',
-	'aws-verified': 'AWS verified',
-	'needs-revalidation': 'Needs revalidation',
-};
 const RUNS: Record<string, string> = { aws: 'Your AWS account', sandbox: 'Hosted sandbox (60 min)', local: 'Your machine', browser: 'Your browser' };
 const usd = (n: number) => (n === 0 ? 'nothing' : n < 0.01 ? 'under US$0.01' : `US$${n.toFixed(2)}`);
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const day = (d: Date) => d.toISOString().slice(0, 10);
 
-const labs = (await getCollection('docs', (d) => published(d) && d.data.atlas?.type === 'lab' && !!d.data.atlas.lab))
-	.map((d) => ({ d, a: d.data.atlas!, lab: d.data.atlas!.lab!, section: d.id.split('/')[0] }))
-	.sort((x, y) => Object.keys(SECTION).indexOf(x.section) - Object.keys(SECTION).indexOf(y.section) || x.lab.duration_minutes - y.lab.duration_minutes);
+const labs = await getLabs();
 ---
 
 <StarlightPage
@@ -59,9 +39,9 @@ const labs = (await getCollection('docs', (d) => published(d) && d.data.atlas?.t
 				</tr>
 			</thead>
 			<tbody>
-				{labs.map(({ d, a, lab, section }) => (
+				{labs.map(({ atlas: a, lab, section, title, url }) => (
 					<tr>
-						<td><a href={`/${d.id}/`}>{cap(d.data.title.replace(/^Lab: /, ''))}</a></td>
+						<td><a href={url}>{title}</a></td>
 						<td>{SECTION[section] ?? section}</td>
 						<td>{RUNS[lab.tier]}{a.aws_region ? ` (${a.aws_region})` : ''}</td>
 						<td>{lab.duration_minutes} min</td>

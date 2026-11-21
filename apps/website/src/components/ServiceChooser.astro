@@ -1,10 +1,24 @@
 ---
 // An explainable service chooser. Every rule is listed on the page, and every recommendation
 // shows which rules produced it. No hidden weights.
+// Which labs exist for each service comes from src/labs.ts (the same source as the Labs page), never
+// from text written here.
+// Prices quoted in the rules come from the estimator's price file, so they can't drift from it.
+import { labsByService } from '../labs';
+import { feesFromPrices } from '../chooser';
+import prices from '../../../../content/pricing/prices.json';
+const labs = await labsByService();
+const fees = feesFromPrices(prices);
 ---
 
+<script type="application/json" id="chooser-labs" set:html={JSON.stringify(labs)} />
+<script type="application/json" id="chooser-fees" set:html={JSON.stringify(fees)} />
+
 <form class="chooser" id="chooser" aria-describedby="chooser-help">
-	<p id="chooser-help">Answer what you know. Unanswered questions are treated as "doesn't matter".</p>
+	<p id="chooser-help">
+		Answer what you know. A question you skip adds and removes nothing, so the fewer you answer, the less the ranking can
+		tell apart: the results say how many you answered and what the rest could change.
+	</p>
 
 	<fieldset>
 		<legend>1. What does the workload do?</legend>
@@ -41,7 +55,7 @@
 
 	<fieldset>
 		<legend>6. Anything else that's already decided?</legend>
-		<label><input type="radio" name="org" value="none" checked /> No</label>
+		<label><input type="radio" name="org" value="none" /> No</label>
 		<label><input type="radio" name="org" value="openshift" /> The organisation has standardised on Red Hat OpenShift</label>
 		<label><input type="radio" name="org" value="paas" /> We want a PaaS: give it the app, don't make us learn orchestration</label>
 	</fieldset>
@@ -54,56 +68,21 @@
 <section aria-live="polite" id="chooser-results" class="results"></section>
 
 <script>
-	type Answers = Record<string, string | undefined>;
-	type Service = 'ecs' | 'eks' | 'lambda' | 'batch' | 'beanstalk' | 'rosa';
-	type Rule = { id: string; when: (a: Answers) => boolean; effects: Partial<Record<Service, number>>; why: string };
+	import { CONTRADICTIONS, NAMES, QUESTIONS, changes, rules, type Answers, type Fees, type Service } from '../chooser';
 
-	const NAMES: Record<Service, string> = {
-		ecs: 'Amazon ECS on Fargate',
-		eks: 'Amazon EKS (Auto Mode)',
-		lambda: 'AWS Lambda with a container image',
-		batch: 'AWS Batch',
-		beanstalk: 'AWS Elastic Beanstalk',
-		rosa: 'Red Hat OpenShift Service on AWS (ROSA)',
-	};
-	const CHANGES: Record<Service, string> = {
-		ecs: 'Choose something else if you need the Kubernetes API, need to scale to zero cost between rare requests, or are running batch jobs at scale.',
-		eks: 'Choose something else if nobody on the team will own Kubernetes version upgrades and the tools you install into the cluster, or if paying at least US$0.10 per hour per cluster for the control plane is significant for you.',
-		lambda: 'Choose something else if any request can run longer than 30 minutes, the image is larger than 10 GB uncompressed, you need GPUs, or traffic is steady enough that always-on compute is cheaper.',
-		batch: 'Choose something else for anything that serves requests: Batch runs jobs to completion; it is not a service host.',
-		beanstalk: 'Choose something else if you need fine control over orchestration, or your team already knows ECS or EKS well enough to use them directly. Beanstalk Cluster environments also carry EKS fixed costs: in our test, about US$0.36 per hour for two small replicas, and the cluster stays (and charges) for about three hours after the last environment is gone.',
-		rosa: 'Choose something else unless OpenShift itself (its developer tooling, security model or Red Hat support) is a requirement: ROSA adds service fees on top of the infrastructure.',
-	};
+	const FEES: Fees = JSON.parse(document.getElementById('chooser-fees')!.textContent!);
+	const RULES = rules(FEES);
+	const CHANGES = changes(FEES);
 
-	// Effects: +2 strong reason for, +1 reason for, -1 reason against, -3 disqualifying.
-	const RULES: Rule[] = [
-		{ id: 'web-hosts', when: (a) => a.shape === 'web', effects: { ecs: 2, eks: 1, beanstalk: 1, rosa: 1, batch: -3 },
-			why: 'Long-running services need an orchestrator that keeps them running behind a load balancer. Batch runs jobs to completion.' },
-		{ id: 'event-lambda', when: (a) => a.shape === 'event', effects: { lambda: 2, ecs: 1 },
-			why: 'Short, event-driven work is what Lambda is built for; ECS can also consume queues with tasks that scale on queue depth.' },
-		{ id: 'batch-batch', when: (a) => a.shape === 'batch', effects: { batch: 2, ecs: 1, eks: 1, beanstalk: -1 },
-			why: 'AWS Batch queues, schedules and retries jobs and scales compute to the queue. Plain ECS tasks or Kubernetes Jobs work for simpler cases.' },
-		{ id: 'gpu', when: (a) => a.shape === 'gpu', effects: { batch: 2, eks: 1, lambda: -3, ecs: -1 },
-			why: 'Lambda has no GPUs. Fargate has no GPUs either, so GPU work needs EC2 capacity: AWS Batch or EKS manage that for you; ECS needs EC2-based capacity.' },
-		{ id: 'long-running', when: (a) => a.duration === 'long', effects: { lambda: -3 },
-			why: 'A Lambda invocation can run for at most 30 minutes (Lambda quotas, checked 2026-11-19).' },
-		{ id: 'spiky-idle', when: (a) => a.traffic === 'spiky', effects: { lambda: 2, eks: -1, rosa: -1 },
-			why: 'Lambda costs nothing while idle. An EKS cluster costs US$0.10 per hour for the control plane even when empty; ROSA adds a cluster fee too.' },
-		{ id: 'steady', when: (a) => a.traffic === 'steady', effects: { ecs: 1, eks: 1 },
-			why: 'With steady traffic, always-on compute is usually cheaper per request than per-invocation pricing.' },
-		{ id: 'k8s-none', when: (a) => a.k8s === 'none', effects: { eks: -1, rosa: -1, ecs: 1 },
-			why: 'Kubernetes is a large API to learn and operate. ECS has fewer concepts and no cluster to upgrade.' },
-		{ id: 'k8s-required', when: (a) => a.k8s === 'required', effects: { eks: 3, rosa: 1, ecs: -1, beanstalk: -1 },
-			why: 'If you need the Kubernetes API, EKS and ROSA provide it directly. Elastic Beanstalk Cluster Mode also runs applications on EKS, but you configure them through Elastic Beanstalk.' },
-		{ id: 'small-team', when: (a) => a.ops === 'small', effects: { ecs: 1, lambda: 1, beanstalk: 1, eks: -1, rosa: -1 },
-			why: 'Fewer moving parts to own. EKS Auto Mode manages nodes and the core add-ons, but Kubernetes version upgrades and everything you install into the cluster remain your job.' },
-		{ id: 'platform-team', when: (a) => a.ops === 'platform', effects: { eks: 1 },
-			why: 'A platform team can run a shared EKS cluster for many applications and spread its fixed cost.' },
-		{ id: 'openshift', when: (a) => a.org === 'openshift', effects: { rosa: 3 },
-			why: 'ROSA is managed OpenShift on AWS, run jointly by Red Hat and AWS. ROSA with hosted control planes charges a US$0.25 per hour cluster fee plus US$0.171 per hour per 4 worker vCPUs, on top of AWS infrastructure (ROSA pricing page, checked 2026-11-19).' },
-		{ id: 'paas', when: (a) => a.org === 'paas', effects: { beanstalk: 2, ecs: 1 },
-			why: 'Elastic Beanstalk takes your application and runs the infrastructure. ECS Express Mode gives a similar one-command experience while staying plain ECS underneath.' },
-	];
+	type LabRef = { title: string; url: string; status: string; statusLabel: string };
+	const LABS: Record<Service, LabRef[]> = JSON.parse(document.getElementById('chooser-labs')!.textContent!);
+	function labLine(s: Service, esc: (t: string) => string) {
+		const list = LABS[s] ?? [];
+		if (!list.length) return `<p class="labs"><strong>Hands-on lab:</strong> none yet. Facts about ${NAMES[s]} here come from AWS documentation and pricing pages, not from our own runs.</p>`;
+		return `<p class="labs"><strong>Hands-on lab${list.length > 1 ? 's' : ''}:</strong> ${list
+			.map((l) => `<a href="${l.url}">${esc(l.title)}</a> (${esc(l.statusLabel)})`)
+			.join(', ')}</p>`;
+	}
 
 	function answers(form: HTMLFormElement): Answers {
 		const a: Answers = {};
@@ -132,8 +111,25 @@
 		const tier = (s: Service) => (disq(s) ? 'Poor fit' : score[s] >= 3 ? 'Strong fit' : score[s] >= 1 ? 'Possible fit' : 'Weak fit');
 		const order = (Object.keys(score) as Service[]).sort((x, y) => (disq(x) ? 1 : 0) - (disq(y) ? 1 : 0) || score[y] - score[x]);
 		const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+
+		// How much the ranking can be trusted: skipped questions, near-ties and answers that contradict each other.
+		const skipped = QUESTIONS.filter((q) => !a[q.name]);
+		const notes: string[] = [];
+		if (skipped.length) {
+			notes.push(
+				`You answered ${QUESTIONS.length - skipped.length} of ${QUESTIONS.length} questions. ` +
+					`Still open: ${skipped.map((q) => `<strong>${q.label}</strong> (${q.changes})`).join('; ')}.`,
+			);
+		}
+		const ranked = order.filter((s) => !disq(s));
+		if (ranked.length > 1 && score[ranked[0]] - score[ranked[1]] <= 1) {
+			notes.push(`Close call: ${NAMES[ranked[0]]} and ${NAMES[ranked[1]]} are ${score[ranked[0]] === score[ranked[1]] ? 'tied' : 'one point apart'}. ${skipped.length ? 'Answering the open questions may separate them.' : 'Read the reasons for both; the deciding factor is probably something these questions don’t ask.'}`);
+		}
+		for (const c of CONTRADICTIONS) if (c.when(a)) notes.push(c.note);
+
 		out.innerHTML =
 			`<h2>Results</h2><p class="hint">${fired.length} rule${fired.length > 1 ? 's' : ''} applied. Services are ranked by the rules below, not by an opinion.</p>` +
+			(notes.length ? `<ul class="confidence">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : '') +
 			order
 				.map((s) => {
 					const items = reasons[s]
@@ -143,6 +139,7 @@
 						<header><strong>${NAMES[s]}</strong> <span class="tier">${tier(s)}</span></header>
 						${items ? `<ul>${items}</ul>` : '<p class="hint">No rule mentioned this service for your answers.</p>'}
 						<p class="change"><strong>What would change this:</strong> ${esc(CHANGES[s])}</p>
+						${labLine(s, esc)}
 						${disq(s) ? '' : `<p class="estimate"><a href="/pricing/?service=${s}">Estimate what ${NAMES[s]} would cost</a></p>`}
 					</article>`;
 				})
@@ -221,8 +218,15 @@
 		font-weight: 700;
 	}
 	.results :global(.change),
+	.results :global(.labs),
 	.results :global(.hint) {
 		font-size: var(--sl-text-sm);
 		color: var(--sl-color-gray-2);
+	}
+	.results :global(.confidence) {
+		font-size: var(--sl-text-sm);
+		border-left: 3px solid var(--sl-color-orange-high);
+		padding: 0.25rem 0 0.25rem 1.5rem;
+		margin: 0.75rem 0;
 	}
 </style>
