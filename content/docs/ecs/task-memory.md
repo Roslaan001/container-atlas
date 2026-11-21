@@ -29,7 +29,7 @@ atlas:
     - title: Amazon ECS task definition differences for Fargate
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html
   known_limitations:
-    - Measured twice on Fargate in eu-west-2, on 2026-11-20 and 2026-11-21, with the same results (evidence/ecs-task-memory in the repository). On the EC2 launch type, memoryReservation also affects where tasks are placed; that part comes from the AWS documentation and wasn't measured here.
+    - Measured twice on Fargate in eu-west-2, on 2026-11-20 and 2026-11-21, with the same results (evidence/ecs-task-memory in the repository). On the EC2 launch type, placement was measured on one t3.small container instance on 2026-11-21 (evidence/ecs-task-memory/ec2-placement.sh).
 ---
 
 An ECS task definition has memory settings at **two levels**, and they do different things:
@@ -81,7 +81,15 @@ Fargate only offers certain combinations of CPU and memory, listed in the [Farga
 
 - **Task memory** is a hard ceiling for the whole task. A container that pushes the task over it is killed with `OutOfMemoryError`, even if it has no limit of its own.
 - **A container's `memory`** is a hard ceiling for that container alone. It's killed at its own limit even when the task has memory to spare. The 128 MiB worker died at 120 MiB in a 512 MiB task.
-- **`memoryReservation`** is not a ceiling. On Fargate it limited nothing: the worker with a 128 MiB reservation ran to the task's limit. On the EC2 launch type, the [documentation](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html) says ECS uses it to decide how much of an instance's memory to set aside when placing tasks, which matters for packing, not for stopping a container.
+- **`memoryReservation`** is not a ceiling. On Fargate it limited nothing: the worker with a 128 MiB reservation ran to the task's limit. On the EC2 launch type, ECS uses it to decide how much of an instance's memory to set aside when placing tasks ([documentation](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html)), which matters for packing, not for stopping a container. We measured it on one t3.small container instance with 1,913 MiB registered, placing tasks until ECS refused with `RESOURCE:MEMORY`:
+
+  | Container settings | Tasks placed |
+  |---|---|
+  | `memoryReservation: 256` | 7 |
+  | `memoryReservation: 256` and `memory: 1024` | 7 |
+  | `memory: 1024` only | 1 |
+
+  When both are set, the reservation decides how many fit and the hard limit decides when a container is killed.
 - **Containers without their own hard limit share whatever the task has left.** One greedy container can take memory a sidecar needs, and when an essential container is killed, the whole task stops.
 
 ## How to choose
