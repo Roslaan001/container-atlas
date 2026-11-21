@@ -7,9 +7,12 @@
 //   4. every lesson, lab, incident and practice is linked from its section's overview page, so a
 //      new page can't be published without readers being able to find it. (The Incident Library
 //      and the Labs page are generated from frontmatter, so they need no check.)
+//   5. images: every image has alt text, is stored next to the page (no hotlinking, no absolute
+//      paths, which skip optimisation), exists, is a supported format within the size limit, and
+//      every image file in content/docs is used by a page. See "Images" in CONTRIBUTING.md.
 // Usage: node scripts/check-content.mjs [--fail-on-stale]
-import { readdir, readFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { dirname, extname, join, relative, resolve } from 'node:path';
 import { parse } from 'yaml';
 
 const ROOT = new URL('../content/docs/', import.meta.url).pathname;
@@ -80,6 +83,64 @@ for (const e of await readdir(ROOT, { withFileTypes: true })) {
 		if (!index.includes(`](${href})`) && !index.includes(`href="${href}"`)) {
 			errors.push(`content/docs/${e.name}/${indexFile}: doesn't link ${href} (every page needs a way in from its section overview)`);
 		}
+	}
+}
+
+// 5. Images.
+const IMAGE_EXT = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
+const MAX_BYTES = { raster: 500 * 1024, svg: 200 * 1024 };
+async function* allFiles(dir) {
+	for (const e of await readdir(dir, { withFileTypes: true })) {
+		const p = join(dir, e.name);
+		if (e.isDirectory()) yield* allFiles(p);
+		else yield p;
+	}
+}
+const usedImages = new Set();
+for await (const file of walk(ROOT)) {
+	const rel = relative(process.cwd(), file);
+	// Ignore code blocks: commands and examples may contain image syntax.
+	const text = (await readFile(file, 'utf8')).replace(/```[\s\S]*?```/g, '');
+	const images = [
+		...[...text.matchAll(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)].map((m) => ({ alt: m[1], src: m[2] })),
+		...[...text.matchAll(/<img\b[^>]*>/gi)].map((m) => ({
+			alt: m[0].match(/\balt=["']([^"']*)["']/i)?.[1] ?? '',
+			src: m[0].match(/\bsrc=["']([^"']+)["']/i)?.[1] ?? '',
+		})),
+	];
+	for (const { alt, src } of images) {
+		const where = `${rel}: image "${src}"`;
+		if (!alt.trim()) errors.push(`${where} has no alt text. Describe what it shows for readers who can't see it.`);
+		if (/^(https?:)?\/\//i.test(src)) {
+			errors.push(`${where} is hotlinked. Save the image next to the page and use a relative path.`);
+			continue;
+		}
+		if (src.startsWith('/')) {
+			errors.push(`${where} uses an absolute path. Put it next to the page (for example ./images/name.png) so the build can optimise it.`);
+			continue;
+		}
+		const path = resolve(dirname(file), decodeURI(src.split(/[?#]/)[0]));
+		if (!IMAGE_EXT.test(path)) {
+			errors.push(`${where}: use PNG, JPEG, WebP, GIF, AVIF or SVG.`);
+			continue;
+		}
+		let size;
+		try {
+			size = (await stat(path)).size;
+		} catch {
+			errors.push(`${where} doesn't exist.`);
+			continue;
+		}
+		usedImages.add(path);
+		const svg = extname(path).toLowerCase() === '.svg';
+		const max = svg ? MAX_BYTES.svg : MAX_BYTES.raster;
+		if (size > max) errors.push(`${where} is ${Math.round(size / 1024)} KB; the limit is ${max / 1024} KB. Crop or compress it.`);
+		if (svg && /<script\b|\son\w+\s*=/i.test(await readFile(path, 'utf8'))) errors.push(`${where} contains script. Remove it.`);
+	}
+}
+for await (const file of allFiles(ROOT)) {
+	if (IMAGE_EXT.test(file) && !usedImages.has(file)) {
+		errors.push(`${relative(process.cwd(), file)}: image isn't used by any page. Delete it or reference it.`);
 	}
 }
 

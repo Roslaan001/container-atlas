@@ -67,6 +67,22 @@ An incident teaches investigation, not memorisation. Include: briefing, impact, 
 
 Every AWS lab must meet the [lab safety standard](content/docs/about/lab-safety.md), and the build enforces the metadata part of it: a priced cost disclosure, a resource inventory, the permissions needed, and a cleanup verification command. Start from `labs/ecs-express-first-deployment/`, which has a CloudFormation stack, `cleanup.sh`, a read-only `verify-cleanup.sh`, and a `lab-test.sh` that runs the whole lab end to end so it can be re-verified. `labs/beanstalk-cluster-first-environment/` shows the patterns for harder cases: resources that AWS deletes on its own schedule (cleanup waits, and treats a failed AWS call as "still there", never as "gone"), a minimum AWS CLI version check, and `START_AT` to resume a long run after a failure. Open an issue before starting a new lab, because labs are expensive to maintain.
 
+### Images
+
+Put images in an `images/` folder next to the page, name them after the page, and reference them with a relative path:
+
+```md
+![The ECS console's Tasks tab, with the stopped task's exit code 137 highlighted](./images/exit-code-137-stopped-task.png)
+```
+
+The build converts them to WebP, sizes them, and lazy-loads them. `npm run check` fails if an image has no alt text, is hotlinked from another site, uses an absolute path (which skips that optimisation), is missing, is too large (500 KB, or 200 KB for SVG), or isn't used by any page.
+
+- **Use an image only when it shows something text can't**: a console screen readers will look for, a diagram of how traffic flows. Commands, logs and errors stay as text, so readers can copy and search them.
+- **Write alt text that says what the image shows and why it matters**, not "screenshot". If the image holds information, such as a value in a console, also say it in the text.
+- **Diagrams:** prefer SVG. Give it a solid background, or check it in both the light and dark themes, because transparent diagrams often disappear in dark mode.
+- **Screenshots:** crop to what matters, and **redact account IDs, ARNs, IP addresses, email addresses, hostnames and anything that looks like a key or token** before committing. Git history keeps everything, so a leak can't be undone by deleting the file later.
+- **Only add images you made or that are licensed for reuse.** Note the source and licence under the image if you didn't make it. Don't use AWS logos or service icons except as the [AWS trademark guidelines](https://aws.amazon.com/trademark-guidelines/) allow.
+
 ### Evidence scripts
 
 Incidents and labs that show AWS output keep the script that produced it in `evidence/<incident>/`. Scripts must clean up after themselves on exit, including on failure, and state their cost in a header comment.
