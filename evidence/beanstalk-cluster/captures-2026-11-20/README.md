@@ -60,3 +60,15 @@ run with AWS CLI 2.41.2 and Podman 6.1.3.
 - Why Auto Mode added an arm64 node, and what runs on it (we can't use kubectl on a Beanstalk-operated cluster).
 - The unit of `ApplicationMetrics.Latency` in `describe-environment-health`.
 - Whether the single dropped request in the v2 deploy had a single cause; one failure in 47 is too small a sample.
+
+## Creation timings from runs 3 and 4 (read 2026-11-22)
+
+From the cluster stacks' CloudFormation events (kept after deletion) and the environments' Beanstalk events:
+
+| Run | `createEnvironment is starting` | Cluster stack created → CREATE_COMPLETE | Cluster assignment completed | Deployment passed health checks |
+|---|---|---|---|---|
+| 3 (env `e-gpypd3uvxv`) | 2026-11-21 20:09:30 | 20:10:14 → 20:20:10 (9 m 56 s; EKS cluster resource 9 m 10 s) | 20:21:41 (11 m 27 s after the stack was created) | 20:23:43 (14 m 13 s after createEnvironment) |
+| 4 (env `e-axgkgtpmtt`) | 2026-11-22 06:08:54 | 06:09:05 → 06:20:00 (10 m 55 s; EKS cluster resource 10 m 10 s) | 06:21:14 (12 m 9 s after the stack was created) | 06:23:14 (14 m 21 s after createEnvironment) |
+
+Run 2's log can't be used for timing: its event watcher printed nothing between 56 s and 1,620 s and then every
+event at once, so the times it shows are when the events were printed, not when they happened.
