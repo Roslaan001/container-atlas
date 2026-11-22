@@ -20,7 +20,7 @@ atlas:
     - title: Kubernetes, resource management for pods and containers
       url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
   known_limitations:
-    - Each measurement was repeated three times with one pod at a time on the node. The AWS guidance was checked against the AWS page on the date above. The page stays in draft until a second person reviews it.
+    - Each measurement was repeated three times with one pod at a time on the node. The AWS guidance was checked against the AWS page on the date above.
 ---
 
 ## AWS guidance
