@@ -68,7 +68,7 @@ const fees = feesFromPrices(prices);
 <section aria-live="polite" id="chooser-results" class="results"></section>
 
 <script>
-	import { CONTRADICTIONS, NAMES, QUESTIONS, changes, rules, type Answers, type Fees, type Service } from '../chooser';
+	import { NAMES, QUESTIONS, changes, evaluate, rules, type Answers, type Fees, type Service } from '../chooser';
 
 	const FEES: Fees = JSON.parse(document.getElementById('chooser-fees')!.textContent!);
 	const RULES = rules(FEES);
@@ -93,27 +93,14 @@ const fees = feesFromPrices(prices);
 	}
 
 	function render(form: HTMLFormElement, out: HTMLElement) {
-		const a = answers(form);
-		const fired = RULES.filter((r) => r.when(a));
+		const { fired, reasons, disqualified, tier, order, skipped, closeCall, contradictions } = evaluate(answers(form), RULES);
 		if (fired.length === 0) {
 			out.innerHTML = '<p class="hint">Answer at least one question to see recommendations.</p>';
 			return;
 		}
-		const score: Record<Service, number> = { ecs: 0, eks: 0, lambda: 0, batch: 0, beanstalk: 0, rosa: 0 };
-		const reasons: Record<Service, { delta: number; why: string }[]> = { ecs: [], eks: [], lambda: [], batch: [], beanstalk: [], rosa: [] };
-		for (const r of fired) {
-			for (const [s, d] of Object.entries(r.effects) as [Service, number][]) {
-				score[s] += d;
-				reasons[s].push({ delta: d, why: r.why });
-			}
-		}
-		const disq = (s: Service) => reasons[s].some((x) => x.delta <= -3);
-		const tier = (s: Service) => (disq(s) ? 'Poor fit' : score[s] >= 3 ? 'Strong fit' : score[s] >= 1 ? 'Possible fit' : 'Weak fit');
-		const order = (Object.keys(score) as Service[]).sort((x, y) => (disq(x) ? 1 : 0) - (disq(y) ? 1 : 0) || score[y] - score[x]);
 		const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
 
 		// How much the ranking can be trusted: skipped questions, near-ties and answers that contradict each other.
-		const skipped = QUESTIONS.filter((q) => !a[q.name]);
 		const notes: string[] = [];
 		if (skipped.length) {
 			notes.push(
@@ -121,11 +108,10 @@ const fees = feesFromPrices(prices);
 					`Still open: ${skipped.map((q) => `<strong>${q.label}</strong> (${q.changes})`).join('; ')}.`,
 			);
 		}
-		const ranked = order.filter((s) => !disq(s));
-		if (ranked.length > 1 && score[ranked[0]] - score[ranked[1]] <= 1) {
-			notes.push(`Close call: ${NAMES[ranked[0]]} and ${NAMES[ranked[1]]} are ${score[ranked[0]] === score[ranked[1]] ? 'tied' : 'one point apart'}. ${skipped.length ? 'Answering the open questions may separate them.' : 'Read the reasons for both; the deciding factor is probably something these questions don’t ask.'}`);
+		if (closeCall) {
+			notes.push(`Close call: ${NAMES[closeCall.first]} and ${NAMES[closeCall.second]} are ${closeCall.tied ? 'tied' : 'one point apart'}. ${skipped.length ? 'Answering the open questions may separate them.' : 'Read the reasons for both; the deciding factor is probably something these questions don’t ask.'}`);
 		}
-		for (const c of CONTRADICTIONS) if (c.when(a)) notes.push(c.note);
+		notes.push(...contradictions);
 
 		out.innerHTML =
 			`<h2>Results</h2><p class="hint">${fired.length} rule${fired.length > 1 ? 's' : ''} applied. Services are ranked by the rules below, not by an opinion.</p>` +
@@ -135,12 +121,12 @@ const fees = feesFromPrices(prices);
 					const items = reasons[s]
 						.map((x) => `<li class="${x.delta > 0 ? 'pro' : 'con'}"><span>${x.delta > 0 ? '+' : '−'}</span> ${esc(x.why)}</li>`)
 						.join('');
-					return `<article class="svc tier-${tier(s).split(' ')[0].toLowerCase()}">
-						<header><strong>${NAMES[s]}</strong> <span class="tier">${tier(s)}</span></header>
+					return `<article class="svc tier-${tier[s].split(' ')[0].toLowerCase()}">
+						<header><strong>${NAMES[s]}</strong> <span class="tier">${tier[s]}</span></header>
 						${items ? `<ul>${items}</ul>` : '<p class="hint">No rule mentioned this service for your answers.</p>'}
 						<p class="change"><strong>What would change this:</strong> ${esc(CHANGES[s])}</p>
 						${labLine(s, esc)}
-						${disq(s) ? '' : `<p class="estimate"><a href="/pricing/?service=${s}">Estimate what ${NAMES[s]} would cost</a></p>`}
+						${disqualified[s] ? '' : `<p class="estimate"><a href="/pricing/?service=${s}">Estimate what ${NAMES[s]} would cost</a></p>`}
 					</article>`;
 				})
 				.join('');

@@ -20,7 +20,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run check
+      # Content checks, website unit tests (test/*.test.ts), build, internal links and anchors, then the
+      # built-site tests (test/built/). No AWS credentials: everything runs on the repository and the built site.
+      - name: Content checks, unit tests, build, links, built-site tests
+        run: npm run check
 
   sandbox:
     runs-on: ubuntu-latest

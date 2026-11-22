@@ -112,14 +112,14 @@ export function changes(f: Fees): Record<Service, string> {
 	};
 }
 
-/** Each question, and what answering it can change. Shown when it's skipped. */
+/** Each question, its possible answers (the form's radio values), and what answering it can change. */
 export const QUESTIONS = [
-	{ name: 'shape', label: 'what the workload does', changes: 'it can rule out Batch for services, or Lambda for GPU work' },
-	{ name: 'duration', label: 'how long one piece of work runs', changes: 'anything over 30 minutes rules out Lambda' },
-	{ name: 'traffic', label: 'traffic shape', changes: 'idle periods favour Lambda; steady traffic favours always-on compute' },
-	{ name: 'k8s', label: 'Kubernetes', changes: 'needing the Kubernetes API moves EKS to the top' },
-	{ name: 'ops', label: 'who runs it', changes: 'a small team favours fewer moving parts' },
-	{ name: 'org', label: 'organisation constraints', changes: 'OpenShift or a PaaS preference changes the leader' },
+	{ name: 'shape', options: ['web', 'event', 'batch', 'gpu'], label: 'what the workload does', changes: 'it can rule out Batch for services, or Lambda for GPU work' },
+	{ name: 'duration', options: ['short', 'long'], label: 'how long one piece of work runs', changes: 'anything over 30 minutes rules out Lambda' },
+	{ name: 'traffic', options: ['steady', 'spiky'], label: 'traffic shape', changes: 'idle periods favour Lambda; steady traffic favours always-on compute' },
+	{ name: 'k8s', options: ['none', 'some', 'required'], label: 'Kubernetes', changes: 'needing the Kubernetes API moves EKS to the top' },
+	{ name: 'ops', options: ['small', 'platform'], label: 'who runs it', changes: 'a small team favours fewer moving parts' },
+	{ name: 'org', options: ['none', 'openshift', 'paas'], label: 'organisation constraints', changes: 'OpenShift or a PaaS preference changes the leader' },
 ];
 
 /** Answer combinations worth pointing out, so the user can check what they meant. */
@@ -131,6 +131,68 @@ export const CONTRADICTIONS: { when: (a: Answers) => boolean; note: string }[] =
 	{ when: (a) => a.org === 'openshift' && a.k8s === 'none',
 		note: 'Check your answers: the organisation runs OpenShift, which is Kubernetes, but the team has no Kubernetes experience. ROSA still needs people who know OpenShift.' },
 ];
+
+export type Tier = 'Strong fit' | 'Possible fit' | 'Weak fit' | 'Poor fit';
+export interface Evaluation {
+	/** The answers that were used: known questions with one of their options. Anything else counts as unanswered. */
+	answers: Answers;
+	fired: Rule[];
+	score: Record<Service, number>;
+	reasons: Record<Service, { delta: number; why: string }[]>;
+	/** A −3 effect rules a service out, whatever its total. */
+	disqualified: Record<Service, boolean>;
+	tier: Record<Service, Tier>;
+	/** Every service: ruled-out ones last, then by score, then in SERVICE_ORDER, so the order is always the same. */
+	order: Service[];
+	skipped: typeof QUESTIONS;
+	/** The two best services that aren't ruled out, when they're tied or one point apart. */
+	closeCall: { first: Service; second: Service; tied: boolean } | null;
+	contradictions: string[];
+}
+
+const each = <T>(f: (s: Service) => T) => Object.fromEntries(SERVICE_ORDER.map((s) => [s, f(s)])) as Record<Service, T>;
+
+/** Runs the rules on a set of answers. The chooser renders exactly this, so tests of it are tests of the page. */
+export function evaluate(input: Answers, ruleList: Rule[]): Evaluation {
+	const answers: Answers = {};
+	for (const q of QUESTIONS) {
+		const v = input[q.name];
+		if (v !== undefined && q.options.includes(v)) answers[q.name] = v;
+	}
+	const fired = ruleList.filter((r) => r.when(answers));
+	const score = each(() => 0);
+	const reasons = each(() => [] as { delta: number; why: string }[]);
+	for (const r of fired) {
+		for (const s of SERVICE_ORDER) {
+			const d = r.effects[s];
+			if (d === undefined) continue;
+			score[s] += d;
+			reasons[s].push({ delta: d, why: r.why });
+		}
+	}
+	const disqualified = each((s) => reasons[s].some((x) => x.delta <= -3));
+	const tier = each<Tier>((s) => (disqualified[s] ? 'Poor fit' : score[s] >= 3 ? 'Strong fit' : score[s] >= 1 ? 'Possible fit' : 'Weak fit'));
+	const order = [...SERVICE_ORDER].sort(
+		(x, y) => Number(disqualified[x]) - Number(disqualified[y]) || score[y] - score[x] || SERVICE_ORDER.indexOf(x) - SERVICE_ORDER.indexOf(y),
+	);
+	const ranked = order.filter((s) => !disqualified[s]);
+	const closeCall =
+		ranked.length > 1 && score[ranked[0]] - score[ranked[1]] <= 1
+			? { first: ranked[0], second: ranked[1], tied: score[ranked[0]] === score[ranked[1]] }
+			: null;
+	return {
+		answers,
+		fired,
+		score,
+		reasons,
+		disqualified,
+		tier,
+		order,
+		skipped: QUESTIONS.filter((q) => !answers[q.name]),
+		closeCall,
+		contradictions: CONTRADICTIONS.filter((c) => c.when(answers)).map((c) => c.note),
+	};
+}
 
 /** "ECS +2; EKS, Beanstalk, ROSA +1; Batch −3" */
 export function effectText(effects: Rule['effects']): string {

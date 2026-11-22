@@ -18,8 +18,10 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parse } from 'yaml';
+import { SERVICE_MENTION, SERVICE_OF_SECTION } from '../apps/website/src/lab-services.ts';
 
-const ROOT = new URL('../content/docs/', import.meta.url).pathname;
+// ATLAS_DOCS_DIR points the checks at another copy of content/docs (the regression tests use it).
+const ROOT = process.env.ATLAS_DOCS_DIR ? resolve(process.env.ATLAS_DOCS_DIR) + '/' : new URL('../content/docs/', import.meta.url).pathname;
 const COMPETENCIES = new URL('../content/competencies/', import.meta.url).pathname;
 // Days before a page's status should be re-checked. `null` means no automatic expiry.
 const REVIEW_WINDOW_DAYS = {
@@ -188,15 +190,9 @@ for await (const file of walk(ROOT)) {
 // 7. No page claims a service has no lab when it has one. Which labs exist is derived from each lab's
 //    frontmatter (apps/website/src/labs.ts does the same for the Labs page and the service chooser), so a
 //    hand-written "X has no labs yet" goes stale the day a lab for X is published. This catches that.
-//    Keep in step with SERVICE_OF_SECTION in apps/website/src/labs.ts.
-const LAB_SERVICES = {
-	ecs: { name: 'Amazon ECS', re: /\bECS\b|Elastic Container Service/ },
-	eks: { name: 'Amazon EKS', re: /\bEKS\b|Elastic Kubernetes Service/ },
-	lambda: { name: 'AWS Lambda', re: /\bLambda\b/ },
-	batch: { name: 'AWS Batch', re: /\bBatch\b/ },
-	'elastic-beanstalk': { name: 'Elastic Beanstalk', re: /Beanstalk/ },
-	rosa: { name: 'ROSA', re: /\bROSA\b|OpenShift/ },
-};
+//    The section → service mapping and the service names come from apps/website/src/lab-services.ts, the same
+//    module the site uses, so there is no second copy to keep in step.
+const LAB_SERVICES = Object.fromEntries(Object.entries(SERVICE_OF_SECTION).map(([section, service]) => [section, SERVICE_MENTION[service]]));
 const labsIn = {};
 const pages = [];
 for await (const file of walk(ROOT)) {
