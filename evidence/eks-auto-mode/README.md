@@ -9,7 +9,7 @@ instances, volumes or VPC are left. Cost: about US$0.50 for the 45-minute run pl
 
 | Test | What it does | Result on 2026-11-21 |
 |---|---|---|
-| 1 | Runs a pod on the built-in `general-purpose` pool | A node joined and the pod ran within 41 s. Auto Mode created an `EC2` access entry with `AmazonEKSAutoNodePolicy` for the node role. `kube-system` held no Deployments or DaemonSets. The default NodeClass has an 80 GiB root volume. |
+| 1 | Runs a pod on the built-in `general-purpose` pool | A node joined and the pod ran within 41 s. Auto Mode created an `EC2` access entry with `AmazonEKSAutoNodePolicy` for the node role. `kube-system` held no Deployments or DaemonSets. The default NodeClass specifies an 80 GiB root volume (`spec.ephemeralStorage: { size: 80Gi, iops: 3000, throughput: 125 }`). |
 | 2a | Applies a Karpenter `EC2NodeClass` (`karpenter.k8s.aws/v1`) | Refused: `no matches for kind "EC2NodeClass"` |
 | 2b | NodePool requiring `karpenter.k8s.aws/instance-family` | Accepted by the API, then `ValidationSucceeded=False`, reason `NodePoolValidationFailed`; no node, pod Pending |
 | 2c | The same NodePool with `eks.amazonaws.com/instance-family` | An m7g.large node and a running pod within 37 s |
@@ -20,6 +20,8 @@ instances, volumes or VPC are left. Cost: about US$0.50 for the 45-minute run pl
 `run-2026-11-21.log` is the output, with the account ID and the IAM user name masked. Pending pods for tests 2b and 3 show the same
 `FailedScheduling … incompatible requirements, key karpenter.sh/nodepool` event: only the NodePool and NodeClass
 conditions tell the causes apart.
+
+`addons2.sh` is a companion script written to test `vpc-cni`, `kube-proxy`, and query attached EC2 EBS volumes directly with `aws ec2 describe-volumes`. It has not yet been executed in AWS. Published findings in `content/docs/eks/auto-mode-components.md` are limited to the verified default NodeClass and the EBS CSI / CoreDNS add-ons.
 
 If the script is interrupted, delete the CloudFormation stack `atlas-auto-evidence` (EKS terminates Auto Mode
 instances with the cluster), then check for instances and volumes tagged `eks:eks-cluster-name=atlas-auto-evidence`.
