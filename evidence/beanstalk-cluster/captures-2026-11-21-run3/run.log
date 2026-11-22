@@ -1,0 +1,294 @@
+[0s] step 1: stack (VPC, ECR repository, IAM roles)
+[40s] step 2: build and push three images
+[90s]    v1: 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebc@sha256:776757a143d97160326f19c270eb791dd7819e3a34a1c2fedbfd9b94c5510aa2
+[99s]    v2: 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebc@sha256:bf5bfd9e854111c0dc3435a78a3fc80b68fcdfcc66dc36825fca07f081d87a93
+[107s]    v3: 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebc@sha256:141fce4a74601ac6d7ee0ccd2123d2b2c8caf2635135e798d5b3de354e9f36ae
+[107s] step 3: application, version v1, environment
+e-gpypd3uvxv	Launching	Cluster
+[2s] status: Launching	Grey	No Data
+[18s] event WARN: Some required role permissions could not be validated. The deployment may fail later. Check that the role grants the permissions listed, and add any that are missing. If the role already grants them, no action is needed. Role 'arn:aws:iam::111122223333:role/atlas-lab-ebc-cluster' (Namespace: 'aws:elasticbeanstalk:eks', OptionName: 'cluster-role'): ec2:RunInstances, ec2:CreateFleet. The AWS managed policy AmazonEKSComputePolicy grants these permissions.
+[18s] event WARN: Some required role permissions could not be validated. The deployment may fail later. Check that the role grants the permissions listed, and add any that are missing. If the role already grants them, no action is needed. Role 'arn:aws:iam::111122223333:role/atlas-lab-ebc-node' (Namespace: 'aws:elasticbeanstalk:eks', OptionName: 'node-role'): ecr:GetAuthorizationToken. The AWS managed policy AmazonEC2ContainerRegistryPullOnly grants these permissions.
+[18s] event WARN: Some required role permissions could not be validated. The deployment may fail later. Check that the role grants the permissions listed, and add any that are missing. If the role already grants them, no action is needed. Role 'arn:aws:iam::111122223333:role/atlas-lab-ebc-observability' (Namespace: 'aws:elasticbeanstalk:eks:environment', OptionName: 'observability-role'): logs:CreateLogStream and logs:PutLogEvents on arn:aws:logs:eu-west-2:111122223333:log-group:/aws/elasticbeanstalk/application/logs, logs:CreateLogStream and logs:PutLogEvents on arn:aws:logs:eu-west-2:111122223333:log-group:/aws/elasticbeanstalk/infrastructure/logs, logs:CreateLogStream and logs:PutLogEvents on arn:aws:logs:eu-west-2:111122223333:log-group:/aws/elasticbeanstalk/application/metrics, logs:CreateLogStream and logs:PutLogEvents on arn:aws:logs:eu-west-2:111122223333:log-group:/aws/elasticbeanstalk/infrastructure/metrics, cloudwatch:PutMetricData. The AWS managed policy CloudWatchAgentServerPolicy grants these permissions.
+[36s] event INFO: Starting cluster assignment for environment: atlas-lab-ebc-orders
+[56s] event INFO: Creating CloudFormation stack for cluster infrastructure named: arn:aws:cloudformation:eu-west-2:111122223333:stack/beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4/90319290-e5e7-11f1-bef2-06fff2fb3165. This is a one-time operation and generally takes about 10 minutes.
+[56s] event INFO: Waiting for CloudFormation stack 'beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4'
+[56s] event INFO: Using image URI 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab-ebc@sha256:776757a143d97160326f19c270eb791dd7819e3a34a1c2fedbfd9b94c5510aa2 for environment: atlas-lab-ebc-orders
+[92s] event INFO: Environment health has transitioned to No Data.
+[167s] event INFO: Waiting for CloudFormation stack 'beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4'
+[284s] event INFO: Waiting for CloudFormation stack 'beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4'
+[302s] event INFO: Waiting for CloudFormation stack 'beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4'
+[412s] event INFO: Waiting for CloudFormation stack 'beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4'
+[544s] event INFO: Waiting for CloudFormation stack 'beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4'
+[730s] event INFO: Successfully completed cluster assignment for cluster: arn:aws:eks:eu-west-2:111122223333:cluster/beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+[749s] event INFO: Waiting for platform components to become ready
+[749s] event INFO: Application resources submitted to EKS cluster. Waiting for them to become ready.
+[769s] event INFO: Creating load balancer named: e8e21061dfd0fb33-atlas-lab-ebc-o. This may take a few minutes.
+[861s] event INFO: Load balancer ready: e8e21061dfd0fb33-atlas-lab-ebc-o
+[861s] event INFO: Application replica ready: deployment-atlas-lab-ebc-orders-7cc89976bc-7gt55
+[861s] event INFO: Application replica ready: deployment-atlas-lab-ebc-orders-7cc89976bc-zg5jt
+[861s] event INFO: Deployment ready: deployment-atlas-lab-ebc-orders
+[861s] event INFO: Deployment passed health checks
+[881s] status: Ready	Grey	No Data
+[1004s] environment ready at https://atlas-lab-ebc-orders.eba-4neyiqpu.eu-west-2.elasticbeanstalk.com/
+[1004s] step 4: what Beanstalk created
+beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4	1.36	ACTIVE	2026-11-21T21:10:20.507000+01:00	True
+system	general-purpose
+beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4	CREATE_COMPLETE	2026-11-21T20:10:14.489000+00:00
+i-034dd2be261e4241d	c6a.large	eu-west-2b	2026-11-21T20:20:28+00:00
+i-0ba8fff380b1a2a3c	c6g.large	eu-west-2a	2026-11-21T20:19:32+00:00
+e8e21061dfd0fb33-atlas-lab-ebc-o	application	internet-facing	e8e21061dfd0fb33-atlas-lab-ebc-o-1714214755.eu-west-2.elb.amazonaws.com
+{
+    "EnvironmentResources": {
+        "EnvironmentName": "atlas-lab-ebc-orders",
+        "Cluster": {
+            "ClusterArn": "arn:aws:eks:eu-west-2:111122223333:cluster/beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4"
+        },
+        "LoadBalancers": [
+            {
+                "Name": "arn:aws:elasticloadbalancing:eu-west-2:111122223333:loadbalancer/app/e8e21061dfd0fb33-atlas-lab-ebc-o/6f4f73e5e813d130"
+            }
+        ],
+        "Triggers": [
+            {
+                "Name": "cpu-metric-type"
+            }
+        ]
+    }
+}
+[1020s] step 5: call it, health, logs
+{"app": "orders", "version": "v1", "pod": "deployment-atlas-lab-ebc-orders-7cc89976bc-7gt55"}  HTTP 200
+{"app": "orders", "version": "v1", "pod": "deployment-atlas-lab-ebc-orders-7cc89976bc-zg5jt"}  HTTP 200
+{"app": "orders", "version": "v1", "pod": "deployment-atlas-lab-ebc-orders-7cc89976bc-7gt55"}  HTTP 200
+{"app": "orders", "version": "v1", "pod": "deployment-atlas-lab-ebc-orders-7cc89976bc-zg5jt"}  HTTP 200
+plain HTTP on port 80: 000
+plain HTTP on port 80: no answer
+{
+    "EnvironmentName": "atlas-lab-ebc-orders",
+    "HealthStatus": "Ok",
+    "Status": "Ready",
+    "Color": "Green",
+    "Causes": [
+        "Insufficient request rate to determine application health."
+    ],
+    "ApplicationMetrics": {
+        "RequestCount": 0
+    },
+    "RefreshedAt": "2026-11-21T20:24:44+00:00"
+}
+eb-atlas-lab-ebc-orders.deployment-atlas-lab-ebc-orders-7cc89976bc-7gt55
+eb-atlas-lab-ebc-orders.deployment-atlas-lab-ebc-orders-7cc89976bc-zg5jt
+10.97.2.218 "GET / HTTP/1.1" 200 -
+10.97.1.42 "GET / HTTP/1.1" 200 -
+10.97.2.218 "GET / HTTP/1.1" 200 -
+10.97.1.42 "GET / HTTP/1.1" 200 -
+10.97.2.218 "GET / HTTP/1.1" 200 -
+[1106s] step 6: deploy v2 while requesting the app every 2 seconds
+[20:26:34] in-VPC probe started: baa98d4d0cad4fdd8832dbd880b75b1c
+v2	Updating
+[3s] status: Updating	Green	Ok
+[19s] event INFO: Successfully completed cluster assignment for cluster: arn:aws:eks:eu-west-2:111122223333:cluster/beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+[19s] event INFO: Waiting for platform components to become ready
+[19s] event INFO: Application resources submitted to EKS cluster. Waiting for them to become ready.
+[19s] event INFO: Load balancer ready: e8e21061dfd0fb33-atlas-lab-ebc-o
+[19s] event INFO: Application replica ready: deployment-atlas-lab-ebc-orders-59f965fb5d-tdsh7
+[57s] event INFO: Application replica ready: deployment-atlas-lab-ebc-orders-59f965fb5d-hq8px
+[57s] event INFO: Deployment ready: deployment-atlas-lab-ebc-orders
+[57s] event INFO: Deployment passed health checks
+[57s] event INFO: New application version was deployed to running application replicas.
+[57s] event INFO: Environment update completed successfully.
+[58s] status: Ready	Green	Ok
+[1s] HTTP 200 v1
+[39s] HTTP 200 v2
+[44s] HTTP 200 v1
+[48s] HTTP 200 v2
+[51s] HTTP 200 v1
+[56s] HTTP 200 v2
+[59s] HTTP 200 v1
+[66s] HTTP 000 
+[69s] HTTP 200 v2
+probe: 50 requests, 1 not HTTP 200
+[1247s] step 7: deploy v3, a release that listens on the wrong port (probes are off by default)
+v3	Updating
+[4s] status: Updating	Green	Ok
+[20s] event INFO: Successfully completed cluster assignment for cluster: arn:aws:eks:eu-west-2:111122223333:cluster/beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+[20s] event INFO: Waiting for platform components to become ready
+[20s] event INFO: Application resources submitted to EKS cluster. Waiting for them to become ready.
+[20s] event INFO: Load balancer ready: e8e21061dfd0fb33-atlas-lab-ebc-o
+[38s] event WARN: targetGroupArn='arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/k8s-ebatlasl-servicea-60d8c90b9c/ccca92a1a8886e42' has '1' unhealthy targets due to ['target='10.97.1.69' is in state='unhealthy' due to reason='Target.FailedHealthChecks' description='Health checks failed'']
+[57s] event INFO: Pod 'deployment-atlas-lab-ebc-orders-c74d7f5c-4pn76' is running but not yet receiving traffic: the load balancer is still health-checking its target.
+[168s] event WARN: targetGroupArn='arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/k8s-ebatlasl-servicea-60d8c90b9c/ccca92a1a8886e42' has '1' unhealthy targets due to ['target='10.97.1.69' is in state='unhealthy' due to reason='Target.FailedHealthChecks' description='Health checks failed'']
+[279s] event WARN: targetGroupArn='arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/k8s-ebatlasl-servicea-60d8c90b9c/ccca92a1a8886e42' has '1' unhealthy targets due to ['target='10.97.1.69' is in state='unhealthy' due to reason='Target.FailedHealthChecks' description='Health checks failed'']
+[522s] event WARN: targetGroupArn='arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/k8s-ebatlasl-servicea-60d8c90b9c/ccca92a1a8886e42' has '1' unhealthy targets due to ['target='10.97.1.69' is in state='unhealthy' due to reason='Target.FailedHealthChecks' description='Health checks failed'']
+[620s] event ERROR: Resource failed to become ready: Application failed to start within the expected time: ReplicaSet "deployment-atlas-lab-ebc-orders-c74d7f5c" has timed out progressing.
+[620s] event ERROR: Deployment failed, pending rollback
+[620s] event INFO: Cleaning up failed deployment before rolling back
+[620s] event INFO: Rolling back with applicationName='atlas-lab-ebc' applicationVersion='v2'
+[620s] event INFO: Pending health checks post rolling back
+[620s] event INFO: Deployment ready: deployment-atlas-lab-ebc-orders
+[620s] event INFO: Application replica ready: deployment-atlas-lab-ebc-orders-59f965fb5d-hq8px
+[620s] event INFO: Load balancer ready: e8e21061dfd0fb33-atlas-lab-ebc-o
+[620s] event INFO: Application replica ready: deployment-atlas-lab-ebc-orders-59f965fb5d-tdsh7
+[620s] event INFO: Rollback completed successfully
+[620s] event ERROR: Failed to update environment. Rollback completed to previous successful deployment. See previous events and the deployment logs for more information.
+[624s] status: Ready	Yellow	Warning
+[1s] HTTP 200 v2
+[115s] HTTP 000 
+[118s] HTTP 200 v2
+[301s] HTTP 000 
+[304s] HTTP 200 v2
+probe: 261 requests, 2 not HTTP 200
+v2	Ready	Green	Ok
+{
+    "EnvironmentName": "atlas-lab-ebc-orders",
+    "HealthStatus": "Ok",
+    "Status": "Ready",
+    "Color": "Green",
+    "Causes": [],
+    "ApplicationMetrics": {
+        "Duration": 60,
+        "RequestCount": 52,
+        "StatusCodes": {
+            "Status2xx": 52,
+            "Status3xx": 0,
+            "Status4xx": 0,
+            "Status5xx": 0
+        },
+        "Latency": {
+            "P99": 1.53829746731124,
+            "P90": 1.35358931834137,
+            "P50": 0.997769733916024
+        }
+    },
+    "RefreshedAt": "2026-11-21T20:41:12+00:00"
+}
+[2023s] step 8: recover: redeploy v2 with a readiness probe turned on
+v2	Updating
+[2s] status: Updating	Green	Ok
+[21s] event INFO: Successfully completed cluster assignment for cluster: arn:aws:eks:eu-west-2:111122223333:cluster/beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+[21s] event INFO: Waiting for platform components to become ready
+[21s] event INFO: Application resources submitted to EKS cluster. Waiting for them to become ready.
+[21s] event INFO: Load balancer ready: e8e21061dfd0fb33-atlas-lab-ebc-o
+[21s] event WARN: [DEBUG namespace=eb-atlas-lab-ebc-orders Pod=deployment-atlas-lab-ebc-orders-7f77799594-ch5dj] Unhealthy - Readiness probe failed: Get "http://10.97.0.64:8080/": dial tcp 10.97.0.64:8080: connect: connection refused
+[40s] event INFO: Application replica ready: deployment-atlas-lab-ebc-orders-7f77799594-ch5dj
+[40s] event WARN: [DEBUG namespace=eb-atlas-lab-ebc-orders Pod=deployment-atlas-lab-ebc-orders-7f77799594-gj2zd] Unhealthy - Readiness probe failed: Get "http://10.97.3.63:8080/": dial tcp 10.97.3.63:8080: connect: connection refused
+[40s] event INFO: Application replica ready: deployment-atlas-lab-ebc-orders-7f77799594-gj2zd
+[40s] event INFO: Deployment ready: deployment-atlas-lab-ebc-orders
+[40s] event INFO: Deployment passed health checks
+[40s] event INFO: Successfully deployed new configuration to environment.
+[40s] event INFO: Environment update completed successfully.
+[42s] status: Ready	Green	Ok
+[0s] HTTP 200 v2
+probe: 42 requests, 0 not HTTP 200
+[2147s] step 9: deploy v3 again, now with the readiness probe on
+v3	Updating
+[3s] status: Updating	Green	Ok
+[19s] event INFO: Successfully completed cluster assignment for cluster: arn:aws:eks:eu-west-2:111122223333:cluster/beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+[19s] event INFO: Waiting for platform components to become ready
+[19s] event INFO: Application resources submitted to EKS cluster. Waiting for them to become ready.
+[19s] event INFO: Load balancer ready: e8e21061dfd0fb33-atlas-lab-ebc-o
+[19s] event WARN: [DEBUG namespace=eb-atlas-lab-ebc-orders Pod=deployment-atlas-lab-ebc-orders-f8cbc6cfc-zdn8z] Unhealthy - Readiness probe failed: Get "http://10.97.1.69:8080/": dial tcp 10.97.1.69:8080: connect: connection refused
+[381s] event WARN: [DEBUG namespace=eb-atlas-lab-ebc-orders Pod=deployment-atlas-lab-ebc-orders-f8cbc6cfc-68zfj] Unhealthy - Readiness probe failed: Get "http://10.97.3.60:8080/": dial tcp 10.97.3.60:8080: connect: connection refused
+[746s] event ERROR: Timed out after 12m0s waiting on: deployment-atlas-lab-ebc-orders, deployment-atlas-lab-ebc-orders-pod, deployment-atlas-lab-ebc-orders-replicaset, ingress-atlas-lab-ebc-orders-targetgroupbinding. Check DEBUG events and application logs for details.
+[746s] event ERROR: Deployment failed, pending rollback
+[746s] event INFO: Cleaning up failed deployment before rolling back
+[746s] event INFO: Rolling back with applicationName='atlas-lab-ebc' applicationVersion='v2'
+[746s] event INFO: Pending health checks post rolling back
+[746s] event INFO: Deployment ready: deployment-atlas-lab-ebc-orders
+[746s] event INFO: Application replica ready: deployment-atlas-lab-ebc-orders-7f77799594-gj2zd
+[746s] event INFO: Load balancer ready: e8e21061dfd0fb33-atlas-lab-ebc-o
+[746s] event INFO: Application replica ready: deployment-atlas-lab-ebc-orders-7f77799594-xbtqb
+[746s] event INFO: Rollback completed successfully
+[748s] status: Ready	Green	Ok
+[1s] HTTP 200 v2
+[642s] HTTP 000 
+[645s] HTTP 200 v2
+probe: 316 requests, 1 not HTTP 200
+v2	Ready	Green	Ok
+2026-11-21T20:56:07.810000+00:00	ERROR	Failed to update environment. Rollback completed to previous successful deployment. See previous events and the deployment logs for more information.
+2026-11-21T20:55:54.539000+00:00	INFO	Rollback completed successfully
+2026-11-21T20:55:54.319000+00:00	INFO	Application replica ready: deployment-atlas-lab-ebc-orders-7f77799594-xbtqb
+2026-11-21T20:55:54.259000+00:00	INFO	Load balancer ready: e8e21061dfd0fb33-atlas-lab-ebc-o
+2026-11-21T20:55:54.259000+00:00	INFO	Application replica ready: deployment-atlas-lab-ebc-orders-7f77799594-gj2zd
+2026-11-21T20:55:54.221000+00:00	INFO	Deployment ready: deployment-atlas-lab-ebc-orders
+2026-11-21T20:55:53.368000+00:00	INFO	Pending health checks post rolling back
+2026-11-21T20:55:52.597000+00:00	INFO	Rolling back with applicationName='atlas-lab-ebc' applicationVersion='v2'
+2026-11-21T20:55:52.331000+00:00	INFO	Cleaning up failed deployment before rolling back
+2026-11-21T20:55:52.238000+00:00	ERROR	Deployment failed, pending rollback
+2026-11-21T20:55:52.039000+00:00	ERROR	Timed out after 12m0s waiting on: deployment-atlas-lab-ebc-orders, deployment-atlas-lab-ebc-orders-pod, deployment-atlas-lab-ebc-orders-replicaset, ingress-atlas-lab-ebc-orders-targetgroupbinding. Check DEBUG events and application logs for details.
+2026-11-21T20:49:48.379000+00:00	WARN	[DEBUG namespace=eb-atlas-lab-ebc-orders Pod=deployment-atlas-lab-ebc-orders-f8cbc6cfc-68zfj] Unhealthy - Readiness probe failed: Get "http://10.97.3.60:8080/": dial tcp 10.97.3.60:8080: connect: connection refused
+2026-11-21T20:43:53.479000+00:00	WARN	[DEBUG namespace=eb-atlas-lab-ebc-orders Pod=deployment-atlas-lab-ebc-orders-f8cbc6cfc-zdn8z] Unhealthy - Readiness probe failed: Get "http://10.97.1.69:8080/": dial tcp 10.97.1.69:8080: connect: connection refused
+2026-11-21T20:43:52.099000+00:00	INFO	Load balancer ready: e8e21061dfd0fb33-atlas-lab-ebc-o
+2026-11-21T20:43:51.351000+00:00	INFO	Application resources submitted to EKS cluster. Waiting for them to become ready.
+None
+2026-11-21 21:27:02       4368 deployment-atlas-lab-ebc-orders-066f7f9d-0cab-4695-9956-a6ebdad081a9.zip
+2026-11-21 21:38:56       5617 deployment-atlas-lab-ebc-orders-33ceeec7-7486-491e-a298-0e08e3a63f58.zip
+2026-11-21 21:55:56      10165 deployment-atlas-lab-ebc-orders-688fe321-8aaf-4309-bfe2-df858da49ee8.zip
+2026-11-21 21:23:45       2389 deployment-atlas-lab-ebc-orders-97d4e917-fa40-43d9-940e-deef9b6a0bc1.zip
+2026-11-21 21:42:12       7510 deployment-atlas-lab-ebc-orders-d1bae924-3357-451f-821f-016938d76847.zip
+[3046s] step 10: cleanup (runs from the EXIT trap); terminate time and cluster deletion are recorded there
+[20:58:57] in-VPC probe log:
+20:26:48 [0s] HTTP 200 v2
+20:26:50 [2s] HTTP 200 v1
+20:26:52 [4s] HTTP 200 v2
+20:26:54 [6s] HTTP 200 v1
+20:26:56 [8s] HTTP 200 v2
+20:27:00 [12s] HTTP 200 v1
+20:27:02 [14s] HTTP 200 v2
+in-VPC probe: 943 requests, 0 not HTTP 200
+== phase 1: environment and application
+   terminating atlas-lab-ebc-orders
+[3s] status: Terminating	Green	Ok
+[19s] event INFO: Starting to terminate environment: atlas-lab-ebc-orders
+[19s] event INFO: Starting to delete application resources
+[58s] status: Terminating	Red	Severe
+[93s] event INFO: Successfully deleted application resources
+[93s] event WARN: Environment health has transitioned from Ok to Severe. All 2 targets in target group k8s-ebatlasl-servicea-60d8c90b9c are draining.
+[96s] status: Terminating	Grey	No Data
+[112s] event INFO: Successfully terminated environment: atlas-lab-ebc-orders
+[114s] status: Terminated	Grey	No Data
+   deleted application atlas-lab-ebc and its versions
+== phase 1: the lab's own log streams and deployment logs (the log groups are shared, so they stay)
+   deleted log stream /aws/elasticbeanstalk/application/logs eb-atlas-lab-ebc-orders.deployment-atlas-lab-ebc-orders-59f965fb5d-hq8px
+   deleted log stream /aws/elasticbeanstalk/application/logs eb-atlas-lab-ebc-orders.deployment-atlas-lab-ebc-orders-59f965fb5d-tdsh7
+   deleted log stream /aws/elasticbeanstalk/application/logs eb-atlas-lab-ebc-orders.deployment-atlas-lab-ebc-orders-7cc89976bc-7gt55
+   deleted log stream /aws/elasticbeanstalk/application/logs eb-atlas-lab-ebc-orders.deployment-atlas-lab-ebc-orders-7cc89976bc-zg5jt
+   deleted log stream /aws/elasticbeanstalk/application/logs eb-atlas-lab-ebc-orders.deployment-atlas-lab-ebc-orders-7f77799594-ch5dj
+   deleted log stream /aws/elasticbeanstalk/application/logs eb-atlas-lab-ebc-orders.deployment-atlas-lab-ebc-orders-7f77799594-gj2zd
+   deleted log stream /aws/elasticbeanstalk/application/logs eb-atlas-lab-ebc-orders.deployment-atlas-lab-ebc-orders-7f77799594-xbtqb
+   deleted log stream /aws/elasticbeanstalk/application/logs eb-atlas-lab-ebc-orders.deployment-atlas-lab-ebc-orders-c74d7f5c-4pn76
+   deleted log stream /aws/elasticbeanstalk/application/logs eb-atlas-lab-ebc-orders.deployment-atlas-lab-ebc-orders-f8cbc6cfc-68zfj
+   deleted log stream /aws/elasticbeanstalk/application/logs eb-atlas-lab-ebc-orders.deployment-atlas-lab-ebc-orders-f8cbc6cfc-zdn8z
+   deleted log stream /aws/elasticbeanstalk/infrastructure/metrics eb-atlas-lab-ebc-orders
+   deleted deployment logs for e-gpypd3uvxv
+== phase 2: wait for Beanstalk to delete its EKS cluster, then delete the lab stack
+   [0 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [5 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [10 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [15 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [20 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [25 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [30 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [36 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [41 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [46 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [51 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [56 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [61 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [66 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [71 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [76 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [81 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [87 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [92 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [97 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [102 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [107 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [112 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [117 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [123 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [128 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [133 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [138 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [144 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [149 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
+   [154 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-845e8aaa-aace-40db-9b1b-d6282a35eff4
