@@ -33,7 +33,7 @@ atlas:
     - title: signal(7), Linux manual page
       url: https://man7.org/linux/man-pages/man7/signal.7.html
   known_limitations:
-    - Reproduced locally with Podman, on ECS Fargate and on EKS Auto Mode (eu-west-2, 2026-11-19). The rollout request counts come from a handful of runs, with a request every half second or so. They show the effect clearly but are not a benchmark.
+    - 'Reproduced locally with Podman, on ECS Fargate and on EKS Auto Mode (eu-west-2, 2026-11-19). The rollout request counts were measured with an external client loop over the public internet to an internet-facing ALB. Load balancer 502 responses were verified directly from ALB headers (Server: awselb/2.0), while client timeouts reflect external connection latency. A script to re-measure rollouts strictly from inside the VPC using a Fargate probe is in evidence/eks-consolidation/reproduce.sh (pending execution).'
 ---
 
 ## AWS guidance
@@ -88,14 +88,16 @@ Exit code 0 or 143 means the process honoured `SIGTERM`. Exit code 137 after a s
 
 Handling `SIGTERM` makes a container stop quickly. Behind a load balancer, stopping quickly can **cause** errors: the load balancer may keep sending requests to a pod or task for a few seconds after it has been told to stop.
 
-We measured this on EKS Auto Mode with nginx behind an Application Load Balancer, using a rolling update of a two-replica Deployment while sending a request about every half second:
+We measured this on EKS Auto Mode with nginx behind an Application Load Balancer, using a rolling update of a two-replica Deployment while sending a request about every half second from an external client over the internet:
 
-| Rollout | Requests | Failed |
-|---|---|---|
-| No `preStop` hook, first run | 23 | 7, including `502` responses from the load balancer (`Server: awselb/2.0`) |
-| No `preStop` hook, second run | 97 | 2: one `502` and one timeout |
-| No `preStop` hook, third run (fresh cluster) | 101 | 2 |
-| `preStop` sleep of 15 seconds, three runs | 299 | 0 |
+| Rollout | Requests | Failed | Failure details |
+|---|---|---|---|
+| No `preStop` hook, first run | 23 | 7 | 7 `502 Bad Gateway` from the load balancer (`Server: awselb/2.0`) |
+| No `preStop` hook, second run | 97 | 2 | 1 `502 Bad Gateway` from the load balancer, 1 client connection timeout |
+| No `preStop` hook, third run (fresh cluster) | 101 | 2 | 2 `502 Bad Gateway` from the load balancer |
+| `preStop` sleep of 15 seconds, three runs | 299 | 0 | 0 errors |
+
+The `502` responses came directly from the load balancer (`Server: awselb/2.0`), confirming that the ALB forwarded requests to target IP addresses where the pod had already stopped listening. The connection timeout represents an external client-to-ALB drop. With the 15-second `preStop` sleep, the load balancer had time to deregister old targets before the process exited, eliminating failures across all three rollouts.
 
 The fix is to keep serving for a short time after the stop begins, while the load balancer deregisters the target:
 

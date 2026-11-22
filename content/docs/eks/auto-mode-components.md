@@ -31,6 +31,7 @@ atlas:
   known_limitations:
     - Measured on one Auto Mode cluster in eu-west-2 on 2026-11-21 (evidence/eks-auto-mode in the repository). The account ID and resource IDs are masked.
     - We installed two add-ons, the EBS CSI driver and CoreDNS, and watched them for about two minutes. We didn't try the VPC CNI, kube-proxy or the AWS Load Balancer Controller.
+    - 'The 80 GiB root volume figure is derived from the default NodeClass specification read from the cluster (spec.ephemeralStorage). Direct observation of attached EBS volumes on EC2 instances via ec2:DescribeVolumes was scripted in evidence/eks-auto-mode/addons2.sh but has not been executed.'
 ---
 
 With EKS Auto Mode, AWS runs the parts of a cluster that teams used to install and upgrade themselves. Knowing exactly which parts matters in two situations: when you move an existing cluster to Auto Mode and bring your old add-ons along, and when something breaks and you look for a pod that isn't there.
@@ -74,7 +75,7 @@ spec:
   subnetSelectorTerms: [{ id: subnet-… }, { id: subnet-… }]   # the cluster's subnets
 ```
 
-Every node gets an **80 GiB** gp3 volume with 3,000 IOPS. That's worth knowing when you estimate costs: the [cost estimator](/pricing/) uses this figure.
+The default `NodeClass` provisions an **80 GiB** gp3 root volume with 3,000 IOPS and 125 MB/s throughput for its nodes. That's worth knowing when you estimate costs: the [cost estimator](/pricing/) uses this figure.
 
 **Access entries.** Auto Mode created an access entry of type `EC2` for the cluster's node role, with the policy `AmazonEKSAutoNodePolicy`. That entry is what lets nodes join. A second node role you add later needs one too, or Auto Mode refuses the NodeClass (see [the incident](/incidents/auto-mode-no-nodes/)).
 

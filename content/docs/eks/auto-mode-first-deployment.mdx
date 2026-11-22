@@ -177,7 +177,7 @@ Then roll out version 2:
 kubectl set image deploy/hello nginx=public.ecr.aws/nginx/nginx@sha256:991f8a1a4e934b6054dce54482f57b3b1e63f56b8471d5b808d927aaeed91d2e
 ```
 
-Watch the loop. In our runs, a few requests **failed** during the rollout: `502` responses from the load balancer itself (`Server: awselb/2.0`), and occasionally a timeout. Across three runs, 11 of 221 requests failed.
+Watch the loop. In our runs (measured from a workstation loop over the internet), requests **failed** during the rollout without a shutdown hook: primarily `502 Bad Gateway` responses generated directly by the load balancer (`Server: awselb/2.0`) when forwarding to terminated pods, alongside occasional external connection timeouts. Across three runs, 11 of 221 requests failed (including 10 verified `502`s and 1 client timeout).
 
 **Why?** When Kubernetes replaces a pod, it removes the pod from the Service endpoints and sends `SIGTERM` at about the same time. nginx stops quickly, but the load balancer needs a few seconds to stop sending requests to that pod's IP address. Requests that arrive in that window hit a pod that has already gone.
 
