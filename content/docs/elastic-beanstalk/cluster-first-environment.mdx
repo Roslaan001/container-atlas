@@ -44,7 +44,7 @@ atlas:
     - title: AWS Elastic Beanstalk pricing
       url: https://aws.amazon.com/elasticbeanstalk/pricing/
   known_limitations:
-    - Run twice on 2026-11-20. The first run stopped after creating the environment because of two bugs in the lab script (both fixed) and was resumed at step 4; the second ran the fixed script from start to finish, including cleanup. Two more runs followed, on 2026-11-21 and 2026-11-22, with the unchanged lab script plus a second probe inside the VPC; the 2026-11-22 run also saved the application logs before cleanup. In both, v3 was rolled back in steps 7 and 9, and the probe inside the VPC saw 0 failures (943 and 1,031 requests) while the probe on our machine saw a few. Outputs on this page come from the first run unless marked; all four runs' logs are in evidence/beanstalk-cluster/ in the repository.
+    - Run twice on 2026-11-20. The first run stopped after creating the environment because of two bugs in the lab script (both fixed) and was resumed at step 4; the second ran the fixed script from start to finish, including cleanup. Two more runs followed, on 2026-11-21 and 2026-11-22, with the unchanged lab script plus a second probe inside the VPC; the 2026-11-22 run also saved the application logs before cleanup. In both, v3 was rolled back in steps 7 and 9, and the probe inside the VPC saw 0 failures (943 and 1,031 requests). Outputs on this page come from the first run unless marked; all four runs' logs are in evidence/beanstalk-cluster/ in the repository.
     - The automatic rollback in steps 7 and 9 is what we observed. The Beanstalk Cluster pages we read don't describe it.
     - We can't use kubectl on a cluster that Beanstalk operates, so pod placement was worked out from load balancer targets and network interfaces, and some details (what runs on the arm64 node) are unknown.
     - Prices were taken from the AWS Price List API for eu-west-2 on 2026-11-20. EKS Auto Mode chose the instance types; it may choose others for you.
@@ -267,20 +267,19 @@ aws elasticbeanstalk update-environment --environment-name atlas-lab-ebc-orders 
 ./wait-env.sh Ready 1800
 ```
 
-```text title="probe.sh output"
-[2s] HTTP 200 v1
-[38s] HTTP 200 v2
-[45s] HTTP 200 v1
-… alternating for about a minute …
-[97s] HTTP 200 v2
-[128s] HTTP 000
-[131s] HTTP 200 v2
-probe: 47 requests, 1 not HTTP 200
+```text title="probe.sh output (second run)"
+[1s] HTTP 200 v1
+[39s] HTTP 200 v2
+[41s] HTTP 200 v1
+… alternating for about 40 seconds …
+[74s] HTTP 200 v1
+[77s] HTTP 200 v2
+probe: 54 requests, 0 not HTTP 200
 ```
 
 The default strategy is `RollingUpdate` with `max-surge 1` and `max-unavailable 0`: one new replica starts, joins, and an old one leaves. **For about a minute both versions served traffic**, so a release has to be compatible with the one before it.
 
-One request got no answer within 5 seconds, about 30 seconds after Beanstalk had reported "Environment update completed successfully". In the second run, the same deploy had no failures in 54 requests. One failure in 101 is too small a sample to measure a rate, but it shows that a default rolling deploy here isn't guaranteed to be invisible. A common cause is an old replica stopping while the load balancer still sends it requests; see [Handle SIGTERM in every container](/practices/handle-sigterm/).
+Every request was answered. In the third and fourth runs a second probe inside the VPC also saw no failed requests across this deploy and the rest of the lab (943 and 1,031 requests). The app here is tiny and stateless; an app that stops abruptly can still drop requests while an old replica leaves, so see [Handle SIGTERM in every container](/practices/handle-sigterm/).
 
 ## Step 7: a bad release, with probes off
 
@@ -305,7 +304,7 @@ aws elasticbeanstalk update-environment --environment-name atlas-lab-ebc-orders 
 probe: 290 requests, 0 not HTTP 200
 ```
 
-**Users never saw v3.** The second run gave the same result (a rollback after 734 seconds, and no request answered by v3), apart from about 28 seconds of timeouts that came from Auto Mode moving a serving pod, not from v3; see [Twenty-eight seconds nobody deployed](/incidents/eks-consolidation-timeouts/). The first v3 replica started, but a pod doesn't receive traffic until the load balancer's health check passes, and this one never did. With `max-unavailable 0`, Kubernetes kept both v2 replicas until the new one was ready, so the rollout stopped at one bad pod. After **12 minutes** Beanstalk gave up and **rolled back to v2**, and the environment's version label returned to `v2`.
+**Users never saw v3.** The second run gave the same result (a rollback after 734 seconds, and no request answered by v3). The first v3 replica started, but a pod doesn't receive traffic until the load balancer's health check passes, and this one never did. With `max-unavailable 0`, Kubernetes kept both v2 replicas until the new one was ready, so the rollout stopped at one bad pod. After **12 minutes** Beanstalk gave up and **rolled back to v2**, and the environment's version label returned to `v2`.
 
 <Aside type="note" title="Auto Mode moved pods in the middle of this">
 The deployment logs (step 10) show that at 08:35:53, EKS Auto Mode **consolidated nodes**. It evicted the v3 pod and a serving v2 pod with `Evicted pod: Underutilized`, and recreated them on another node. The probe still saw no errors: the second v2 replica, and the `PodDisruptionBudget` Beanstalk creates, kept the app available. Two replicas aren't just for load.

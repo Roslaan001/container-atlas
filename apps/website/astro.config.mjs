@@ -15,10 +15,12 @@ function section(dir) {
 	// A section with no folder yet just has no pages, rather than breaking the build.
 	if (!existsSync(new URL(`${dir}/`, DOCS))) return [];
 	const files = readdirSync(new URL(`${dir}/`, DOCS)).filter((f) => /\.mdx?$/.test(f) && !f.startsWith('_'));
-	const pages = files.map((file) => {
+	const pages = files.flatMap((file) => {
 		const text = readFileSync(new URL(`${dir}/${file}`, DOCS), 'utf8');
 		const fm = parse(text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '') ?? {};
 		const name = file.replace(/\.mdx?$/, '');
+		// Draft pages aren't built for production, so a sidebar link to one would break the build.
+		if (fm.draft === true) return [];
 		return {
 			slug: name === 'index' ? dir : `${dir}/${name}`,
 			label: fm.sidebar?.label ?? fm.title,

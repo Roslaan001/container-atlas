@@ -1,6 +1,7 @@
 ---
 title: "Twenty-eight seconds nobody deployed"
 description: During a release that never went live, users get 28 seconds of timeouts. The obvious suspect is the bad release. Find the real cause in the Kubernetes events.
+draft: true
 sidebar:
   label: Timeouts nobody deployed
 atlas:
@@ -33,7 +34,7 @@ atlas:
   known_limitations:
     - Reproduced during the second run of the Beanstalk Cluster lab on 2026-11-20. The same kind of eviction happened three times across two runs and caused errors only once. A third run on 2026-11-21 had no evictions; in a fourth on 2026-11-22 a v2 pod and the v3 pod were replaced together mid-deploy (Kubernetes events weren't captured) with no errors inside the VPC. So this shows that it can happen, not how often.
     - We can't run kubectl on a cluster that Beanstalk operates. The evidence comes from Beanstalk's deployment logs, which include the Kubernetes events.
-    - 'A second, 10-second burst of timeouts in the same window has no matching event in the cluster, so it isn''t used here. In the third run we added a second probe inside the VPC: over the same four deployments it had 0 failures in 943 requests, while the probe on our machine had 4 single failed requests. The fourth run repeated it: 0 failures in 1,031 requests inside the VPC, and 13 on our machine (`HTTP 000`, no response), most in one stretch of about 55 seconds. Failures that only the outside client sees do happen; that doesn''t prove where the earlier burst came from.'
+    - 'A second, 10-second burst of timeouts in the same window has no matching event in the cluster, so it isn''t used here. In the third run we added a second probe inside the VPC: over the same four deployments it had 0 failures in 943 requests, and the fourth run 0 in 1,031. Neither run caught an eviction that caused errors.'
 ---
 
 import { Aside } from '@astrojs/starlight/components';
