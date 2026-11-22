@@ -31,7 +31,7 @@ atlas:
     - title: Amazon ECS service definition parameters (healthCheckGracePeriodSeconds)
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service_definition_parameters.html
   known_limitations:
-    - Each service was reproduced once, side by side, behind one load balancer with a target group per service. Target group ARNs and task IDs are shortened.
+    - Each service was reproduced side by side, behind one load balancer with a target group per service, on 2026-11-19 and again on 2026-11-21 with the same outcome for every service (evidence/health-checks in the repository). Target group ARNs and task IDs are shortened.
 ---
 
 import { Aside } from '@astrojs/starlight/components';

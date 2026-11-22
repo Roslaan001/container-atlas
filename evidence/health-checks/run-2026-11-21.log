@@ -1,0 +1,159 @@
+
+Waiting for changeset to be created..
+Waiting for stack create/update to complete
+Successfully created/updated stack - atlas-hc-evidence
+created hc-control
+created hc-wrong-path
+created hc-blocked
+created hc-slow
+created hc-slow-grace
+created hc-container-hc
+created hc-container-hc-fixed
+== watching for 900s (t = seconds since services were created)
+[t=32s] control=0/IN_PROGRESS wrong-path=0/IN_PROGRESS blocked=0/IN_PROGRESS slow=0/IN_PROGRESS slow-grace=0/IN_PROGRESS container-hc=0/IN_PROGRESS container-hc-fixed=0/IN_PROGRESS | control:200 wrong-path:503 blocked:503 slow:503 slow-grace:503
+[t=105s] control=1/COMPLETED wrong-path=1/IN_PROGRESS blocked=2/IN_PROGRESS slow=1/IN_PROGRESS slow-grace=1/IN_PROGRESS container-hc=1/IN_PROGRESS container-hc-fixed=1/COMPLETED | control:200 wrong-path:200 blocked:000 slow:502 slow-grace:502
+[t=182s] control=1/COMPLETED wrong-path=1/IN_PROGRESS blocked=1/IN_PROGRESS slow=1/IN_PROGRESS slow-grace=1/COMPLETED container-hc=2/IN_PROGRESS container-hc-fixed=1/COMPLETED | control:200 wrong-path:200 blocked:000 slow:200 slow-grace:200
+[t=258s] control=1/COMPLETED wrong-path=1/IN_PROGRESS blocked=1/IN_PROGRESS slow=1/COMPLETED slow-grace=1/COMPLETED container-hc=1/IN_PROGRESS container-hc-fixed=1/COMPLETED | control:200 wrong-path:200 blocked:000 slow:200 slow-grace:200
+[t=339s] control=1/COMPLETED wrong-path=1/IN_PROGRESS blocked=1/IN_PROGRESS slow=1/COMPLETED slow-grace=1/COMPLETED container-hc=1/IN_PROGRESS container-hc-fixed=1/COMPLETED | control:200 wrong-path:200 blocked:000 slow:200 slow-grace:200
+[t=423s] control=1/COMPLETED wrong-path=1/FAILED blocked=1/FAILED slow=1/COMPLETED slow-grace=1/COMPLETED container-hc=2/IN_PROGRESS container-hc-fixed=1/COMPLETED | control:200 wrong-path:200 blocked:000 slow:200 slow-grace:200
+[t=507s] control=1/COMPLETED wrong-path=1/FAILED blocked=1/FAILED slow=1/COMPLETED slow-grace=1/COMPLETED container-hc=1/IN_PROGRESS container-hc-fixed=1/COMPLETED | control:200 wrong-path:200 blocked:000 slow:200 slow-grace:200
+[t=588s] control=1/COMPLETED wrong-path=1/FAILED blocked=1/FAILED slow=1/COMPLETED slow-grace=1/COMPLETED container-hc=1/FAILED container-hc-fixed=1/COMPLETED | control:200 wrong-path:200 blocked:000 slow:200 slow-grace:200
+[t=665s] control=1/COMPLETED wrong-path=1/FAILED blocked=1/FAILED slow=1/COMPLETED slow-grace=1/COMPLETED container-hc=1/FAILED container-hc-fixed=1/COMPLETED | control:200 wrong-path:200 blocked:000 slow:200 slow-grace:200
+[t=813s] control=1/COMPLETED wrong-path=1/FAILED blocked=1/FAILED slow=1/COMPLETED slow-grace=1/COMPLETED container-hc=1/FAILED container-hc-fixed=1/COMPLETED | control:200 wrong-path:200 blocked:000 slow:200 slow-grace:200
+== target health (reason codes)
+-- control
+10.95.0.22	healthy	None	None
+-- wrong-path
+10.95.0.101	unhealthy	Target.ResponseCodeMismatch	Health checks failed with these codes: [404]
+-- blocked
+10.95.0.126	unhealthy	Target.Timeout	Request timed out
+-- slow
+10.95.0.69	healthy	None	None
+-- slow-grace
+10.95.0.67	healthy	None	None
+== hc-control
+PRIMARY	COMPLETED	ECS deployment ecs-svc/8450438324079879351 completed.	0
+2026-11-21T23:59:02.592000+01:00	(service hc-control) has started 1 tasks: (task 5ec7a435ebe04e88879a2161b6b915c7).
+2026-11-21T23:59:22.831000+01:00	(service hc-control) registered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgCon-M9H2IACJAQ0L/320002912cebd7d5)
+2026-11-21T23:59:32.291000+01:00	(service hc-control) (deployment ecs-svc/8450438324079879351) deployment completed.
+2026-11-21T23:59:32.292000+01:00	(service hc-control) has reached a steady state.
+RUNNING	UNKNOWN	UNKNOWN
+== hc-wrong-path
+PRIMARY	FAILED	ECS deployment circuit breaker: tasks failed to start.	3
+2026-11-21T23:59:07.054000+01:00	(service hc-wrong-path) has started 1 tasks: (task bebe8efbb4154ad2b5daa0daecf7d756).
+2026-11-21T23:59:26.801000+01:00	(service hc-wrong-path) registered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgWro-4KFMIWHWGH58/24380702885be3af)
+2026-11-21T23:59:47.450000+01:00	(service hc-wrong-path) has started 1 tasks: (task dd637bd31a1b447da071bc340f4c3891). Amazon ECS replaced 1 tasks due to an unhealthy status.
+2026-11-22T00:00:07.434000+01:00	(service hc-wrong-path) registered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgWro-4KFMIWHWGH58/24380702885be3af)
+2026-11-22T00:00:28.732000+01:00	(service hc-wrong-path) (task bebe8efbb4154ad2b5daa0daecf7d756) (port 8080) is unhealthy in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgWro-4KFMIWHWGH58/24380702885be3af) due to (reason Health checks failed with these codes: [404]).
+2026-11-22T00:00:28.760000+01:00	(service hc-wrong-path) has stopped 1 running tasks: (task bebe8efbb4154ad2b5daa0daecf7d756).
+2026-11-22T00:00:38.353000+01:00	(service hc-wrong-path) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgWro-4KFMIWHWGH58/24380702885be3af)
+2026-11-22T00:00:38.358000+01:00	(service hc-wrong-path, taskSet ecs-svc/6726802224798581477) has begun draining connections on 1 tasks.
+2026-11-22T00:00:38.398000+01:00	(service hc-wrong-path) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgWro-4KFMIWHWGH58/24380702885be3af)
+2026-11-22T00:02:10.405000+01:00	(service hc-wrong-path) has started 1 tasks: (task bbf1b5a627dd4ab1b445e03d9969e137). Amazon ECS replaced 1 tasks due to an unhealthy status.
+2026-11-22T00:02:31.590000+01:00	(service hc-wrong-path) registered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgWro-4KFMIWHWGH58/24380702885be3af)
+2026-11-22T00:02:51.005000+01:00	(service hc-wrong-path) (task dd637bd31a1b447da071bc340f4c3891) (port 8080) is unhealthy in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgWro-4KFMIWHWGH58/24380702885be3af) due to (reason Health checks failed with these codes: [404]).
+2026-11-22T00:02:51.039000+01:00	(service hc-wrong-path) has stopped 1 running tasks: (task dd637bd31a1b447da071bc340f4c3891).
+2026-11-22T00:02:52.019000+01:00	(service hc-wrong-path) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgWro-4KFMIWHWGH58/24380702885be3af)
+2026-11-22T00:03:00.726000+01:00	(service hc-wrong-path, taskSet ecs-svc/6726802224798581477) has begun draining connections on 1 tasks.
+2026-11-22T00:04:23.789000+01:00	(service hc-wrong-path) has started 1 tasks: (task 7d5269be8e3141569c8405d91f5bbfb0). Amazon ECS replaced 1 tasks due to an unhealthy status.
+2026-11-22T00:04:43.825000+01:00	(service hc-wrong-path) registered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgWro-4KFMIWHWGH58/24380702885be3af)
+2026-11-22T00:05:04.961000+01:00	(service hc-wrong-path) (task bbf1b5a627dd4ab1b445e03d9969e137) (port 8080) is unhealthy in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgWro-4KFMIWHWGH58/24380702885be3af) due to (reason Health checks failed with these codes: [404]).
+2026-11-22T00:05:04.986000+01:00	(service hc-wrong-path) has stopped 1 running tasks: (task bbf1b5a627dd4ab1b445e03d9969e137).
+2026-11-22T00:05:14.580000+01:00	(service hc-wrong-path) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgWro-4KFMIWHWGH58/24380702885be3af)
+2026-11-22T00:05:14.586000+01:00	(service hc-wrong-path, taskSet ecs-svc/6726802224798581477) has begun draining connections on 1 tasks.
+2026-11-22T00:05:14.635000+01:00	(service hc-wrong-path) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgWro-4KFMIWHWGH58/24380702885be3af)
+2026-11-22T00:05:33.805000+01:00	(service hc-wrong-path) (deployment ecs-svc/6726802224798581477) deployment failed: tasks failed to start.
+      3 ServiceSchedulerInitiated	Task failed ELB health checks in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgWro-4KFMIWHWGH58/24380702885be3af)	137	UNKNOWN
+RUNNING	UNKNOWN	UNKNOWN
+== hc-blocked
+PRIMARY	FAILED	ECS deployment circuit breaker: tasks failed to start.	3
+2026-11-21T23:59:15.302000+01:00	(service hc-blocked) has started 1 tasks: (task 86eb332f47a145eea25888ad2eb7f744).
+2026-11-21T23:59:45.171000+01:00	(service hc-blocked) registered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgBlo-ZVGVTCSUELWV/f8c80d9c23195f9d)
+2026-11-22T00:00:05.994000+01:00	(service hc-blocked) has started 1 tasks: (task 3ca315acebf24f4e8c521cb4e6bbf725). Amazon ECS replaced 1 tasks due to an unhealthy status.
+2026-11-22T00:00:27.023000+01:00	(service hc-blocked) registered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgBlo-ZVGVTCSUELWV/f8c80d9c23195f9d)
+2026-11-22T00:00:46.279000+01:00	(service hc-blocked) (task 86eb332f47a145eea25888ad2eb7f744) (port 8080) is unhealthy in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgBlo-ZVGVTCSUELWV/f8c80d9c23195f9d) due to (reason Request timed out).
+2026-11-22T00:00:46.313000+01:00	(service hc-blocked) has stopped 1 running tasks: (task 86eb332f47a145eea25888ad2eb7f744).
+2026-11-22T00:00:47.298000+01:00	(service hc-blocked) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgBlo-ZVGVTCSUELWV/f8c80d9c23195f9d)
+2026-11-22T00:00:56.316000+01:00	(service hc-blocked, taskSet ecs-svc/1096506446825736209) has begun draining connections on 1 tasks.
+2026-11-22T00:02:19.616000+01:00	(service hc-blocked) has started 1 tasks: (task c530974e078744fba9b125dbd51b4532). Amazon ECS replaced 1 tasks due to an unhealthy status.
+2026-11-22T00:02:39.538000+01:00	(service hc-blocked) registered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgBlo-ZVGVTCSUELWV/f8c80d9c23195f9d)
+2026-11-22T00:02:59.048000+01:00	(service hc-blocked) (task 3ca315acebf24f4e8c521cb4e6bbf725) (port 8080) is unhealthy in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgBlo-ZVGVTCSUELWV/f8c80d9c23195f9d) due to (reason Request timed out).
+2026-11-22T00:02:59.070000+01:00	(service hc-blocked) has stopped 1 running tasks: (task 3ca315acebf24f4e8c521cb4e6bbf725).
+2026-11-22T00:03:09.088000+01:00	(service hc-blocked) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgBlo-ZVGVTCSUELWV/f8c80d9c23195f9d)
+2026-11-22T00:03:09.094000+01:00	(service hc-blocked, taskSet ecs-svc/1096506446825736209) has begun draining connections on 1 tasks.
+2026-11-22T00:03:09.147000+01:00	(service hc-blocked) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgBlo-ZVGVTCSUELWV/f8c80d9c23195f9d)
+2026-11-22T00:04:41.539000+01:00	(service hc-blocked) has started 1 tasks: (task ddf95bbf85b240578efe48df0feaa98f). Amazon ECS replaced 1 tasks due to an unhealthy status.
+2026-11-22T00:05:02.154000+01:00	(service hc-blocked) registered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgBlo-ZVGVTCSUELWV/f8c80d9c23195f9d)
+2026-11-22T00:05:22.306000+01:00	(service hc-blocked) (task c530974e078744fba9b125dbd51b4532) (port 8080) is unhealthy in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgBlo-ZVGVTCSUELWV/f8c80d9c23195f9d) due to (reason Request timed out).
+2026-11-22T00:05:22.339000+01:00	(service hc-blocked) has stopped 1 running tasks: (task c530974e078744fba9b125dbd51b4532).
+2026-11-22T00:05:22.818000+01:00	(service hc-blocked) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgBlo-ZVGVTCSUELWV/f8c80d9c23195f9d)
+2026-11-22T00:05:32.230000+01:00	(service hc-blocked, taskSet ecs-svc/1096506446825736209) has begun draining connections on 1 tasks.
+2026-11-22T00:05:50.941000+01:00	(service hc-blocked) (deployment ecs-svc/1096506446825736209) deployment failed: tasks failed to start.
+      3 ServiceSchedulerInitiated	Task failed ELB health checks in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgBlo-ZVGVTCSUELWV/f8c80d9c23195f9d)	137	UNKNOWN
+RUNNING	UNKNOWN	UNKNOWN
+== hc-slow
+PRIMARY	COMPLETED	ECS deployment ecs-svc/3168702377149335626 completed.	0
+2026-11-21T23:59:12.178000+01:00	(service hc-slow) has started 1 tasks: (task d63f3cc514174909acea79475e02b9af).
+2026-11-21T23:59:31.029000+01:00	(service hc-slow) registered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgSlo-2QTEQ4C0MDUN/7aa0b060853849f3)
+2026-11-21T23:59:43.258000+01:00	(service hc-slow) has started 1 tasks: (task a5c8c3c70205419ca1ad7ad23ca76bf6). Amazon ECS replaced 1 tasks due to an unhealthy status.
+2026-11-22T00:00:02.577000+01:00	(service hc-slow) registered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgSlo-2QTEQ4C0MDUN/7aa0b060853849f3)
+2026-11-22T00:00:22.240000+01:00	(service hc-slow) (task d63f3cc514174909acea79475e02b9af) (port 8080) is unhealthy in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgSlo-2QTEQ4C0MDUN/7aa0b060853849f3) due to (reason Health checks failed).
+2026-11-22T00:00:22.268000+01:00	(service hc-slow) has stopped 1 running tasks: (task d63f3cc514174909acea79475e02b9af).
+2026-11-22T00:00:23.466000+01:00	(service hc-slow) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgSlo-2QTEQ4C0MDUN/7aa0b060853849f3)
+2026-11-22T00:00:33.624000+01:00	(service hc-slow, taskSet ecs-svc/3168702377149335626) has begun draining connections on 1 tasks.
+2026-11-22T00:01:55.228000+01:00	(service hc-slow) has started 1 tasks: (task 70dc2bce985b423aa5ed230d8a58e340). Amazon ECS replaced 1 tasks due to an unhealthy status.
+2026-11-22T00:02:25.183000+01:00	(service hc-slow) registered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgSlo-2QTEQ4C0MDUN/7aa0b060853849f3)
+2026-11-22T00:02:56.090000+01:00	(service hc-slow) (task 70dc2bce985b423aa5ed230d8a58e340) (port 8080) is unhealthy in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgSlo-2QTEQ4C0MDUN/7aa0b060853849f3) due to (reason Health checks failed).
+2026-11-22T00:02:56.114000+01:00	(service hc-slow) has stopped 1 running tasks: (task 70dc2bce985b423aa5ed230d8a58e340).
+2026-11-22T00:03:05.605000+01:00	(service hc-slow) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgSlo-2QTEQ4C0MDUN/7aa0b060853849f3)
+2026-11-22T00:03:05.610000+01:00	(service hc-slow, taskSet ecs-svc/3168702377149335626) has begun draining connections on 1 tasks.
+2026-11-22T00:03:05.667000+01:00	(service hc-slow) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgSlo-2QTEQ4C0MDUN/7aa0b060853849f3)
+2026-11-22T00:03:06.737000+01:00	(service hc-slow) (deployment ecs-svc/3168702377149335626) deployment completed.
+2026-11-22T00:03:06.738000+01:00	(service hc-slow) has reached a steady state.
+      2 ServiceSchedulerInitiated	Task failed ELB health checks in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgSlo-2QTEQ4C0MDUN/7aa0b060853849f3)	137	UNKNOWN
+RUNNING	UNKNOWN	UNKNOWN
+== hc-slow-grace
+PRIMARY	COMPLETED	ECS deployment ecs-svc/4099377805712307875 completed.	0
+2026-11-21T23:59:16.539000+01:00	(service hc-slow-grace) has started 1 tasks: (task 984291de47a442f3b8e05202fd7f4622).
+2026-11-21T23:59:36.356000+01:00	(service hc-slow-grace) registered 1 targets in (target-group arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/atlas-TgSlo-6HJGMUEISBPJ/6aeda704da11ad31)
+2026-11-22T00:01:48.702000+01:00	(service hc-slow-grace) (deployment ecs-svc/4099377805712307875) deployment completed.
+2026-11-22T00:01:48.704000+01:00	(service hc-slow-grace) has reached a steady state.
+RUNNING	UNKNOWN	UNKNOWN
+== hc-container-hc
+PRIMARY	FAILED	ECS deployment circuit breaker: tasks failed to start.	3
+2026-11-21T23:59:24.777000+01:00	(service hc-container-hc) has started 1 tasks: (task 788a33bf405d45d39b1dbdf6da3f667a).
+2026-11-22T00:00:36.193000+01:00	(service hc-container-hc) has started 1 tasks: (task 6f9db784ea2446f3a590a3b5816e5347). Amazon ECS replaced 1 tasks due to an unhealthy status.
+2026-11-22T00:01:55.662000+01:00	(service hc-container-hc) (task 788a33bf405d45d39b1dbdf6da3f667a) failed container health checks.
+2026-11-22T00:01:55.663000+01:00	(service hc-container-hc) has stopped 1 running tasks: (task 788a33bf405d45d39b1dbdf6da3f667a).
+2026-11-22T00:03:05.863000+01:00	(service hc-container-hc) has started 1 tasks: (task 5d90f0adc1ef483ab28ce5d80e8f61e4). Amazon ECS replaced 1 tasks due to an unhealthy status.
+2026-11-22T00:04:25.435000+01:00	(service hc-container-hc) (task 5d90f0adc1ef483ab28ce5d80e8f61e4) failed container health checks.
+2026-11-22T00:04:25.436000+01:00	(service hc-container-hc) has stopped 1 running tasks: (task 5d90f0adc1ef483ab28ce5d80e8f61e4).
+2026-11-22T00:05:32.955000+01:00	(service hc-container-hc) has started 1 tasks: (task 099e7a6cddd844c69f9ef24bba668394). Amazon ECS replaced 1 tasks due to an unhealthy status.
+2026-11-22T00:06:50.999000+01:00	(service hc-container-hc) (task 6f9db784ea2446f3a590a3b5816e5347) failed container health checks.
+2026-11-22T00:06:51+01:00	(service hc-container-hc) has stopped 1 running tasks: (task 6f9db784ea2446f3a590a3b5816e5347).
+2026-11-22T00:07:42.250000+01:00	(service hc-container-hc) (deployment ecs-svc/0527091610500896994) deployment failed: tasks failed to start.
+      3 ServiceSchedulerInitiated	Task failed container health checks	137	UNHEALTHY
+RUNNING	UNHEALTHY	UNHEALTHY
+== hc-container-hc-fixed
+PRIMARY	COMPLETED	ECS deployment ecs-svc/2652846099087678538 completed.	0
+2026-11-21T23:59:27.343000+01:00	(service hc-container-hc-fixed) has started 1 tasks: (task c846f70df1da4f838e7ffb127354d257).
+2026-11-22T00:00:15.529000+01:00	(service hc-container-hc-fixed) (deployment ecs-svc/2652846099087678538) deployment completed.
+2026-11-22T00:00:15.530000+01:00	(service hc-container-hc-fixed) has reached a steady state.
+RUNNING	HEALTHY	HEALTHY
+-- logs slow:
+orders-api starting (startup work takes 120s)
+orders-api starting (startup work takes 120s)
+orders-api listening on :8080
+10.95.0.136 "GET /slow/orders HTTP/1.1" 200 -
+10.95.0.70 "GET /healthz HTTP/1.1" 200 -
+10.95.0.136 "GET /healthz HTTP/1.1" 200 -
+== cleanup
+deleted arn:aws:ecs:eu-west-2:111122223333:task-definition/atlas-hc-control:2
+deleted arn:aws:ecs:eu-west-2:111122223333:task-definition/atlas-hc-wrong-path:2
+deleted arn:aws:ecs:eu-west-2:111122223333:task-definition/atlas-hc-blocked:2
+deleted arn:aws:ecs:eu-west-2:111122223333:task-definition/atlas-hc-slow:2
+deleted arn:aws:ecs:eu-west-2:111122223333:task-definition/atlas-hc-slow-grace:2
+deleted arn:aws:ecs:eu-west-2:111122223333:task-definition/atlas-hc-container-hc:2
+deleted arn:aws:ecs:eu-west-2:111122223333:task-definition/atlas-hc-container-hc-fixed:2
+stack atlas-hc-evidence deleted
+Results kept in /tmp/tmp.SOEoQlzVL0

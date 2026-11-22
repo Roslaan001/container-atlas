@@ -11,3 +11,31 @@ no alert yet
     "actual": "0.0"
 }
 no alert yet
+== 2026-11-21T20:31:08Z checking, 189 minutes after the budget was created
+{
+    "updated": "2026-11-21T18:22:00.691000+01:00",
+    "actual": "0.0"
+}
+no alert yet
+== 2026-11-21T22:06:06Z checking, 284 minutes after the budget was created
+{
+    "updated": "2026-11-21T18:22:00.691000+01:00",
+    "actual": "0.0"
+}
+no alert yet
+== 2026-11-21T22:25:57Z checking, 303 minutes after the budget was created
+{
+    "updated": "2026-11-21T18:22:00.691000+01:00",
+    "actual": "0.0"
+}
+no alert yet
+== 2026-11-22T06:06:08Z checking, 764 minutes after the budget was created
+{
+    "updated": "2026-11-22T02:43:57.082000+01:00",
+    "actual": "0.0"
+}
+no alert yet
+== 2026-11-22T06:06:38Z finding: no alert after 764 minutes and two budget updates. Cost Explorer for 2026-11-01..22 by RECORD_TYPE: Usage <amount>, Credit -<amount> (equal), so net spend is 0. The budget includes credits (CostTypes.IncludeCredit=true, the default), so ActualSpend stays 0.0 and the 1% alert can't fire; ForecastedSpend is <amount>. A credit-funded account needs IncludeCredit=false for an actual-spend alert to fire.
+deleted budget
+deleted topic
+deleted queue
