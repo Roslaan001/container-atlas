@@ -21,7 +21,7 @@ instances, volumes or VPC are left. Cost: about US$0.50 for the 45-minute run pl
 `FailedScheduling … incompatible requirements, key karpenter.sh/nodepool` event: only the NodePool and NodeClass
 conditions tell the causes apart.
 
-`addons2.sh` is a companion script written to test `vpc-cni`, `kube-proxy`, and query attached EC2 EBS volumes directly with `aws ec2 describe-volumes`. It has not yet been executed in AWS. Published findings in `content/docs/eks/auto-mode-components.md` are limited to the verified default NodeClass and the EBS CSI / CoreDNS add-ons.
+`addons2.sh` is a companion script executed on AWS on 2026-11-22 (`run-addons2-2026-11-22.log`). It verified that Auto Mode nodes attach an 80 GiB gp3 volume (`/dev/xvdb`, 3,000 IOPS, 125 MB/s throughput) alongside the 4 GiB boot volume (`/dev/xvda`), discovered that querying volumes on Auto Mode nodes requires `--include-managed-resources`, and confirmed that `vpc-cni` and `kube-proxy` add-ons install with status `ACTIVE` while scheduling 0 pods on Auto Mode managed nodes without disrupting networking. All resources were completely cleaned up.
 
 If the script is interrupted, delete the CloudFormation stack `atlas-auto-evidence` (EKS terminates Auto Mode
 instances with the cluster), then check for instances and volumes tagged `eks:eks-cluster-name=atlas-auto-evidence`.

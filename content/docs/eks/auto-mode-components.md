@@ -75,7 +75,7 @@ spec:
   subnetSelectorTerms: [{ id: subnet-… }, { id: subnet-… }]   # the cluster's subnets
 ```
 
-The default `NodeClass` provisions an **80 GiB** gp3 root volume with 3,000 IOPS and 125 MB/s throughput for its nodes. That's worth knowing when you estimate costs: the [cost estimator](/pricing/) uses this figure.
+The default `NodeClass` provisions an **80 GiB** gp3 volume (`spec.ephemeralStorage`) with 3,000 IOPS and 125 MB/s throughput for its nodes. In our AWS verification (`addons2.sh`), querying the active Auto Mode node (`c6a.large`) via `aws ec2 describe-volumes --include-managed-resources` confirmed two attached EBS volumes: a 4 GiB gp3 boot volume (`/dev/xvda`) and an 80 GiB gp3 ephemeral storage volume (`/dev/xvdb`, 3,000 IOPS, 125 MB/s throughput). That's worth knowing when you estimate costs: the [cost estimator](/pricing/) uses this figure.
 
 **Access entries.** Auto Mode created an access entry of type `EC2` for the cluster's node role, with the policy `AmazonEKSAutoNodePolicy`. That entry is what lets nodes join. A second node role you add later needs one too, or Auto Mode refuses the NodeClass (see [the incident](/incidents/auto-mode-no-nodes/)).
 
@@ -98,12 +98,12 @@ Some migration guides say Auto Mode requires the cluster authentication mode `AP
 
 ## Installing the add-ons anyway
 
-Teams moving to Auto Mode often keep their old add-on list. We installed the **EBS CSI driver** and **CoreDNS** add-ons on the Auto Mode cluster to see what happens.
+Teams moving to Auto Mode often keep their old add-on list. We installed the **EBS CSI driver**, **CoreDNS**, **VPC CNI**, and **kube-proxy** add-ons on the Auto Mode cluster to see what happens.
 
-- **Both installed.** EKS didn't refuse either one. They created what they create on any cluster: a `coredns` Deployment (2 of 2 pods running) and an `ebs-csi-controller` Deployment (pods running, 5 of 6 containers ready), plus `ebs-csi-node` DaemonSets.
+- **All four installed.** EKS didn't refuse any of them. `CoreDNS` created a Deployment (2 of 2 pods running) and the `EBS CSI driver` created a Deployment plus DaemonSets. `vpc-cni` and `kube-proxy` created DaemonSets in `kube-system` (`aws-node` and `kube-proxy`), but 0 replicas were desired or scheduled on Auto Mode nodes.
 - **Two EBS drivers, side by side.** The add-on registered `ebs.csi.aws.com` next to Auto Mode's `ebs.csi.eks.amazonaws.com`. They're different drivers with different names, and a StorageClass picks one by its `provisioner`.
-- **Auto Mode's storage kept working.** With the add-on installed, a volume through `ebs.csi.eks.amazonaws.com` was provisioned, bound and attached, and its pod ran. We saw no conflict.
-- **EKS reported both add-ons as `DEGRADED`** (`InsufficientNumberOfReplicas`, "all pods unscheduled"). It still did about two minutes later, when the CoreDNS pods were running. The add-on pods had to wait for Auto Mode to launch a node for them.
+- **Auto Mode's networking and storage kept working.** With the add-ons installed, a volume through `ebs.csi.eks.amazonaws.com` provisioned and attached, and pod-to-pod networking through a Service continued to function. We saw no conflict.
+- **EKS health reporting.** EKS reported CoreDNS and EBS CSI as `DEGRADED` initially (`InsufficientNumberOfReplicas`, "all pods unscheduled") until nodes were ready, while `vpc-cni` and `kube-proxy` reported `ACTIVE`.
 
 So installing them didn't break anything we could see. It added pods you don't need, plus their upgrades, IAM permissions and a health status that says `DEGRADED`. AWS's guidance is to remove the CoreDNS Deployment after moving to Auto Mode, unless the cluster still has nodes that Auto Mode doesn't manage ([networking](https://docs.aws.amazon.com/eks/latest/userguide/auto-networking.html)). Its block storage "is different from the EBS CSI Driver" ([storage class](https://docs.aws.amazon.com/eks/latest/userguide/create-storage-class.html)).
 

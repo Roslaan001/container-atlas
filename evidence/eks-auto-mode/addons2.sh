@@ -66,7 +66,7 @@ nodedisk() {  # what the cost estimator assumes: the default NodeClass's ephemer
     Name=instance-state-name,Values=running --query 'Reservations[].Instances[].InstanceId' --output text)
   for i in $ids; do
     echo "  $i $(aws ec2 describe-instances --include-managed-resources --instance-ids $i --query 'Reservations[0].Instances[0].InstanceType' --output text):"
-    aws ec2 describe-volumes --filters Name=attachment.instance-id,Values=$i \
+    aws ec2 describe-volumes --include-managed-resources --filters Name=attachment.instance-id,Values=$i \
       --query 'Volumes[].[Attachments[0].Device,Size,VolumeType,Iops,Throughput]' --output text | awk '{print "    " $1, $2 " GiB", $3, "iops=" $4, "throughput=" $5}'
   done
 }

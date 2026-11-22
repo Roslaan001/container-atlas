@@ -1,0 +1,50 @@
+
+[13:50:33] eu-west-2, aws-cli/2.41.2
+
+[13:50:33] creating the stack (about 12 minutes)
+
+[14:01:27] baseline: no add-ons
+-- kube-system
+No resources found in kube-system namespace.
+  before any add-on: client pod -> Service -> pod: Error from server: Get "https://10.96.0.121:10250/containerLogs/nettest/client/client": remote error: tls: internal error
+  pod IPs: web-849bb85445-2nnq7=10.96.0.16 
+
+[14:02:08] node disk: default NodeClass and the EBS volumes on the Auto Mode nodes
+ephemeralStorage: {"iops":3000,"size":"80Gi","throughput":125}
+  i-0702a5c75f50c86d9 c6a.large:
+
+[14:02:16] installing add-on vpc-cni (v1.23.3-eksbuild.2)
+CREATING
+{
+    "status": "ACTIVE",
+    "issues": null
+}
+-- kube-system
+daemonset.apps/aws-node   0     0     0     0     0     <none>   75s
+  No resources found in
+  with vpc-cni installed: client pod -> Service -> pod: warning: couldn't attach to pod/client, falling back to streaming logs: unable to upgrade connection: container client not found in pod client_nettest
+  pod IPs: web-849bb85445-797m4=10.96.0.17 
+
+[14:04:38] installing add-on kube-proxy (v1.37.0-eksbuild.39)
+CREATING
+{
+    "status": "ACTIVE",
+    "issues": null
+}
+-- kube-system
+daemonset.apps/aws-node     0     0     0     0     0     <none>   3m37s
+daemonset.apps/kube-proxy   0     0     0     0     0     <none>   74s
+  No resources found in
+  with vpc-cni and kube-proxy installed: client pod -> Service -> pod: warning: couldn't attach to pod/client, falling back to streaming logs: unable to upgrade connection: container client not found in pod client_nettest
+  pod IPs: web-849bb85445-bgljw=10.96.0.16 
+
+[14:06:55] done; cleanup runs on exit
+
+[14:06:55] cleanup
+deleting add-on kube-proxy
+deleting add-on vpc-cni
+stack atlas-auto-evidence deleted
+-- left behind (each should be empty)
+cluster: 
+instances: 
+VPC: 
