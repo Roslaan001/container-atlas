@@ -9,7 +9,7 @@ atlas:
   services: [ECR]
   status: aws-verified
   verified_by: [Roslaan001]
-  last_reviewed: 2026-11-20
+  last_reviewed: 2026-11-22
   level: beginner
   environment: aws
   aws_region: eu-west-2
@@ -17,6 +17,7 @@ atlas:
     - AWS Lambda, x86_64, 512 MB, image built from public.ecr.aws/lambda/python:3.13
     - Amazon ECR private repository with immutable tags and basic scan on push
     - Podman 6.1.3 on x86_64, AWS CLI 2.36.44
+    - Docker 29.10.0 (rootless, containerd image store) with Buildx 0.39.1, AWS CLI 2.41.2
     - pandas 2.3.3 (version 2 of the function)
   competencies:
     - lambda.images.requirements
@@ -41,7 +42,7 @@ atlas:
       url: https://aws.amazon.com/lambda/pricing/
   known_limitations:
     - Cold start times come from two full runs of the lab (six cold starts per version). They show the size of the effect, not a benchmark; your numbers will differ.
-    - 'The tested commands use Podman. The Docker commands shown are the documented equivalents and weren''t run. The same v1 image built with Finch and BuildKit on 2026-11-22 worked on Lambda; built with --provenance=mode=min, Lambda refused it as an unsupported media type, which is why the page tells Docker users to pass --provenance=false (evidence/finch in the repository).'
+    - 'The commands shown use Podman. On 2026-11-22 the lab''s build, push, deploy and update steps were also run with Docker 29.10.0 and Buildx 0.39.1 (containerd image store): a plain docker build pushed an image index that Lambda refused, and docker build --provenance=false pushed a single image that Lambda ran, for v1 and v2 (evidence/lambda-docker in the repository). The cold and warm start measurements come from the Podman runs only. Finch with BuildKit behaved the same way (evidence/finch).'
     - Prices were taken from the AWS Price List API for eu-west-2 on 2026-11-19. The Lambda free tier, if your account has it, covers this lab's usage.
   lab:
     tier: aws
@@ -88,7 +89,7 @@ This is the cheapest lab on the site: Lambda costs nothing while idle, so the on
 ## Before you start
 
 - Read the [lab safety standard](/about/lab-safety/).
-- Install the AWS CLI v2 and Podman or Docker. This lab was tested with Podman on an x86_64 machine.
+- Install the AWS CLI v2 and Podman or Docker. This lab was tested with Podman, and its image steps also with Docker, on an x86_64 machine.
 - Get the lab files: download [`lambda-container-first-function.tar.gz`](/lab-files/lambda-container-first-function.tar.gz), or in a terminal run `curl -sSL https://container-atlas.abdulsomad005.workers.dev/lab-files/lambda-container-first-function.tar.gz | tar xz && cd lambda-container-first-function`. It contains `stack.yaml`, `app/v1`, `app/v2`, `measure.sh`, `cleanup.sh` and `verify-cleanup.sh`. It's the `labs/lambda-container-first-function/` folder of the repository.
 
 ```bash
@@ -124,7 +125,7 @@ podman push --digestfile v1.digest localhost/orders-fn:v1 "$REPO:v1"
 V1="$REPO@$(cat v1.digest)"
 ```
 
-With Docker, use `docker build --platform linux/amd64 --provenance=false`. Without `--provenance=false`, recent versions of Docker Buildx add an attestation and push a multi-platform index, which Lambda rejects. See the [exec format error incident](/incidents/exec-format-error/).
+With Docker, use `docker build --platform linux/amd64 --provenance=false`, then `docker tag` and `docker push` instead of `podman push`. Without `--provenance=false`, Docker Buildx adds a provenance attestation, so the push is an image index (here: one `linux/amd64` image and an attestation manifest with platform `unknown/unknown`), and `create-function` refuses it. We saw both with Docker 29.10.0. See the [exec format error incident](/incidents/exec-format-error/).
 
 <Aside type="tip" title="Test locally first, for free">
 The AWS base images include a runtime emulator. Run `podman run -p 9000:8080 localhost/orders-fn:v1`, then `curl -XPOST localhost:9000/2015-03-31/functions/function/invocations -d '{}'`. It answers like Lambda. Don't trust its timing figures, though: its `Init Duration` read 0.16 ms in our test.
@@ -257,7 +258,7 @@ The base image findings are also a reminder to **rebuild regularly**, so that yo
 |---|---|
 | `create-function` fails with "The image manifest, config or layer media type … is not supported" | The pushed image is a multi-platform index. Build for one platform, and with Docker add `--provenance=false`. |
 | The function is Active but every invocation fails with `Runtime.InvalidEntrypoint` | The image's architecture doesn't match the function's `--architectures`. |
-| `podman push` fails with `tag invalid` | The repository has immutable tags, and that tag already points to a different image. Use a new tag. |
+| `podman push` fails with `tag invalid`, or `docker push` with "The image tag … already exists … and cannot be overwritten because the tag is immutable" | The repository has immutable tags, and that tag already points to a different image. Use a new tag. |
 | `measure.sh` shows no Init Duration on a "cold" run | The configuration update hadn't finished. The script waits for it, so run it again. |
 
 ## What you learned
