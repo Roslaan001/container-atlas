@@ -131,12 +131,21 @@ describe('built learning paths HTML validation', () => {
 		assert.doesNotMatch(lbMatch[0], /badge--planned/);
 	});
 
-	test('eks.auto-mode.nodepools is rendered with incident badge', () => {
+	test('eks.auto-mode.nodepools is rendered with lesson badge and links to dedicated lesson', () => {
 		const html = readFileSync(pathsHtmlPath, 'utf8');
 		const nodeMatch = html.match(/<li[^>]*data-competency="eks\.auto-mode\.nodepools"[\s\S]*?<\/li>/);
 		assert.ok(nodeMatch, 'eks.auto-mode.nodepools list item found');
-		assert.match(nodeMatch[0], /badge--incident/);
-		assert.match(nodeMatch[0], /Incident-based/);
+		assert.match(nodeMatch[0], /badge--lesson/);
+		assert.match(nodeMatch[0], /href="\/eks\/auto-mode-nodepools\/"/);
 		assert.doesNotMatch(nodeMatch[0], /badge--planned/);
+	});
+
+	test('incident-only competencies render with incident badge', () => {
+		const html = readFileSync(pathsHtmlPath, 'utf8');
+		const incidentMatch = html.match(/<li[^>]*data-competency="batch\.diagnose\.stuck-jobs"[\s\S]*?<\/li>/);
+		assert.ok(incidentMatch, 'batch.diagnose.stuck-jobs list item found');
+		assert.match(incidentMatch[0], /badge--incident/);
+		assert.match(incidentMatch[0], /Incident-based/);
+		assert.doesNotMatch(incidentMatch[0], /badge--planned/);
 	});
 });

@@ -121,6 +121,7 @@ describe('EKS competencies coverage integrity', () => {
 			'eks.iam.pod-identity',
 			'eks.storage.volumes',
 			'eks.autoscaling.pods',
+			'eks.auto-mode.nodepools',
 			'eks.operations.upgrades',
 		];
 
@@ -158,14 +159,15 @@ describe('EKS competencies coverage integrity', () => {
 		assert.equal(status.isLabBacked, true);
 	});
 
-	test('eks.auto-mode.nodepools is classified as incident-based partial coverage', () => {
+	test('eks.auto-mode.nodepools is backed by both a dedicated lesson and diagnostic incident', () => {
 		const pages = pagesByCompetency.get('eks.auto-mode.nodepools') ?? [];
+		const types = new Set(pages.map((p) => p.type));
+		assert.ok(types.has('lesson'), 'eks.auto-mode.nodepools must have a published lesson');
+		assert.ok(types.has('incident'), 'eks.auto-mode.nodepools must have a published incident');
 		const status = classifyCompetency(pages);
-		assert.equal(status.type, 'incident');
-		assert.equal(status.badge, 'Incident-based');
-		assert.equal(status.isIncidentOnly, true);
-		assert.equal(status.isLessonBacked, false);
-		assert.equal(status.isPlanned, false);
+		assert.equal(status.type, 'lesson');
+		assert.equal(status.isLessonBacked, true);
+		assert.equal(status.primaryPage?.href, '/eks/auto-mode-nodepools/');
 	});
 
 	test('no published lesson across any domain is marked planned', () => {
@@ -183,5 +185,47 @@ describe('EKS competencies coverage integrity', () => {
 				);
 			}
 		}
+	});
+});
+
+describe('EKS upgrade pricing calculation integrity', () => {
+	const upgradeDoc = publishedDocs.find((p) => p.url === '/eks/cluster-upgrades/');
+
+	test('cluster-upgrades lesson exists in published documentation', () => {
+		assert.ok(upgradeDoc, 'cluster-upgrades lesson must exist');
+	});
+
+	test('cluster-upgrades lesson never contains mathematical error "600%"', () => {
+		assert.doesNotMatch(
+			upgradeDoc!.body,
+			/600%/i,
+			'Mathematical error "600%" found in cluster-upgrades.md',
+		);
+	});
+
+	test('cluster-upgrades lesson states fee increases sixfold (500% increase over original price)', () => {
+		assert.match(
+			upgradeDoc!.body,
+			/increases sixfold/i,
+			'Expected "increases sixfold" in cluster-upgrades.md',
+		);
+		assert.match(
+			upgradeDoc!.body,
+			/500% increase/i,
+			'Expected "500% increase" in cluster-upgrades.md',
+		);
+		assert.match(
+			upgradeDoc!.body,
+			/0\.10.*0\.60/i,
+			'Expected price transition from $0.10 to $0.60/hour',
+		);
+	});
+
+	test('monthly cost figures are mathematically consistent', () => {
+		// $0.10/hr * 730 hr/mo approx $72-$73
+		// $0.60/hr * 730 hr/mo approx $432-$438
+		// Surcharge is $0.50/hr * 730 hr/mo approx $360-$365
+		assert.match(upgradeDoc!.body, /432/);
+		assert.match(upgradeDoc!.body, /360/);
 	});
 });

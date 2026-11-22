@@ -306,9 +306,14 @@ spec:
 ### Native Gateway API Support in EKS Auto Mode
 
 EKS Auto Mode includes **built-in native support for the Kubernetes Gateway API**. You do not need to install the Gateway API CRDs or deploy the AWS Load Balancer Controller Helm chart manually:
-- When you define a `Gateway` targeting the AWS managed controller, Auto Mode automatically reconciles an AWS Application Load Balancer or Network Load Balancer in your VPC.
-- Route attachments (`HTTPRoute`, `GRPCRoute`) are continuously monitored and synchronized to ALB listener rules and Target Groups.
-- For clusters running AWS VPC Lattice, the AWS Gateway API Controller for VPC Lattice provides service-to-service mesh and cross-VPC interconnectivity using the identical Gateway API primitives.
+- **Application Load Balancers (L7)**: Targeted via `GatewayClass: eks.amazonaws.com/alb`. Translates `HTTPRoute` and `GRPCRoute` resources directly into AWS ALB listeners, host/path rules, and target groups.
+- **Network Load Balancers (L4)**: Targeted via `GatewayClass: eks.amazonaws.com/nlb`. Translates `TCPRoute` and `UDPRoute` resources into AWS NLB listeners and target groups.
+- **Continuous Synchronization**: Route attachments are continuously monitored and reconciled against AWS ELBv2 APIs without in-cluster controller pods.
+
+> [!WARNING]
+> **Gateway API Support Boundaries**:
+> Not every upstream Gateway API experimental extension is supported. Capabilities are strictly bounded by what AWS Application and Network Load Balancers physically support. For instance, arbitrary regex URL rewriting or custom client header transforms that exceed AWS ALB rule actions are rejected by the controller.
+> Additionally, cross-VPC service-to-service routing using Amazon VPC Lattice requires the **AWS Gateway API Controller for VPC Lattice** (`application-networking.k8s.aws/lattice`), which operates under a distinct governance model and IAM service network association. (A dedicated advanced guide for Amazon VPC Lattice service networks is recommended for cross-VPC mesh architectures).
 
 ### Comparison: When to Use Ingress vs. Gateway API
 

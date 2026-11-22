@@ -46,8 +46,9 @@ Secure your application's access to AWS cloud services and attach stateful stora
 Operate production EKS clusters reliably under load and maintain version currency across Kubernetes releases.
 
 1. **Pod Autoscaling Lesson**: [Autoscale EKS Pods with Horizontal Pod Autoscaler](/eks/pod-autoscaling/) — Configure metric-driven scaling, target utilization thresholds, and stabilization windows with HPA and Metrics Server.
-2. **Zero-Downtime Cluster Upgrades**: [Upgrade EKS clusters without workload downtime](/eks/cluster-upgrades/) — The three-stage upgrade sequence, PodDisruptionBudgets, node drains, and avoiding the Extended Support price hike.
-3. **Compute Provisioning & NodePools**: *Coverage Note* — Configuring custom Karpenter `NodePool` and `EC2NodeClass` resources on Auto Mode is actively taught through real-world incident diagnostics in [EKS Auto Mode launches no nodes](/incidents/auto-mode-no-nodes/); a dedicated declarative authoring guide is also planned for future release.
+2. **Compute Provisioning Lesson**: [Configuring compute in EKS Auto Mode: NodePools and NodeClasses](/eks/auto-mode-nodepools/) — Declarative compute scaling, instance family requirements, Spot capacity, limits, disruption budgets, and custom node IAM roles.
+3. **Zero-Downtime Cluster Upgrades**: [Upgrade EKS clusters without workload downtime](/eks/cluster-upgrades/) — The three-stage upgrade sequence, PodDisruptionBudgets, node drains, and avoiding the Extended Support price hike.
+4. **Failure Mode Investigation**: [EKS Auto Mode launches no nodes because the default NodeClass is missing](/incidents/auto-mode-no-nodes/) — Real-world incident investigation diagnosing missing NodeClasses, CRD conditions, and access entry failures.
 
 ---
 
@@ -63,6 +64,7 @@ Operate production EKS clusters reliably under load and maintain version currenc
 | [EKS Pod Identity: Grant IAM roles to Pods](/eks/pod-identity/) | Lesson | Pod Identity associations and credential daemon architecture |
 | [EKS persistent storage: EBS volumes and StorageClasses](/eks/storage-ebs/) | Lesson | EBS CSI driver, StorageClasses, PVCs, and VolumeAttachments |
 | [Autoscale EKS Pods with Horizontal Pod Autoscaler](/eks/pod-autoscaling/) | Lesson | HPA algorithms, Metrics Server, and stabilization windows |
+| [Configuring compute in EKS Auto Mode: NodePools and NodeClasses](/eks/auto-mode-nodepools/) | Lesson | Declarative NodePools, NodeClasses, limits, disruption, and custom node roles |
 | [Upgrade EKS clusters without workload downtime](/eks/cluster-upgrades/) | Lesson | 3-stage upgrade sequence, PDBs, drains, and Extended Support costs |
 
 ## Elsewhere on the site
