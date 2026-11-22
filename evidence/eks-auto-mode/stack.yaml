@@ -36,7 +36,7 @@ Resources:
       CidrBlock: 10.96.0.0/23
       AvailabilityZone: !Select [0, !GetAZs '']
       MapPublicIpOnLaunch: true
-      Tags: [{ Key: Name, Value: atlas-auto-evidence-a }, { Key: kubernetes.io/role/elb, Value: '1' }, { Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-mode }]
+      Tags: [{ Key: Name, Value: atlas-auto-evidence-a }, { Key: kubernetes.io/role/elb, Value: '1' }, { Key: kubernetes.io/role/internal-elb, Value: '1' }, { Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-mode }]
 
   SubnetB:
     Type: AWS::EC2::Subnet
@@ -45,7 +45,7 @@ Resources:
       CidrBlock: 10.96.2.0/23
       AvailabilityZone: !Select [1, !GetAZs '']
       MapPublicIpOnLaunch: true
-      Tags: [{ Key: Name, Value: atlas-auto-evidence-b }, { Key: kubernetes.io/role/elb, Value: '1' }, { Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-mode }]
+      Tags: [{ Key: Name, Value: atlas-auto-evidence-b }, { Key: kubernetes.io/role/elb, Value: '1' }, { Key: kubernetes.io/role/internal-elb, Value: '1' }, { Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-mode }]
 
   RouteTable:
     Type: AWS::EC2::RouteTable
