@@ -124,7 +124,7 @@ def delete_ecs(s):
     for i in range(0, len(inactive), 10):
         try:
             ecs.delete_task_definitions(taskDefinitions=inactive[i:i + 10])
-        except (ClientError, AttributeError):
+        except (ClientError, AttributeError, NotImplementedError):
             pass  # Older API versions: deregistered definitions are harmless and free.
 
 
