@@ -28,6 +28,8 @@ atlas:
       url: https://kubernetes.io/docs/concepts/services-networking/ingress/
     - title: Kubernetes Gateway API Specification
       url: https://gateway-api.sigs.k8s.io/
+    - title: Amazon EKS User Guide — Configure the Kubernetes Gateway API in EKS Auto Mode
+      url: https://docs.aws.amazon.com/eks/latest/userguide/gateway-api.html
   known_limitations:
     - Demonstrates ALB (via Ingress and Gateway API) and NLB (via Service type LoadBalancer) configurations using the AWS Load Balancer Controller and EKS Auto Mode. In standard EKS, the controller must be installed and granted IAM permissions via Pod Identity or IRSA; in EKS Auto Mode, the controller is built into the managed control plane.
 ---
@@ -256,7 +258,7 @@ The Gateway API resolves these issues by splitting ingress routing across three 
 
 ```text
 Role: Infrastructure Provider (AWS / EKS)
-  └─ GatewayClass (e.g. eks.amazonaws.com/alb)
+  └─ GatewayClass (e.g. eks-auto-alb, controllerName: eks.amazonaws.com/gateway-alb)
          │
          ▼
 Role: Cluster / Platform Operator
@@ -273,8 +275,89 @@ Role: App Team "Checkout"                 Role: App Team "Inventory"
 - **`Gateway`**: Defined by cluster operators. Declares listeners (e.g., HTTPS on port 443 with an AWS ACM certificate) and defines which namespaces are allowed to attach routes.
 - **`HTTPRoute` / `GRPCRoute` / `TCPRoute`**: Defined by application developers in their own namespaces. Attaches to the shared `Gateway` via `parentRefs` to expose services and define routing logic.
 
-### Native First-Class Traffic Splitting (Canaries)
+### Gateway API CRDs: AWS-Managed vs. User-Managed
 
+Gateway API resources require Custom Resource Definitions (CRDs) in the `gateway.networking.k8s.io` API group. How these CRDs are installed depends on your EKS architecture:
+
+1. **Standard EKS Clusters**:
+   - Gateway API CRDs are **not** installed automatically.
+   - Cluster operators must manually install and upgrade the official Kubernetes Gateway API CRDs (standard channel v1) before deploying the AWS Load Balancer Controller Gateway support:
+     ```bash
+     kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.2.0/standard-install.yaml
+     ```
+2. **EKS Auto Mode Clusters**:
+   - In EKS Auto Mode, CRD management is controlled by the cluster configuration property `kubernetesNetworkConfig.elasticLoadBalancing.gatewayApi.crds.managed`.
+   - **`gatewayApi.crds.managed: true` (AWS-Managed)**: Enabled by default when Elastic Load Balancing is activated in Auto Mode. AWS automatically installs, patches, and lifecycle-manages the official standard Gateway API CRDs (`gatewayclasses`, `gateways`, `httproutes`, `grpcroutes`, `referencegrants`).
+   - **`gatewayApi.crds.managed: false` (User-Managed)**: Disables automatic AWS CRD management, giving cluster operators full manual control over installing and updating specific CRD versions.
+   - You can configure this setting via the AWS CLI:
+     ```bash
+     aws eks update-cluster-config \
+       --name my-cluster \
+       --kubernetes-network-config '{"elasticLoadBalancing":{"enabled":true,"gatewayApi":{"crds":{"managed":true}}}}'
+     ```
+
+> [!IMPORTANT]
+> **Pre-Flight Verification**: Always verify that the Gateway API CRDs exist in your cluster before applying any `GatewayClass`, `Gateway`, or `HTTPRoute` manifests:
+> ```bash
+> kubectl get crd | grep gateway.networking.k8s.io
+> ```
+> If this command returns empty, applying Gateway API resources will fail immediately with `error: unable to recognize: no matches for kind "GatewayClass" in version "gateway.networking.k8s.io/v1"`.
+
+### EKS Auto Mode GatewayClass Controller Names
+
+In EKS Auto Mode, do not confuse `IngressClass` with `GatewayClass`:
+- **IngressClass**: Auto Mode's built-in Ingress controller uses `controller: eks.amazonaws.com/alb`.
+- **GatewayClass**: Auto Mode's built-in Gateway API controllers use dedicated controller strings:
+  - **Application Load Balancers (L7)**: `controllerName: eks.amazonaws.com/gateway-alb`
+  - **Network Load Balancers (L4)**: `controllerName: eks.amazonaws.com/gateway-nlb`
+
+Using `eks.amazonaws.com/alb` as the `controllerName` in a `GatewayClass` is invalid; the Auto Mode Gateway controller will not recognize it, and no AWS load balancer will be created.
+
+### Practical Implementation: GatewayClass, Gateway and HTTPRoute
+
+Here is an end-to-end declarative configuration for EKS Auto Mode:
+
+#### 1. Define the GatewayClass
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: eks-auto-alb
+spec:
+  controllerName: eks.amazonaws.com/gateway-alb
+```
+
+#### 2. Deploy the Shared Gateway (Platform Operator)
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: shared-alb-gateway
+  namespace: infra
+spec:
+  gatewayClassName: eks-auto-alb
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: https
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: example-tls-cert
+      allowedRoutes:
+        namespaces:
+          from: All
+```
+
+#### 3. Attach an HTTPRoute with Native Traffic Splitting (Application Team)
 With Gateway API, traffic splitting (such as routing 90% of requests to v1 and 10% to a v2 canary) is native Kubernetes YAML, requiring zero provider-specific annotations:
 
 ```yaml
@@ -285,8 +368,9 @@ metadata:
   namespace: store
 spec:
   parentRefs:
-    - name: shared-gateway
+    - name: shared-alb-gateway
       namespace: infra
+      sectionName: http
   hostnames:
     - store.example.com
   rules:
@@ -303,17 +387,26 @@ spec:
           weight: 10
 ```
 
-### Native Gateway API Support in EKS Auto Mode
+### Supported Capabilities vs. Boundaries
 
-EKS Auto Mode includes **built-in native support for the Kubernetes Gateway API**. You do not need to install the Gateway API CRDs or deploy the AWS Load Balancer Controller Helm chart manually:
-- **Application Load Balancers (L7)**: Targeted via `GatewayClass: eks.amazonaws.com/alb`. Translates `HTTPRoute` and `GRPCRoute` resources directly into AWS ALB listeners, host/path rules, and target groups.
-- **Network Load Balancers (L4)**: Targeted via `GatewayClass: eks.amazonaws.com/nlb`. Translates `TCPRoute` and `UDPRoute` resources into AWS NLB listeners and target groups.
-- **Continuous Synchronization**: Route attachments are continuously monitored and reconciled against AWS ELBv2 APIs without in-cluster controller pods.
+When evaluating Gateway API capabilities on Amazon EKS, distinguish between upstream standards and AWS infrastructure behavior:
 
-> [!WARNING]
-> **Gateway API Support Boundaries**:
-> Not every upstream Gateway API experimental extension is supported. Capabilities are strictly bounded by what AWS Application and Network Load Balancers physically support. For instance, arbitrary regex URL rewriting or custom client header transforms that exceed AWS ALB rule actions are rejected by the controller.
-> Additionally, cross-VPC service-to-service routing using Amazon VPC Lattice requires the **AWS Gateway API Controller for VPC Lattice** (`application-networking.k8s.aws/lattice`), which operates under a distinct governance model and IAM service network association. (A dedicated advanced guide for Amazon VPC Lattice service networks is recommended for cross-VPC mesh architectures).
+1. **Standard Gateway API Capabilities**:
+   - The upstream specification (`gateway.networking.k8s.io`) defines `GatewayClass`, `Gateway`, `HTTPRoute`, `GRPCRoute`, `TCPRoute`, `UDPRoute`, `TLSRoute`, and `ReferenceGrant`.
+   - It specifies features such as cross-namespace routing, TLS termination, TLS passthrough, weighted traffic splitting, header matching, URL redirects, and rewrites.
+
+2. **EKS Auto Mode Supported Capabilities**:
+   - **Application Load Balancer (`eks.amazonaws.com/gateway-alb`)**:
+     - Translates `HTTPRoute` and `GRPCRoute` resources into AWS ALB listeners, target groups, and routing rules.
+     - Supports **TLS Termination** at the ALB with AWS Certificate Manager (ACM) certificates.
+     - **Does NOT support TLS Passthrough**: An Application Load Balancer is strictly a Layer 7 HTTP/HTTPS proxy. It must terminate TLS to inspect host headers and URL paths for routing.
+   - **Network Load Balancer (`eks.amazonaws.com/gateway-nlb`)**:
+     - Translates `TCPRoute` and `UDPRoute` resources into AWS NLB listeners and target groups.
+     - Supports **TLS Termination** at the NLB using ACM certificates, or raw Layer 4 TCP proxying where encrypted TLS traffic passes directly through to backend pods or in-cluster proxies (such as Envoy, Istio, or Traefik) that terminate TLS inside the cluster.
+
+3. **Capabilities Requiring Additional Configuration or Not Supported**:
+   - **Advanced L7 Transforms**: Arbitrary regex URL rewrites, custom lua scripting, or client request header transformations exceeding AWS ELBv2 limits are rejected by the controller.
+   - **Cross-VPC / Cross-Account Service Mesh**: EKS Auto Mode's local ALB and NLB controllers manage perimeter ingress into a single cluster VPC. Cross-VPC or cross-cluster service networking requires **Amazon VPC Lattice** via the **AWS Gateway API Controller for VPC Lattice** (`application-networking.k8s.aws`). See [Cross-VPC service networking with Amazon VPC Lattice and Gateway API](/eks/gateway-api-vpc-lattice/).
 
 ### Comparison: When to Use Ingress vs. Gateway API
 
@@ -323,8 +416,9 @@ EKS Auto Mode includes **built-in native support for the Kubernetes Gateway API*
 | **Operational Model** | Monolithic: 1 YAML file per team | Role-oriented: separation between Platform (`Gateway`) and Dev (`HTTPRoute`) |
 | **Multi-Tenancy** | Weak: routing is constrained to the Ingress namespace | Strong: cross-namespace routing via `ReferenceGrant` and route selectors |
 | **Traffic Splitting (Canary)** | Non-standard vendor annotations | First-class declarative `weight` under `backendRefs` |
-| **Protocols Supported** | HTTP, HTTPS | HTTP, HTTPS, gRPC (`GRPCRoute`), TCP (`TCPRoute`), UDP (`UDPRoute`), TLS Passthrough |
-| **EKS Auto Mode Integration** | Built-in via `IngressClass: alb` | Built-in native translation to AWS ALBs and NLBs |
+| **Protocols Supported** | HTTP, HTTPS | HTTP, HTTPS, gRPC (`GRPCRoute`), TCP (`TCPRoute`), UDP (`UDPRoute`). TLS termination at ALB/NLB; TLS passthrough supported only at L4 via NLB TCP streams (not on ALB). |
+| **EKS Auto Mode Integration** | Built-in via `IngressClass: alb` (`controller: eks.amazonaws.com/alb`) | Built-in via `GatewayClass` (`controllerName: eks.amazonaws.com/gateway-alb` or `gateway-nlb`) |
+| **CRD Management** | In-tree Kubernetes API (no CRDs needed) | Managed automatically via `gatewayApi.crds.managed: true` in Auto Mode; manually installed in Standard EKS |
 | **Portability** | Low (heavy reliance on vendor annotations) | High (declarative filters, matches, and weights) |
 
 > [!TIP]
