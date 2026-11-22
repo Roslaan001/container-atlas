@@ -26,6 +26,7 @@ function read(): Record<string, State> {
 	try {
 		const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}');
 		const out: Record<string, State> = {};
+		if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out; // only an object of id → state is valid
 		for (const [id, s] of Object.entries(raw)) if ((STATES as readonly string[]).includes(s as string)) out[id] = s as State;
 		return out;
 	} catch {

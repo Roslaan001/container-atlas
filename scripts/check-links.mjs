@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Checks that every internal link in the built site points at a page or file that exists.
+// Checks that every internal link in the built site points at a page or file that exists, and that every
+// #fragment (on another page or the same one) points at an id that exists on that page.
 // Run after `npm run build`. External links are checked by a scheduled workflow instead,
 // because third-party sites make pull request checks flaky.
 import { readdir, readFile, stat } from 'node:fs/promises';
@@ -15,16 +16,33 @@ async function* walk(dir) {
 	}
 }
 const exists = (p) => stat(p).then(() => true, () => false);
+const decode = (s) => decodeURIComponent(s.replace(/&amp;/g, '&'));
+
+// The ids on each page, read once.
+const ids = new Map();
+async function idsOf(file) {
+	if (!ids.has(file)) ids.set(file, new Set([...(await readFile(file, 'utf8')).matchAll(/\sid="([^"]+)"/g)].map((m) => decode(m[1]))));
+	return ids.get(file);
+}
 
 const broken = [];
 for await (const file of walk(DIST)) {
 	const html = await readFile(file, 'utf8');
-	for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) {
-		if (href.startsWith('//')) continue;
-		const target = join(DIST, decodeURIComponent(href));
-		if (!((await exists(target)) && ((await stat(target)).isFile() || (await exists(join(target, 'index.html')))))) {
-			broken.push(`${relative(DIST, file)} -> ${href}`);
+	for (const [, path, fragment] of html.matchAll(/href="(\/[^"#?]*|)(?:\?[^"#]*)?(?:#([^"]*))?"/g)) {
+		if (path.startsWith('//') || (path === '' && fragment === undefined)) continue;
+		let page = file;
+		if (path) {
+			const target = join(DIST, decode(path));
+			const isFile = (await exists(target)) && (await stat(target)).isFile();
+			if (!isFile && !(await exists(join(target, 'index.html')))) {
+				broken.push(`${relative(DIST, file)} -> ${path}`);
+				continue;
+			}
+			page = isFile ? target : join(target, 'index.html');
 		}
+		// "#" alone is "top of the page"; Starlight uses #_top for the same.
+		if (!fragment || fragment === '_top' || !page.endsWith('.html')) continue;
+		if (!(await idsOf(page)).has(decode(fragment))) broken.push(`${relative(DIST, file)} -> ${path}#${fragment} (no such id on that page)`);
 	}
 }
 for (const b of [...new Set(broken)]) console.error(`broken link: ${b}`);
