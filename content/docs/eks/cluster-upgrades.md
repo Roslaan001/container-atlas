@@ -1,9 +1,9 @@
 ---
-title: "Upgrading an Amazon EKS cluster: control plane, add-ons, and nodes"
-description: How to plan and execute Amazon EKS Kubernetes version upgrades with zero downtime. API deprecation audits, control plane updates, add-on compatibility, graceful node rotation, and Extended Support cost implications.
+title: "Upgrading an Amazon EKS Cluster: Control Plane, Add-ons and Nodes"
+description: How to plan and execute Amazon EKS Kubernetes version upgrades. Managing control plane availability, add-on compatibility, node drain disruption, and Extended Support costs.
 sidebar:
   order: 11
-  label: "Cluster version upgrades"
+  label: "Cluster upgrades: control plane & nodes"
 atlas:
   type: lesson
   status: locally-tested
@@ -44,7 +44,7 @@ Stage 1: Pre-Upgrade Audit
               ▼
 Stage 2: Control Plane Upgrade (Managed by AWS)
   ├─ aws eks update-cluster-version --name cluster --kubernetes-version 1.37
-  └─ AWS updates managed etcd and kube-apiserver instances sequentially (Zero Downtime)
+  └─ AWS updates managed etcd and kube-apiserver instances sequentially (High Availability)
               │
               ▼
 Stage 3: Add-Ons and Data Plane (Worker Nodes)
@@ -56,7 +56,27 @@ Stage 3: Add-Ons and Data Plane (Worker Nodes)
 
 ---
 
-## 1. The Three-Stage Upgrade Methodology
+## 1. Control Plane Availability vs. Workload Availability
+
+A critical misconception in Kubernetes operations is assuming that a managed control plane upgrade guarantees zero downtime for your applications.
+
+To plan upgrades reliably, you must distinguish between the two layers:
+
+1. **EKS Control Plane Availability**:
+   - AWS manages the high availability of your EKS control plane across multiple Availability Zones.
+   - During a version upgrade, AWS updates the managed `etcd` cluster and `kube-apiserver` instances sequentially.
+   - The Kubernetes API remains reachable, and existing pods continue running undisturbed.
+2. **Workload and Data Plane Availability**:
+   - **AWS does NOT guarantee zero workload downtime.**
+   - Upgrading the worker nodes requires replacing EC2 instances, evicting pods, and rescheduling containers on new AMIs.
+   - Application availability during this phase is governed entirely by your cluster capacity, deployment configurations, and application architecture.
+
+> [!WARNING]
+> **Control Plane Success ≠ Application Uptime**: Even if AWS completes the control plane upgrade with 100% API availability, poor node draining, single-replica workloads, or unready containers will drop user traffic and cause application outages.
+
+---
+
+## 2. The Three-Stage Upgrade Methodology
 
 Never upgrade an EKS cluster by immediately running the update command. Follow this structured three-stage methodology:
 
@@ -80,7 +100,7 @@ If you upgrade the control plane while an application manifest or Helm chart is 
 
 AWS manages the high availability of your EKS control plane. During an upgrade:
 - The control plane consists of at least three API server instances across multiple Availability Zones.
-- AWS upgrades them sequentially. **Your running applications experience zero downtime during the control plane upgrade.**
+- AWS upgrades them sequentially. The control plane remains highly available and existing running pods continue to execute.
 
 Initiate the upgrade via the AWS CLI:
 
@@ -143,23 +163,108 @@ In **EKS Auto Mode**, node upgrades are fully automated:
 
 ---
 
-## 2. Preventing Upgrade Disruption: Best Practices
+## 3. Operational Factors Influencing Workload Availability
 
-To ensure that node rotation does not drop live traffic during an upgrade:
+Minimizing workload disruption during node replacement requires engineering resilience into every workload. The following eight factors determine whether your applications survive node rotation:
 
-1. **PodDisruptionBudgets (PDBs)**: Ensure every critical Deployment has a PDB with `minAvailable: 1` or `maxUnavailable: 25%`. The drain process will refuse to terminate a pod if it violates the budget.
-2. **Topology Spread Constraints**: Spread replicas across multiple Availability Zones (`topologyKey: topology.kubernetes.io/zone`) so that draining all nodes in one AZ leaves replicas alive in other AZs.
-3. **PreStop Hooks and Graceful Termination**: Ensure your containers handle `SIGTERM` and sleep briefly so in-flight requests finish cleanly before the container exits. (See [Handle SIGTERM](/practices/handle-sigterm/)).
+1. **PodDisruptionBudgets (PDBs)**:
+   - A PDB defines the minimum number of healthy replicas that must remain available during voluntary disruptions (`kubectl drain`).
+   - *Limitation*: A PDB alone does **not** guarantee zero downtime! If node draining times out, or if spare compute capacity is unavailable in the cluster, `kubectl drain` can hang or fail, stalling the rollout.
+2. **Readiness and Liveness Probes**:
+   - The load balancer and Kubernetes Service endpoints only route traffic to pods reporting `Ready=True`.
+   - If readiness probes have misconfigured paths or fail during container cold startup, replacement pods will fail to accept traffic, resulting in 502/503 errors while old pods are being terminated.
+3. **Multiple Replicas**:
+   - Single-replica workloads (`replicas: 1`) will **always experience downtime** when their host node is drained. Production workloads require at least 2—ideally 3—replicas.
+4. **Pod Anti-Affinity and Topology Spread**:
+   - If all replicas of an application land on the same worker node, draining that single node terminates the entire service simultaneously.
+   - Use `topologySpreadConstraints` with `topologyKey: kubernetes.io/hostname` and `topology.kubernetes.io/zone` to distribute pods across distinct nodes and Availability Zones.
+5. **Deployment Rolling Update Strategies**:
+   - Configure `strategy.rollingUpdate.maxSurge: 25%` and `maxUnavailable: 0` to ensure new replacement pods are created and passing readiness checks *before* old pods are evicted.
+6. **Cluster Scheduling Capacity (Headroom)**:
+   - When a node is drained, evicted pods must immediately find spare CPU and memory on other nodes. If the cluster is running at 98% capacity, pods remain stuck in `Pending` until the cluster autoscaler provisions a new EC2 instance (which can take 2–4 minutes).
+7. **Stateful Workloads and Single-AZ EBS Volumes**:
+   - Standard Amazon EBS volumes are physically restricted to a single Availability Zone. If a StatefulSet pod in `eu-west-2a` is evicted to a node in `eu-west-2b`, it cannot attach its EBS volume and hangs in `Pending` with `VolumeNodeAffinityConflict`.
+8. **Add-on and Version Compatibility**:
+   - Updating CoreDNS or VPC CNI during node rotation can trigger transient DNS query drops or ENI IP allocation pauses if replicas are not maintained during the add-on update.
 
 ---
 
-## 3. Common Upgrade Failure Modes
+## 4. Anatomy of an Upgrade Outage: A Concrete Scenario
+
+Consider a real-world scenario illustrating how an upgrade causes user-facing downtime despite 100% AWS control plane availability:
+
+```text
+Time: T+00m  Control Plane upgraded to 1.37 successfully. update.status: Successful.
+Time: T+05m  Node group rolling update begins: EC2 instance node-1 cordoned & drained.
+Time: T+06m  "checkout-api" has 2 replicas, but BOTH run on node-1 (no anti-affinity).
+             Deployment has replicas: 2, but NO PodDisruptionBudget.
+Time: T+06m  kubectl drain sends SIGTERM to both checkout-api pods simultaneously.
+Time: T+07m  New replacement pods are scheduled on node-2, but node-2 is at memory capacity.
+             checkout-api pods enter "Pending".
+Time: T+08m  ALB health checks fail (zero healthy targets in Target Group).
+             ALB responds to customers with HTTP 502 Bad Gateway!
+Time: T+10m  Cluster Autoscaler finishes launching node-3. Replacement pods start and pass probes.
+Time: T+11m  Traffic restored. Total user outage: 4 minutes.
+```
+
+In this incident, the AWS control plane never went down, but customers experienced a 4-minute outage due to the lack of PodDisruptionBudgets, absence of pod anti-affinity, and insufficient scheduling headroom.
+
+---
+
+## 5. How to Reduce Disruption During Node Rotation
+
+Follow these defensive practices to protect user traffic during node upgrades:
+
+1. **Enforce PodDisruptionBudgets**:
+   ```yaml
+   apiVersion: policy/v1
+   kind: PodDisruptionBudget
+   metadata:
+     name: checkout-pdb
+   spec:
+     minAvailable: 1
+     selector:
+       matchLabels:
+         app: checkout
+   ```
+2. **Spread Replicas Across Nodes and Zones**:
+   ```yaml
+   topologySpreadConstraints:
+     - maxSkew: 1
+       topologyKey: kubernetes.io/hostname
+       whenUnsatisfiable: DoNotSchedule
+       labelSelector:
+         matchLabels:
+           app: checkout
+     - maxSkew: 1
+       topologyKey: topology.kubernetes.io/zone
+       whenUnsatisfiable: ScheduleAnyway
+       labelSelector:
+         matchLabels:
+           app: checkout
+   ```
+3. **Configure PreStop Hooks for Connection Draining**:
+   Give load balancer target groups time to deregister the pod IP before the container shuts down:
+   ```yaml
+   lifecycle:
+     preStop:
+       exec:
+         command: ["/bin/sh", "-c", "sleep 15"]
+   terminationGracePeriodSeconds: 45
+   ```
+4. **Pre-Provision Spare Node Capacity**:
+   Temporarily increase the node group minimum or desired capacity *before* initiating the upgrade so evicted pods have immediate scheduling headroom without waiting for autoscaling.
+
+---
+
+## 6. Common Upgrade Failure Modes
 
 | Issue | Cause | Fix |
 |---|---|---|
 | **`kubectl drain` hangs indefinitely** | A pod without a replica (standalone pod) or a PDB with `minAvailable: 100%` blocks eviction. | Inspect the stuck pod. Relax PDB constraints or use `--ignore-daemonsets --delete-emptydir-data`. |
 | **CoreDNS crash loops after upgrade** | Add-on version was updated before the control plane completed its upgrade. | Always update the control plane *first*, then update CoreDNS. |
 | **Helm releases fail with `rendered manifests contain a resource that already exists`** | Old CRDs were removed or renamed in the new Kubernetes release. | Update CRD definitions manually before upgrading Helm charts. |
+| **Evicted pods stuck in `Pending` with `VolumeNodeAffinityConflict`** | Pod requires an EBS volume in AZ A, but replacement nodes only exist in AZ B. | Use Multi-AZ node provisioning or adopt Amazon EFS for shared multi-AZ storage. |
 
 ---
 
@@ -176,6 +281,13 @@ To ensure that node rotation does not drop live traffic during an upgrade:
 <summary>2. Why does staying on an older Kubernetes version on EKS for two years increase your AWS control plane bill sixfold (a 500% increase over the original price)?</summary>
 
 AWS provides **Standard Support** for each EKS Kubernetes version for 14 months at US$0.10/hour (~US$72/month). After 14 months, AWS places the cluster into **Extended Support** for an additional 12 months, charging an extra US$0.50/hour (total US$0.60/hour, or ~$432/month per cluster). The cluster fee increases sixfold, from $0.10/hour to $0.60/hour—this represents a 500% increase over the original price—to offset the cost of maintaining backported security patches for deprecated versions. Keeping clusters updated avoids this financial penalty entirely.
+
+</details>
+
+<details>
+<summary>3. Does AWS guarantee that your applications will experience zero downtime during an EKS cluster upgrade?</summary>
+
+**No.** AWS maintains high availability for the EKS managed control plane (etcd and kube-apiserver), but does **not** guarantee workload uptime. Application availability during node draining and AMI replacement depends on workload architecture, including multiple replicas, PodDisruptionBudgets, topology spread constraints, readiness probes, and adequate cluster scheduling capacity.
 
 </details>
 

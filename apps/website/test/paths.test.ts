@@ -230,4 +230,92 @@ describe('EKS upgrade pricing calculation integrity', () => {
 		assert.match(upgradeDoc!.body, /432/);
 		assert.match(upgradeDoc!.body, /360/);
 	});
+
+	test('cluster-upgrades title matches required specification', () => {
+		assert.equal(
+			upgradeDoc!.fm.title,
+			'Upgrading an Amazon EKS Cluster: Control Plane, Add-ons and Nodes',
+			'cluster-upgrades title must match the exact specification',
+		);
+	});
+
+	test('cluster-upgrades distinguishes control plane availability from workload downtime', () => {
+		// Frontmatter description must not promise zero downtime
+		assert.doesNotMatch(
+			upgradeDoc!.fm.description ?? '',
+			/zero downtime/i,
+			'Frontmatter description must not promise zero downtime',
+		);
+		// Must clearly explain control plane vs workload availability
+		assert.match(
+			upgradeDoc!.body,
+			/Control Plane Availability vs\. Workload Availability/i,
+			'Must distinguish control plane availability from workload availability',
+		);
+		assert.match(
+			upgradeDoc!.body,
+			/AWS does NOT guarantee zero workload downtime/i,
+			'Must explicitly state that AWS does not guarantee zero workload downtime',
+		);
+		// Must document key operational factors
+		assert.match(upgradeDoc!.body, /PodDisruptionBudgets/);
+		assert.match(upgradeDoc!.body, /Readiness and Liveness Probes/i);
+		assert.match(upgradeDoc!.body, /Multiple Replicas/i);
+		assert.match(upgradeDoc!.body, /Cluster Scheduling Capacity/i);
+	});
+});
+
+describe('EKS load balancing and Gateway API accuracy', () => {
+	const lbDoc = publishedDocs.find((p) => p.url === '/eks/load-balancing/');
+
+	test('load-balancing lesson exists in published documentation', () => {
+		assert.ok(lbDoc, 'load-balancing lesson must exist');
+	});
+
+	test('uses correct GatewayClass controller names and avoids invalid eks.amazonaws.com/alb for GatewayClass', () => {
+		// Correct controller names
+		assert.match(
+			lbDoc!.body,
+			/eks\.amazonaws\.com\/gateway-alb/,
+			'Must reference eks.amazonaws.com/gateway-alb',
+		);
+		assert.match(
+			lbDoc!.body,
+			/eks\.amazonaws\.com\/gateway-nlb/,
+			'Must reference eks.amazonaws.com/gateway-nlb',
+		);
+
+		// Must not use eks.amazonaws.com/alb as a GatewayClass controllerName
+		assert.doesNotMatch(
+			lbDoc!.body,
+			/controllerName:\s*eks\.amazonaws\.com\/alb\b/,
+			'Must never use eks.amazonaws.com/alb as controllerName in GatewayClass',
+		);
+		assert.doesNotMatch(
+			lbDoc!.body,
+			/GatewayClass:\s*eks\.amazonaws\.com\/alb\b/,
+			'Must never declare GatewayClass: eks.amazonaws.com/alb',
+		);
+	});
+
+	test('explains Gateway API CRD management and verification', () => {
+		assert.match(
+			lbDoc!.body,
+			/gatewayApi\.crds\.managed/,
+			'Must explain gatewayApi.crds.managed configuration',
+		);
+		assert.match(
+			lbDoc!.body,
+			/kubectl get crd \| grep gateway\.networking\.k8s\.io/,
+			'Must instruct pre-flight verification of Gateway API CRDs',
+		);
+	});
+
+	test('accurately scopes TLS passthrough and ALB termination', () => {
+		assert.match(
+			lbDoc!.body,
+			/Does NOT support TLS Passthrough/i,
+			'Must state that Application Load Balancer does not support TLS Passthrough',
+		);
+	});
 });
