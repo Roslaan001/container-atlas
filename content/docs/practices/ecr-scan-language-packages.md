@@ -21,7 +21,7 @@ atlas:
     - title: Security Hub CSPM controls for Amazon ECR (ECR.1)
       url: https://docs.aws.amazon.com/securityhub/latest/userguide/ecr-controls.html
   known_limitations:
-    - Basic and enhanced scanning were compared on one image in eu-west-2 on 2026-11-21 (evidence/ecr-enhanced-scan in the repository). Inspector was turned on for ECR only, for that test, and turned off again afterwards. The AWS guidance was checked against the AWS page on the date above. The page stays in draft until a second person reviews it.
+    - Basic and enhanced scanning were compared on one image in eu-west-2 on 2026-11-21 (evidence/ecr-enhanced-scan in the repository). Inspector was turned on for ECR only, for that test, and turned off again afterwards. The AWS guidance was checked against the AWS page on the date above.
 ---
 
 ## AWS guidance

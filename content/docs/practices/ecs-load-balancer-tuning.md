@@ -22,7 +22,7 @@ atlas:
     - title: Amazon ECS service definition parameters (healthCheckGracePeriodSeconds)
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service_definition_parameters.html
   known_limitations:
-    - The AWS guidance was checked against the AWS pages on the date above. The page stays in draft until a second person reviews it.
+    - The AWS guidance was checked against the AWS pages on the date above.
 ---
 
 ## AWS guidance
