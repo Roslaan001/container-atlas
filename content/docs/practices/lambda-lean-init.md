@@ -17,7 +17,7 @@ atlas:
     - title: Best practices for working with AWS Lambda functions (AWS documentation)
       url: https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html
   known_limitations:
-    - Our measurements come from two runs of the Lambda lab (six cold starts per version). The AWS guidance was checked against the AWS page on the date above. The page stays in draft until a second person reviews it.
+    - Our measurements come from two runs of the Lambda lab (six cold starts per version). The AWS guidance was checked against the AWS page on the date above.
 ---
 
 ## AWS guidance

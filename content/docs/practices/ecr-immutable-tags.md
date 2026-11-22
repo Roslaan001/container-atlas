@@ -22,7 +22,7 @@ atlas:
       url: https://docs.aws.amazon.com/securityhub/latest/userguide/ecr-controls.html
   known_limitations:
     - The moving-tag example is from Amazon ECR Public, which private repository settings don't control. The immutability setting itself was tested on private repositories in eu-west-2 on 2026-11-21 (evidence/ecr-immutable-tags in the repository).
-    - The AWS guidance was checked against the AWS page on the date above. The page stays in draft until a second person reviews it.
+    - The AWS guidance was checked against the AWS page on the date above.
 ---
 
 ## AWS guidance
