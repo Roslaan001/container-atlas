@@ -348,6 +348,14 @@ describe('EKS load balancing and Gateway API accuracy', () => {
 			'Must demonstrate NLB Gateway for TLS stream forwarding',
 		);
 	});
+
+	test('documents AWS extension CRDs and cross-references official documentation', () => {
+		assert.match(lbDoc!.body, /TargetGroupConfiguration/);
+		assert.match(lbDoc!.body, /LoadBalancerConfiguration/);
+		assert.match(lbDoc!.body, /ListenerRuleConfiguration/);
+		assert.match(lbDoc!.body, /gateway\.k8s\.aws\/v1/);
+		assert.match(lbDoc!.body, /auto-configure-gateway-api\.html/);
+	});
 });
 
 describe('EKS persistent storage and multi-AZ constraints', () => {

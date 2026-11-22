@@ -289,20 +289,26 @@ Gateway API resources require Custom Resource Definitions (CRDs) in the `gateway
 
 2. **EKS Auto Mode Clusters**:
    - In EKS Auto Mode, simply activating Elastic Load Balancing (`elasticLoadBalancing: { enabled: true }`) enables the built-in controller for Ingress and Service resources, but **does not** automatically install or manage Gateway API CRDs.
-   - Gateway API CRD lifecycle management is governed by the dedicated configuration parameter: `kubernetesNetworkConfig.elasticLoadBalancing.gatewayApi.crds.managed`.
-   - **`gatewayApi.crds.managed: true` (AWS-Managed)**: AWS automatically installs, upgrades, and manages the lifecycle of the standard Gateway API CRDs (`gatewayclasses`, `gateways`, `httproutes`, `grpcroutes`, `referencegrants`, `tcproutes`, `udproutes`).
-   - **`gatewayApi.crds.managed: false` (User-Managed / Default if omitted)**: AWS will not install or modify Gateway API CRDs. Cluster operators retain full manual control over installing specific CRD versions via GitOps or `kubectl apply`.
+   - Gateway API enablement and CRD lifecycle management are governed by the dedicated configuration parameter: `kubernetesNetworkConfig.elasticLoadBalancing.gatewayApi.crds.managed` (see [AWS documentation: Configure the Kubernetes Gateway API in EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-gateway-api.html)).
+   - **`gatewayApi.crds.managed: true` (AWS-Managed)**: AWS automatically installs, upgrades, and manages the lifecycle of the standard Gateway API CRDs (`gatewayclasses`, `gateways`, `httproutes`, `grpcroutes`, `referencegrants`, `tcproutes`, `udproutes`) at Gateway API `v1`. If your cluster already has Gateway API CRDs installed, they must be at `v1`. If they are at an earlier version (such as legacy `v1alpha2` or `v1beta1`), the EKS API rejects the update and makes no changes.
+   - **`gatewayApi.crds.managed: false` (User-Managed / Default if omitted)**: AWS will not install or modify Gateway API CRDs. Cluster operators retain full manual control over installing and upgrading specific CRD versions via GitOps or `kubectl apply`. This ensures third-party controllers (such as Envoy Gateway or Istio) can coexist without AWS overwriting CRD schemas.
    - To enable AWS-managed Gateway API CRDs via the AWS CLI:
      ```bash
      aws eks update-cluster-config \
        --name my-cluster \
        --kubernetes-network-config '{"elasticLoadBalancing":{"enabled":true,"gatewayApi":{"crds":{"managed":true}}}}'
      ```
+   - To return CRD lifecycle ownership to cluster operators (unmanaged mode):
+     ```bash
+     aws eks update-cluster-config \
+       --name my-cluster \
+       --kubernetes-network-config '{"elasticLoadBalancing":{"enabled":true,"gatewayApi":{"crds":{"managed":false}}}}'
+     ```
 
 > [!IMPORTANT]
 > **Pre-Flight Verification and Prerequisites**:
 > 1. **Auto Mode Requirement**: The cluster must have EKS Auto Mode and Elastic Load Balancing enabled (`elasticLoadBalancing.enabled: true`).
-> 2. **CRD Conflict Prevention**: If you previously installed user-managed or older experimental Gateway API CRDs (such as `v1alpha2` or `v1beta1`), remove or reconcile them before switching `gatewayApi.crds.managed` to `true` to avoid Kubernetes admission or controller ownership conflicts.
+> 2. **CRD Conflict Prevention**: If you previously installed user-managed or older experimental Gateway API CRDs (such as `v1alpha2` or `v1beta1`), you must upgrade them to `v1` before switching `gatewayApi.crds.managed` to `true`, otherwise the EKS API update will be rejected.
 > 3. **Verify CRD Presence**: Always verify that the Gateway API CRDs exist in your cluster before applying any `GatewayClass`, `Gateway`, or `HTTPRoute` manifests:
 >    ```bash
 >    kubectl get crd | grep gateway.networking.k8s.io
@@ -418,7 +424,13 @@ When evaluating Gateway API capabilities on Amazon EKS, distinguish between upst
      - An NLB with a standard **TCP listener** can forward raw, encrypted TCP bitstreams directly to backend pods or an in-cluster ingress controller (such as Istio Ingress Gateway, Envoy, or Traefik) without terminating TLS at the AWS boundary.
      - In EKS Auto Mode, this passthrough pattern is achieved using **`TCPRoute`**, not `TLSRoute`.
 
-3. **Capabilities Requiring Additional Configuration or Not Supported**:
+3. **AWS Extension Resources (`gateway.k8s.aws/v1`)**:
+   - To configure AWS-specific load balancer behavior without untyped annotations, EKS Auto Mode natively supports the AWS extension CRDs (see [AWS documentation: Configure the Kubernetes Gateway API in EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-gateway-api.html)):
+     - **`TargetGroupConfiguration`**: Configures target group properties, including health checks, deregistration delays, and target stickiness, at the Kubernetes Service level.
+     - **`LoadBalancerConfiguration`**: Configures listener and load balancer properties, such as subnet placement, security groups, and access logs, at the `Gateway` or `GatewayClass` level.
+     - **`ListenerRuleConfiguration`**: Extends `HTTPRoute` and `GRPCRoute` with AWS-specific routing behaviors, including user authentication through Amazon Cognito or OpenID Connect (OIDC).
+
+4. **Capabilities Requiring Additional Configuration or Not Supported**:
    - **Advanced L7 Transforms**: Arbitrary regex URL rewrites, custom Lua scripting, or client request header transformations exceeding AWS ELBv2 limits are rejected by the controller.
    - **Cross-VPC / Cross-Account Service Mesh**: EKS Auto Mode's local ALB and NLB controllers manage perimeter ingress into a single cluster VPC. Cross-VPC or cross-cluster service networking requires **Amazon VPC Lattice** via the **AWS Gateway API Controller for VPC Lattice** (`application-networking.k8s.aws`). See [Cross-VPC service networking with Amazon VPC Lattice and Gateway API](/eks/gateway-api-vpc-lattice/).
 
