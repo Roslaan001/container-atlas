@@ -1,0 +1,14 @@
+
+[23:22:46] eu-west-2, aws-cli/2.41.2
+container instance: t3.small, registered memory 1913 MiB, remaining 1913 MiB
+
+[23:26:19] placing tasks one at a time until the instance is full
+A  memoryReservation 256, no hard limit: 7 tasks placed; the next was refused with: RESOURCE:MEMORY. Remaining memory: 121 MiB
+B  memoryReservation 256 + memory 1024: 7 tasks placed; the next was refused with: RESOURCE:MEMORY. Remaining memory: 121 MiB
+C  memory 1024 only                    : 1 tasks placed; the next was refused with: RESOURCE:MEMORY. Remaining memory: 889 MiB
+
+[23:28:43] done; cleanup runs on exit
+
+[23:28:43] cleanup
+stack atlas-mem-ec2 deleted
+instances left: 

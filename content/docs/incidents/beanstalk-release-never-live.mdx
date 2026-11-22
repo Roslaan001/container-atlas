@@ -7,7 +7,7 @@ atlas:
   type: incident
   status: aws-verified
   verified_by: [Roslaan001]
-  last_reviewed: 2026-11-20
+  last_reviewed: 2026-11-22
   level: intermediate
   environment: aws
   evidence_source: reproduced-aws
@@ -33,7 +33,8 @@ atlas:
       url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#progress-deadline-seconds
   known_limitations:
     - Reproduced in the Beanstalk Cluster lab on 2026-11-20. The environment names are the lab's; the "checkout" scenario is framing for the exercise. Every event, log line and count is unedited output from that run.
-    - The pod's own log line in the evidence comes from a second deployment of the same v3 image in the same run, with a readiness probe turned on. The first deployment's pod logs weren't captured because Auto Mode evicted those pods.
+    - The pod log in the evidence comes from the lab's fourth run on 2026-11-22, because the first run's logs for the first v3 deployment weren't captured (Auto Mode evicted those pods, and the lab's cleanup deletes the log streams). It is the same image and the same deployment with probes off, read from CloudWatch before cleanup, so the pod names differ from the events. The pod printed the same line as the probe-on deployment in the first run.
+    - The fourth run's second v3 pod also appeared about five minutes into the deploy, at the same moment as a replacement v2 pod, the pattern of the eviction in hint 3. That run didn't capture Kubernetes events, so the cause there is unconfirmed. Neither of its two probes, one on our machine and one inside the VPC, saw an error from v3.
     - The automatic rollback is what we observed. The Beanstalk Cluster pages we read don't describe it.
 ---
 
@@ -86,13 +87,16 @@ probe: 290 requests, 0 not HTTP 200
 
 The deploy didn't change any options, and the team had never set `service-port`, `env-variables` or any probe options. So they had their [documented defaults](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/command-options-general-eks.html): `service-port` is **8080**, Beanstalk passes it to the container as the **`PORT`** environment variable, and the readiness, liveness and startup probes are **off**.
 
-### The new version's pod log, from the deployment log zip in S3
+### The application logs Beanstalk streamed to CloudWatch, one line per pod at start-up
 
-```text title="1-environment/deployment-atlas-lab-ebc-orders-cb684dff6-x6t7x.txt"
-=====LOGS=====
---- container=atlas-lab-ebc previous=false ---
-orders v3 listening on port 5000
+```text title="/aws/elasticbeanstalk/application/logs (UTC; v1 and v2 pods trimmed to their first line)"
+06:21:28 [deployment-atlas-lab-ebc-orders-7955ffbc87-7x294] orders v1 listening on port 8080
+06:26:20 [deployment-atlas-lab-ebc-orders-564c67f-2kdxr] orders v2 listening on port 8080
+06:30:13 [deployment-atlas-lab-ebc-orders-59fcd967fd-jl68r] orders v3 listening on port 5000
+06:35:35 [deployment-atlas-lab-ebc-orders-59fcd967fd-msxsv] orders v3 listening on port 5000
 ```
+
+These come from a later run of the same deploy, so the clock times and pod names don't match the events above; the deploy started at 06:28 there. The v2 pods also logged every request they served. The v3 pods logged nothing after this line.
 
 ## Investigate
 
