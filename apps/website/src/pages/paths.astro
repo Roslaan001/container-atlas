@@ -38,11 +38,17 @@ for (const d of docs) {
 	for (const ref of d.data.atlas?.competencies ?? []) {
 		const refId = typeof ref === 'string' ? ref : ref.id;
 		const list = pagesFor.get(refId) ?? [];
-		list.push({ title: d.data.title, href: `/${d.id}/`, type: d.data.atlas!.type });
+		list.push({ title: d.data.title, href: `/${d.id}/`, type: d.data.atlas!.type, order: d.data.sidebar?.order ?? 999 });
 		pagesFor.set(refId, list);
 	}
 }
-for (const list of pagesFor.values()) list.sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type));
+for (const list of pagesFor.values()) {
+	list.sort((a, b) => {
+		const typeDiff = TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type);
+		if (typeDiff !== 0) return typeDiff;
+		return (a.order ?? 999) - (b.order ?? 999);
+	});
+}
 
 const rank = (id: string) => {
 	const c = byId.get(id)!;

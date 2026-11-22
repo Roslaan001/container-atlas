@@ -17,6 +17,7 @@ atlas:
     - kubectl 1.37.0, AWS CLI 2.41.2
   competencies:
     - eks.auto-mode.nodepools
+    - eks.scheduling.node-architecture
   references:
     - title: Amazon EKS User Guide — Create a Node Pool for EKS Auto Mode
       url: https://docs.aws.amazon.com/eks/latest/userguide/create-node-pool.html

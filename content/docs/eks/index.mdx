@@ -33,22 +33,25 @@ Learn how Pods communicate across the AWS VPC and how external clients reach you
 
 1. **VPC Networking Lesson**: [EKS networking: VPC CNI and Pod IP allocation](/eks/networking-vpc-cni/) — Understand ENIs, secondary IP assignment, prefix delegation, and how to avoid subnet IP exhaustion.
 2. **Ingress and Load Balancing Lesson**: [EKS load balancing: Services, Ingress, ALB and NLB](/eks/load-balancing/) — Configure AWS Load Balancer Controller, IP-mode target groups, Gateway API, and diagnose 502/504 errors.
-3. **Failure Mode Investigation**: [EKS Auto Mode launches no nodes because the default NodeClass is missing](/incidents/auto-mode-no-nodes/) — Diagnose and fix compute provisioning failures caused by misconfigured node classes and subnet selection.
+3. **Cross-VPC Service Mesh**: [Cross-VPC service networking with Amazon VPC Lattice and Gateway API](/eks/gateway-api-vpc-lattice/) — Connect services across VPCs and accounts without peering, transit gateways, or IP overlap issues.
+4. **Failure Mode Investigation**: [EKS Auto Mode launches no nodes because the default NodeClass is missing](/incidents/auto-mode-no-nodes/) — Diagnose and fix compute provisioning failures caused by misconfigured node classes and subnet selection.
 
 ### Phase 3: Workload Permissions and Persistent Storage
 Secure your application's access to AWS cloud services and attach stateful storage without hardcoded credentials.
 
 1. **Workload Identity Lesson**: [EKS Pod Identity: Grant IAM roles to Pods](/eks/pod-identity/) — Associate IAM roles with Kubernetes service accounts using EKS Pod Identity associations instead of legacy IRSA.
 2. **Persistent Storage Lesson**: [EKS persistent storage: EBS volumes and StorageClasses](/eks/storage-ebs/) — Dynamic volume provisioning with the Amazon EBS CSI driver, volume attachment modes, and Multi-Attach constraints.
-3. **Security Practice**: [Deliver secrets to ECS and EKS workloads safely](/security/secrets/) — Retrieve secrets from AWS Secrets Manager and SSM Parameter Store without environment variable leakage.
+3. **Stateful Workloads Lesson**: [Stateful workloads on Amazon EKS: StatefulSets, Multi-AZ storage, and EFS](/eks/stateful-workloads/) — Overcoming single-AZ EBS volume constraints with StatefulSets, volumeClaimTemplates, and Amazon EFS for multi-AZ shared storage.
+4. **Security Practice**: [Deliver secrets to ECS and EKS workloads safely](/security/secrets/) — Retrieve secrets from AWS Secrets Manager and SSM Parameter Store without environment variable leakage.
 
 ### Phase 4: Scaling, Lifecycle and Cluster Upgrades
 Operate production EKS clusters reliably under load and maintain version currency across Kubernetes releases.
 
 1. **Pod Autoscaling Lesson**: [Autoscale EKS Pods with Horizontal Pod Autoscaler](/eks/pod-autoscaling/) — Configure metric-driven scaling, target utilization thresholds, and stabilization windows with HPA and Metrics Server.
 2. **Compute Provisioning Lesson**: [Configuring compute in EKS Auto Mode: NodePools and NodeClasses](/eks/auto-mode-nodepools/) — Declarative compute scaling, instance family requirements, Spot capacity, limits, disruption budgets, and custom node IAM roles.
-3. **Zero-Downtime Cluster Upgrades**: [Upgrade EKS clusters without workload downtime](/eks/cluster-upgrades/) — The three-stage upgrade sequence, PodDisruptionBudgets, node drains, and avoiding the Extended Support price hike.
-4. **Failure Mode Investigation**: [EKS Auto Mode launches no nodes because the default NodeClass is missing](/incidents/auto-mode-no-nodes/) — Real-world incident investigation diagnosing missing NodeClasses, CRD conditions, and access entry failures.
+3. **Event-Driven Autoscaling**: [Event-driven autoscaling on Amazon EKS with KEDA and Amazon SQS](/eks/keda-autoscaling/) — Scale pods and worker nodes on SQS queue depth, Kafka lag, and custom metrics with scale-to-zero.
+4. **Zero-Downtime Cluster Upgrades**: [Upgrade EKS clusters without workload downtime](/eks/cluster-upgrades/) — The three-stage upgrade sequence, PodDisruptionBudgets, node drains, and avoiding the Extended Support price hike.
+5. **Failure Mode Investigation**: [EKS Auto Mode launches no nodes because the default NodeClass is missing](/incidents/auto-mode-no-nodes/) — Real-world incident investigation diagnosing missing NodeClasses, CRD conditions, and access entry failures.
 
 ---
 
@@ -61,10 +64,13 @@ Operate production EKS clusters reliably under load and maintain version currenc
 | [Kubernetes workloads: Pods, Deployments and Services](/eks/workloads/) | Lesson | Declarative manifests, rollouts, selectors, and troubleshooting |
 | [EKS networking: VPC CNI and Pod IP allocation](/eks/networking-vpc-cni/) | Lesson | ENIs, IP allocation, prefix delegation, and exhaustion |
 | [EKS load balancing: Services, Ingress, ALB and NLB](/eks/load-balancing/) | Lesson | LoadBalancer Services, ALBs, NLBs, and Gateway API |
+| [Cross-VPC service networking with Amazon VPC Lattice and Gateway API](/eks/gateway-api-vpc-lattice/) | Lesson | Service mesh across VPCs and accounts with Gateway API |
 | [EKS Pod Identity: Grant IAM roles to Pods](/eks/pod-identity/) | Lesson | Pod Identity associations and credential daemon architecture |
 | [EKS persistent storage: EBS volumes and StorageClasses](/eks/storage-ebs/) | Lesson | EBS CSI driver, StorageClasses, PVCs, and VolumeAttachments |
+| [Stateful workloads on Amazon EKS: StatefulSets, Multi-AZ storage, and EFS](/eks/stateful-workloads/) | Lesson | StatefulSets, volumeClaimTemplates, and Amazon EFS shared storage |
 | [Autoscale EKS Pods with Horizontal Pod Autoscaler](/eks/pod-autoscaling/) | Lesson | HPA algorithms, Metrics Server, and stabilization windows |
 | [Configuring compute in EKS Auto Mode: NodePools and NodeClasses](/eks/auto-mode-nodepools/) | Lesson | Declarative NodePools, NodeClasses, limits, disruption, and custom node roles |
+| [Event-driven autoscaling on Amazon EKS with KEDA and Amazon SQS](/eks/keda-autoscaling/) | Lesson | Queue-depth autoscaling, external metrics, and scale-to-zero |
 | [Upgrade EKS clusters without workload downtime](/eks/cluster-upgrades/) | Lesson | 3-stage upgrade sequence, PDBs, drains, and Extended Support costs |
 
 ## Elsewhere on the site

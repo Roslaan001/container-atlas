@@ -19,6 +19,7 @@ for (const doc of publishedDocs) {
 			title: doc.fm.title ?? doc.file,
 			href: doc.url,
 			type: doc.fm.atlas?.type ?? 'unknown',
+			order: doc.fm.sidebar?.order ?? 999,
 		});
 		pagesByCompetency.set(refId, list);
 	}
@@ -122,6 +123,7 @@ describe('EKS competencies coverage integrity', () => {
 			'eks.storage.volumes',
 			'eks.autoscaling.pods',
 			'eks.auto-mode.nodepools',
+			'eks.scheduling.node-architecture',
 			'eks.operations.upgrades',
 		];
 
