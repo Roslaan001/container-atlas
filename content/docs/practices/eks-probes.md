@@ -19,7 +19,7 @@ atlas:
     - title: Kubernetes, configure liveness, readiness and startup probes
       url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
   known_limitations:
-    - Each probe configuration was run twice, for about five minutes each, on 2026-11-19 and 2026-11-21, with the same results (evidence/eks and evidence/eks-fargate in the repository). The AWS guidance was checked against the AWS page on the date above. The page stays in draft until a second person reviews it.
+    - Each probe configuration was run twice, for about five minutes each, on 2026-11-19 and 2026-11-21, with the same results (evidence/eks and evidence/eks-fargate in the repository). The AWS guidance was checked against the AWS page on the date above.
 ---
 
 ## AWS guidance
