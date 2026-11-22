@@ -31,7 +31,8 @@ atlas:
     - title: Amazon EKS User Guide — Configure the Kubernetes Gateway API in EKS Auto Mode
       url: https://docs.aws.amazon.com/eks/latest/userguide/gateway-api.html
   known_limitations:
-    - Demonstrates ALB (via Ingress and Gateway API) and NLB (via Service type LoadBalancer) configurations using the AWS Load Balancer Controller and EKS Auto Mode. In standard EKS, the controller must be installed and granted IAM permissions via Pod Identity or IRSA; in EKS Auto Mode, the controller is built into the managed control plane.
+    - Demonstrates ALB (via Ingress and Gateway API) and NLB (via Service type LoadBalancer and Gateway API TCPRoute) configurations using the AWS Load Balancer Controller and EKS Auto Mode. In standard EKS, the controller must be installed and granted IAM permissions via Pod Identity or IRSA; in EKS Auto Mode, the controller is built into the managed control plane.
+    - Application Load Balancers terminate TLS and do not support TLS passthrough. For end-to-end encryption or in-cluster ingress controllers (e.g. Istio, Envoy, or Traefik), use Network Load Balancers with Layer 4 TCP listeners via Gateway API TCPRoute or Service annotations.
 ---
 
 In Kubernetes, you define abstract network objects: a `Service` or an `Ingress`. On AWS, traffic from the internet or your corporate network enters through physical AWS infrastructure: an **Application Load Balancer (ALB)** or a **Network Load Balancer (NLB)**.
@@ -407,6 +408,60 @@ When evaluating Gateway API capabilities on Amazon EKS, distinguish between upst
 3. **Capabilities Requiring Additional Configuration or Not Supported**:
    - **Advanced L7 Transforms**: Arbitrary regex URL rewrites, custom lua scripting, or client request header transformations exceeding AWS ELBv2 limits are rejected by the controller.
    - **Cross-VPC / Cross-Account Service Mesh**: EKS Auto Mode's local ALB and NLB controllers manage perimeter ingress into a single cluster VPC. Cross-VPC or cross-cluster service networking requires **Amazon VPC Lattice** via the **AWS Gateway API Controller for VPC Lattice** (`application-networking.k8s.aws`). See [Cross-VPC service networking with Amazon VPC Lattice and Gateway API](/eks/gateway-api-vpc-lattice/).
+
+### Overcoming Limitations: End-to-End TLS Passthrough with NLB and TCPRoute
+
+When an application requires true end-to-end encryption—such as mutual TLS (mTLS) with client certificate verification, compliance requirements (PCI-DSS, HIPAA), or when chaining an in-cluster ingress controller like **Istio Ingress Gateway**, **Envoy**, or **Traefik**—an Application Load Balancer cannot be used because it terminates TLS at the AWS edge.
+
+To overcome this limitation in EKS Auto Mode, bypass Layer 7 termination by deploying a **Network Load Balancer** with a **Layer 4 TCP listener** using `TCPRoute`:
+
+#### 1. Define the NLB GatewayClass
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: eks-auto-nlb
+spec:
+  controllerName: eks.amazonaws.com/gateway-nlb
+```
+
+#### 2. Deploy the Layer 4 Stream Gateway
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: passthrough-nlb-gateway
+  namespace: ingress-system
+spec:
+  gatewayClassName: eks-auto-nlb
+  listeners:
+    - name: tls-stream
+      protocol: TCP
+      port: 443
+      allowedRoutes:
+        namespaces:
+          from: All
+```
+
+#### 3. Attach a TCPRoute Direct to In-Cluster Ingress
+```yaml
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TCPRoute
+metadata:
+  name: istio-passthrough-route
+  namespace: ingress-system
+spec:
+  parentRefs:
+    - name: passthrough-nlb-gateway
+      sectionName: tls-stream
+  rules:
+    - backendRefs:
+        - name: istio-ingressgateway
+          port: 8443
+```
+
+> [!NOTE]
+> Under this pattern, the AWS Network Load Balancer routes raw TCP packets directly to the in-cluster pods using target type `ip`. The encrypted TLS handshake terminates entirely inside your Kubernetes pods, preserving client certificates and satisfying end-to-end encryption compliance.
 
 ### Comparison: When to Use Ingress vs. Gateway API
 

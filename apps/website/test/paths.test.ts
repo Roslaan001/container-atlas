@@ -311,11 +311,69 @@ describe('EKS load balancing and Gateway API accuracy', () => {
 		);
 	});
 
-	test('accurately scopes TLS passthrough and ALB termination', () => {
+	test('accurately scopes TLS passthrough and provides actionable NLB TCPRoute pattern', () => {
 		assert.match(
 			lbDoc!.body,
 			/Does NOT support TLS Passthrough/i,
 			'Must state that Application Load Balancer does not support TLS Passthrough',
+		);
+		assert.match(
+			lbDoc!.body,
+			/TCPRoute/,
+			'Must demonstrate TCPRoute for Layer 4 stream passthrough',
+		);
+		assert.match(
+			lbDoc!.body,
+			/passthrough-nlb-gateway/,
+			'Must demonstrate NLB Gateway for TLS stream forwarding',
+		);
+	});
+});
+
+describe('EKS persistent storage and multi-AZ constraints', () => {
+	const ebsDoc = publishedDocs.find((p) => p.url === '/eks/storage-ebs/');
+	const statefulDoc = publishedDocs.find((p) => p.url === '/eks/stateful-workloads/');
+
+	test('storage-ebs documents patterns to overcome single-AZ EBS limitations', () => {
+		assert.ok(ebsDoc, 'storage-ebs lesson must exist');
+		assert.match(
+			ebsDoc!.body,
+			/Overcoming the Single-AZ Constraint in Production/i,
+			'Must contain section on overcoming single-AZ constraint',
+		);
+		assert.match(
+			ebsDoc!.body,
+			/WaitForFirstConsumer/,
+			'Must explain WaitForFirstConsumer binding',
+		);
+		assert.match(
+			ebsDoc!.body,
+			/VolumeSnapshot/,
+			'Must document VolumeSnapshot disaster recovery pattern',
+		);
+		assert.match(
+			ebsDoc!.body,
+			/nodeAffinity/,
+			'Must document nodeAffinity zone pinning',
+		);
+	});
+
+	test('stateful-workloads documents multi-AZ zone spread and volume binding dynamics', () => {
+		assert.ok(statefulDoc, 'stateful-workloads lesson must exist');
+		assert.match(
+			statefulDoc!.body,
+			/topologySpreadConstraints/,
+			'Must demonstrate topologySpreadConstraints across zones',
+		);
+		assert.match(
+			statefulDoc!.body,
+			/topology\.kubernetes\.io\/zone/,
+			'Must use zone topology key for spreading stateful pods',
+		);
+		assert.match(
+			statefulDoc!.body,
+			/efs\.csi\.aws\.com/,
+			'Must document Amazon EFS CSI driver for multi-AZ shared persistence',
 		);
 	});
 });

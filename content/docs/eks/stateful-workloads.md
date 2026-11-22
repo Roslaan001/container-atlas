@@ -26,6 +26,7 @@ atlas:
       url: https://docs.aws.amazon.com/eks/latest/best-practices/storage.html
   known_limitations:
     - Demonstrates StatefulSet orchestration with EBS PersistentVolumeClaims and Amazon EFS shared storage. While Amazon EBS is restricted to a single Availability Zone, Amazon EFS supports concurrent ReadWriteMany (RWX) access across multiple Availability Zones in the VPC.
+    - Single-instance databases mounting a single EBS volume will face downtime if that specific Availability Zone fails. For zero-downtime multi-AZ resilience, use application-level clustered replication across AZs (e.g. Postgres streaming replication, Kafka Raft) or AWS managed engines (Amazon Aurora).
 ---
 
 Deploying stateful applications—such as PostgreSQL, MySQL, Apache Kafka, ZooKeeper, and Redis—on Amazon EKS requires solving three critical architectural challenges that standard Kubernetes `Deployments` cannot handle:
@@ -99,6 +100,13 @@ spec:
       labels:
         app: postgres
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: postgres
       containers:
         - name: postgres
           image: public.ecr.aws/docker/library/postgres:16-alpine
@@ -125,12 +133,14 @@ spec:
 ```
 
 ### What Happens When You Apply This Manifest:
-1. `postgres-0` is created first.
-2. The dynamic provisioner creates a dedicated 20 GiB EBS volume named `data-postgres-0` in whichever AZ `postgres-0` is scheduled.
+1. `postgres-0` is scheduled first. The scheduler places it in `eu-west-2a`.
+2. The dynamic provisioner creates a dedicated 20 GiB EBS volume named `data-postgres-0` bound to `eu-west-2a`.
 3. `postgres-0` becomes Ready and registers DNS `postgres-0.postgres-headless.database.svc.cluster.local`.
 4. Only after `postgres-0` is healthy does the controller create `postgres-1`.
-5. A *separate* 20 GiB EBS volume named `data-postgres-1` is dynamically created in `postgres-1`'s AZ.
-6. If `postgres-1` restarts, it will *always* remount `data-postgres-1`.
+5. Due to `topologySpreadConstraints` on `topology.kubernetes.io/zone`, the scheduler forces `postgres-1` into `eu-west-2b`.
+6. A *separate* 20 GiB EBS volume named `data-postgres-1` is dynamically created in `eu-west-2b`.
+7. Each database replica now has its own dedicated, local, high-IOPS EBS volume in a separate Availability Zone, enabling application-level streaming replication across AZs.
+8. If a node in `eu-west-2a` is drained, Karpenter and Auto Mode read `data-postgres-0`'s volume node affinity (`topology.ebs.csi.aws.com/zone: eu-west-2a`) and launch a replacement node in `eu-west-2a`, guaranteeing that the pod can remount its volume without hanging.
 
 ---
 
