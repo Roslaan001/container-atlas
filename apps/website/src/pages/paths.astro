@@ -5,6 +5,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
 import { published } from '../published';
 import { DOMAINS, LEVELS, ROLES } from '../content.config';
+import { classifyCompetency, type CompetencyStatus } from '../competency-coverage';
 
 const competencies = await getCollection('competencies');
 const docs = await getCollection('docs', published);
@@ -35,9 +36,10 @@ const TYPE_ORDER = ['lesson', 'lab', 'concept', 'practice', 'incident', 'decisio
 const pagesFor = new Map<string, { title: string; href: string; type: string }[]>();
 for (const d of docs) {
 	for (const ref of d.data.atlas?.competencies ?? []) {
-		const list = pagesFor.get(ref.id) ?? [];
+		const refId = typeof ref === 'string' ? ref : ref.id;
+		const list = pagesFor.get(refId) ?? [];
 		list.push({ title: d.data.title, href: `/${d.id}/`, type: d.data.atlas!.type });
-		pagesFor.set(ref.id, list);
+		pagesFor.set(refId, list);
 	}
 }
 for (const list of pagesFor.values()) list.sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type));
@@ -66,12 +68,17 @@ function pathFor(role: string) {
 		remaining.delete(next);
 		for (const deps of remaining.values()) deps.delete(next);
 	}
-	return order.map((id) => ({
-		id,
-		c: byId.get(id)!,
-		own: byId.get(id)!.data.roles.includes(role as (typeof ROLES)[number]),
-		page: pagesFor.get(id)?.[0],
-	}));
+	return order.map((id) => {
+		const pages = pagesFor.get(id) ?? [];
+		const status = classifyCompetency(pages);
+		return {
+			id,
+			c: byId.get(id)!,
+			own: byId.get(id)!.data.roles.includes(role as (typeof ROLES)[number]),
+			page: status.primaryPage,
+			status,
+		};
+	});
 }
 // Stages split a long path into milestones. A competency's stage comes from its area, and it is never placed
 // before anything it requires: if a prerequisite sits in a later stage, it moves to that stage too. Within a
@@ -152,7 +159,7 @@ const paths = ROLES.map((role) => {
 						</summary>
 						<p class="stage-intro">{stage.intro}</p>
 						<ol start={stage.steps[0].n}>
-							{stage.steps.map(({ id, c, own, page }) => (
+							{stage.steps.map(({ id, c, own, page, status }) => (
 								<li data-competency={id}>
 									<span class="state" hidden></span>
 									<span class="title">
@@ -161,7 +168,8 @@ const paths = ROLES.map((role) => {
 									<span class="meta">
 										{LEVEL_LABEL[c.data.level]}
 										{!own && ' · prerequisite'}
-										{page ? '' : ' · planned'}
+										{' · '}
+										<span class:list={['badge', `badge--${status.type}`]}>{status.badge}</span>
 										{' · '}
 										<a href={`/roadmap/#${id}`}>roadmap</a>
 									</span>
@@ -294,5 +302,45 @@ const paths = ROLES.map((role) => {
 	.atlas-path .meta {
 		font-size: var(--sl-text-sm);
 		color: var(--sl-color-gray-3);
+	}
+	.atlas-path .badge {
+		font-size: var(--sl-text-xs);
+		font-weight: 500;
+		padding: 0.1rem 0.4rem;
+		border-radius: 4px;
+		display: inline-block;
+	}
+	.atlas-path .badge--lesson {
+		background: var(--sl-color-blue-low);
+		color: var(--sl-color-blue-high);
+		border: 1px solid var(--sl-color-blue);
+	}
+	.atlas-path .badge--lab {
+		background: var(--sl-color-green-low);
+		color: var(--sl-color-green-high);
+		border: 1px solid var(--sl-color-green);
+	}
+	.atlas-path .badge--practice {
+		background: var(--sl-color-purple-low);
+		color: var(--sl-color-purple-high);
+		border: 1px solid var(--sl-color-purple);
+	}
+	.atlas-path .badge--incident {
+		background: var(--sl-color-orange-low);
+		color: var(--sl-color-orange-high);
+		border: 1px solid var(--sl-color-orange);
+	}
+	.atlas-path .badge--concept,
+	.atlas-path .badge--reference,
+	.atlas-path .badge--meta {
+		background: var(--sl-color-gray-6);
+		color: var(--sl-color-gray-2);
+		border: 1px solid var(--sl-color-gray-4);
+	}
+	.atlas-path .badge--planned {
+		background: var(--sl-color-gray-6);
+		color: var(--sl-color-gray-3);
+		border: 1px dashed var(--sl-color-gray-4);
+		font-style: italic;
 	}
 </style>

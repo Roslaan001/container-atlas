@@ -31,7 +31,7 @@ atlas:
 Kubernetes releases a new minor version roughly three times a year. In cloud operations, **cluster upgrades are not an occasional emergency—they are a continuous operational routine**.
 
 Failing to upgrade your EKS clusters carries severe financial and security consequences:
-- **Extended Support Surcharge**: Once a Kubernetes version reaches end of Standard Support on EKS (14 months after release), AWS places the cluster into **Extended Support**. In Extended Support, the EKS cluster fee jumps from **US$0.10 per hour to US$0.60 per hour**—a **600% price increase** (over US$430/month per cluster just for the control plane!).
+- **Extended Support Surcharge**: Once a Kubernetes version reaches end of Standard Support on EKS (14 months after release), AWS places the cluster into **Extended Support**. In Extended Support, the EKS cluster fee jumps from **US$0.10 per hour to US$0.60 per hour**—a **500% price increase** (an extra US$0.50/hour or ~US$360/month more, reaching ~US$432/month per cluster just for the control plane!).
 - **Security Vulnerabilities**: Outdated versions cease receiving upstream Kubernetes security patches and CVE fixes.
 
 ```text
@@ -173,9 +173,9 @@ To ensure that node rotation does not drop live traffic during an upgrade:
 </details>
 
 <details>
-<summary>2. Why does staying on an older Kubernetes version on EKS for two years increase your AWS control plane bill by 600%?</summary>
+<summary>2. Why does staying on an older Kubernetes version on EKS for two years increase your AWS control plane bill by 500% (sixfold)?</summary>
 
-AWS provides **Standard Support** for each EKS Kubernetes version for 14 months at US$0.10/hour. After 14 months, AWS places the cluster into **Extended Support** for an additional 12 months, charging an extra US$0.50/hour (total US$0.60/hour, or ~$432/month per cluster) to offset the cost of maintaining backported security patches for deprecated versions. Keeping clusters updated avoids this financial penalty entirely.
+AWS provides **Standard Support** for each EKS Kubernetes version for 14 months at US$0.10/hour (~US$72/month). After 14 months, AWS places the cluster into **Extended Support** for an additional 12 months, charging an extra US$0.50/hour (total US$0.60/hour, or ~$432/month per cluster, a 500% increase over standard support) to offset the cost of maintaining backported security patches for deprecated versions. Keeping clusters updated avoids this financial penalty entirely.
 
 </details>
 

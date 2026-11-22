@@ -26,8 +26,10 @@ atlas:
       url: https://docs.aws.amazon.com/eks/latest/userguide/network-load-balancing.html
     - title: Kubernetes Documentation — Ingress
       url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    - title: Kubernetes Gateway API Specification
+      url: https://gateway-api.sigs.k8s.io/
   known_limitations:
-    - Demonstrates both ALB (via Ingress) and NLB (via Service type LoadBalancer) configurations using the AWS Load Balancer Controller. In standard EKS, the controller must be installed and granted IAM permissions via Pod Identity or IRSA; in EKS Auto Mode, the controller is built into the managed control plane.
+    - Demonstrates ALB (via Ingress and Gateway API) and NLB (via Service type LoadBalancer) configurations using the AWS Load Balancer Controller and EKS Auto Mode. In standard EKS, the controller must be installed and granted IAM permissions via Pod Identity or IRSA; in EKS Auto Mode, the controller is built into the managed control plane.
 ---
 
 In Kubernetes, you define abstract network objects: a `Service` or an `Ingress`. On AWS, traffic from the internet or your corporate network enters through physical AWS infrastructure: an **Application Load Balancer (ALB)** or a **Network Load Balancer (NLB)**.
@@ -241,7 +243,91 @@ spec:
 
 ---
 
-## 7. Health Checks and Connection Draining
+## 7. Kubernetes Gateway API vs. Ingress on Amazon EKS
+
+The Kubernetes **Gateway API** (`gateway.networking.k8s.io`) is the open-source successor to the legacy `Ingress` specification. While `Ingress` succeeded at standardizing basic HTTP host and path routing, modern cloud architectures exposed its core limitations:
+1. **Monolithic ownership**: Ingress packs listener definitions (ports, TLS certificates, hostnames) and application routing rules (paths, redirects, rewrites) into a single API object. In enterprise teams, cluster infrastructure is managed by platform engineers, while routing rules belong to application teams.
+2. **Annotation overload**: Advanced traffic management—such as weighted canary traffic splits, header-based routing, URL rewrites, and CORS—were never standardized in Ingress. Implementations relied on a sprawl of proprietary annotations (e.g. `alb.ingress.kubernetes.io/*`).
+3. **Namespace isolation**: Standard Ingress cannot route traffic to backend Services located in different Kubernetes namespaces without non-standard controller hacks.
+
+### The Role-Oriented Gateway API Architecture
+
+The Gateway API resolves these issues by splitting ingress routing across three distinct roles and API objects:
+
+```text
+Role: Infrastructure Provider (AWS / EKS)
+  └─ GatewayClass (e.g. eks.amazonaws.com/alb)
+         │
+         ▼
+Role: Cluster / Platform Operator
+  └─ Gateway (shared infrastructure entry point: listeners, ports 80/443, TLS certs)
+         │
+         ├─────────────────────────────────────────┐
+         ▼                                         ▼
+Role: App Team "Checkout"                 Role: App Team "Inventory"
+  └─ HTTPRoute (checkout.example.com)       └─ HTTPRoute (inventory.example.com)
+     └─ Target Service                         └─ Target Service
+```
+
+- **`GatewayClass`**: Defined by the infrastructure provider (or AWS). Specifies the controller implementation that provisions the physical load balancer.
+- **`Gateway`**: Defined by cluster operators. Declares listeners (e.g., HTTPS on port 443 with an AWS ACM certificate) and defines which namespaces are allowed to attach routes.
+- **`HTTPRoute` / `GRPCRoute` / `TCPRoute`**: Defined by application developers in their own namespaces. Attaches to the shared `Gateway` via `parentRefs` to expose services and define routing logic.
+
+### Native First-Class Traffic Splitting (Canaries)
+
+With Gateway API, traffic splitting (such as routing 90% of requests to v1 and 10% to a v2 canary) is native Kubernetes YAML, requiring zero provider-specific annotations:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: store-route
+  namespace: store
+spec:
+  parentRefs:
+    - name: shared-gateway
+      namespace: infra
+  hostnames:
+    - store.example.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /products
+      backendRefs:
+        - name: store-v1
+          port: 8080
+          weight: 90
+        - name: store-v2
+          port: 8080
+          weight: 10
+```
+
+### Native Gateway API Support in EKS Auto Mode
+
+EKS Auto Mode includes **built-in native support for the Kubernetes Gateway API**. You do not need to install the Gateway API CRDs or deploy the AWS Load Balancer Controller Helm chart manually:
+- When you define a `Gateway` targeting the AWS managed controller, Auto Mode automatically reconciles an AWS Application Load Balancer or Network Load Balancer in your VPC.
+- Route attachments (`HTTPRoute`, `GRPCRoute`) are continuously monitored and synchronized to ALB listener rules and Target Groups.
+- For clusters running AWS VPC Lattice, the AWS Gateway API Controller for VPC Lattice provides service-to-service mesh and cross-VPC interconnectivity using the identical Gateway API primitives.
+
+### Comparison: When to Use Ingress vs. Gateway API
+
+| Capability | Ingress (`networking.k8s.io/v1`) | Gateway API (`gateway.networking.k8s.io`) |
+|---|---|---|
+| **Specification Status** | Frozen (GA, maintenance mode) | Active (GA, the official standard for new routing features) |
+| **Operational Model** | Monolithic: 1 YAML file per team | Role-oriented: separation between Platform (`Gateway`) and Dev (`HTTPRoute`) |
+| **Multi-Tenancy** | Weak: routing is constrained to the Ingress namespace | Strong: cross-namespace routing via `ReferenceGrant` and route selectors |
+| **Traffic Splitting (Canary)** | Non-standard vendor annotations | First-class declarative `weight` under `backendRefs` |
+| **Protocols Supported** | HTTP, HTTPS | HTTP, HTTPS, gRPC (`GRPCRoute`), TCP (`TCPRoute`), UDP (`UDPRoute`), TLS Passthrough |
+| **EKS Auto Mode Integration** | Built-in via `IngressClass: alb` | Built-in native translation to AWS ALBs and NLBs |
+| **Portability** | Low (heavy reliance on vendor annotations) | High (declarative filters, matches, and weights) |
+
+> [!TIP]
+> **Decision Rule**: Use **Ingress** if you have existing, working Helm charts or simple single-namespace applications with straightforward path routing. Adopt **Gateway API** for all new architectures, multi-tenant clusters where multiple teams share a public load balancer, or where you require declarative canary traffic shifting and gRPC routing.
+
+---
+
+## 8. Health Checks and Connection Draining
 
 A frequent cause of production deployment failures is load balancer health check and draining misconfiguration.
 
@@ -278,7 +364,7 @@ alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_
 
 ---
 
-## 8. Common Failure Modes and Troubleshooting Methodology
+## 9. Common Failure Modes and Troubleshooting Methodology
 
 When load balancing fails, use this diagnostic matrix:
 
@@ -292,7 +378,7 @@ When load balancing fails, use this diagnostic matrix:
 
 ---
 
-## 9. Practical Exercises: Declarative Load Balancing
+## 10. Practical Exercises: Declarative Load Balancing
 
 ### Exercise 1: Expose an HTTP Service with an Application Load Balancer
 
