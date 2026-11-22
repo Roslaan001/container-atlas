@@ -175,7 +175,13 @@ for await (const file of walk(ROOT)) {
 	}
 	if (reviewers.length === 0 || shallowRepo) continue;
 	// The Git authors of the page, as logins where the registry or a noreply address tells us.
-	const log = execFileSync('git', ['log', '--follow', '--format=%aN%x09%aE', '--', file], { encoding: 'utf8' });
+	const gitTarget = process.env.ATLAS_DOCS_DIR ? join(new URL('../content/docs/', import.meta.url).pathname, relative(ROOT, file)) : file;
+	let log = '';
+	try {
+		log = execFileSync('git', ['log', '--follow', '--format=%aN%x09%aE', '--', gitTarget], { encoding: 'utf8' });
+	} catch {
+		// If git log fails (e.g. file outside repository or uncommitted), proceed without git history
+	}
 	const authorLogins = new Set();
 	for (const line of log.split('\n').filter(Boolean)) {
 		const [name, email = ''] = line.split('\t');
