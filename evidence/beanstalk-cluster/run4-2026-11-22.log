@@ -284,3 +284,39 @@ in-VPC probe: 1031 requests, 0 not HTTP 200
    [15 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
    [20 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
    [25 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [30 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [35 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [40 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [46 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [51 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [56 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [61 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [66 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [71 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [76 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [81 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [86 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [92 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [97 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [102 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [107 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [112 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [117 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+
+aws: [ERROR]: Could not connect to the endpoint URL: "https://ec2.eu-west-2.amazonaws.com/"
+   [122 min] waiting for Beanstalk to delete its cluster: (couldn't check: AWS didn't answer)
+   [131 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [136 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [141 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [146 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [151 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [157 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [162 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [167 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [172 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [178 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [183 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   no Beanstalk cluster left in the lab VPC
+
+aws: [ERROR]: Waiter StackDeleteComplete failed: Waiter encountered a terminal failure state: For expression "Stacks[].StackStatus" we matched expected path: "DELETE_FAILED" at least once
+   stack deletion failed: open the stack's Events tab in the CloudFormation console
