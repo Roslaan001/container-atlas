@@ -23,7 +23,7 @@ The incidents on this site keep showing the same gap: the platform's own health 
 | Topic | Where it's taught |
 |---|---|
 | Finding a container's logs | [Beanstalk Cluster lab](/elastic-beanstalk/cluster-first-environment/) (shared log groups, one stream per pod), [AWS Batch lab](/batch/first-job/) (job logs) |
-| Correlating errors with platform events | [Twenty-eight seconds nobody deployed](/incidents/eks-consolidation-timeouts/), [The release that never went live](/incidents/beanstalk-release-never-live/) |
+| Correlating errors with platform events | [The release that never went live](/incidents/beanstalk-release-never-live/) |
 | Reading why a task stopped | [Migration day: three services won't start](/incidents/image-pull-failures/) |
 
 The [roadmap](/roadmap/#observability) lists every observability competency and which ones have content.
