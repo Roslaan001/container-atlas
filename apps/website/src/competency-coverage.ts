@@ -13,6 +13,7 @@ export interface CompetencyPage {
 	title: string;
 	href: string;
 	type: string;
+	order?: number;
 }
 
 export interface CompetencyStatus {
@@ -70,7 +71,9 @@ export function classifyCompetency(pages: CompetencyPage[] = []): CompetencyStat
 	const sortedPages = [...pages].sort((a, b) => {
 		const aIdx = TYPE_PREFERENCE.indexOf(a.type);
 		const bIdx = TYPE_PREFERENCE.indexOf(b.type);
-		return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
+		const typeDiff = (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
+		if (typeDiff !== 0) return typeDiff;
+		return (a.order ?? 999) - (b.order ?? 999);
 	});
 
 	const primaryPage = sortedPages[0];
