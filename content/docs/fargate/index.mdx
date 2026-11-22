@@ -31,6 +31,7 @@ Fargate runs your containers without servers to manage. You don't call Fargate d
 |---|---|---|
 | [Fargate task sizes, and what Fargate won't run](/fargate/task-sizes-and-limits/) | Lesson, AWS verified | The CPU and memory pairs Fargate accepts, what falling between two sizes costs, how EKS rounds Pods up, and the settings Fargate refuses |
 | [Run interruptible work on Fargate Spot](/fargate/spot/) | Lesson, AWS verified | How Spot interrupts a task, what a mixed capacity provider strategy really placed, and a measured graceful shutdown and replacement |
+| [Work within Fargate task storage](/fargate/ephemeral-storage/) | Lesson | Default 20 GiB ephemeral storage, raising it to 200 GiB, storage pricing, and when to mount EFS or EBS volumes |
 
 ## Facts we've checked
 
@@ -48,7 +49,3 @@ From the AWS documentation and pricing page, checked on 2026-11-21:
 Labs, lessons, incidents and practices from other sections where Fargate is the compute. This list is generated from each page's metadata, so it stays complete.
 
 <ServicePages domain="fargate" />
-
-## Not covered yet
-
-Raising ephemeral storage. It's on the [roadmap](/roadmap/#fargate).
