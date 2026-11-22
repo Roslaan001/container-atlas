@@ -5,14 +5,15 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "npm run dev -w @container-atlas/website",
     "build": "npm run build -w @container-atlas/website",
     "check:content": "node scripts/check-content.mjs",
     "check:links": "node scripts/check-links.mjs",
-    "check": "npm run check:content && npm run build && npm run check:links"
+    "check": "npm run check:content && npm test -w @container-atlas/website && npm run build && npm run check:links && npm run test:built -w @container-atlas/website",
+    "test": "npm test --workspaces --if-present"
   },
   "devDependencies": {
     "yaml": "^2.9.1"

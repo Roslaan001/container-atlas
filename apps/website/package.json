@@ -8,7 +8,9 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "deploy": "astro build && wrangler deploy"
+    "deploy": "astro build && wrangler deploy",
+    "test": "node --test 'test/*.test.ts'",
+    "test:built": "node --test 'test/built/*.test.ts'"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.1",
