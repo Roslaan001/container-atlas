@@ -12,10 +12,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0   # full history: the homepage lists pages by their last commit date
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@1a4442cacd436585b5a67793daab7a748e63428b # v4.2.0
         with:
           node-version: 24
           cache: npm
@@ -28,20 +28,20 @@ jobs:
   sandbox:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@1a4442cacd436585b5a67793daab7a748e63428b # v4.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Broker tests
         run: npm test -w @container-atlas/sandbox-broker
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
         with:
           python-version: '3.13'
       - name: Cleanup function tests
         run: |
-          pip install --quiet boto3 'moto[all]' pytest cfn-lint
+          pip install --quiet -r sandbox/requirements-dev.txt
           python -m pytest -q sandbox/cleanup
       - name: Lint CloudFormation (sandbox, labs and evidence templates)
         run: cfn-lint sandbox/infra/*.yaml labs/*/stack.yaml evidence/*/stack.yaml
