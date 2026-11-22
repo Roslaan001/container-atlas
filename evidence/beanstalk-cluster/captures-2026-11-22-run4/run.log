@@ -280,3 +280,6 @@ in-VPC probe: 1031 requests, 0 not HTTP 200
    [0 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
    [5 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
    [10 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [15 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [20 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
+   [25 min] waiting for Beanstalk to delete its cluster: beanstalk-cluster-2881bac1-dddd-4157-9317-aab556db0bce
