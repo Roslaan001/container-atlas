@@ -197,15 +197,17 @@ INFO: Load balancer ready: ae4e0e1c2a44bcad-atlas-lab-ebc-o
 INFO: Deployment passed health checks
 ```
 
-Creation has three parts. Here they are for three cluster builds in the same account, timed from the cluster stack's own events and the environment's events:
+Creation has three parts. Here they are for five cluster builds in the same account, timed from the cluster stack's own events and the environment's events:
 
 | Build | Cluster stack complete | Beanstalk notices it | Environment passed health checks |
 |---|---|---|---|
 | 2026-11-03 | 8 min 58 s | 10 min 12 s | not recorded |
 | 2026-11-09 | 8 min 56 s | 10 min 8 s | 12 min 19 s after `create-environment` |
-| This run | 9 min 57 s | 11 min 14 s | about 14.5 min after `create-environment` |
+| 2026-11-20 (this page's run) | 9 min 57 s | 11 min 14 s | about 14.5 min after `create-environment` |
+| 2026-11-21 | 9 min 56 s | 11 min 27 s | 14 min 13 s after `create-environment` |
+| 2026-11-22 | 10 min 55 s | 12 min 9 s | 14 min 21 s after `create-environment` |
 
-**The cluster itself takes about 9 to 10 minutes.** Beanstalk then notices it up to about two minutes later, because it checks the stack roughly every two minutes (the repeated "Waiting for CloudFormation stack" events), and deploying the app and load balancer takes another two to three minutes. Expect a working environment about **12 to 15 minutes** after you start; the AWS pages say "about ten minutes" for the cluster and "15 to 20 minutes" for a first environment.
+**The cluster itself takes about 9 to 11 minutes.** Beanstalk then notices it one to two minutes later, because it checks the stack roughly every two minutes (the repeated "Waiting for CloudFormation stack" events), and deploying the app and load balancer takes another two to three minutes. Expect a working environment about **12 to 15 minutes** after you start; the AWS pages say "about ten minutes" for the cluster and "15 to 20 minutes" for a first environment.
 
 <Aside type="note">
 Don't print the result of `create-environment` with `--query '[…,Tier]' --output text`. Text output can't print the nested `Tier` structure, and the CLI fails with `'str' object has no attribute 'items'` **after the environment has already been created**. Use `Tier.Name`.
