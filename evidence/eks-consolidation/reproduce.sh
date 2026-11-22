@@ -7,9 +7,11 @@
 # A Fargate task in the same VPC requests the ALB every second for the whole run. Each cycle:
 #   1. a "filler" Deployment that only reserves CPU makes Auto Mode add capacity, and the web pods are spread again;
 #   2. the filler is deleted, so a node is underused and Auto Mode consolidates it, evicting whatever web pod is on it.
-# Kubernetes events (evictions, node disruption) and every non-200 answer are recorded with UTC times.
+# Before the cycles, three rolling restarts without and three with a 15-second preStop sleep measure the same app
+# during deploys (evidence for the "Handle SIGTERM" practice), also only from inside the VPC.
+# Kubernetes events (evictions, node disruption) and every request are recorded with UTC times, with a per-phase summary.
 #
-# COST: about US$0.50. The EKS cluster (US$0.10/h) for about 1.5 hours, two or three small nodes, an ALB for about
+# COST: about US$0.55. The EKS cluster (US$0.10/h) for about 1.75 hours, two or three small nodes, an ALB for about
 # 45 minutes, and a 0.25 vCPU Fargate task. Everything is deleted at the end, including on failure, and checked.
 # Needs: AWS CLI v2, kubectl, python3. Uses AWS_REGION (default eu-west-2). Run alone (EC2 vCPU quota, VPC limit).
 set -uo pipefail
@@ -29,9 +31,19 @@ lbs() { local v; v=$(vpc); [ "$v" = None ] && return; aws elbv2 describe-load-ba
 probe_stop() {
   local t; t=$(cat /tmp/$P.task 2>/dev/null); [ -z "$t" ] && return
   aws ecs stop-task --cluster $P --task "$t" >/dev/null 2>&1 && aws ecs wait tasks-stopped --cluster $P --tasks "$t"
-  el "in-VPC probe log (every non-200 answer, and every change of answering pod)"
-  aws logs get-log-events --log-group-name /container-atlas/$P --log-stream-name "probe/probe/${t##*/}" --start-from-head \
-    --query 'events[].message' --output text | tr '\t' '\n' | tee $OUT/probe.log
+  el "in-VPC probe log: one line per request, saved to $OUT/probe.log"
+  # get-log-events returns a page at a time; follow the forward token until it stops changing.
+  local tok="" prev="x" args=()
+  : > $OUT/probe.log
+  while [ "$tok" != "$prev" ]; do
+    prev=$tok; args=(); [ -n "$tok" ] && args=(--next-token "$tok")
+    aws logs get-log-events --log-group-name /container-atlas/$P --log-stream-name "probe/probe/${t##*/}" --start-from-head "${args[@]}" \
+      --output json > /tmp/$P-page.json || break
+    python3 -I -c 'import json,sys; [print(e["message"]) for e in json.load(open(sys.argv[1]))["events"]]' /tmp/$P-page.json >> $OUT/probe.log
+    tok=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["nextForwardToken"])' /tmp/$P-page.json)
+  done
+  echo "$(grep -c -E '^[0-9:]{8} ' $OUT/probe.log) requests; $(grep -E '^[0-9:]{8} ' $OUT/probe.log | grep -c -v ' 200 ') not HTTP 200:"
+  grep -E '^[0-9:]{8} ' $OUT/probe.log | grep -v ' 200 '; grep -v -E '^[0-9:]{8} ' $OUT/probe.log
   rm -f /tmp/$P.task
 }
 cleanup() {
@@ -88,7 +100,7 @@ probe_start() {  # probe_start <url>: a Fargate task in the cluster's subnet tha
 import json, sys
 url, role, region = sys.argv[1:]
 code = """import signal, sys, time, urllib.request, urllib.error
-url = sys.argv[1]; n = bad = 0; last = None
+url = sys.argv[1]; n = bad = 0
 def summary(*_):
     print(f"in-VPC probe: {n} requests, {bad} not HTTP 200", flush=True); sys.exit(0)
 signal.signal(signal.SIGTERM, summary)
@@ -98,11 +110,8 @@ while True:
         with urllib.request.urlopen(url, timeout=5) as r: code, body = r.status, r.read(100).decode(errors="replace").strip()
     except urllib.error.HTTPError as e: code, body = e.code, ""
     except Exception as e: code, body = type(e).__name__, ""
-    n += 1
-    now = time.strftime("%H:%M:%S", time.gmtime(t))
-    if code != 200: bad += 1; print(now, "HTTP", code, f"({time.time() - t:.1f}s)", flush=True)
-    elif body != last: print(now, "HTTP 200 from", body, flush=True)
-    if code == 200: last = body
+    n += 1; bad += code != 200
+    print(time.strftime("%H:%M:%S", time.gmtime(t)), code, body or "-", f"{time.time() - t:.2f}s", flush=True)
     time.sleep(max(0, 1 - (time.time() - t)))
 """
 print(json.dumps({"family": "atlas-consolidation-probe", "requiresCompatibilities": ["FARGATE"], "networkMode": "awsvpc", "cpu": "256", "memory": "512",
@@ -200,8 +209,26 @@ el "starting the in-VPC probe (1 request per second, 5-second timeout)"
 probe_start "http://$ALB/"
 sleep 60
 FIRST=$(aws logs get-log-events --log-group-name /container-atlas/$P --log-stream-name "probe/probe/$(cut -d/ -f3 /tmp/$P.task)" --start-from-head --query 'events[].message' --output text)
-echo "$FIRST" | grep -q "HTTP 200 from" || { echo "the probe isn't getting answers from the ALB; stopping:"; echo "$FIRST" | head -5; exit 1; }
+echo "$FIRST" | tr '\t' '\n' | grep -q " 200 web-" || { echo "the probe isn't getting answers from the ALB; stopping:"; echo "$FIRST" | head -5; exit 1; }
 echo "probe gets answers: $(echo "$FIRST" | tr '\t' '\n' | head -1)"
+
+mark() { echo "$(date -u +%T) $*" >> $OUT/phases.txt; }   # mark start|end <phase>
+rollout() {  # rollout <phase>: one rolling restart of web, measured from its start until 30 s after it finishes
+  mark start "$1"; kubectl -n demo rollout restart deploy/web >/dev/null
+  waitfor 600 kubectl -n demo rollout status deploy/web --timeout=5s || echo "  rollout didn't finish in 10 minutes"
+  sleep 30; mark end "$1"
+}
+: > $OUT/phases.txt
+el "rolling restarts of web without a preStop hook (the app exits at once on SIGTERM), three times"
+for i in 1 2 3; do rollout "rollout-no-prestop-$i"; done
+el "adding a 15-second preStop sleep (this rollout replaces hook-less pods, so it isn't counted)"
+kubectl -n demo patch deploy web --type=json -p '[{"op":"add","path":"/spec/template/spec/containers/0/lifecycle","value":{"preStop":{"sleep":{"seconds":15}}}}]' >/dev/null
+waitfor 600 kubectl -n demo rollout status deploy/web --timeout=5s; sleep 30
+el "rolling restarts of web with the preStop hook, three times"
+for i in 1 2 3; do rollout "rollout-prestop-$i"; done
+el "removing the hook again for the consolidation cycles (the incident's app had none; not counted)"
+kubectl -n demo patch deploy web --type=json -p '[{"op":"remove","path":"/spec/template/spec/containers/0/lifecycle"}]' >/dev/null
+waitfor 600 kubectl -n demo rollout status deploy/web --timeout=5s; sleep 30
 
 for c in $(seq 1 $CYCLES); do
   el "cycle $c: add a filler that reserves 2 vCPU, then spread the web pods again"
@@ -218,14 +245,14 @@ spec:
       containers: [{ name: pause, image: public.ecr.aws/eks-distro/kubernetes/pause:3.9, resources: { requests: { cpu: "1", memory: 64Mi } } }]
 YAML
   waitfor 900 kubectl -n demo rollout status deploy/filler --timeout=5s || echo "  filler not running after 15 minutes"
-  echo "  [$(date -u +%T)] rollout restart of web (its own replacements, not consolidation)"
+  echo "  [$(date -u +%T)] rollout restart of web to spread it again (not counted as consolidation)"
   kubectl -n demo rollout restart deploy/web >/dev/null; waitfor 600 kubectl -n demo rollout status deploy/web --timeout=5s
   sleep 60
   echo "  nodes:"; kubectl get nodes -o custom-columns='NAME:.metadata.name,TYPE:.metadata.labels.node\.kubernetes\.io/instance-type,CPU:.status.allocatable.cpu' --no-headers | sed 's/^/    /'
   echo "  web pods:"; kubectl -n demo get pods -l app=web -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName,IP:.status.podIP' --no-headers | sed 's/^/    /'
   el "cycle $c: delete the filler; watch 10 minutes for consolidation"
-  kubectl -n demo delete deploy filler --wait=false >/dev/null
-  sleep 600
+  mark start "consolidation-$c"; kubectl -n demo delete deploy filler --wait=false >/dev/null
+  sleep 600; mark end "consolidation-$c"
   echo "  nodes now:"; kubectl get nodes -o custom-columns='NAME:.metadata.name,TYPE:.metadata.labels.node\.kubernetes\.io/instance-type' --no-headers | sed 's/^/    /'
   echo "  web pods now:"; kubectl -n demo get pods -l app=web -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName' --no-headers | sed 's/^/    /'
 done
@@ -233,6 +260,24 @@ done
 el "stopping the probe"
 probe_stop
 kill $EVPID 2>/dev/null; EVPID=
+el "requests per phase (from $OUT/probe.log and $OUT/phases.txt)"
+python3 -I - $OUT/phases.txt $OUT/probe.log <<'PY2' | tee $OUT/summary.txt
+import sys, collections
+phases, start = [], {}
+for line in open(sys.argv[1]):
+    t, what, name = line.split()
+    if what == "start": start[name] = t
+    else: phases.append((name, start.pop(name), t))
+import re
+reqs = [l.split() for l in open(sys.argv[2]) if re.match(r"\d\d:\d\d:\d\d ", l)]
+print(f"{'phase':26} {'from':8} {'to':8} {'requests':>8} {'not 200':>7}  details")
+for name, a, b in phases:
+    inside = [r for r in reqs if a <= r[0] <= b]
+    bad = [r for r in inside if r[1] != "200"]
+    kinds = collections.Counter(r[1] for r in bad)
+    print(f"{name:26} {a:8} {b:8} {len(inside):8} {len(bad):7}  {', '.join(f'{k}: {v}' for k, v in kinds.items())}")
+print(f"whole run: {len(reqs)} requests, {sum(r[1] != '200' for r in reqs)} not HTTP 200")
+PY2
 el "events (from $OUT/events.log)"
 cat $OUT/events.log
 el "done; cleanup runs on exit"
