@@ -306,8 +306,28 @@ describe('EKS load balancing and Gateway API accuracy', () => {
 		);
 		assert.match(
 			lbDoc!.body,
+			/does not(?:\s|\*)+automatically install or manage Gateway API CRDs/i,
+			'Must clarify that enabling load balancing does not automatically install Gateway API CRDs',
+		);
+		assert.match(
+			lbDoc!.body,
 			/kubectl get crd \| grep gateway\.networking\.k8s\.io/,
 			'Must instruct pre-flight verification of Gateway API CRDs',
+		);
+	});
+
+	test('accurately documents supported route types and TLSRoute limitation in Auto Mode', () => {
+		// Supported route types in EKS Auto Mode
+		assert.match(lbDoc!.body, /HTTPRoute/);
+		assert.match(lbDoc!.body, /GRPCRoute/);
+		assert.match(lbDoc!.body, /TCPRoute/);
+		assert.match(lbDoc!.body, /UDPRoute/);
+
+		// Must clearly state that TLSRoute is NOT supported in Auto Mode
+		assert.match(
+			lbDoc!.body,
+			/TLSRoute.*is NOT supported in EKS Auto Mode|TLSRoute.*is unsupported in Auto Mode/i,
+			'Must explicitly state that TLSRoute is not supported in Auto Mode',
 		);
 	});
 
