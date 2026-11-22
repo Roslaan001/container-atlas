@@ -9,7 +9,7 @@ atlas:
   services: [ECR]
   status: aws-verified
   verified_by: [Roslaan001]
-  last_reviewed: 2026-11-20
+  last_reviewed: 2026-11-22
   level: intermediate
   environment: aws
   aws_region: eu-west-2
@@ -44,7 +44,7 @@ atlas:
     - title: AWS Elastic Beanstalk pricing
       url: https://aws.amazon.com/elasticbeanstalk/pricing/
   known_limitations:
-    - Run twice on 2026-11-20. The first run stopped after creating the environment because of two bugs in the lab script (both fixed) and was resumed at step 4; the second ran the fixed script from start to finish, including cleanup. Outputs on this page come from the first run unless marked; both runs' logs are in evidence/beanstalk-cluster/ in the repository.
+    - Run twice on 2026-11-20. The first run stopped after creating the environment because of two bugs in the lab script (both fixed) and was resumed at step 4; the second ran the fixed script from start to finish, including cleanup. Two more runs followed, on 2026-11-21 and 2026-11-22, with the unchanged lab script plus a second probe inside the VPC; the 2026-11-22 run also saved the application logs before cleanup. In both, v3 was rolled back in steps 7 and 9, and the probe inside the VPC saw 0 failures (943 and 1,031 requests) while the probe on our machine saw a few. Outputs on this page come from the first run unless marked; all four runs' logs are in evidence/beanstalk-cluster/ in the repository.
     - The automatic rollback in steps 7 and 9 is what we observed. The Beanstalk Cluster pages we read don't describe it.
     - We can't use kubectl on a cluster that Beanstalk operates, so pod placement was worked out from load balancer targets and network interfaces, and some details (what runs on the arm64 node) are unknown.
     - Prices were taken from the AWS Price List API for eu-west-2 on 2026-11-20. EKS Auto Mode chose the instance types; it may choose others for you.
