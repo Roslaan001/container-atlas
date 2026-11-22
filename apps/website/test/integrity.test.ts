@@ -1,0 +1,124 @@
+// Competency and lab integrity, checked on the source files (no build needed). The built-site tests check the
+// same things in the generated pages.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, test } from 'node:test';
+import { SECTION, SERVICE_OF_SECTION } from '../src/lab-services.ts';
+import { DOCS, ROOT, competencies, pages, published } from './helpers.ts';
+
+const comps = competencies();
+const ids = new Set(comps.map((c) => c.id));
+
+describe('competencies', () => {
+	test('every id is unique across all files', () => {
+		const seen = new Map<string, string>();
+		for (const c of comps) {
+			assert.ok(!seen.has(c.id), `${c.id} is in both ${seen.get(c.id)} and ${c.file}`);
+			seen.set(c.id, c.file);
+		}
+	});
+	test('every id is lowercase and dotted, and starts with its own domain', () => {
+		for (const c of comps) {
+			assert.match(c.id, /^[a-z0-9-]+(\.[a-z0-9-]+)+$/, c.id);
+			assert.ok(c.id.startsWith(`${c.domain}.`), `${c.id} is in domain ${c.domain}`);
+		}
+	});
+	test('every prerequisite exists and none depends on itself', () => {
+		for (const c of comps)
+			for (const r of c.requires ?? []) {
+				assert.ok(ids.has(r), `${c.id} requires unknown ${r}`);
+				assert.notEqual(r, c.id, `${c.id} requires itself`);
+			}
+	});
+	test('prerequisites have no cycles (learning paths need an order where prerequisites come first)', () => {
+		const req = new Map(comps.map((c) => [c.id, c.requires ?? []]));
+		const state = new Map<string, 'visiting' | 'done'>();
+		const visit = (id: string, trail: string[]) => {
+			if (state.get(id) === 'done') return;
+			assert.notEqual(state.get(id), 'visiting', `cycle: ${[...trail, id].join(' -> ')}`);
+			state.set(id, 'visiting');
+			for (const r of req.get(id) ?? []) visit(r, [...trail, id]);
+			state.set(id, 'done');
+		};
+		for (const c of comps) visit(c.id, []);
+	});
+	test('every page references only competencies that exist', () => {
+		for (const p of pages()) for (const r of p.fm.atlas?.competencies ?? []) assert.ok(ids.has(r), `${p.file} references unknown competency ${r}`);
+	});
+	test('every competency has at least one role, so it appears on a learning path', () => {
+		for (const c of comps) assert.ok(c.roles?.length, `${c.id} has no roles`);
+	});
+});
+
+describe('labs', () => {
+	const labs = pages().filter((p) => published(p) && p.fm.atlas?.type === 'lab');
+	const labDirs = readdirSync(join(ROOT, 'labs'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+
+	test('there are published labs to check', () => assert.ok(labs.length >= 6, `only ${labs.length} published labs`));
+	for (const p of labs) {
+		describe(p.url, () => {
+			const lab = p.fm.atlas.lab;
+			test('has lab metadata', () => {
+				assert.ok(lab, 'no atlas.lab block');
+				assert.ok(['browser', 'local', 'aws', 'sandbox'].includes(lab.tier), `tier ${lab.tier}`);
+				assert.ok(Number.isInteger(lab.duration_minutes) && lab.duration_minutes > 0, 'duration_minutes');
+			});
+			test('belongs to a known section, and to a service if its section is one', () => {
+				assert.ok(p.section in SECTION, `section ${p.section} isn't in SECTION (lab-services.ts)`);
+				if (!['foundations', 'architecture'].includes(p.section)) assert.ok(SERVICE_OF_SECTION[p.section], `section ${p.section} maps to no service`);
+			});
+			if (lab?.tier !== 'aws') return;
+			test('links its download, and the download exists', () => {
+				const links = [...p.body.matchAll(/\/lab-files\/([a-z0-9-]+)\.tar\.gz/g)].map((m) => m[1]);
+				assert.ok(links.length, 'no /lab-files/<lab>.tar.gz link on the page');
+				for (const d of new Set(links)) assert.ok(labDirs.includes(d), `/lab-files/${d}.tar.gz: there is no labs/${d}/`);
+			});
+			test('documents and automates cleanup', () => {
+				assert.match(p.body, /^##+ .*clean ?up/im, 'no cleanup heading');
+				assert.ok(lab.cleanup?.verify_command, 'no lab.cleanup.verify_command');
+				assert.ok(lab.cost?.hourly_if_left_running_usd !== undefined, 'no lab.cost.hourly_if_left_running_usd');
+				const dir = [...p.body.matchAll(/\/lab-files\/([a-z0-9-]+)\.tar\.gz/g)][0]?.[1];
+				for (const f of ['cleanup.sh', 'verify-cleanup.sh']) assert.ok(dir && existsSync(join(ROOT, 'labs', dir, f)), `labs/${dir}/${f} is missing`);
+			});
+		});
+	}
+	test('every lab folder is the download of a published lab (no orphan downloads)', () => {
+		const linked = new Set(labs.flatMap((p) => [...p.body.matchAll(/\/lab-files\/([a-z0-9-]+)\.tar\.gz/g)].map((m) => m[1])));
+		for (const d of labDirs) assert.ok(linked.has(d), `labs/${d}/ is downloadable at /lab-files/${d}.tar.gz but no published lab links it`);
+	});
+});
+
+describe('regression: hand-written lab availability (the stale chooser bug)', () => {
+	// The chooser once said Lambda, Batch and Elastic Beanstalk had no labs after their labs were published.
+	// check-content must fail if any page says that again. Run it on a copy of the content with the sentence back.
+	const check = (edit?: (dir: string) => void) => {
+		const tmp = mkdtempSync(join(tmpdir(), 'atlas-docs-'));
+		try {
+			cpSync(DOCS, join(tmp, 'docs'), { recursive: true });
+			edit?.(join(tmp, 'docs'));
+			return spawnSync(process.execPath, [join(ROOT, 'scripts/check-content.mjs')], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ATLAS_DOCS_DIR: join(tmp, 'docs') } });
+		} finally {
+			rmSync(tmp, { recursive: true, force: true });
+		}
+	};
+	const append = (dir: string, text: string) => {
+		const f = join(dir, 'architecture/choosing-a-service.mdx');
+		writeFileSync(f, readFileSync(f, 'utf8') + `\n${text}\n`);
+	};
+	test('the unchanged content passes', () => {
+		const r = check();
+		assert.equal(r.status, 0, r.stderr);
+	});
+	test('"Lambda, AWS Batch and Elastic Beanstalk have no labs yet" fails, naming all three', () => {
+		const r = check((d) => append(d, 'Lambda, AWS Batch and Elastic Beanstalk have no labs yet.'));
+		assert.equal(r.status, 1);
+		for (const s of ['AWS Lambda', 'AWS Batch', 'Elastic Beanstalk']) assert.match(r.stderr, new RegExp(`says ${s} has no lab`));
+	});
+	test('saying ROSA has no lab is allowed, because it has none', () => {
+		const r = check((d) => append(d, 'ROSA has no lab yet.'));
+		assert.equal(r.status, 0, r.stderr);
+	});
+});
