@@ -26,6 +26,7 @@ atlas:
       url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
   known_limitations:
     - Demonstrates dynamic volume provisioning with gp3 StorageClasses on EKS. In EKS Standard, the AWS EBS CSI Driver add-on must be installed. In EKS Auto Mode, EBS block storage is built in under the driver name ebs.csi.eks.amazonaws.com.
+    - Amazon EBS volumes are physically restricted to a single Availability Zone. Cross-AZ attachment is impossible; overcoming this limitation requires WaitForFirstConsumer binding, AZ-aware NodePool provisioning, VolumeSnapshots for cross-AZ recovery, or Amazon EFS for multi-AZ concurrency.
 ---
 
 Kubernetes was originally built for stateless workloads. When a pod is deleted, its ephemeral storage (`emptyDir`) is immediately destroyed.
@@ -156,6 +157,75 @@ If Node A suffers a hardware failure, or if node autoscaling terminates Node A:
 - Kubernetes attempts to reschedule Pod `db-0`.
 - **The pod can ONLY be scheduled on a node in `eu-west-2a`.**
 - If all nodes in `eu-west-2a` are at full capacity and autoscaling cannot launch a new node in `eu-west-2a`, the pod will remain `Pending` indefinitely with a `VolumeNodeAffinityConflict` error.
+
+### Overcoming the Single-AZ Constraint in Production
+
+Because an Amazon EBS volume cannot leave its creation Availability Zone, production architectures use four proven patterns to prevent `VolumeNodeAffinityConflict` deadlocks:
+
+#### 1. Dynamic Zone Alignment via `WaitForFirstConsumer`
+Always set `volumeBindingMode: WaitForFirstConsumer` in your `StorageClass`. By delaying volume creation until pod scheduling, Kubernetes ensures the volume is created in an Availability Zone where the node is already healthy and has compute headroom, rather than gambling on a random AZ.
+
+#### 2. AZ-Aware Provisioning in EKS Auto Mode & Karpenter
+When a node in `eu-west-2a` is drained during maintenance, Karpenter and EKS Auto Mode automatically read the PersistentVolume's node affinity rules (`topology.ebs.csi.aws.com/zone: eu-west-2a`).
+To guarantee that compute is always available in that AZ, ensure your `NodePool` requirements allow Karpenter to launch instances across all active cluster subnets:
+```yaml
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: stateful-nodepool
+spec:
+  template:
+    spec:
+      requirements:
+        - key: topology.kubernetes.io/zone
+          operator: In
+          values: ["eu-west-2a", "eu-west-2b", "eu-west-2c"]
+        - key: eks.amazonaws.com/instance-family
+          operator: In
+          values: ["m7g", "c7g", "r7g"]
+      nodeClassRef:
+        group: eks.amazonaws.com
+        kind: NodeClass
+        name: default
+```
+Alternatively, pin dedicated stateful workloads to a specific AZ using pod `nodeAffinity`:
+```yaml
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: topology.kubernetes.io/zone
+              operator: In
+              values:
+                - eu-west-2a
+```
+
+#### 3. Cross-AZ Disaster Recovery via VolumeSnapshots
+If an entire AWS Availability Zone experiences an extended outage, EBS volumes in that zone cannot be mounted elsewhere. To recover in an alternate zone without data loss:
+1. Create periodic **`VolumeSnapshot`** resources via the EBS CSI Driver snapshot controller.
+2. Restore the snapshot into a new `PersistentVolumeClaim` in AZ `b`:
+```yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: restored-db-pvc
+  namespace: database
+spec:
+  storageClassName: ebs-gp3
+  dataSource:
+    name: db-snapshot-2026-11-22
+    kind: VolumeSnapshot
+    apiGroup: snapshot.storage.k8s.io
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+```
+
+#### 4. Shared Multi-AZ File Storage via Amazon EFS
+When applications require concurrent access from pods in multiple Availability Zones simultaneously (or zero-downtime failover across AZs without volume snapshots), replace Amazon EBS with **Amazon EFS** (`efs.csi.aws.com`). See [Stateful workloads on Amazon EKS: StatefulSets, Multi-AZ storage, and EFS](/eks/stateful-workloads/).
 
 ### When to Use EBS vs. EFS vs. S3
 
