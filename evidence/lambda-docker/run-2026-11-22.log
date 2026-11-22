@@ -1,0 +1,99 @@
+
+[09:18:43] [0s] versions
+Docker client 29.10.0, server 29.10.0
+github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25
+image store: driver-type=io.containerd.snapshotter.v1 
+aws-cli/2.41.2 Python/3.14.10 Linux/7.3.4-300.fc45.x86_64 exe/x86_64.fedora.45
+
+[09:18:44] [1s] step 1: the lab's stack (ECR repository with immutable tags, function role)
+
+https://docs.docker.com/go/credential-store/
+
+Login Succeeded
+
+[09:19:29] [46s] step 2a: plain build, Buildx defaults: docker build --platform linux/amd64
+sha256:92c05d08434e7ab28af9b5b55e2de427409094f99066b29b0bc350f8fce5bdad
+111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab/orders-fn:v1-default
+ECR media type: application/vnd.oci.image.index.v1+json
+-- docker buildx imagetools inspect
+Name:      111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab/orders-fn:v1-default
+MediaType: application/vnd.oci.image.index.v1+json
+Digest:    sha256:92c05d08434e7ab28af9b5b55e2de427409094f99066b29b0bc350f8fce5bdad
+           
+Manifests: 
+  Name:        111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab/orders-fn:v1-default@sha256:109741eb566acfddeba500030205f5ff8e58a65e97bc7f513f0a68322205b644
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/amd64
+               
+  Name:        111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab/orders-fn:v1-default@sha256:427fb79032673aeae47766db4641870aee1ea54b0c6309d22a441bc3eff0babd
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    vnd.docker.reference.digest: sha256:109741eb566acfddeba500030205f5ff8e58a65e97bc7f513f0a68322205b644
+    vnd.docker.reference.type:   attestation-manifest
+-- create-function from it
+
+aws: [ERROR]: An error occurred (InvalidParameterValueException) when calling the CreateFunction operation: The image manifest, config or layer media type for the source image 111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab/orders-fn@sha256:92c05d08434e7ab28af9b5b55e2de427409094f99066b29b0bc350f8fce5bdad is not supported.
+
+Additional error details:
+Type: User
+
+[10:08:35] [2992s] step 2b: the page's command: docker build --platform linux/amd64 --provenance=false
+sha256:109741eb566acfddeba500030205f5ff8e58a65e97bc7f513f0a68322205b644
+111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab/orders-fn:v1
+ECR media type: application/vnd.oci.image.manifest.v1+json
+-- create-function from it
+Pending
+state: Active
+-- invoke
+REPORT RequestId: … 2.00 ms	Billed Duration: 439 ms	Memory Size: 512 MB	Max Memory Used: 31 MB	Init Duration: 436.57 ms	
+response: {"version": "v1", "orders": 2, "total": 50.5, "environment_age_seconds": 0.0}
+
+[10:09:01] [3018s] step 3: push a different image to the existing tag v1 (immutable repository)
+sha256:7f5840e281dc06b354b21c6a7ae9c03654c9e2c1fddd59730f4cfcdab27ea256
+4c933fec2af7: Pushed
+error from registry: The image tag 'v1' already exists in the 'atlas-lab/orders-fn' repository and cannot be overwritten because the tag is immutable.
+-- the same image again to the same tag
+v1: digest: sha256:109741eb566acfddeba500030205f5ff8e58a65e97bc7f513f0a68322205b644 size: 1624
+
+[10:17:45] [3542s] step 4: v2 (pandas) with the page's command, deployed by digest
+111122223333.dkr.ecr.eu-west-2.amazonaws.com/atlas-lab/orders-fn:v2
+ECR media type: application/vnd.oci.image.manifest.v1+json
+InProgress
+updated: Successful
+response: {"version": "v2", "orders": 2, "total": 50.5, "environment_age_seconds": 4.6}
+
+[10:18:14] [3571s] what ECR stored
+None	1749	application/vnd.oci.image.manifest.v1+json
+v1	203812023	application/vnd.oci.image.manifest.v1+json
+v1-default	203812023	application/vnd.oci.image.index.v1+json
+v2	245714976	application/vnd.oci.image.manifest.v1+json
+
+[10:18:16] [3573s] done; cleanup runs on exit
+
+[10:18:16] [3573s] cleanup: the lab's cleanup.sh, then verify-cleanup.sh
+{
+    "StatusCode": 204
+}
+deleted function atlas-orders-fn
+deleted log group /aws/lambda/atlas-orders-fn
+== deleting stack atlas-lab-lambda (the ECR repository is emptied on delete)
+   stack deleted
+Now run ./verify-cleanup.sh
+ok:   Lambda function
+LEFT: log group: /aws/lambda/atlas-orders-fn
+ok:   ECR repository
+ok:   CloudFormation stack
+Some resources remain. Run ./cleanup.sh again.
+local images removed, registry login removed
+
+[10:19:18] the log group came back after cleanup deleted it (the last invocation's logs arrived afterwards); cleanup run again:
+deleted log group /aws/lambda/atlas-orders-fn
+== deleting stack atlas-lab-lambda (the ECR repository is emptied on delete)
+   stack deleted
+Now run ./verify-cleanup.sh
+ok:   Lambda function
+ok:   log group
+ok:   ECR repository
+ok:   CloudFormation stack
+Everything from the lab is gone.
