@@ -94,3 +94,49 @@ describe('Cloudflare Worker static edge bundle validation', () => {
 		}
 	});
 });
+
+describe('built learning paths HTML validation', () => {
+	const pathsHtmlPath = join(DIST, 'paths/index.html');
+
+	test('built paths page exists and renders role sections', () => {
+		assert.ok(existsSync(pathsHtmlPath), 'paths/index.html exists in dist/');
+		const html = readFileSync(pathsHtmlPath, 'utf8');
+		assert.match(html, /id="developer"/);
+		assert.match(html, /id="devops"/);
+		assert.match(html, /id="platform"/);
+	});
+
+	test('built paths page renders coverage classification badges', () => {
+		const html = readFileSync(pathsHtmlPath, 'utf8');
+		assert.match(html, /class="[^"]*badge--lesson[^"]*"/);
+		assert.match(html, /class="[^"]*badge--lab[^"]*"/);
+		assert.match(html, /class="[^"]*badge--incident[^"]*"/);
+	});
+
+	test('published EKS lessons are rendered with lesson badge and not planned', () => {
+		const html = readFileSync(pathsHtmlPath, 'utf8');
+
+		// Match the li element for eks.concepts.workloads
+		const workloadMatch = html.match(/<li[^>]*data-competency="eks\.concepts\.workloads"[\s\S]*?<\/li>/);
+		assert.ok(workloadMatch, 'eks.concepts.workloads list item found');
+		assert.match(workloadMatch[0], /badge--lesson/);
+		assert.match(workloadMatch[0], /href="\/eks\/workloads\/"/);
+		assert.doesNotMatch(workloadMatch[0], /badge--planned/);
+
+		// Match the li element for eks.ingress.load-balancing
+		const lbMatch = html.match(/<li[^>]*data-competency="eks\.ingress\.load-balancing"[\s\S]*?<\/li>/);
+		assert.ok(lbMatch, 'eks.ingress.load-balancing list item found');
+		assert.match(lbMatch[0], /badge--lesson/);
+		assert.match(lbMatch[0], /href="\/eks\/load-balancing\/"/);
+		assert.doesNotMatch(lbMatch[0], /badge--planned/);
+	});
+
+	test('eks.auto-mode.nodepools is rendered with incident badge', () => {
+		const html = readFileSync(pathsHtmlPath, 'utf8');
+		const nodeMatch = html.match(/<li[^>]*data-competency="eks\.auto-mode\.nodepools"[\s\S]*?<\/li>/);
+		assert.ok(nodeMatch, 'eks.auto-mode.nodepools list item found');
+		assert.match(nodeMatch[0], /badge--incident/);
+		assert.match(nodeMatch[0], /Incident-based/);
+		assert.doesNotMatch(nodeMatch[0], /badge--planned/);
+	});
+});
