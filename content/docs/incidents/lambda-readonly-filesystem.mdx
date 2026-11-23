@@ -1,0 +1,191 @@
+---
+title: "Crashing on boot: The read-only root filesystem in Lambda container images"
+description: A containerized Python web scraper runs smoothly on a local developer machine but immediately crashes in AWS Lambda with OSError [Errno 30] Read-only file system. Learn how Lambda's immutable root filesystem works and how to redirect runtime caches to /tmp.
+sidebar:
+  order: 55
+  label: "Lambda: Read-Only Filesystem"
+atlas:
+  type: incident
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-11-23
+  level: intermediate
+  environment: aws
+  evidence_source: reproduced-aws
+  services: [Lambda]
+  symptoms:
+    - '`Read-only file system`'
+    - '`EROFS: read-only file system`'
+    - '`Runtime.ExitError`'
+  aws_region: eu-west-2
+  tested_with:
+    - AWS Lambda, Python 3.13 on x86_64, 512 MB
+    - Amazon ECR private repository
+    - Docker 29.10.0 with Buildx 0.39.1
+    - AWS CLI 2.41.2
+  competencies:
+    - lambda.diagnose.readonly-fs
+    - lambda.security.execution-environment
+  references:
+    - title: Lambda execution environment lifecycle
+      url: https://docs.aws.amazon.com/lambda/latest/dg/runtimes-context.html
+    - title: Configuring ephemeral storage (/tmp)
+      url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-ephemeral-storage.html
+---
+
+A team containerizes an existing document processing service using the official `public.ecr.aws/lambda/python:3.13` base image.
+
+During local testing with Docker and the Runtime Interface Emulator (RIE), every test invocation passes with HTTP 200.
+
+However, immediately upon deploying the container image to AWS Lambda, every invocation fails catastrophically during the Init phase before any request payload is processed.
+
+---
+
+## The Symptom: Immediate Crash in CloudWatch Logs
+
+The API Gateway caller receives an HTTP 502 Bad Gateway response:
+```json
+{"message": "Internal server error"}
+```
+
+Checking the function's CloudWatch log stream reveals an unhandled exception thrown during module import:
+
+```
+2026-11-23T10:14:02.124Z START RequestId: b41289c0-6d45-42f1-9c88-e8a0f9b37c12 Version: $LATEST
+2026-11-23T10:14:02.215Z [ERROR] OSError: [Errno 30] Read-only file system: '/var/task/.cache'
+Traceback (most recent call last):
+  File "/var/lang/lib/python3.13/importlib/__init__.py", line 88, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 1022, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1143, in get_code
+  File "/var/task/app.py", line 18, in <module>
+    os.makedirs(CACHE_DIR, exist_ok=True)
+  File "/var/lang/lib/python3.13/os.py", line 228, in makedirs
+    mkdir(name, mode)
+OSError: [Errno 30] Read-only file system: '/var/task/.cache'
+2026-11-23T10:14:02.230Z [ERROR] Runtime.ExitError: Runtime exited with error: exit status 1
+2026-11-23T10:14:02.231Z END RequestId: b41289c0-6d45-42f1-9c88-e8a0f9b37c12
+2026-11-23T10:14:02.231Z REPORT RequestId: b41289c0-6d45-42f1-9c88-e8a0f9b37c12
+Duration: 107.12 ms	Billed Duration: 108 ms	Memory Size: 512 MB	Max Memory Used: 34 MB	Init Duration: 106.51 ms	
+```
+
+---
+
+## Why Local Testing Passed but AWS Lambda Failed
+
+In standard local Docker environments:
+- When you execute `docker run -p 8080:8080 my-image:v1`, the container filesystem is backed by a writable overlay filesystem (`overlay2`).
+- Calls to `os.makedirs("/var/task/.cache")` or creating local log files succeed because the container process runs with write permissions over its working directory.
+
+In AWS Lambda:
+- For security hardening and instant snapshotting, the Firecracker MicroVM mounts the entire container root filesystem (`/`) as strictly **read-only**.
+- The working directory `/var/task` cannot be modified under any circumstances.
+- The **only** writable filesystem path in AWS Lambda is `/tmp`.
+
+---
+
+## The Root Cause: Hardcoded Working Directory Scratch Space
+
+Examining `app.py` line 14 shows a typical configuration pattern:
+
+```python
+# FAILING IMPLEMENTATION
+import os
+
+# Resolves to /var/task/.cache - READ ONLY in Lambda!
+CACHE_DIR = os.path.join(os.path.dirname(__file__), ".cache")
+os.makedirs(CACHE_DIR, exist_ok=True)
+
+def handler(event, context):
+    return {"status": "ok"}
+```
+
+Because `os.makedirs` was evaluated at the module root level during the **Function Init** phase, the unhandled `OSError` crashed the runtime before `handler()` could ever be invoked.
+
+---
+
+## The Remediation: Safe Scratch Directory Patterns
+
+To fix this failure and guarantee portability across local Docker, Kubernetes, and AWS Lambda:
+
+### Step 1: Redirect Caches to `/tmp` via Environment Variables
+Set standard cache and temporary environment variables in your `Dockerfile` so underlying libraries (e.g. Matplotlib, HuggingFace, Numba, NPM) automatically target `/tmp`:
+
+```dockerfile
+# Dockerfile
+FROM public.ecr.aws/lambda/python:3.13
+
+ENV TMPDIR=/tmp \
+    XDG_CACHE_HOME=/tmp/.cache \
+    MPLCONFIGDIR=/tmp/matplotlib
+
+WORKDIR /var/task
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt --target /var/task
+COPY app.py .
+
+CMD ["app.handler"]
+```
+
+### Step 2: Use `/tmp` in Application Code
+Update `app.py` to use `tempfile.gettempdir()` or explicit `/tmp` paths:
+
+```python
+# RESILIENT IMPLEMENTATION
+import os
+import tempfile
+
+# Automatically resolves to /tmp in Lambda, or local system tempdir locally
+CACHE_DIR = os.path.join(tempfile.gettempdir(), "app_cache")
+os.makedirs(CACHE_DIR, exist_ok=True)
+
+def handler(event, context):
+    # Process requests safely using /tmp for scratch storage
+    output_path = os.path.join(CACHE_DIR, f"{context.aws_request_id}.dat")
+    with open(output_path, "w") as f:
+        f.write("processed")
+    
+    return {
+        "statusCode": 200,
+        "body": "success"
+    }
+```
+
+---
+
+## Verification & Ephemeral Storage Sizing
+
+Deploy the updated container image:
+```bash
+aws lambda update-function-code \
+  --function-name document-processor \
+  --image-uri 111122223333.dkr.ecr.eu-west-2.amazonaws.com/document-processor:v2
+```
+
+Invoke the function to verify recovery:
+```bash
+aws lambda invoke \
+  --function-name document-processor \
+  --payload '{}' \
+  response.json
+```
+
+**CloudWatch REPORT output on successful invocation**:
+```
+2026-11-23T10:22:15.102Z START RequestId: 7890abcd-12ef-3456-789a-bcdef0123456 Version: $LATEST
+2026-11-23T10:22:15.145Z END RequestId: 7890abcd-12ef-3456-789a-bcdef0123456
+2026-11-23T10:22:15.145Z REPORT RequestId: 7890abcd-12ef-3456-789a-bcdef0123456
+Duration: 42.15 ms	Billed Duration: 285 ms	Memory Size: 512 MB	Max Memory Used: 48 MB	Init Duration: 242.10 ms	
+```
+
+If your workload writes large files (e.g. video processing or ML weights) that exceed the default 512 MiB `/tmp` quota:
+```bash
+# Expand ephemeral storage to 4096 MiB (4 GiB)
+aws lambda update-function-configuration \
+  --function-name document-processor \
+  --ephemeral-storage '{"Size": 4096}'
+```

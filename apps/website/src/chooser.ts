@@ -72,7 +72,7 @@ export function rules(f: Fees): Rule[] {
 			why: 'Lambda has no GPUs. Fargate has no GPUs either, so GPU work needs EC2 capacity: AWS Batch or EKS manage that for you; ECS needs EC2-based capacity.',
 			brief: 'No GPUs on Lambda or Fargate.' },
 		{ id: 'long-running', label: 'Requests or jobs longer than 30 minutes', when: (a) => a.duration === 'long', effects: { lambda: -3 },
-			why: 'A Lambda invocation can run for at most 30 minutes (Lambda quotas, checked 2026-11-21).',
+			why: 'A standard Lambda invocation can run for at most 15 minutes (Lambda quotas, checked 2026-11-23).',
 			brief: "Lambda's maximum timeout." },
 		{ id: 'spiky-idle', label: 'Spiky traffic, idle time is expensive', when: (a) => a.traffic === 'spiky', effects: { lambda: 2, eks: -1, rosa: -1 },
 			why: `Lambda costs nothing while idle. An EKS cluster costs US$${f.eksCluster} per hour for the control plane even when empty; ROSA adds a cluster fee too.`,

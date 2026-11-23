@@ -1,17 +1,17 @@
 ---
 title: Lambda container images
-description: Running AWS Lambda functions from container images. What exists today, what we've measured, and what's coming.
+description: Running AWS Lambda functions from container images. Architecture, packaging with RIC and RIE, cold starts, security, and operational diagnostics.
 sidebar:
   order: 0
   label: Overview
 atlas:
   type: meta
   status: draft
-  last_reviewed: 2026-11-20
+  last_reviewed: 2026-11-23
   references:
     - title: Create a Lambda function using a container image
       url: https://docs.aws.amazon.com/lambda/latest/dg/images-create.html
-    - title: Lambda quotas
+    - title: Lambda quotas and limits
       url: https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html
     - title: Best practices for working with AWS Lambda functions
       url: https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html
@@ -19,13 +19,20 @@ atlas:
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
-The [roadmap](/roadmap/#lambda) shows every Lambda competency and where each one is taught.
+AWS Lambda container images allow developers to package serverless functions up to 10 GB using standard Docker tools, custom Linux runtimes, and system-level dependencies.
+
+The [roadmap](/roadmap/#lambda) tracks all AWS Lambda container competencies across developer, DevOps, SRE, and platform engineering roles.
 
 ## In this section
 
-| Page | Type | Runs |
+| Guide | Topic | Coverage |
 |---|---|---|
-| [Lab: your first Lambda function from a container image](/lambda/container-first-function/) | Lab | Your AWS account, well under US$0.01 |
+| [Architecture & Runtime API](/lambda/architecture/) | Internals | Firecracker MicroVMs, sparse block caching, HTTP Runtime API loop, vCPU scaling |
+| [Packaging & Runtimes](/lambda/packaging-and-runtimes/) | Implementation | AWS base images, custom Linux with RIC, local testing with RIE, Buildx `--provenance=false` |
+| [Cold Starts & Performance](/lambda/cold-starts-and-performance/) | Optimization | Anatomy of cold starts, memory-to-vCPU allocation, `arm64` Graviton, Provisioned Concurrency |
+| [Security & Networking](/lambda/security-and-networking/) | Hardening | Read-only root filesystem, `/tmp` storage quotas (up to 10 GB), non-root users, Hyperplane VPC ENIs |
+| [Troubleshooting Playbook](/lambda/troubleshooting/) | Operations | Diagnostic matrix, decoding CloudWatch `REPORT` lines, OOM killer, init timeouts |
+| [Lab: first function from an image](/lambda/container-first-function/) | Hands-on Lab | Real AWS deployment, immutable ECR tags, cold/warm start latency measurement |
 
 ## Elsewhere on the site
 
@@ -35,15 +42,10 @@ Incidents, best practices and labs filed in other sections that cover this servi
 
 ## Facts we've checked
 
-From the AWS documentation, checked on 2026-11-20:
+From the official AWS documentation, verified on 2026-11-23:
 
 - A container image for Lambda can be at most **10 GB** uncompressed, including all layers ([Lambda quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html)).
-- A function can run for at most **30 minutes** per invocation ([Lambda quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html)).
-- The image must target **one** architecture. Lambda doesn't support multi-architecture images ([container images](https://docs.aws.amazon.com/lambda/latest/dg/images-create.html)). We reproduced this.
-
-## Coming next
-
-- An incident on initialisation failures beyond architecture mismatches.
-- Cold starts in more depth: memory size, `arm64` versus `x86_64`, and lazy imports, measured.
-
-For everything else, the [Lambda best practices](https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html) in the AWS documentation are the reference.
+- A standard function execution has a maximum timeout of **15 minutes** (900 seconds) per invocation ([Lambda quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html)). Asynchronous event source mappings on Lambda Managed Instances support extended execution up to 90 minutes.
+- The image must target **one** architecture (`x86_64` or `arm64`). Lambda rejects multi-architecture image indexes and Docker Buildx attestations.
+- The root filesystem is strictly **read-only**. Writable scratch space is limited to `/tmp`, which is configurable from **512 MiB to 10,240 MiB**.
+- Compute power scales proportionally with memory; exactly **1 full dedicated vCPU** is allocated at **1,769 MB**.

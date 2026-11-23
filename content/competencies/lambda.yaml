@@ -1,31 +1,63 @@
-- id: lambda.images.requirements
-  title: Package a Lambda function as a container image
-  outcome: Build a container image that Lambda accepts, matching the function's architecture and using a supported manifest format.
-  domain: lambda
-  level: intermediate
-  roles: [developer, devops, platform]
-  requires: [foundations.images.platforms]
-
-- id: lambda.diagnose.image-errors
-  title: Diagnose Lambda container image failures
-  outcome: Tell a deploy-time image rejection from an initialisation failure, and find the cause from the API error, the invoke response and the function's logs.
-  domain: lambda
-  level: intermediate
-  roles: [developer, devops, sre, platform]
-  requires: [lambda.images.requirements, foundations.diagnose.exec-format]
-
 - id: lambda.concepts.when-images
   title: Decide when Lambda should use a container image
-  outcome: Decide between a container image and a .zip package for a Lambda function, and explain the limits that apply to images (size, a single architecture, the maximum timeout).
+  outcome: Decide between a container image and a .zip package for a Lambda function, and explain the limits that apply to images (10 GB uncompressed size, single architecture, 15-minute standard timeout).
   domain: lambda
   level: beginner
   roles: [developer, devops, architect]
   requires: [foundations.images.layers]
 
+- id: lambda.images.requirements
+  title: Package a Lambda function as a container image
+  outcome: Build a container image that Lambda accepts, matching the function's architecture, omitting multi-platform attestations (--provenance=false), and using a supported OCI manifest format.
+  domain: lambda
+  level: intermediate
+  roles: [developer, devops, platform]
+  requires: [foundations.images.platforms]
+
+- id: lambda.runtime.api-internals
+  title: Master the Lambda Runtime API and emulator
+  outcome: Implement custom container runtimes using the HTTP Runtime API (/runtime/invocation/next), build custom images with the Runtime Interface Client (RIC), and test locally with the Runtime Interface Emulator (RIE).
+  domain: lambda
+  level: advanced
+  roles: [developer, platform]
+  requires: [lambda.images.requirements]
+
 - id: lambda.performance.cold-starts
   title: Measure and reduce cold starts for image-based functions
-  outcome: Measure initialisation time for a container image function and reduce it with image size, dependencies and initialisation code.
+  outcome: Measure initialisation duration from CloudWatch REPORT lines, leverage Firecracker sparse chunk caching, and size memory to optimize proportional vCPU allocation.
   domain: lambda
   level: advanced
   roles: [developer, sre, finops]
   requires: [lambda.images.requirements]
+
+- id: lambda.performance.provisioned-concurrency
+  title: Eliminate cold starts with Provisioned Concurrency
+  outcome: Configure Provisioned Concurrency and Application Auto Scaling schedules to keep container execution environments initialized and eliminate cold start latency for critical APIs.
+  domain: lambda
+  level: advanced
+  roles: [devops, sre, finops]
+  requires: [lambda.performance.cold-starts]
+
+- id: lambda.security.execution-environment
+  title: Secure the Lambda container runtime and networking
+  outcome: Enforce non-root execution, configure ephemeral storage (/tmp quotas up to 10 GB), handle the read-only root filesystem, and configure Hyperplane VPC ENI attachments.
+  domain: lambda
+  level: intermediate
+  roles: [security, platform, devops]
+  requires: [lambda.images.requirements]
+
+- id: lambda.diagnose.image-errors
+  title: Diagnose Lambda container image failures
+  outcome: Tell a deploy-time image rejection from an initialisation failure, and find the cause from the API error, the invoke response, CloudWatch REPORT lines, and function logs.
+  domain: lambda
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [lambda.images.requirements, foundations.diagnose.exec-format]
+
+- id: lambda.diagnose.readonly-fs
+  title: Troubleshoot read-only filesystem and permissions
+  outcome: Diagnose EROFS and permission denied errors in container images, redirect application caches and temp paths to /tmp, and manage ephemeral storage limits.
+  domain: lambda
+  level: intermediate
+  roles: [developer, devops, sre]
+  requires: [lambda.security.execution-environment, lambda.diagnose.image-errors]

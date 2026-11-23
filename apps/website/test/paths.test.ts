@@ -550,3 +550,71 @@ describe('AWS Batch curriculum technical depth and operational accuracy', () => 
 		assert.match(crashIncidentDoc!.body, /evaluateOnExit/, 'Must explain fail-fast prevention');
 	});
 });
+
+describe('AWS Lambda container images technical depth and operational accuracy', () => {
+	const lambdaComps = allComps.filter((c) => c.domain === 'lambda');
+	const archDoc = publishedDocs.find((p) => p.url === '/lambda/architecture/');
+	const packDoc = publishedDocs.find((p) => p.url === '/lambda/packaging-and-runtimes/');
+	const perfDoc = publishedDocs.find((p) => p.url === '/lambda/cold-starts-and-performance/');
+	const secDoc = publishedDocs.find((p) => p.url === '/lambda/security-and-networking/');
+	const tshootDoc = publishedDocs.find((p) => p.url === '/lambda/troubleshooting/');
+	const readonlyIncidentDoc = publishedDocs.find((p) => p.url === '/incidents/lambda-readonly-filesystem/');
+
+	test('all 8 AWS Lambda competencies are registered in competency catalog', () => {
+		assert.equal(lambdaComps.length, 8, `Expected 8 AWS Lambda competencies, found ${lambdaComps.length}`);
+	});
+
+	test('all 8 AWS Lambda competencies have published content', () => {
+		for (const comp of lambdaComps) {
+			const pages = pagesByCompetency.get(comp.id) ?? [];
+			const status = classifyCompetency(pages);
+			assert.notEqual(
+				status.type,
+				'planned',
+				`Lambda competency ${comp.id} ("${comp.title}") has no published content and was marked planned`,
+			);
+		}
+	});
+
+	test('architecture documents Firecracker MicroVMs, Runtime API loop, and vCPU allocation', () => {
+		assert.ok(archDoc, 'lambda/architecture lesson must exist');
+		assert.match(archDoc!.body, /AWS_LAMBDA_RUNTIME_API/, 'Must document AWS_LAMBDA_RUNTIME_API');
+		assert.match(archDoc!.body, /runtime\/invocation\/next/, 'Must document Runtime API next invocation endpoint');
+		assert.match(archDoc!.body, /1,769 MB/, 'Must document 1,769 MB dedicated vCPU threshold');
+		assert.match(archDoc!.body, /Firecracker/, 'Must explain Firecracker MicroVMs');
+	});
+
+	test('packaging documents base images, RIC, RIE emulator, and provenance flag', () => {
+		assert.ok(packDoc, 'lambda/packaging-and-runtimes lesson must exist');
+		assert.match(packDoc!.body, /awslambdaric/, 'Must document Runtime Interface Client');
+		assert.match(packDoc!.body, /aws-lambda-rie/, 'Must document Runtime Interface Emulator');
+		assert.match(packDoc!.body, /--provenance=false/, 'Must explain Docker Buildx provenance flag');
+	});
+
+	test('cold-starts documents Init Duration, 1769 MB dedicated vCPU, and Provisioned Concurrency', () => {
+		assert.ok(perfDoc, 'lambda/cold-starts-and-performance lesson must exist');
+		assert.match(perfDoc!.body, /Init Duration/, 'Must document Init Duration in REPORT lines');
+		assert.match(perfDoc!.body, /Graviton2/, 'Must document AWS Graviton2 arm64 benefits');
+		assert.match(perfDoc!.body, /Provisioned Concurrency/, 'Must explain Provisioned Concurrency');
+	});
+
+	test('security documents read-only root filesystem, /tmp quotas, and Hyperplane VPC ENIs', () => {
+		assert.ok(secDoc, 'lambda/security-and-networking lesson must exist');
+		assert.match(secDoc!.body, /read-only/, 'Must document read-only root filesystem');
+		assert.match(secDoc!.body, /10,240 MiB/, 'Must document 10 GiB ephemeral storage maximum');
+		assert.match(secDoc!.body, /Hyperplane/, 'Must document Hyperplane VPC ENIs');
+	});
+
+	test('troubleshooting playbook documents REPORT line analysis and exec format error', () => {
+		assert.ok(tshootDoc, 'lambda/troubleshooting lesson must exist');
+		assert.match(tshootDoc!.body, /REPORT RequestId/, 'Must document REPORT log line structure');
+		assert.match(tshootDoc!.body, /exec format error/, 'Must document architecture mismatch error');
+		assert.match(tshootDoc!.body, /InvalidParameterValueException/, 'Must explain image manifest rejection');
+	});
+
+	test('lambda read-only filesystem incident documents real EROFS error and scratch path redirection', () => {
+		assert.ok(readonlyIncidentDoc, 'lambda-readonly-filesystem incident must exist');
+		assert.match(readonlyIncidentDoc!.body, /Read-only file system/, 'Must document Read-only file system error');
+		assert.match(readonlyIncidentDoc!.body, /TMPDIR/, 'Must explain TMPDIR redirection');
+	});
+});
