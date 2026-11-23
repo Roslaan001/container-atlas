@@ -111,7 +111,7 @@ HTTP/1.1 200 OK  {"version": "v1", "task": "ip-10-99-10-137"}
 
 <details>
 <summary>Hint 1: Inspecting the failure threshold</summary>
-Notice `failedTasks 3` in the DescribeServices deployments output. The service has a `desiredCount` of 2. For `desiredCount: 2`, the dynamic failure threshold formula is `max(3, round(0.5 * desiredCount) + 1) = 3`.
+Notice `failedTasks 3` in the DescribeServices deployments output. The service has a `desiredCount` of 2. For `desiredCount: 2`, the dynamic failure threshold formula is `min(200, max(3, round(0.5 * desiredCount))) = 3`. Because `round(0.5 * 2) = 1`, the value is clamped to the minimum threshold floor of 3.
 </details>
 
 <details>
