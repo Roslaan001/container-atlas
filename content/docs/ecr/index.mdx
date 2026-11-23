@@ -1,13 +1,13 @@
 ---
 title: Amazon ECR
-description: The container registry every AWS container service pulls from. Pushing and pulling, access, image hygiene, and every page on the site that uses ECR.
+description: The container registry every AWS container service pulls from. Pushing and pulling, access, image hygiene, KMS encryption, vulnerability scanning, and every page on the site that uses ECR.
 sidebar:
   order: 0
   label: Overview
 atlas:
   type: meta
   status: draft
-  last_reviewed: 2026-11-21
+  last_reviewed: 2026-11-23
   references:
     - title: What is Amazon Elastic Container Registry?
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html
@@ -19,7 +19,7 @@ atlas:
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
-Amazon Elastic Container Registry (ECR) stores your images. ECS, EKS, Lambda, Batch and Elastic Beanstalk all pull from it, so many problems that look like a platform problem start here: the wrong image, a pull that's denied, or a registry the task can't reach. The [roadmap](/roadmap/#ecr) lists the ECR competencies and where each is taught.
+Amazon Elastic Container Registry (ECR) stores your images. ECS, EKS, Lambda, Batch and Elastic Beanstalk all pull from it, so many problems that look like a platform problem start here: the wrong image, a pull that's denied, a missing KMS decryption grant, or a registry the task can't reach. The [roadmap](/roadmap/#ecr) lists the ECR competencies and where each is taught.
 
 ## In this section
 
@@ -28,6 +28,8 @@ Amazon Elastic Container Registry (ECR) stores your images. ECS, EKS, Lambda, Ba
 | [Expire old images with ECR lifecycle policies](/ecr/lifecycle-policies/) | Lesson, AWS verified | A policy that keeps what you deploy and roll back to, measured with AWS's preview, and the common one that deletes a release while keeping junk |
 | [Replicate ECR images across Regions and accounts](/ecr/cross-region-replication/) | Lesson | Multi-Region registry replication rules, cross-account replication, and transfer cost management |
 | [Cache public container registries with ECR Pull Through Cache](/ecr/pull-through-cache/) | Lesson | Upstream rate limit protection, upstream failover, and private VPC pulling via VPC endpoints |
+| [ECR encryption and repository security](/ecr/encryption-and-security/) | Lesson | KMS customer-managed keys (CMK), dual-layer encryption (DSSE), and cross-account KMS key delegation |
+| [Vulnerability scanning and compliance with Amazon Inspector](/ecr/image-scanning-and-compliance/) | Lesson | Basic vs. Enhanced continuous scanning, scanning language packages, and EventBridge pipeline gating |
 
 ## Best practices
 
@@ -38,11 +40,12 @@ Amazon Elastic Container Registry (ECR) stores your images. ECS, EKS, Lambda, Ba
 
 ## Facts we've checked
 
-From the AWS documentation and pricing page, checked on 2026-11-21:
+From the AWS documentation and pricing page, verified on 2026-11-23:
 
 - **Storage costs US$0.10 per GB-month**, and pulls by ECS, EKS on EC2, Lambda or Fargate in the **same Region are free**. Pulls from another Region are charged as data transfer ([pricing](https://aws.amazon.com/ecr/pricing/)).
 - **Images are kept until you delete them.** A lifecycle policy expires them by age or count. Preview a policy before applying it: once applied, matching images are expired within 24 hours ([lifecycle policies](https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html)). [Our lesson](/ecr/lifecycle-policies/) shows a policy that's safe for rollbacks.
-- **The identity that pulls isn't your application.** On ECS, it's the task *execution* role. [Migration day: three services won't start](/incidents/image-pull-failures/) shows what happens when it can't pull, and what a task in a private subnet needs to reach ECR.
+- **The identity that pulls isn't your application.** On ECS, it's the task *execution* role. If a repository is encrypted with a customer-managed KMS key, the task execution role must hold explicit `kms:Decrypt` permissions on the KMS Key Policy.
+- **Basic scanning inspects OS packages only.** Enhanced scanning integrates with Amazon Inspector v2 to continuously monitor both OS packages and application dependencies (pip, npm, maven, go).
 
 ## Everything on the site that uses ECR
 
