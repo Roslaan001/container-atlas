@@ -2,7 +2,7 @@
 title: Task memory and container memory on ECS
 description: An ECS task has a memory size, and each container in it can have a hard limit, a soft limit, or neither. What each one does on Fargate, measured, and how to choose.
 sidebar:
-  order: 3
+  order: 8
   label: Task and container memory
 atlas:
   type: lesson

@@ -1,0 +1,171 @@
+---
+title: "Rolling update gone wrong: the deployment circuit breaker in action"
+description: A new task revision fails its health check on port 8080. Watch how the Amazon ECS deployment circuit breaker detects consecutive task failures, halts the rollout, and automatically restores the previous healthy revision with zero downtime.
+sidebar:
+  label: Circuit breaker and rollback
+atlas:
+  type: incident
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-11-23
+  level: intermediate
+  environment: aws
+  evidence_source: reproduced-aws
+  services: [ECS, Fargate]
+  symptoms:
+    - '`Target.ResponseCodeMismatch`'
+    - '`rolled back by deployment circuit breaker`'
+    - '`Deployment failedTasks threshold exceeded`'
+  aws_region: eu-west-2
+  tested_with:
+    - Amazon ECS on AWS Fargate, platform version 1.4.0, behind an Application Load Balancer
+    - Python 3.13 Alpine web server
+    - AWS CLI 2.41.2
+  competencies:
+    - ecs.deploy.rolling-circuit-breaker
+    - ecs.diagnose.playbook
+    - ecs.diagnose.health-checks
+  references:
+    - title: Amazon ECS deployment circuit breaker
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html
+    - title: Health checks for Application Load Balancer target groups
+      url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html
+  known_limitations:
+    - Reproduced on AWS Fargate in eu-west-2 on 2026-11-23 with desiredCount=2 and threshold=3 (evidence/ecs-service-lifecycle). Account ID is masked.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="tip" title="How to work through this incident">
+Inspect the service events, deployment state transitions, and target group health reasons. Identify why the new deployment failed and prove why active end users experienced zero downtime.
+</Aside>
+
+## Briefing
+
+During a standard Friday afternoon rolling release, the platform team deployed `orders-api:v2` to production on Amazon ECS (AWS Fargate) behind an Application Load Balancer.
+
+Five minutes into the deployment, CloudFormation alerts that the stack update failed. However, customer traffic monitoring shows **100% success rate (HTTP 200)**, and the service remains fully operational.
+
+What happened to the new release, and how did the ECS control plane prevent an outage?
+
+---
+
+## Evidence
+
+### 1. ECS Deployments State
+
+```text title="aws ecs describe-services --cluster production --services orders-api"
+--------------------------------------------------------------------------------------------------------------------------------------------
+|                                                             DescribeServices                                                             |
++-----------------------------+----------+----------------------------------------------------------------------------+--------------+-----+
+|  ecs-svc/7246626104963549825|  ACTIVE  |  arn:aws:ecs:eu-west-2:111122223333:task-definition/atlas-lifecycle-web:2  |  FAILED      |  3  |
+|  ecs-svc/8258219798817145028|  PRIMARY |  arn:aws:ecs:eu-west-2:111122223333:task-definition/atlas-lifecycle-web:1  |  COMPLETED   |  0  |
++-----------------------------+----------+----------------------------------------------------------------------------+--------------+-----+
+```
+
+### 2. Service Events Timeline
+
+```text title="aws ecs describe-services (events)"
+09:11:35  (service web) has reached a steady state after deployment was rolled back by deployment circuit breaker.
+09:11:34  (service web) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:...:targetgroup/atlas-ecs-lifecycle-tg/...)
+09:11:28  (service web) deployment circuit breaker has detected that a deployment failed.
+09:11:27  (service web) (task 78ab9c0d) (port 8080) is unhealthy in (target-group ...) due to (reason Health checks failed with these codes: [500]).
+09:11:27  (service web) has stopped 1 running tasks: (task 78ab9c0d).
+09:10:54  (service web) (task 51113415) (port 8080) is unhealthy in (target-group ...) due to (reason Health checks failed with these codes: [500]).
+09:10:54  (service web) has stopped 1 running tasks: (task 51113415).
+09:10:22  (service web) (task b394f76f) (port 8080) is unhealthy in (target-group ...) due to (reason Health checks failed with these codes: [500]).
+09:10:22  (service web) has stopped 1 running tasks: (task b394f76f).
+09:09:43  (service web) has started 1 tasks: (task b394f76f).
+```
+
+### 3. Load Balancer Target Health
+
+```text title="aws elbv2 describe-target-health"
+--------------------------------------------------------------------------------------------------------------
+|                                            DescribeTargetHealth                                            |
++---------------+-------+-----------+------------------------------------------------------------------------+
+|  10.99.10.67  |  8080 |  healthy  |  None (Revision v1)                                                    |
+|  10.99.10.137 |  8080 |  healthy  |  None (Revision v1)                                                    |
+|  10.99.10.210 |  8080 |  unhealthy|  Target.ResponseCodeMismatch: Health checks failed with codes: [500]   |
++---------------+-------+-----------+------------------------------------------------------------------------+
+```
+
+### 4. End-User Probes During Rollout
+
+```text title="Continuous curl probe to ALB endpoint"
+HTTP/1.1 200 OK  {"version": "v1", "task": "ip-10-99-10-67"}
+HTTP/1.1 200 OK  {"version": "v1", "task": "ip-10-99-10-137"}
+HTTP/1.1 200 OK  {"version": "v1", "task": "ip-10-99-10-67"}
+HTTP/1.1 200 OK  {"version": "v1", "task": "ip-10-99-10-137"}
+```
+
+---
+
+## Questions to Answer
+
+1. What caused the individual `v2` tasks to fail their health checks?
+2. Exactly how many tasks failed before the deployment circuit breaker intervened?
+3. Why did end users experience zero 500 errors despite three consecutive tasks crashing?
+
+---
+
+<details>
+<summary>Hint 1: Inspecting the failure threshold</summary>
+Notice `failedTasks 3` in the DescribeServices deployments output. The service has a `desiredCount` of 2. For `desiredCount: 2`, the dynamic failure threshold formula is `max(3, round(0.5 * desiredCount) + 1) = 3`.
+</details>
+
+<details>
+<summary>Hint 2: How capacity boundaries protected traffic</summary>
+The service was configured with `minimumHealthyPercent: 100` and `maximumPercent: 200`. The scheduler kept the two existing `v1` tasks alive while attempting to introduce `v2`. Because the `v2` targets never reached `healthy` status in the target group, the ALB never forwarded client traffic to them.
+</details>
+
+---
+
+## Root Cause
+
+The `v2` container was deployed with an application error that caused its health check route `/` to return **HTTP 500**.
+
+Because the ECS Service was configured with:
+```yaml
+DeploymentConfiguration:
+  MinimumHealthyPercent: 100
+  MaximumPercent: 200
+  DeploymentCircuitBreaker:
+    Enable: true
+    Rollback: true
+```
+
+The ECS scheduler followed these strict phases:
+1. **Isolated Testing**: The scheduler launched new `v2` tasks alongside the existing `v1` tasks.
+2. **Health Check Evaluation**: The Application Load Balancer sent HTTP GET requests to the `v2` container IP on port 8080. When the container answered HTTP 500, the target remained in `unhealthy` state.
+3. **Threshold Reached**: When 3 consecutive `v2` tasks failed health checks, the circuit breaker tripped (`deployment circuit breaker has detected that a deployment failed`).
+4. **Automated Rollback**: The deployment controller transitioned `v1` back to `PRIMARY` and marked `v2` as `FAILED`, immediately terminating all failing `v2` tasks.
+5. **Zero Downtime**: Because `minimumHealthyPercent` was 100%, the two original `v1` tasks continued processing traffic throughout the entire incident.
+
+---
+
+## Tested Resolution
+
+1. Identify the application crash or HTTP 500 route error in CloudWatch logs:
+   ```bash
+   aws logs tail /container-atlas/ecs-lifecycle --since 15m --filter-pattern "500"
+   ```
+2. Fix the application code and register a clean revision `v3`.
+3. Update the ECS service to deploy the fixed revision:
+   ```bash
+   aws ecs update-service \
+     --cluster atlas-ecs-lifecycle \
+     --service web \
+     --task-definition atlas-lifecycle-web:3
+   ```
+
+---
+
+## Prevention
+
+1. **Always Enable Circuit Breakers with Rollback**:
+   Never deploy without `DeploymentCircuitBreaker: { Enable: true, Rollback: true }`. Without rollback, a broken deployment leaves the service in limbo with failing tasks constantly spinning up.
+2. **Never Set Minimum Healthy Percent to 0 in Production**:
+   Keeping `minimumHealthyPercent: 100` ensures old tasks are never killed until new tasks are proven healthy by the load balancer.
+3. **Align Target Group Health Check Paths**:
+   Ensure your application code serves a dedicated, reliable lightweight endpoint (e.g. `/healthz`) that does not depend on external database locks to report healthy.

@@ -1,0 +1,352 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Container Atlas - ECS Fargate Service Lifecycle, Deployment Circuit Breaker, and Task Role experiment.
+Parameters:
+  Image:
+    Type: String
+    Default: public.ecr.aws/docker/library/python:3.13-alpine
+  Version:
+    Type: String
+    Default: v1
+  FailHealthCheck:
+    Type: String
+    Default: '0'
+    AllowedValues: ['0', '1']
+  DesiredCount:
+    Type: Number
+    Default: 2
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.99.10.0/24
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: atlas-ecs-lifecycle
+        - Key: project
+          Value: container-atlas
+        - Key: Experiment
+          Value: ECS-Technical-Depth
+
+  Igw:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: project
+          Value: container-atlas
+
+  IgwAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref Igw
+
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.99.10.0/25
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: atlas-ecs-lifecycle-sub-a
+        - Key: project
+          Value: container-atlas
+
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.99.10.128/25
+      AvailabilityZone: !Select [1, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: atlas-ecs-lifecycle-sub-b
+        - Key: project
+          Value: container-atlas
+
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags:
+        - Key: project
+          Value: container-atlas
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttach
+    Properties:
+      RouteTableId: !Ref RouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref Igw
+
+  AssocA:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref SubnetA
+      RouteTableId: !Ref RouteTable
+
+  AssocB:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref SubnetB
+      RouteTableId: !Ref RouteTable
+
+  LbSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Load balancer security group - public HTTP ingress
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: project
+          Value: container-atlas
+
+  TaskSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Task security group - port 8080 from ALB only, egress to internet
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 8080
+          ToPort: 8080
+          SourceSecurityGroupId: !Ref LbSg
+      Tags:
+        - Key: project
+          Value: container-atlas
+
+  Lb:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    DependsOn: IgwAttach
+    Properties:
+      Name: atlas-ecs-lifecycle-alb
+      Subnets: [!Ref SubnetA, !Ref SubnetB]
+      SecurityGroups: [!Ref LbSg]
+      Tags:
+        - Key: project
+          Value: container-atlas
+
+  Tg:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: atlas-ecs-lifecycle-tg
+      VpcId: !Ref Vpc
+      Port: 8080
+      Protocol: HTTP
+      TargetType: ip
+      HealthCheckPath: /
+      HealthCheckIntervalSeconds: 6
+      HealthCheckTimeoutSeconds: 4
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 2
+      TargetGroupAttributes:
+        - Key: deregistration_delay.timeout_seconds
+          Value: '15'
+      Tags:
+        - Key: project
+          Value: container-atlas
+
+  Listener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Lb
+      Port: 80
+      Protocol: HTTP
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref Tg
+
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: atlas-ecs-lifecycle
+      Tags:
+        - Key: project
+          Value: container-atlas
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /container-atlas/ecs-lifecycle
+      RetentionInDays: 1
+      Tags:
+        - Key: project
+          Value: container-atlas
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: atlas-ecs-lifecycle-execution-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Tags:
+        - Key: project
+          Value: container-atlas
+
+  TaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: atlas-ecs-lifecycle-task-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: TaskLogsAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:DescribeLogStreams
+                  - logs:GetLogEvents
+                Resource: '*'
+      Tags:
+        - Key: project
+          Value: container-atlas
+
+  TaskDef:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: atlas-lifecycle-web
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      TaskRoleArn: !GetAtt TaskRole.Arn
+      RuntimePlatform:
+        CpuArchitecture: X86_64
+        OperatingSystemFamily: LINUX
+      ContainerDefinitions:
+        - Name: web
+          Image: !Ref Image
+          Essential: true
+          PortMappings:
+            - ContainerPort: 8080
+          Environment:
+            - Name: PORT
+              Value: '8080'
+            - Name: APP_VERSION
+              Value: !Ref Version
+            - Name: FAIL_HEALTH_CHECK
+              Value: !Ref FailHealthCheck
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: ecs
+          Command:
+            - python
+            - -c
+            - |
+              import json, os, socket, urllib.request
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+              
+              port = int(os.environ.get("PORT", "8080"))
+              version = os.environ.get("APP_VERSION", "v1")
+              fail = os.environ.get("FAIL_HEALTH_CHECK", "0") == "1"
+              
+              def get_task_role_info():
+                  uri = os.environ.get("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI", "")
+                  if not uri:
+                      return {"error": "no credential endpoint"}
+                  try:
+                      req = urllib.request.Request(f"http://169.254.170.2{uri}")
+                      with urllib.request.urlopen(req, timeout=2) as resp:
+                          data = json.loads(resp.read().decode())
+                          return {"RoleArn": data.get("RoleArn"), "Expiration": data.get("Expiration")}
+                  except Exception as e:
+                      return {"error": str(e)}
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if fail:
+                          self.send_response(500)
+                          self.send_header("Content-Type", "text/plain")
+                          self.end_headers()
+                          self.wfile.write(b"HEALTH_CHECK_FAILED_500\n")
+                          return
+                      
+                      role_info = get_task_role_info()
+                      payload = {
+                          "status": "healthy",
+                          "version": version,
+                          "hostname": socket.gethostname(),
+                          "task_role": role_info
+                      }
+                      body = json.dumps(payload, indent=2).encode()
+                      self.send_response(200)
+                      self.send_header("Content-Type", "application/json")
+                      self.end_headers()
+                      self.wfile.write(body)
+
+                  def log_message(self, format, *args):
+                      pass
+
+              server = HTTPServer(("0.0.0.0", port), Handler)
+              print(f"Server started on port {port}, version={version}, fail={fail}")
+              server.serve_forever()
+
+  Service:
+    Type: AWS::ECS::Service
+    DependsOn: Listener
+    Properties:
+      ServiceName: web
+      Cluster: !Ref Cluster
+      TaskDefinition: !Ref TaskDef
+      LaunchType: FARGATE
+      DesiredCount: !Ref DesiredCount
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 100
+        MaximumPercent: 200
+        DeploymentCircuitBreaker:
+          Enable: true
+          Rollback: true
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          Subnets: [!Ref SubnetA, !Ref SubnetB]
+          SecurityGroups: [!Ref TaskSg]
+          AssignPublicIp: ENABLED
+      LoadBalancers:
+        - ContainerName: web
+          ContainerPort: 8080
+          TargetGroupArn: !Ref Tg
+      Tags:
+        - Key: project
+          Value: container-atlas
+
+Outputs:
+  Url:
+    Value: !GetAtt Lb.DNSName
+  ClusterName:
+    Value: !Ref Cluster
+  ServiceName:
+    Value: !GetAtt Service.Name
+  TargetGroupArn:
+    Value: !Ref Tg
+  TaskExecutionRoleArn:
+    Value: !GetAtt ExecutionRole.Arn
+  TaskRoleArn:
+    Value: !GetAtt TaskRole.Arn

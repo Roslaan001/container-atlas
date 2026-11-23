@@ -1,33 +1,54 @@
 ---
 title: Amazon ECS learning path
-description: Learn Amazon ECS from a first deployment to production operations, with every ECS page on the site in one place.
+description: Learn Amazon ECS from container fundamentals to advanced production operations, architecture, networking, deployments, capacity management, and troubleshooting.
 sidebar:
   order: 0
 atlas:
   type: meta
   status: draft
-  last_reviewed: 2026-11-19
+  last_reviewed: 2026-11-23
   references:
-    - title: Amazon ECS best practices
+    - title: Amazon ECS developer guide
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/welcome.html
+    - title: Amazon ECS best practices guide
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-best-practices.html
 ---
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
-Start with the concepts page, then deploy something real in the lab. The [roadmap](/roadmap/#ecs) shows every ECS competency and where each one is taught.
+Amazon Elastic Container Service (ECS) is AWS's native, fully managed container orchestrator. It delivers deep, seamless integration with AWS networking (VPC ENIs), security (IAM, Secrets Manager, KMS), and operational tooling without the administrative overhead of managing Kubernetes control planes.
 
-## In this section
+This comprehensive curriculum covers the complete lifecycle of operating ECS workloads: from foundational mental models to advanced architecture, task networking, deployment safety with automated circuit breaker rollbacks, EC2 capacity provider scaling, and production readiness.
 
-| Page | Type | Runs |
+The [roadmap](/roadmap/#ecs) shows every ECS competency, prerequisites, and learning paths.
+
+## Core Lessons & Architecture
+
+| Lesson | Focus & Level | Key Concepts Covered |
 |---|---|---|
-| [Task definitions, tasks, services and clusters](/ecs/concepts/) | Concept | Read-only |
-| [Lab: your first deployment with ECS Express Mode](/ecs/express-first-deployment/) | Lab | Your AWS account, about US$0.10 |
-| [Task memory and container memory on ECS](/ecs/task-memory/) | Lesson | Read-only; measured on Fargate |
+| [Architecture & internals](/ecs/architecture/) | Architecture (Intermediate) | Control plane vs data plane, Service Scheduler loop, Fargate vs EC2 vs Anywhere vs Express Mode |
+| [Task definitions, tasks, services and clusters](/ecs/concepts/) | Foundations (Beginner) | The four core building blocks, task definition families, essential containers, which object to change |
+| [Networking & Service Discovery](/ecs/networking/) | Networking (Intermediate) | `awsvpc`, `bridge`, `host`, `none` modes, ENI trunking, AWS Cloud Map private DNS, ALB/NLB target groups |
+| [Security & IAM Roles](/ecs/security-iam/) | Security (Intermediate) | Task Execution Role vs Task Role vs EC2 Instance Profile, credential isolation endpoint, secret injection |
+| [Deployments & Circuit Breakers](/ecs/deployments/) | Reliability (Intermediate) | Rolling updates, `minimumHealthyPercent` math, deployment circuit breaker with automated rollback, CodeDeploy blue/green |
+| [Service Autoscaling](/ecs/autoscaling/) | Scaling (Intermediate) | Application Auto Scaling, target tracking (CPU/memory/ALB requests), step scaling, cooldown periods |
+| [EC2 Capacity & Placement](/ecs/capacity-providers/) | Operations (Advanced) | Capacity Providers, Auto Scaling Groups, `CapacityProviderReservation`, instance draining, `binpack` and `spread` |
+| [Task & Container Memory Sizing](/ecs/task-memory/) | FinOps / Reliability (Intermediate) | Hard memory limits vs soft memory reservation, Linux OOM killer dynamics, task-level sizing |
+| [Troubleshooting Playbook](/ecs/troubleshooting/) | Troubleshooting (Advanced) | Systematic 5-step diagnostic workflow, decoding `stopCode`, `stoppedReason`, and container exit codes, CLI recipes |
+| [Production Readiness Checklist](/ecs/production-readiness/) | Production Standards (Advanced) | Rigorous checklist across architecture, security, networking, safety, observability, scaling, and cost |
 
-## Elsewhere on the site
+## Hands-On Labs
 
-Incidents, best practices and labs filed in other sections that cover this service. This list is generated from each page's metadata, so it stays complete.
+| Lab | Type | Cost & Duration |
+|---|---|---|
+| [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) | Hands-on Lab | Real AWS account, ~US$0.10, ~15 minutes |
+
+## Incident Library & Best Practices
+
+Real-world failure reproductions and operational best practices covering Amazon ECS:
 
 <ServicePages domain="ecs" />
 
-For everything else, the [Amazon ECS best practices](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-best-practices.html) in the AWS documentation are the authoritative reference.
+---
+
+Authoritative documentation: [Amazon ECS Developer Guide](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/welcome.html).
