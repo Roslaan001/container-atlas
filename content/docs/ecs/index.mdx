@@ -1,6 +1,6 @@
 ---
 title: Amazon ECS learning path
-description: Learn Amazon ECS from container fundamentals to advanced production operations, architecture, networking, deployments, capacity management, and troubleshooting.
+description: Master Amazon ECS from container fundamentals to advanced production operations, architecture, networking, deployments, capacity management, and troubleshooting.
 sidebar:
   order: 0
 atlas:
@@ -18,34 +18,134 @@ import ServicePages from '../../../apps/website/src/components/ServicePages.astr
 
 Amazon Elastic Container Service (ECS) is AWS's native, fully managed container orchestrator. It delivers deep, seamless integration with AWS networking (VPC ENIs), security (IAM, Secrets Manager, KMS), and operational tooling without the administrative overhead of managing Kubernetes control planes.
 
-This comprehensive curriculum covers the complete lifecycle of operating ECS workloads: from foundational mental models to advanced architecture, task networking, deployment safety with automated circuit breaker rollbacks, EC2 capacity provider scaling, and production readiness.
+The [roadmap](/roadmap/#ecs) tracks every ECS competency, prerequisites, and learning paths.
 
-The [roadmap](/roadmap/#ecs) shows every ECS competency, prerequisites, and learning paths.
+---
 
-## Core Lessons & Architecture
+## The 7-Stage ECS Engineering Roadmap
 
-| Lesson | Focus & Level | Key Concepts Covered |
+Follow this progressive engineering progression from fundamental architecture through production operations, simulated failure modes, and security hardening.
+
+### Stage 1: Understand — Architecture and Building Blocks
+
+*Establish core mental models, control plane dynamics, and foundational container definitions before deploying infrastructure.*
+
+- **What you'll understand**: The four core ECS building blocks (Task Definitions, Tasks, Services, Clusters); control plane vs. data plane architecture; Fargate vs. EC2 capacity models; the Service Scheduler reconciliation loop.
+- **What you must already know**: Container virtualization fundamentals ([What is a container?](/foundations/what-is-a-container/)), image layer construction ([Images, layers, and platforms](/foundations/images-layers-platforms/)), and VPC CIDR networking basics.
+- **Documentation to read**:
+  - [Task definitions, tasks, services and clusters](/ecs/concepts/) — The four core building blocks, task definition families, essential containers, and which object to update during changes.
+  - [Architecture & internals](/ecs/architecture/) — Control plane vs data plane mechanics, Service Scheduler loop, Fargate vs EC2 vs Anywhere vs Express Mode.
+- **Practical activity**: Write an ECS task definition JSON manifest specifying essential vs non-essential containers, environment variables, and log configuration.
+- **Evidence of completion**: A validated ECS task definition registered in your account or validated against the ECS JSON schema.
+- **Observable capability**: You can explain the exact lifecycle of an ECS task, choose the appropriate launch type for a given workload, and author task definitions without guessing parameters.
+- **What comes next**: Launching your first running container service in [Stage 2: Build](#stage-2-build--first-deployment).
+
+### Stage 2: Build — First Deployment
+
+*Deploy and verify a live, public container service on AWS infrastructure.*
+
+- **What you'll understand**: Rapid service provisioning, container health check integration, Application Load Balancer target group registration, and AWS CLI deployment patterns.
+- **What you must already know**: Stage 1 architecture, AWS CLI configuration, Docker image registry URLs.
+- **Practical lab**:
+  - [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) — Launch a real AWS deployment running on Fargate with active ALB routing and verified public HTTP 200 responses (~US$0.10, ~15 minutes).
+- **Evidence of completion**: Verified HTTP 200 response from a live Application Load Balancer endpoint backed by healthy ECS tasks.
+- **Observable capability**: You can provision an ECS cluster, register a task definition, and configure a public-facing service behind an ALB using either the AWS CLI or CloudFormation.
+- **What comes next**: Configuring production networking, rolling deployments, and capacity scaling in [Stage 3: Operate](#stage-3-operate--networking-deployments-and-capacity).
+
+### Stage 3: Operate — Networking, Deployments, and Capacity
+
+*Operate production workloads reliably: configure VPC network modes, safe rolling updates, target tracking autoscaling, and EC2 capacity provider fleets.*
+
+- **What you'll understand**: Task networking modes (`awsvpc`, `bridge`, `host`), AWS Cloud Map service discovery, rolling deployment math (`minimumHealthyPercent` / `maximumPercent`), deployment circuit breakers with automated rollback, Application Auto Scaling, and EC2 Auto Scaling Group capacity management.
+- **What you must already know**: AWS VPC subnets, route tables, security groups, and CloudWatch metrics.
+- **Documentation to read**:
+  - [Networking & Service Discovery](/ecs/networking/) — `awsvpc`, `bridge`, `host`, `none` modes, ENI trunking, AWS Cloud Map private DNS namespaces, and ALB/NLB target groups.
+  - [Deployments & Circuit Breakers](/ecs/deployments/) — Rolling updates, minimum/maximum healthy percent calculations, deployment circuit breaker with automated rollback, and CodeDeploy blue/green integrations.
+  - [Service Autoscaling](/ecs/autoscaling/) — Application Auto Scaling, target tracking policies (CPU, memory, ALB request count per target), step scaling, and cooldown periods.
+  - [EC2 Capacity & Placement](/ecs/capacity-providers/) — Capacity Providers, Auto Scaling Groups, `CapacityProviderReservation` metric dynamics, instance draining, and task placement strategies (`binpack`, `spread`).
+- **Practical activity**: Configure an ECS service with `minimumHealthyPercent=100` and `maximumPercent=200`, enable the deployment circuit breaker with rollback, and configure a target tracking scaling policy.
+- **Evidence of completion**: CloudWatch deployment event history showing zero-downtime task replacement and automated rollback on simulated health check failure.
+- **Observable capability**: You can calculate exact task capacity requirements during deployments, prevent IP exhaustion with ENI trunking, and scale compute fleets dynamically based on traffic demand.
+- **What comes next**: Stress-testing your architecture against realistic operational failures in [Stage 4: Break](#stage-4-break--real-world-failure-reproduction).
+
+### Stage 4: Break — Real-World Failure Reproduction
+
+*Intentionally reproduce realistic failure scenarios to build empirical diagnostic intuition.*
+
+- **What you'll understand**: Why containers crash immediately, how health check timeouts trigger rolling deployment deadlocks, and how Spot capacity reclamations impact running services.
+- **What you must already know**: Stage 3 deployment and networking mechanics.
+- **Failure reproductions to inspect and reproduce**:
+  - [Service never stable: essential container exit](/incidents/service-never-stable/) — Essential container exits immediately, causing continuous task thrashing and service flapping.
+  - [ECS deployment circuit breaker rollback](/incidents/ecs-circuit-breaker-rollback/) — Failing application health checks prevent deployment stabilization, triggering circuit breaker threshold evaluation and automatic rollback.
+  - [Mismatched ALB deregistration delay and Fargate Spot termination](/incidents/fargate-spot-interruption-drain/) — 502 Bad Gateway bursts during Spot reclamations caused by mismatched ALB deregistration delays and container stop timeouts.
+- **Evidence of completion**: Identification of exact exit codes (0, 1, 137, 139) and service event messages in task stop metadata.
+- **Observable capability**: You can predict system behavior under negative conditions and induce controlled failures to test alerting and auto-recovery mechanisms.
+- **What comes next**: Mastering the diagnostic tooling and playbooks required to resolve these issues in [Stage 5: Investigate](#stage-5-investigate--systematic-diagnostics-and-telemetry).
+
+### Stage 5: Investigate — Systematic Diagnostics and Telemetry
+
+*Diagnose container and orchestrator failures systematically without trial-and-error guessing.*
+
+- **What you'll understand**: The 5-step ECS diagnostic workflow, task stop codes (`TaskFailedToStart`, `EssentialContainerExited`), CloudWatch log stream navigation, and container exit code taxonomy.
+- **What you must already know**: AWS CLI `aws ecs describe-tasks` and CloudWatch Logs query syntax.
+- **Documentation to read**:
+  - [Troubleshooting Playbook](/ecs/troubleshooting/) — The systematic 5-step diagnostic loop, decoding `stopCode`, `stoppedReason`, and container exit codes (137 OOM, 139 segfault), and high-leverage CLI recipes.
+- **Practical activity**: Query a stopped task via the AWS CLI, extract its `stoppedReason` and exit code, and trace the root cause in CloudWatch Logs within 5 minutes.
+- **Evidence of completion**: Diagnostic post-mortem identifying whether a failure originated in container application code, IAM permissions, networking, or host capacity.
+- **Observable capability**: You can isolate root causes of ECS task launch failures, health check deadlocks, and silent crashes systematically using CLI commands and logs.
+- **What comes next**: Hardening security, tuning load balancers, and eliminating resource waste in [Stage 6: Secure and Optimize](#stage-6-secure-and-optimize--iam-isolation-sizing-and-tuning).
+
+### Stage 6: Secure and Optimize — IAM Isolation, Sizing, and Tuning
+
+*Harden cluster security, isolate application identities, tune network boundaries, and optimize compute economics.*
+
+- **What you'll understand**: The critical distinction between Task Execution Role and Task Role, secret injection via Secrets Manager and SSM Parameter Store, hard memory limits vs soft reservations, Linux OOM killer dynamics, and ALB connection pre-warming.
+- **What you must already know**: AWS IAM policy grammar, Linux cgroups memory management.
+- **Documentation to read**:
+  - [Security & IAM Roles](/ecs/security-iam/) — Task Execution Role vs Task Role vs EC2 Instance Profile, credential isolation endpoint, and secure secret injection.
+  - [Task & Container Memory Sizing](/ecs/task-memory/) — Hard memory limits (`memory`) vs soft memory reservation (`memoryReservation`), Linux OOM killer dynamics, and container rightsizing.
+  - [Load Balancer Connection Tuning](/practices/ecs-load-balancer-tuning/) — Tuning ALB idle timeouts and keep-alive settings to prevent intermittent 502 Bad Gateway errors.
+  - [Handle SIGTERM in every container](/practices/handle-sigterm/) — Coordinating container graceful shutdown with ECS task stopping lifecycle.
+- **Practical activity**: Configure dual IAM roles (Execution Role with KMS/ECR permissions and Task Role with application-only permissions), set container soft memory limits with task hard caps, and tune ALB keep-alive timeouts.
+- **Evidence of completion**: Verified IAM credential isolation inside the container; empirical memory consumption graphs in CloudWatch without OOM kills.
+- **Observable capability**: You can eliminate credential leakage, prevent container memory thrashing, and tune network proxies to handle high-throughput traffic cleanly.
+- **What comes next**: Validating full operational readiness across the complete lifecycle in [Stage 7: Production Readiness](#stage-7-production-readiness--independent-operational-competence).
+
+### Stage 7: Production Readiness — Independent Operational Competence
+
+*Demonstrate the capability to architect, operate, and maintain production-grade ECS infrastructure independently.*
+
+- **What you'll understand**: Production architectural criteria spanning multi-AZ redundancy, deployment safety, secret hygiene, observability, scaling, and cost governance.
+- **What you must already know**: Successful completion of Stages 1 through 6.
+- **Documentation to read**:
+  - [Production Readiness Checklist](/ecs/production-readiness/) — Rigorous 28-point operational checklist across architecture, security, networking, safety, observability, scaling, and cost governance.
+- **Practical validation**: Conduct an end-to-end production readiness audit of an ECS service against the checklist, documenting compliance, risks, and remediation actions.
+- **Evidence of completion**: A signed-off Production Readiness Review covering all 7 operational domains.
+- **Observable capability**: You can independently architect, provision, deploy, operate, secure, and troubleshoot production microservices on Amazon ECS with documented operational resilience.
+
+---
+
+## All ECS Lessons, Labs, and Guides
+
+| Page | Stage & Topic | Focus |
 |---|---|---|
-| [Architecture & internals](/ecs/architecture/) | Architecture (Intermediate) | Control plane vs data plane, Service Scheduler loop, Fargate vs EC2 vs Anywhere vs Express Mode |
-| [Task definitions, tasks, services and clusters](/ecs/concepts/) | Foundations (Beginner) | The four core building blocks, task definition families, essential containers, which object to change |
-| [Networking & Service Discovery](/ecs/networking/) | Networking (Intermediate) | `awsvpc`, `bridge`, `host`, `none` modes, ENI trunking, AWS Cloud Map private DNS, ALB/NLB target groups |
-| [Security & IAM Roles](/ecs/security-iam/) | Security (Intermediate) | Task Execution Role vs Task Role vs EC2 Instance Profile, credential isolation endpoint, secret injection |
-| [Deployments & Circuit Breakers](/ecs/deployments/) | Reliability (Intermediate) | Rolling updates, `minimumHealthyPercent` math, deployment circuit breaker with automated rollback, CodeDeploy blue/green |
-| [Service Autoscaling](/ecs/autoscaling/) | Scaling (Intermediate) | Application Auto Scaling, target tracking (CPU/memory/ALB requests), step scaling, cooldown periods |
-| [EC2 Capacity & Placement](/ecs/capacity-providers/) | Operations (Advanced) | Capacity Providers, Auto Scaling Groups, `CapacityProviderReservation`, instance draining, `binpack` and `spread` |
-| [Task & Container Memory Sizing](/ecs/task-memory/) | FinOps / Reliability (Intermediate) | Hard memory limits vs soft memory reservation, Linux OOM killer dynamics, task-level sizing |
-| [Troubleshooting Playbook](/ecs/troubleshooting/) | Troubleshooting (Advanced) | Systematic 5-step diagnostic workflow, decoding `stopCode`, `stoppedReason`, and container exit codes, CLI recipes |
-| [Production Readiness Checklist](/ecs/production-readiness/) | Production Standards (Advanced) | Rigorous checklist across architecture, security, networking, safety, observability, scaling, and cost |
+| [Task definitions, tasks, services and clusters](/ecs/concepts/) | Stage 1 (Understand) | Core building blocks, task definition families, essential containers |
+| [Architecture & internals](/ecs/architecture/) | Stage 1 (Understand) | Control plane vs data plane, Service Scheduler loop, launch types |
+| [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) | Stage 2 (Build) | Hands-on lab: real AWS deployment, ALB routing, public verification |
+| [Networking & Service Discovery](/ecs/networking/) | Stage 3 (Operate) | `awsvpc`, ENI trunking, AWS Cloud Map private DNS, ALB/NLB target groups |
+| [Deployments & Circuit Breakers](/ecs/deployments/) | Stage 3 (Operate) | Rolling updates, minimum healthy percent math, automated circuit breaker rollback |
+| [Service Autoscaling](/ecs/autoscaling/) | Stage 3 (Operate) | Application Auto Scaling, target tracking, step scaling, cooldowns |
+| [EC2 Capacity & Placement](/ecs/capacity-providers/) | Stage 3 (Operate) | Capacity Providers, ASGs, `CapacityProviderReservation`, placement strategies |
+| [Troubleshooting Playbook](/ecs/troubleshooting/) | Stage 5 (Investigate) | 5-step diagnostic loop, exit code taxonomy, CLI diagnostic recipes |
+| [Security & IAM Roles](/ecs/security-iam/) | Stage 6 (Secure & Optimize) | Task Execution Role vs Task Role, secret injection, credential isolation |
+| [Task & Container Memory Sizing](/ecs/task-memory/) | Stage 6 (Secure & Optimize) | Hard memory limits vs soft reservations, Linux OOM killer dynamics |
+| [Production Readiness Checklist](/ecs/production-readiness/) | Stage 7 (Production Readiness) | 28-point operational checklist across architecture, security, and resilience |
 
-## Hands-On Labs
+---
 
-| Lab | Type | Cost & Duration |
-|---|---|---|
-| [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) | Hands-on Lab | Real AWS account, ~US$0.10, ~15 minutes |
+## Elsewhere on the Site
 
-## Incident Library & Best Practices
-
-Real-world failure reproductions and operational best practices covering Amazon ECS:
+Incidents, best practices, and companion guides filed in other sections that cover Amazon ECS:
 
 <ServicePages domain="ecs" />
 

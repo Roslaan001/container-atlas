@@ -123,15 +123,52 @@ const paths = ROLES.map((role) => {
 	const steps = pathFor(role);
 	return { role, steps, stages: staged(steps) };
 });
+
+const SERVICES = [
+	{ id: 'ecs', name: 'Amazon ECS', href: '/ecs/', description: 'Native AWS container orchestration, tasks, services, circuit breakers, and capacity providers.' },
+	{ id: 'eks', name: 'Amazon EKS', href: '/eks/', description: 'Managed Kubernetes, EKS Auto Mode, VPC CNI, load balancing, Pod Identity, and upgrades.' },
+	{ id: 'fargate', name: 'AWS Fargate', href: '/fargate/', description: 'Serverless container execution, Firecracker microVMs, task sizing, private networking, and Spot.' },
+	{ id: 'ecr', name: 'Amazon ECR', href: '/ecr/', description: 'Container image registries, pull-through cache, cross-region replication, and Inspector scanning.' },
+	{ id: 'lambda', name: 'AWS Lambda', href: '/lambda/', description: 'Serverless container functions up to 10 GB, Runtime API, SnapStart, and cold start tuning.' },
+	{ id: 'batch', name: 'AWS Batch', href: '/batch/', description: 'Batch container computing, allocation strategies, massive array jobs, and Spot resilience.' },
+	{ id: 'elastic-beanstalk', name: 'AWS Elastic Beanstalk', href: '/elastic-beanstalk/', description: 'PaaS container runtimes (Standard EC2 vs. Cluster EKS), platform hooks, and migration to ECS.' },
+	{ id: 'rosa', name: 'ROSA (OpenShift)', href: '/rosa/', description: 'Managed OpenShift on AWS, Hosted Control Planes (HCP), Ingress routes, and SCC security.' },
+];
 ---
 
 <StarlightPage
 	frontmatter={{
 		title: 'Learning paths',
-		description: 'An ordered route through Container Atlas for each role, built from the competency graph so prerequisites always come first.',
+		description: 'An ordered route through Container Atlas for each role and service, built from the competency graph so prerequisites always come first.',
 		tableOfContents: false,
 	}}
 >
+	<p>
+		Container Atlas provides two complementary learning structures: <strong>Role-Based Paths</strong>, which navigate the global competency graph from foundational prerequisites through advanced operations for your job role; and <strong>Service Engineering Roadmaps</strong>, which guide you through a 7-stage container engineering framework (Understand → Build → Operate → Break → Investigate → Secure & Optimize → Production Readiness) for each AWS container service.
+	</p>
+
+	<div class="atlas-track-selector">
+		<a href="#role-paths" class="track-btn">Role-Based Paths</a>
+		<a href="#service-roadmaps" class="track-btn">Service Roadmaps (7-Stage Framework)</a>
+	</div>
+
+	<section class="atlas-service-section" id="service-roadmaps">
+		<h2>Service Engineering Roadmaps</h2>
+		<p>
+			Deep-dive into a specific AWS container service following our 7-stage engineering framework: from architectural fundamentals through hands-on labs, operational networking, failure reproduction, diagnostics, security hardening, and production readiness certification.
+		</p>
+		<div class="atlas-service-grid">
+			{SERVICES.map((s) => (
+				<a href={s.href} class="atlas-service-card">
+					<span class="service-name">{s.name}</span>
+					<span class="service-desc">{s.description}</span>
+					<span class="service-action">View 7-stage roadmap →</span>
+				</a>
+			))}
+		</div>
+	</section>
+
+	<h2 id="role-paths">Role-Based Learning Paths</h2>
 	<p>
 		Pick your role and work through its stages in order; open a stage to see its steps. Each step is a <a href="/roadmap/">competency</a>, something you'll be able
 		to do, with the page that teaches it. Steps marked <em>prerequisite</em> belong to another role but are needed by a
@@ -348,5 +385,71 @@ const paths = ROLES.map((role) => {
 		color: var(--sl-color-gray-3);
 		border: 1px dashed var(--sl-color-gray-4);
 		font-style: italic;
+	}
+	.atlas-track-selector {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin-block: 1.5rem;
+	}
+	.track-btn {
+		font-size: var(--sl-text-sm);
+		font-weight: 600;
+		padding: 0.5rem 1rem;
+		border-radius: 0.5rem;
+		border: 1px solid var(--sl-color-accent);
+		background: var(--sl-color-accent-low);
+		color: var(--sl-color-white);
+		text-decoration: none;
+		transition: background 0.15s ease;
+	}
+	.track-btn:hover {
+		background: var(--sl-color-accent);
+		color: var(--sl-color-black);
+	}
+	.atlas-service-section {
+		margin-block: 2rem;
+		padding: 1.25rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+		background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+	}
+	.atlas-service-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+		gap: 1rem;
+		margin-block-start: 1rem;
+	}
+	.atlas-service-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		padding: 1rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		background: var(--sl-color-bg-nav, var(--sl-color-black));
+		text-decoration: none;
+		transition: border-color 0.15s ease, transform 0.15s ease;
+	}
+	.atlas-service-card:hover {
+		border-color: var(--sl-color-accent);
+		transform: translateY(-2px);
+	}
+	.atlas-service-card .service-name {
+		font-size: var(--sl-text-base);
+		font-weight: 700;
+		color: var(--sl-color-white);
+	}
+	.atlas-service-card .service-desc {
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-2);
+		line-height: 1.4;
+		flex-grow: 1;
+	}
+	.atlas-service-card .service-action {
+		font-size: var(--sl-text-xs);
+		font-weight: 600;
+		color: var(--sl-color-accent-high, var(--sl-color-blue-high));
+		margin-block-start: 0.5rem;
 	}
 </style>

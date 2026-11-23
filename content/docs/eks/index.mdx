@@ -1,12 +1,12 @@
 ---
 title: Amazon EKS learning path
-description: Learn Amazon EKS from a first deployment to production operations, with every EKS page on the site in one place.
+description: Master Amazon EKS from a first deployment on EKS Auto Mode to advanced production operations, VPC networking, storage, autoscaling, and zero-downtime cluster upgrades.
 sidebar:
   order: 0
 atlas:
   type: meta
   status: draft
-  last_reviewed: 2026-11-19
+  last_reviewed: 2026-11-23
   references:
     - title: Amazon EKS Best Practices Guide
       url: https://docs.aws.amazon.com/eks/latest/best-practices/introduction.html
@@ -14,69 +14,144 @@ atlas:
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
-Start with the lab to get a cluster running, then follow the 4-phase learning progression below to master workloads, networking, storage, security, and cluster operations. The [roadmap](/roadmap/#eks) tracks every EKS competency and where each one is taught.
+Amazon Elastic Kubernetes Service (EKS) delivers fully managed, certified Kubernetes control planes integrated deeply with AWS networking, security, and storage. With EKS Auto Mode, compute provisioning, node updates, and core add-ons are automated natively by AWS.
+
+The [roadmap](/roadmap/#eks) tracks every EKS competency, prerequisites, and learning paths.
 
 ---
 
-## EKS Learning Progression
+## The 7-Stage EKS Engineering Roadmap
 
-### Phase 1: First Deployment and Kubernetes Workloads
-Begin with foundational container operations on EKS Auto Mode, learning declarative workload management with Pods, Deployments, and ReplicaSets before configuring advanced infrastructure.
+Follow this progressive engineering progression from Kubernetes foundations through production operations, failure investigations, and Day-2 cluster lifecycle management.
 
-1. **Hands-on Lab**: [Lab: your first deployment on EKS Auto Mode](/eks/auto-mode-first-deployment/) — Launch a real cluster in your AWS account and observe automated compute provisioning.
-2. **Architecture Breakdown**: [What EKS Auto Mode runs for you](/eks/auto-mode-components/) — Inspect managed add-ons, kube-system pods, and the built-in control plane components.
-3. **Core Workloads Lesson**: [Kubernetes workloads: Pods, Deployments and Services](/eks/workloads/) — Master declarative manifests, rolling update strategies, label selectors, and deployment troubleshooting.
-4. **Essential Workload Practice**: [Handle SIGTERM in every container](/practices/handle-sigterm/) — Coordinate application graceful shutdown with Kubernetes lifecycle events.
+### Stage 1: Understand — Kubernetes & EKS Auto Mode Architecture
 
-### Phase 2: Networking and Traffic Routing
-Learn how Pods communicate across the AWS VPC and how external clients reach your workloads through managed Application and Network Load Balancers.
+*Establish core mental models of Kubernetes control planes, declarative workload definitions, and managed compute abstractions before deploying clusters.*
 
-1. **VPC Networking Lesson**: [EKS networking: VPC CNI and Pod IP allocation](/eks/networking-vpc-cni/) — Understand ENIs, secondary IP assignment, prefix delegation, and how to avoid subnet IP exhaustion.
-2. **Ingress and Load Balancing Lesson**: [EKS load balancing: Services, Ingress, ALB and NLB](/eks/load-balancing/) — Configure AWS Load Balancer Controller, IP-mode target groups, Gateway API, and diagnose 502/504 errors.
-3. **Cross-VPC Service Mesh**: [Cross-VPC service networking with Amazon VPC Lattice and Gateway API](/eks/gateway-api-vpc-lattice/) — Connect services across VPCs and accounts without peering, transit gateways, or IP overlap issues.
-4. **Failure Mode Investigation**: [EKS Auto Mode launches no nodes because the default NodeClass is missing](/incidents/auto-mode-no-nodes/) — Diagnose and fix compute provisioning failures caused by misconfigured node classes and subnet selection.
+- **What you'll understand**: Kubernetes control plane components (API server, etcd, scheduler, controller manager); declarative manifests (Pods, Deployments, ReplicaSets, Services); what EKS Auto Mode manages automatically (Karpenter node provisioning, AWS VPC CNI, EBS CSI driver, CoreDNS, kube-proxy).
+- **What you must already know**: Container virtualization fundamentals ([What is a container?](/foundations/what-is-a-container/)), Dockerfiles, and basic networking CIDR concepts.
+- **Documentation to read**:
+  - [What EKS Auto Mode runs for you](/eks/auto-mode-components/) — Architecture and managed control-plane components, built-in add-ons, and automated node pool operations.
+  - [Kubernetes workloads: Pods, Deployments and Services](/eks/workloads/) — Declarative manifests, rolling update strategies, label selectors, and deployment mechanics.
+- **Practical activity**: Write a declarative Kubernetes Deployment and ClusterIP Service manifest using label selectors to route traffic across replicas.
+- **Evidence of completion**: A validated Kubernetes manifest passing `kubectl apply --dry-run=client`.
+- **Observable capability**: You can explain the Kubernetes control plane reconciliation loop, structure multi-container Pod manifests, and define rolling update parameters without relying on GUI dashboards.
+- **What comes next**: Launching your first real cluster in [Stage 2: Build](#stage-2-build--first-cluster-deployment).
 
-### Phase 3: Workload Permissions and Persistent Storage
-Secure your application's access to AWS cloud services and attach stateful storage without hardcoded credentials.
+### Stage 2: Build — First Cluster Deployment
 
-1. **Workload Identity Lesson**: [EKS Pod Identity: Grant IAM roles to Pods](/eks/pod-identity/) — Associate IAM roles with Kubernetes service accounts using EKS Pod Identity associations instead of legacy IRSA.
-2. **Persistent Storage Lesson**: [EKS persistent storage: EBS volumes and StorageClasses](/eks/storage-ebs/) — Dynamic volume provisioning with the Amazon EBS CSI driver, volume attachment modes, and Multi-Attach constraints.
-3. **Stateful Workloads Lesson**: [Stateful workloads on Amazon EKS: StatefulSets, Multi-AZ storage, and EFS](/eks/stateful-workloads/) — Overcoming single-AZ EBS volume constraints with StatefulSets, volumeClaimTemplates, and Amazon EFS for multi-AZ shared storage.
-4. **Security Practice**: [Deliver secrets to ECS and EKS workloads safely](/security/secrets/) — Retrieve secrets from AWS Secrets Manager and SSM Parameter Store without environment variable leakage.
+*Deploy a live EKS cluster and run your first containerized application on AWS.*
 
-### Phase 4: Scaling, Lifecycle and Cluster Upgrades
-Operate production EKS clusters reliably under load and maintain version currency across Kubernetes releases.
+- **What you'll understand**: EKS cluster creation, `kubectl` context authentication, declarative workload deployment, and observing automatic node provisioning via EKS Auto Mode.
+- **What you must already know**: Stage 1 architecture, AWS CLI configured with administrative access, `kubectl` installed locally.
+- **Practical lab**:
+  - [Lab: your first deployment on EKS Auto Mode](/eks/auto-mode-first-deployment/) — Launch a real EKS Auto Mode cluster in your AWS account and observe automated compute provisioning in response to Pod scheduling requests.
+- **Evidence of completion**: Running Pods scheduled onto newly provisioned Auto Mode EC2 worker nodes, verified via `kubectl get pods -o wide`.
+- **Observable capability**: You can create an EKS cluster, configure local `kubeconfig` authentication, and deploy production workloads that trigger automatic compute scaling.
+- **What comes next**: Operating VPC networking, external ingress, stateful storage, and autoscaling in [Stage 3: Operate](#stage-3-operate--networking-ingress-storage-and-scaling).
 
-1. **Pod Autoscaling Lesson**: [Autoscale EKS Pods with Horizontal Pod Autoscaler](/eks/pod-autoscaling/) — Configure metric-driven scaling, target utilization thresholds, and stabilization windows with HPA and Metrics Server.
-2. **Compute Provisioning Lesson**: [Configuring compute in EKS Auto Mode: NodePools and NodeClasses](/eks/auto-mode-nodepools/) — Declarative compute scaling, instance family requirements, Spot capacity, limits, disruption budgets, and custom node IAM roles.
-3. **Event-Driven Autoscaling**: [Event-driven autoscaling on Amazon EKS with KEDA and Amazon SQS](/eks/keda-autoscaling/) — Scale pods and worker nodes on SQS queue depth, Kafka lag, and custom metrics with scale-to-zero.
-4. **Cluster Upgrades**: [Upgrading an Amazon EKS Cluster: Control Plane, Add-ons and Nodes](/eks/cluster-upgrades/) — The three-stage upgrade sequence, control plane vs. data plane availability, PodDisruptionBudgets, and avoiding the Extended Support price hike.
-5. **Failure Mode Investigation**: [EKS Auto Mode launches no nodes because the default NodeClass is missing](/incidents/auto-mode-no-nodes/) — Real-world incident investigation diagnosing missing NodeClasses, CRD conditions, and access entry failures.
+### Stage 3: Operate — Networking, Ingress, Storage, and Scaling
+
+*Configure production-grade cluster networking, external load balancing, persistent volume storage, and multi-tier autoscaling.*
+
+- **What you'll understand**: AWS VPC CNI secondary IP and prefix delegation mechanics; Application and Network Load Balancer ingress routing; Amazon VPC Lattice service mesh; EBS and EFS persistent volume provisioning; Horizontal Pod Autoscaler (HPA); declarative NodePools; event-driven autoscaling with KEDA.
+- **What you must already know**: AWS VPC subnets, security groups, DNS, and Kubernetes StorageClasses.
+- **Documentation to read**:
+  - [EKS networking: VPC CNI and Pod IP allocation](/eks/networking-vpc-cni/) — ENIs, secondary IP allocation, prefix delegation, and avoiding subnet IP exhaustion.
+  - [EKS load balancing: Services, Ingress, ALB and NLB](/eks/load-balancing/) — LoadBalancer Services, AWS Load Balancer Controller, IP-mode target groups, Gateway API, and diagnosing 502/504 errors.
+  - [Cross-VPC service networking with Amazon VPC Lattice and Gateway API](/eks/gateway-api-vpc-lattice/) — Connecting microservices across VPCs and AWS accounts without peering, transit gateways, or CIDR overlap issues.
+  - [EKS persistent storage: EBS volumes and StorageClasses](/eks/storage-ebs/) — Dynamic volume provisioning with the Amazon EBS CSI driver, volume attachment modes, and single-AZ constraints.
+  - [Stateful workloads on Amazon EKS: StatefulSets, Multi-AZ storage, and EFS](/eks/stateful-workloads/) — StatefulSets, `volumeClaimTemplates`, and Amazon EFS for multi-AZ shared read-write storage.
+  - [Autoscale EKS Pods with Horizontal Pod Autoscaler](/eks/pod-autoscaling/) — Metric-driven scaling, target utilization thresholds, and stabilization windows with HPA and Metrics Server.
+  - [Configuring compute in EKS Auto Mode: NodePools and NodeClasses](/eks/auto-mode-nodepools/) — Declarative compute scaling, instance family selection, Spot capacity, disruption budgets, and custom node IAM roles.
+  - [Event-driven autoscaling on Amazon EKS with KEDA and Amazon SQS](/eks/keda-autoscaling/) — Scale pods and worker nodes on SQS queue depth, Kafka lag, and custom metrics with scale-to-zero capabilities.
+- **Practical activity**: Configure an ALB Ingress using IP-mode target groups, provision a dynamic EBS persistent volume via StorageClass, and configure dual-layer autoscaling combining HPA with an Auto Mode NodePool.
+- **Evidence of completion**: Verified public traffic routing through ALB target groups directly to Pod IPs; automatic node provisioning when HPA scales replica count beyond existing cluster capacity.
+- **Observable capability**: You can design scalable cluster networking without subnet exhaustion, attach durable persistent storage across Availability Zones, and implement dual-layer workload and node autoscaling.
+- **What comes next**: Investigating and reproducing real-world cluster failure modes in [Stage 4: Break](#stage-4-break--operational-failure-modes).
+
+### Stage 4: Break — Operational Failure Modes
+
+*Reproduce realistic Kubernetes operational failures to build systematic troubleshooting intuition.*
+
+- **What you'll understand**: Why compute provisioning fails silently when NodeClasses lack subnet tags, how missing IAM access entries prevent worker nodes from joining, and how private subnet routing blocks image pulls.
+- **What you must already know**: Stage 3 NodePool configurations and Pod specifications.
+- **Failure reproductions to inspect and reproduce**:
+  - [EKS Auto Mode launches no nodes because default NodeClass is missing](/incidents/auto-mode-no-nodes/) — Diagnose and fix compute provisioning failures caused by misconfigured node classes, missing subnet discovery tags, and IAM access entry misconfigurations.
+  - [Image pull failures and container startup crashes](/incidents/image-pull-failures/) — Trace image pull rejections caused by missing VPC routing, IAM permission limits, or private subnet misconfigurations.
+- **Evidence of completion**: Identification of `FailedScheduling` events in `kubectl describe pod` and node draining condition blocks.
+- **Observable capability**: You can diagnose compute provisioning deadlocks, identify tag mismatches on VPC subnets, and configure PodDisruptionBudgets that prevent consolidation stalls.
+- **What comes next**: Mastering the diagnostic telemetry and health check patterns in [Stage 5: Investigate](#stage-5-investigate--cluster-telemetry-and-health-probes).
+
+### Stage 5: Investigate — Cluster Telemetry and Health Probes
+
+*Diagnose container lifecycle problems, failing health probes, and graceful termination hooks.*
+
+- **What you'll understand**: Pod lifecycle phase transitions (`Pending`, `Running`, `CrashLoopBackOff`), startup/liveness/readiness probe contracts, and coordinating SIGTERM signals during pod evictions.
+- **What you must already know**: `kubectl describe`, `kubectl logs`, and container process lifecycle.
+- **Documentation and practices to apply**:
+  - [Handle SIGTERM in every container](/practices/handle-sigterm/) — Coordinate container graceful shutdown with Kubernetes preStop hooks and termination grace periods.
+  - [Configure container probes properly](/practices/eks-probes/) — Distinguish startup, readiness, and liveness probes to prevent cascading reboot loops.
+- **Practical activity**: Inspect a failing Pod using `kubectl describe pod` and `kubectl logs --previous`, identify whether a liveness probe failed vs an application crash, and implement proper probe timing.
+- **Evidence of completion**: Diagnostic report differentiating probe failures from application crashes with zero false-positive container restarts.
+- **Observable capability**: You can debug any failing Kubernetes workload within minutes and design health probes that protect service availability during rolling deployments.
+- **What comes next**: Hardening cluster security, IAM least-privilege, and resource rightsizing in [Stage 6: Secure and Optimize](#stage-6-secure-and-optimize--pod-identity-secrets-and-resource-limits).
+
+### Stage 6: Secure and Optimize — Pod Identity, Secrets, and Resource Limits
+
+*Harden cluster security boundaries, isolate workload credentials, and prevent noisy-neighbor resource starvation.*
+
+- **What you'll understand**: EKS Pod Identity architecture vs legacy IRSA; dynamic credential delivery without hardcoded keys; external secret synchronization; CPU/memory request and limit rightsizing to prevent OOM kills and CPU throttling.
+- **What you must already know**: AWS IAM roles, Kubernetes ServiceAccounts, Linux cgroups.
+- **Documentation to read**:
+  - [EKS Pod Identity: Grant IAM roles to Pods](/eks/pod-identity/) — Associate IAM roles with Kubernetes service accounts using EKS Pod Identity associations and credential daemon architecture.
+  - [Deliver secrets to ECS and EKS workloads safely](/security/secrets/) — Retrieve secrets from AWS Secrets Manager and SSM Parameter Store without environment variable leakage.
+  - [Set container CPU and memory requests and limits](/practices/eks-requests-limits/) — Establish resource request baselines to ensure reliable scheduling and avoid CPU throttling.
+- **Practical activity**: Create an EKS Pod Identity association binding an IAM role to a Kubernetes service account, verify credential rotation from inside the container, and set container resource requests matching observed CloudWatch metrics.
+- **Evidence of completion**: Verified STS credentials issued via EKS Pod Identity agent; container metrics showing zero CPU throttling and zero memory pressure evictions.
+- **Observable capability**: You can enforce fine-grained IAM least-privilege for containerized workloads without IAM access keys, securely deliver secrets, and size resource requests accurately.
+- **What comes next**: Executing zero-downtime cluster upgrades and Day-2 operations in [Stage 7: Production Readiness](#stage-7-production-readiness--cluster-upgrades-and-day-2-operations).
+
+### Stage 7: Production Readiness — Cluster Upgrades and Day-2 Operations
+
+*Master zero-downtime cluster maintenance, version currency, and production governance.*
+
+- **What you'll understand**: The 3-stage EKS upgrade sequence (Control Plane, Add-ons, Worker Nodes); control plane vs data plane version skew rules; PodDisruptionBudget requirements; avoiding EKS Extended Support price increases.
+- **What you must already know**: Successful completion of Stages 1 through 6.
+- **Documentation to read**:
+  - [Upgrading an Amazon EKS Cluster: Control Plane, Add-ons and Nodes](/eks/cluster-upgrades/) — The three-stage upgrade sequence, control plane vs. data plane availability, PodDisruptionBudgets, and avoiding the Extended Support price hike.
+- **Practical validation**: Execute an EKS cluster minor version upgrade following the 3-stage sequence, updating kube-system add-ons and rolling worker nodes with zero application downtime.
+- **Evidence of completion**: Upgraded cluster control plane and worker nodes verified via `kubectl version` and `kubectl get nodes`, with continuous 100% application uptime recorded during the migration.
+- **Observable capability**: You can execute zero-downtime EKS cluster upgrades, manage managed add-on compatibility, and govern enterprise production Kubernetes clusters on AWS.
 
 ---
 
 ## All EKS Lessons and Labs
 
-| Page | Type | Description |
+| Page | Stage & Type | What you'll learn |
 |---|---|---|
-| [Lab: your first deployment on EKS Auto Mode](/eks/auto-mode-first-deployment/) | Lab | Deploy a sample application on a live cluster |
-| [What EKS Auto Mode runs for you](/eks/auto-mode-components/) | Lesson | Architecture and managed control-plane components |
-| [Kubernetes workloads: Pods, Deployments and Services](/eks/workloads/) | Lesson | Declarative manifests, rollouts, selectors, and troubleshooting |
-| [EKS networking: VPC CNI and Pod IP allocation](/eks/networking-vpc-cni/) | Lesson | ENIs, IP allocation, prefix delegation, and exhaustion |
-| [EKS load balancing: Services, Ingress, ALB and NLB](/eks/load-balancing/) | Lesson | LoadBalancer Services, ALBs, NLBs, and Gateway API |
-| [Cross-VPC service networking with Amazon VPC Lattice and Gateway API](/eks/gateway-api-vpc-lattice/) | Lesson | Service mesh across VPCs and accounts with Gateway API |
-| [EKS Pod Identity: Grant IAM roles to Pods](/eks/pod-identity/) | Lesson | Pod Identity associations and credential daemon architecture |
-| [EKS persistent storage: EBS volumes and StorageClasses](/eks/storage-ebs/) | Lesson | EBS CSI driver, StorageClasses, PVCs, and VolumeAttachments |
-| [Stateful workloads on Amazon EKS: StatefulSets, Multi-AZ storage, and EFS](/eks/stateful-workloads/) | Lesson | StatefulSets, volumeClaimTemplates, and Amazon EFS shared storage |
-| [Autoscale EKS Pods with Horizontal Pod Autoscaler](/eks/pod-autoscaling/) | Lesson | HPA algorithms, Metrics Server, and stabilization windows |
-| [Configuring compute in EKS Auto Mode: NodePools and NodeClasses](/eks/auto-mode-nodepools/) | Lesson | Declarative NodePools, NodeClasses, limits, disruption, and custom node roles |
-| [Event-driven autoscaling on Amazon EKS with KEDA and Amazon SQS](/eks/keda-autoscaling/) | Lesson | Queue-depth autoscaling, external metrics, and scale-to-zero |
-| [Upgrading an Amazon EKS Cluster: Control Plane, Add-ons and Nodes](/eks/cluster-upgrades/) | Lesson | 3-stage upgrade sequence, control plane vs data plane availability, PDBs, and costs |
+| [What EKS Auto Mode runs for you](/eks/auto-mode-components/) | Stage 1 (Lesson) | Architecture and managed control-plane components |
+| [Kubernetes workloads: Pods, Deployments and Services](/eks/workloads/) | Stage 1 (Lesson) | Declarative manifests, rollouts, selectors, and troubleshooting |
+| [Lab: your first deployment on EKS Auto Mode](/eks/auto-mode-first-deployment/) | Stage 2 (Lab) | Deploy a sample application on a live cluster |
+| [EKS networking: VPC CNI and Pod IP allocation](/eks/networking-vpc-cni/) | Stage 3 (Lesson) | ENIs, IP allocation, prefix delegation, and exhaustion |
+| [EKS load balancing: Services, Ingress, ALB and NLB](/eks/load-balancing/) | Stage 3 (Lesson) | LoadBalancer Services, ALBs, NLBs, and Gateway API |
+| [Cross-VPC service networking with Amazon VPC Lattice and Gateway API](/eks/gateway-api-vpc-lattice/) | Stage 3 (Lesson) | Service mesh across VPCs and accounts with Gateway API |
+| [EKS persistent storage: EBS volumes and StorageClasses](/eks/storage-ebs/) | Stage 3 (Lesson) | EBS CSI driver, StorageClasses, PVCs, and VolumeAttachments |
+| [Stateful workloads on Amazon EKS: StatefulSets, Multi-AZ storage, and EFS](/eks/stateful-workloads/) | Stage 3 (Lesson) | StatefulSets, volumeClaimTemplates, and Amazon EFS shared storage |
+| [Autoscale EKS Pods with Horizontal Pod Autoscaler](/eks/pod-autoscaling/) | Stage 3 (Lesson) | HPA algorithms, Metrics Server, and stabilization windows |
+| [Configuring compute in EKS Auto Mode: NodePools and NodeClasses](/eks/auto-mode-nodepools/) | Stage 3 (Lesson) | Declarative NodePools, NodeClasses, limits, disruption, and custom node roles |
+| [Event-driven autoscaling on Amazon EKS with KEDA and Amazon SQS](/eks/keda-autoscaling/) | Stage 3 (Lesson) | Queue-depth autoscaling, external metrics, and scale-to-zero |
+| [EKS Pod Identity: Grant IAM roles to Pods](/eks/pod-identity/) | Stage 6 (Lesson) | Pod Identity associations and credential daemon architecture |
+| [Upgrading an Amazon EKS Cluster: Control Plane, Add-ons and Nodes](/eks/cluster-upgrades/) | Stage 7 (Lesson) | 3-stage upgrade sequence, control plane vs data plane availability, PDBs, and costs |
 
-## Elsewhere on the site
+---
 
-Incidents, best practices and labs filed in other sections that cover this service. This list is generated from each page's metadata, so it stays complete.
+## Elsewhere on the Site
+
+Incidents, best practices, and companion labs filed in other sections that cover Amazon EKS:
 
 <ServicePages domain="eks" />
+
+---
 
 For everything else, the [Amazon EKS Best Practices Guide](https://docs.aws.amazon.com/eks/latest/best-practices/introduction.html) in the AWS documentation is the authoritative reference.

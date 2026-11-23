@@ -1,13 +1,13 @@
 ---
 title: AWS Elastic Beanstalk
-description: Running containers with Elastic Beanstalk, including the newer Beanstalk Cluster environments on Amazon EKS. What exists today, what we've measured, and what's coming.
+description: Master containerized application delivery with AWS Elastic Beanstalk. Comparative evaluation of Beanstalk Standard (EC2 ASG) vs. Beanstalk Cluster (Amazon EKS Auto Mode), deployment policies, engine diagnostics, and migration to Amazon ECS.
 sidebar:
   order: 0
   label: Overview
 atlas:
   type: meta
   status: draft
-  last_reviewed: 2026-11-20
+  last_reviewed: 2026-11-23
   references:
     - title: What is AWS Elastic Beanstalk?
       url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html
@@ -21,46 +21,131 @@ atlas:
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
-## In this section
+AWS Elastic Beanstalk is an application-layer Platform as a Service (PaaS) that provisions and operates the underlying AWS infrastructure required to run web applications. Within Container Atlas, Elastic Beanstalk is positioned as a **comparative PaaS track**: evaluating the trade-offs between managed platform abstractions and native container orchestrators (Amazon ECS and Amazon EKS), and providing clear architectural migration paths when applications outgrow PaaS constraints.
 
-| Page | Type | Runs |
+The [roadmap](/roadmap/#elastic-beanstalk) lists every Elastic Beanstalk competency and where each is taught.
+
+---
+
+## Two Kinds of Environment: Architecture & Cost Models
+
+Elastic Beanstalk offers two fundamentally different container runtimes:
+
+| Architectural Dimension | Beanstalk Standard | Beanstalk Cluster |
 |---|---|---|
-| [Lab: your first Beanstalk Cluster environment](/elastic-beanstalk/cluster-first-environment/) | Lab | Your AWS account, about US$0.50 plus up to about US$1.00 while Beanstalk keeps its cluster |
-| [Lab: your first Beanstalk Standard environment](/elastic-beanstalk/standard-first-environment/) | Lab | Your AWS account, about US$0.10 |
-| [Beanstalk Standard deployment strategies and platform hooks](/elastic-beanstalk/standard-deployments-and-hooks/) | Lesson | Read-only |
-| [Beanstalk Cluster architecture, EKS Auto Mode, and lifecycle costs](/elastic-beanstalk/cluster-architecture-and-economics/) | Lesson | Read-only |
-| [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/) | Guide (draft) | Read-only |
+| **Underlying Infrastructure** | Dedicated EC2 instances in an Auto Scaling Group running Docker daemon | Amazon EKS cluster running with EKS Auto Mode, shared across environments |
+| **Capacity Management** | You configure EC2 instance counts, instance types, and scaling triggers | EKS Auto Mode dynamically provisions and sizes worker nodes; you set replica counts |
+| **Control & Visibility** | Direct SSH access, custom `.ebextensions`, and platform lifecycle hooks | Managed Kubernetes abstractions; no direct cluster or Kubernetes version selection |
+| **Base Pricing** | No additional Beanstalk fee; you pay standard EC2 and ALB rates | No additional Beanstalk fee, but you pay for the EKS cluster fee and worker node compute |
+| **Termination Lag** | Environment terminates within minutes; billing stops immediately | EKS cluster remains provisioned for **~3 hours** after last environment termination |
 
-## Elsewhere on the site
+---
 
-Incidents, best practices and labs filed in other sections that cover this service. This list is generated from each page's metadata, so it stays complete.
+## The 6-Stage Elastic Beanstalk Engineering Roadmap
+
+Follow this progressive engineering progression from PaaS evaluation through dual-runtime deployment, deployment policy operations, engine log diagnostics, and eventual migration to Amazon ECS.
+
+### Stage 1: Understand — PaaS Abstraction vs. Native Orchestration
+
+*Evaluate the trade-offs between PaaS convenience and native container orchestration before choosing a platform.*
+
+- **What you'll understand**: How Elastic Beanstalk abstracts container infrastructure; the architectural divide between Beanstalk Standard (EC2 ASG) and Beanstalk Cluster (EKS Auto Mode); hidden infrastructure costs; when PaaS velocity outweighs orchestrator flexibility.
+- **What you must already know**: Virtual machines vs container orchestrator mental models, basic HTTP load balancing, and AWS IAM roles.
+- **Documentation to read**:
+  - [Beanstalk Cluster architecture, EKS Auto Mode, and lifecycle costs](/elastic-beanstalk/cluster-architecture-and-economics/) — Architectural comparison, EKS Auto Mode control plane, and the ~3-hour cluster retention fee.
+  - [Choosing an AWS container service](/architecture/choosing-a-service/) — Deciding between Beanstalk, ECS, EKS, and Lambda.
+- **Practical activity**: Review an application's scaling and compliance requirements against Beanstalk's operational boundaries (e.g. lack of direct Kubernetes API access in Cluster Mode, single-instance deployment defaults).
+- **Evidence of completion**: A documented architectural comparison justifying either Beanstalk adoption or direct deployment to Amazon ECS.
+- **Observable capability**: You can articulate the architectural trade-offs between Beanstalk Standard, Beanstalk Cluster, and native container orchestrators.
+- **What comes next**: Hands-on evaluation of both environments in [Stage 2: Build and Evaluate](#stage-2-build-and-evaluate--deploying-standard-and-cluster-environments).
+
+### Stage 2: Build and Evaluate — Deploying Standard and Cluster Environments
+
+*Deploy sample containerized applications to both Beanstalk runtimes and observe provisioning dynamics.*
+
+- **What you'll understand**: Launching containerized environments via the AWS Management Console and AWS CLI (`eb create`); package structure (`Dockerrun.aws.json`); CLI requirements (AWS CLI 2.36.47+ for Cluster Mode).
+- **What you must already know**: Stage 1 architecture, AWS CLI configured.
+- **Practical labs**:
+  - [Lab: your first Beanstalk Cluster environment](/elastic-beanstalk/cluster-first-environment/) — Deploy a containerized application to Beanstalk Cluster running on EKS Auto Mode (~US$0.50 plus up to ~US$1.00 while cluster persists, ~20 minutes).
+  - [Lab: your first Beanstalk Standard environment](/elastic-beanstalk/standard-first-environment/) — Deploy a containerized application to Beanstalk Standard running on dedicated EC2 instances (~US$0.10, ~15 minutes).
+- **Evidence of completion**: Verified public HTTP endpoints responding with 200 OK from both Beanstalk environments.
+- **Observable capability**: You can provision both Standard and Cluster environments, deploy containerized workloads, and observe differences in startup latency and compute provisioning.
+- **What comes next**: Operating deployment policies and platform hooks in [Stage 3: Operate and Deploy](#stage-3-operate-and-deploy--deployment-policies-and-platform-hooks).
+
+### Stage 3: Operate and Deploy — Deployment Policies and Platform Hooks
+
+*Configure zero-downtime deployment policies and custom platform lifecycle hooks on Beanstalk.*
+
+- **What you'll understand**: The four deployment policies (All-at-Once, Rolling, Rolling with Additional Batch, Immutable); why All-at-Once default creates production downtime; platform hook lifecycle directories (`.platform/hooks/prebuild`, `predeploy`, `postdeploy`).
+- **What you must already know**: Stage 2 deployment experience, bash scripting, HTTP health checks.
+- **Documentation to read**:
+  - [Beanstalk Standard deployment strategies and platform hooks](/elastic-beanstalk/standard-deployments-and-hooks/) — Detailed analysis of rolling and immutable deployment mechanics, batch sizing calculations, and platform hook execution order.
+- **Practical activity**: Update a Beanstalk Standard environment from All-at-Once to Rolling with Additional Batch, add a custom `.platform/hooks/predeploy` script, and deploy an application update under simulated traffic.
+- **Evidence of completion**: Zero HTTP 502 errors recorded during an active deployment update under load.
+- **Observable capability**: You can configure production-safe deployment policies on Elastic Beanstalk and execute custom container preparation logic via platform hooks.
+- **What comes next**: Investigating and reproducing deployment failures and quota hangs in [Stage 4: Break and Investigate](#stage-4-break-and-investigate--failure-modes-and-engine-log-forensics).
+
+### Stage 4: Break and Investigate — Failure Modes and Engine Log Forensics
+
+*Intentionally reproduce realistic Beanstalk deployment failures and master instance engine log diagnostics.*
+
+- **What you'll understand**: Why broken releases report false-positive success under All-at-Once; how Immutable deployments hang indefinitely when EC2 quotas are exhausted; how health check deadlocks trigger automatic rollbacks; decoding `/var/log/eb-engine.log`.
+- **What you must already know**: Stage 3 deployment policies, AWS EC2 service quotas.
+- **Failure reproductions to inspect and reproduce**:
+  - [Deploy that succeeded: All-at-Once outage](/incidents/beanstalk-deploy-that-succeeded/) — Broken release reported as success while 92 of 98 user requests fail with HTTP 502.
+  - [Immutable deployment stuck: Quota exhaustion](/incidents/beanstalk-immutable-stuck/) — Immutable deployment hangs when the Auto Scaling Group cannot launch a temporary batch due to account instance limits.
+  - [Release never live: Health check deadlock](/incidents/beanstalk-release-never-live/) — Cluster deployment rejected and rolled back automatically after failing application health checks.
+- **Evidence of completion**: Identification of root causes in `/var/log/eb-engine.log` and environment health events.
+- **Observable capability**: You can extract engine logs, diagnose false-positive deployment successes, and resolve stuck immutable deployments systematically.
+- **What comes next**: Managing IAM roles, instance sizing, and zombie infrastructure costs in [Stage 5: Secure and Optimize](#stage-5-secure-and-optimize--service-roles-and-cost-lifecycle-management).
+
+### Stage 5: Secure and Optimize — Service Roles and Cost Lifecycle Management
+
+*Harden IAM permissions and eliminate zombie infrastructure billing from terminated environments.*
+
+- **What you'll understand**: Elastic Beanstalk service roles (`aws-elasticbeanstalk-service-role`), EC2 instance profiles, managing the ~3-hour cluster retention fee on terminated Cluster environments, terminating orphaned security groups and load balancers.
+- **What you must already know**: AWS IAM, AWS Billing Console, resource tagging.
+- **Key optimizations**:
+  - Audit environment IAM roles to ensure container workloads cannot assume full administrative access.
+  - Right-size EC2 instance types on Standard environments to avoid over-provisioning for low-traffic services.
+  - Monitor AWS Cost Explorer for trailing EKS cluster charges (~3 hours) following Cluster environment deletion.
+- **Practical activity**: Audit IAM permissions for an environment instance profile, restrict S3 bucket access, and track infrastructure teardown in Cost Explorer.
+- **Evidence of completion**: Verification that terminating a Beanstalk environment leaves zero orphaned security groups or runaway compute resources.
+- **Observable capability**: You can enforce least-privilege IAM security for Beanstalk workloads and manage the full cost lifecycle of PaaS infrastructure.
+- **What comes next**: Migrating legacy Beanstalk workloads to native Amazon ECS in [Stage 6: Production Migration](#stage-6-production-migration--transitioning-to-amazon-ecs).
+
+### Stage 6: Production Migration — Transitioning to Amazon ECS
+
+*Migrate legacy Beanstalk container applications to native Amazon ECS with AWS Fargate.*
+
+- **What you'll understand**: When an application has outgrown Elastic Beanstalk (inflexible deployment policies, lack of sidecar support, rigid scaling, custom hook fragility); mapping `Dockerrun.aws.json` to ECS Task Definitions; decoupling Application Load Balancers; setting up ECS deployment circuit breakers.
+- **What you must already know**: Stages 1 through 5, Amazon ECS core concepts ([ECS Concepts](/ecs/concepts/)).
+- **Capstone migration guide**:
+  - [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/) — Step-by-step transition: converting container definitions, decoupling routing, migrating environment variables to Secrets Manager, and executing blue/green DNS cutover.
+- **Practical validation**: Execute a complete migration of a containerized application from Beanstalk Standard to Amazon ECS on Fargate, verifying identical functionality with improved deployment control and lower baseline cost.
+- **Evidence of completion**: Successful DNS cutover to an ECS service with verified automated circuit breaker rollbacks and full task isolation.
+- **Observable capability**: You can plan and execute seamless production migrations from Elastic Beanstalk to modern, enterprise-ready Amazon ECS architectures.
+
+---
+
+## All Elastic Beanstalk Lessons, Labs, and Guides
+
+| Page | Stage & Type | Focus |
+|---|---|---|
+| [Beanstalk Cluster architecture, EKS Auto Mode, and lifecycle costs](/elastic-beanstalk/cluster-architecture-and-economics/) | Stage 1 (Lesson) | EKS Auto Mode control plane, cluster sharing, 3-hour retention fees |
+| [Lab: your first Beanstalk Cluster environment](/elastic-beanstalk/cluster-first-environment/) | Stage 2 (Lab) | Deploy to Beanstalk Cluster on EKS, verify CLI requirements |
+| [Lab: your first Beanstalk Standard environment](/elastic-beanstalk/standard-first-environment/) | Stage 2 (Lab) | Deploy to Beanstalk Standard on EC2, observe all-at-once behavior |
+| [Beanstalk Standard deployment strategies and platform hooks](/elastic-beanstalk/standard-deployments-and-hooks/) | Stage 3 (Lesson) | Rolling and immutable deployment policies, platform hook lifecycle |
+| [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/) | Stage 6 (Guide) | Architectural migration: converting manifests, decoupling ALBs, cutover |
+
+---
+
+## Elsewhere on the Site
+
+Incidents, best practices, and companion guides filed in other sections that cover Elastic Beanstalk:
 
 <ServicePages domain="elastic-beanstalk" />
 
-## Two kinds of environment
+---
 
-According to the [Beanstalk Cluster architecture](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster-concepts.html) page (checked 2026-11-20):
-
-| | Beanstalk Standard | Beanstalk Cluster |
-|---|---|---|
-| **Runs on** | EC2 instances in an Auto Scaling group dedicated to the environment | Container images on an Amazon EKS cluster that Elastic Beanstalk creates and operates, and that several environments can share |
-| **Capacity** | You set instance counts | Amazon EKS Auto Mode adds and removes nodes; you set application replica counts |
-| **What you don't choose** | | The cluster, which cluster an environment runs on, or its Kubernetes version |
-
-There is **no additional charge** for Elastic Beanstalk itself; you pay for the resources it creates ([pricing](https://aws.amazon.com/elasticbeanstalk/pricing/)). For Beanstalk Cluster, that includes the EKS cluster those environments run on.
-
-## Already on the site
-
-- [Choosing an AWS container service](/architecture/choosing-a-service/) compares Elastic Beanstalk with ECS, EKS and the others.
-- [Lab: your first deployment with ECS Express Mode](/ecs/express-first-deployment/) shows a similar "give it a container" experience on plain ECS.
-- [Lab: your first deployment on EKS Auto Mode](/eks/auto-mode-first-deployment/) shows the EKS Auto Mode layer that Beanstalk Cluster runs on.
-
-## Facts we've checked
-
-- A Cluster environment's EKS cluster stays for **about three hours** after its last environment is terminated, and its nodes kept running in our test. You pay for that time ([lab](/elastic-beanstalk/cluster-first-environment/), 2026-11-20).
-- A release that never passes its health checks never takes traffic, and Beanstalk **rolls it back** after a timeout. We observed this; the Beanstalk Cluster docs we read don't describe it.
-- Creating Cluster environments from the CLI needs **AWS CLI 2.36.47 or later**.
-
-- With default settings, a Standard environment deploys **all at once**: a healthy release gave about 19 seconds of 502 errors, and a broken one was reported as a success while 92 of 98 requests failed ([Standard lab](/elastic-beanstalk/standard-first-environment/), 2026-11-20).
-
-The [roadmap](/roadmap/#elastic-beanstalk) lists every Elastic Beanstalk competency and where each one is taught.
+Authoritative documentation: [AWS Elastic Beanstalk Developer Guide](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html).
