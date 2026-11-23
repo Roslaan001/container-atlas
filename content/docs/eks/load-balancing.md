@@ -288,17 +288,17 @@ Gateway API resources require Custom Resource Definitions (CRDs) in the `gateway
      ```
 
 2. **EKS Auto Mode Clusters**:
-   - In EKS Auto Mode, simply activating Elastic Load Balancing (`elasticLoadBalancing: { enabled: true }`) enables the built-in controller for Ingress and Service resources, but **does not** automatically install or manage Gateway API CRDs.
-   - Gateway API enablement and CRD lifecycle management are governed by the dedicated configuration parameter: `kubernetesNetworkConfig.elasticLoadBalancing.gatewayApi.crds.managed` (see [AWS documentation: Configure the Kubernetes Gateway API in EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-gateway-api.html)).
-   - **`gatewayApi.crds.managed: true` (AWS-Managed)**: AWS automatically installs, upgrades, and manages the lifecycle of the standard Gateway API CRDs (`gatewayclasses`, `gateways`, `httproutes`, `grpcroutes`, `referencegrants`, `tcproutes`, `udproutes`) at Gateway API `v1`. If your cluster already has Gateway API CRDs installed, they must be at `v1`. If they are at an earlier version (such as legacy `v1alpha2` or `v1beta1`), the EKS API rejects the update and makes no changes.
-   - **`gatewayApi.crds.managed: false` (User-Managed / Default if omitted)**: AWS will not install or modify Gateway API CRDs. Cluster operators retain full manual control over installing and upgrading specific CRD versions via GitOps or `kubectl apply`. This ensures third-party controllers (such as Envoy Gateway or Istio) can coexist without AWS overwriting CRD schemas.
-   - To enable AWS-managed Gateway API CRDs via the AWS CLI:
+   - Activating Elastic Load Balancing (`elasticLoadBalancing: { enabled: true }`) enables the core Auto Mode load-balancing capability (for Ingress and Service resources), but it **does not automatically install or manage Gateway API CRDs**, nor does it turn on Gateway API.
+   - You enable the Kubernetes Gateway API on an EKS Auto Mode cluster through the `gatewayApi.crds.managed` field under `kubernetesNetworkConfig.elasticLoadBalancing` (see [AWS documentation: Configure the Kubernetes Gateway API in EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-gateway-api.html)). The presence of this configuration is what turns Gateway API on, and its value specifies who owns the CRD lifecycle:
+     - **`gatewayApi.crds.managed: true` (Managed)**: AWS installs, upgrades, and manages the lifecycle of the standard Gateway API CRDs (`gatewayclasses`, `gateways`, `httproutes`, `grpcroutes`, `referencegrants`, `tcproutes`, `udproutes`) at Gateway API `v1` on your behalf. If your cluster already has Gateway API CRDs installed, they must already be at `v1`; if they are at an earlier version (such as legacy `v1alpha2` or `v1beta1`), the operation is rejected and no changes are made to prevent breaking existing components.
+     - **`gatewayApi.crds.managed: false` (Unmanaged)**: Turns Gateway API on while keeping ownership of the CRDs with the cluster operator. AWS will not install, update, or modify Gateway API CRDs; you install and upgrade them yourself via GitOps or `kubectl apply`. This allows third-party controllers (such as Envoy Gateway or Istio) to coexist without AWS overwriting schemas, and provides a gradual path if migrating existing Gateway API setups.
+   - To enable Gateway API with AWS-managed CRDs via the AWS CLI:
      ```bash
      aws eks update-cluster-config \
        --name my-cluster \
        --kubernetes-network-config '{"elasticLoadBalancing":{"enabled":true,"gatewayApi":{"crds":{"managed":true}}}}'
      ```
-   - To return CRD lifecycle ownership to cluster operators (unmanaged mode):
+   - To enable Gateway API while retaining operator CRD ownership (unmanaged mode):
      ```bash
      aws eks update-cluster-config \
        --name my-cluster \
@@ -307,7 +307,7 @@ Gateway API resources require Custom Resource Definitions (CRDs) in the `gateway
 
 > [!IMPORTANT]
 > **Pre-Flight Verification and Prerequisites**:
-> 1. **Auto Mode Requirement**: The cluster must have EKS Auto Mode and Elastic Load Balancing enabled (`elasticLoadBalancing.enabled: true`).
+> 1. **Auto Mode Requirement**: The cluster must have EKS Auto Mode and Elastic Load Balancing enabled (`elasticLoadBalancing.enabled: true`), and Gateway API must be explicitly activated by setting `gatewayApi.crds.managed` to either `true` or `false`.
 > 2. **CRD Conflict Prevention**: If you previously installed user-managed or older experimental Gateway API CRDs (such as `v1alpha2` or `v1beta1`), you must upgrade them to `v1` before switching `gatewayApi.crds.managed` to `true`, otherwise the EKS API update will be rejected.
 > 3. **Verify CRD Presence**: Always verify that the Gateway API CRDs exist in your cluster before applying any `GatewayClass`, `Gateway`, or `HTTPRoute` manifests:
 >    ```bash
