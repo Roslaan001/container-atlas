@@ -462,3 +462,91 @@ describe('ECS curriculum technical depth and operational accuracy', () => {
 		assert.match(incidentDoc!.body, /failedTasks 3/, 'Must capture failure threshold');
 	});
 });
+
+describe('AWS Batch curriculum technical depth and operational accuracy', () => {
+	const batchComps = allComps.filter((c) => c.domain === 'batch');
+	const archDoc = publishedDocs.find((p) => p.url === '/batch/architecture/');
+	const allocDoc = publishedDocs.find((p) => p.url === '/batch/allocation-strategies/');
+	const arrayDoc = publishedDocs.find((p) => p.url === '/batch/array-jobs/');
+	const fargateDoc = publishedDocs.find((p) => p.url === '/batch/fargate-vs-ec2/');
+	const spotDoc = publishedDocs.find((p) => p.url === '/batch/spot-interruption/');
+	const tshootDoc = publishedDocs.find((p) => p.url === '/batch/troubleshooting/');
+	const mnpDoc = publishedDocs.find((p) => p.url === '/batch/multi-node-parallel/');
+	const crashIncidentDoc = publishedDocs.find((p) => p.url === '/incidents/batch-exit-code-failure/');
+
+	test('all 9 AWS Batch competencies are registered in competency catalog', () => {
+		assert.equal(batchComps.length, 9, `Expected 9 AWS Batch competencies, found ${batchComps.length}`);
+	});
+
+	test('all 9 AWS Batch competencies have published content', () => {
+		for (const comp of batchComps) {
+			const pages = pagesByCompetency.get(comp.id) ?? [];
+			const status = classifyCompetency(pages);
+			assert.notEqual(
+				status.type,
+				'planned',
+				`Batch competency ${comp.id} ("${comp.title}") has no published content and was marked planned`,
+			);
+		}
+	});
+
+	test('architecture documents control plane, scheduler loop, and job state machine', () => {
+		assert.ok(archDoc, 'batch/architecture lesson must exist');
+		assert.match(archDoc!.body, /SUBMITTED.*PENDING.*RUNNABLE.*STARTING.*RUNNING/s, 'Must document job state lifecycle');
+		assert.match(archDoc!.body, /Compute Environment/, 'Must document Compute Environments');
+		assert.match(archDoc!.body, /Job Queue/, 'Must document Job Queues');
+		assert.match(archDoc!.body, /Job Definition/, 'Must document Job Definitions');
+	});
+
+	test('allocation-strategies documents progressive on-demand and spot optimization', () => {
+		assert.ok(allocDoc, 'batch/allocation-strategies lesson must exist');
+		assert.match(allocDoc!.body, /BEST_FIT_PROGRESSIVE/, 'Must explain BEST_FIT_PROGRESSIVE');
+		assert.match(allocDoc!.body, /SPOT_CAPACITY_OPTIMIZED/, 'Must explain SPOT_CAPACITY_OPTIMIZED');
+		assert.match(allocDoc!.body, /SPOT_PRICE_CAPACITY_OPTIMIZED/, 'Must explain SPOT_PRICE_CAPACITY_OPTIMIZED');
+		assert.match(allocDoc!.body, /optimal/, 'Must document optimal instance type keyword');
+	});
+
+	test('array-jobs documents AWS_BATCH_JOB_ARRAY_INDEX, dependencies, and real log evidence', () => {
+		assert.ok(arrayDoc, 'batch/array-jobs lesson must exist');
+		assert.match(arrayDoc!.body, /AWS_BATCH_JOB_ARRAY_INDEX/, 'Must document AWS_BATCH_JOB_ARRAY_INDEX');
+		assert.match(arrayDoc!.body, /arrayProperties/, 'Must document arrayProperties parameter');
+		assert.match(arrayDoc!.body, /N_TO_N/, 'Must document N_TO_N dependencies');
+		assert.match(arrayDoc!.body, /SEQUENTIAL/, 'Must document SEQUENTIAL dependencies');
+	});
+
+	test('fargate-vs-ec2 documents compute models, GPU limits, and storage constraints', () => {
+		assert.ok(fargateDoc, 'batch/fargate-vs-ec2 lesson must exist');
+		assert.match(fargateDoc!.body, /16 vCPU/, 'Must document Fargate vCPU limit');
+		assert.match(fargateDoc!.body, /200 GiB/, 'Must document Fargate ephemeral storage expansion limit');
+		assert.match(fargateDoc!.body, /GPU/, 'Must document GPU compute constraints');
+	});
+
+	test('spot-interruption documents 2-minute warnings and evaluateOnExit retry rules', () => {
+		assert.ok(spotDoc, 'batch/spot-interruption lesson must exist');
+		assert.match(spotDoc!.body, /evaluateOnExit/, 'Must document evaluateOnExit retry rules');
+		assert.match(spotDoc!.body, /attemptDurationSeconds/, 'Must document job timeout setting');
+		assert.match(spotDoc!.body, /checkpoint/i, 'Must explain checkpointing strategy');
+	});
+
+	test('troubleshooting playbook documents exit code decoding and network routing', () => {
+		assert.ok(tshootDoc, 'batch/troubleshooting lesson must exist');
+		assert.match(tshootDoc!.body, /137/, 'Must document exit code 137 OOM-killer');
+		assert.match(tshootDoc!.body, /139/, 'Must document exit code 139 segfault');
+		assert.match(tshootDoc!.body, /143/, 'Must document exit code 143 SIGTERM');
+		assert.match(tshootDoc!.body, /CannotPullContainerError/, 'Must explain image pull failures');
+	});
+
+	test('multi-node-parallel documents main-worker coordination and EFA networking', () => {
+		assert.ok(mnpDoc, 'batch/multi-node-parallel lesson must exist');
+		assert.match(mnpDoc!.body, /AWS_BATCH_JOB_MAIN_NODE_INDEX/, 'Must document main node index');
+		assert.match(mnpDoc!.body, /nodeProperties/, 'Must explain nodeProperties schema');
+		assert.match(mnpDoc!.body, /Elastic Fabric Adapter/, 'Must explain EFA networking');
+	});
+
+	test('batch exit code failure incident documents real container crash and log evidence', () => {
+		assert.ok(crashIncidentDoc, 'batch-exit-code-failure incident must exist');
+		assert.match(crashIncidentDoc!.body, /Essential container in task exited/, 'Must document statusReason');
+		assert.match(crashIncidentDoc!.body, /exitCode.*1/i, 'Must document exit code 1');
+		assert.match(crashIncidentDoc!.body, /evaluateOnExit/, 'Must explain fail-fast prevention');
+	});
+});

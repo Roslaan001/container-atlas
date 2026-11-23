@@ -1,6 +1,6 @@
 - id: batch.concepts.architecture
   title: Explain AWS Batch's building blocks
-  outcome: Explain how compute environments, job queues and job definitions fit together, and when Batch is a better fit than plain ECS tasks or Kubernetes Jobs.
+  outcome: Explain how compute environments, job queues, job definitions, and the scheduler loop fit together, and when Batch is a better fit than plain ECS tasks or Kubernetes Jobs.
   domain: batch
   level: beginner
   roles: [developer, devops, platform, architect]
@@ -14,10 +14,58 @@
   roles: [developer, devops, platform]
   requires: [batch.concepts.architecture]
 
+- id: batch.allocation.strategies
+  title: Configure compute allocation strategies
+  outcome: Compare BEST_FIT, BEST_FIT_PROGRESSIVE, SPOT_CAPACITY_OPTIMIZED, and SPOT_PRICE_CAPACITY_OPTIMIZED to balance instance availability and Spot discount.
+  domain: batch
+  level: intermediate
+  roles: [devops, platform, architect, finops]
+  requires: [batch.concepts.architecture]
+
+- id: batch.jobs.array-processing
+  title: Orchestrate parameter sweeps with array jobs
+  outcome: Submit and monitor array jobs using AWS_BATCH_JOB_ARRAY_INDEX, control concurrency limits, and manage N_TO_N and SEQUENTIAL job dependencies.
+  domain: batch
+  level: intermediate
+  roles: [developer, devops, platform]
+  requires: [batch.deploy.first-job]
+
+- id: batch.compute.fargate-vs-ec2
+  title: Select between Fargate and EC2 compute environments
+  outcome: Evaluate workload requirements against Fargate vs EC2 constraints including GPU acceleration, EBS persistent volumes, cold start latency, and custom AMIs.
+  domain: batch
+  level: intermediate
+  roles: [architect, platform, finops]
+  requires: [batch.concepts.architecture]
+
+- id: batch.spot.interruption-resilience
+  title: Design Spot interruption resilient batch pipelines
+  outcome: Implement automated retries with evaluateOnExit, manage 2-minute interruption notices, and design idempotent jobs with S3 checkpointing.
+  domain: batch
+  level: advanced
+  roles: [devops, sre, platform, architect]
+  requires: [batch.allocation.strategies]
+
 - id: batch.diagnose.stuck-jobs
   title: Diagnose jobs stuck in RUNNABLE
-  outcome: Find out why AWS Batch jobs stay in RUNNABLE, from compute environment status, capacity and job requirements.
+  outcome: Find out why AWS Batch jobs stay in RUNNABLE, from compute environment status, capacity, and job requirements.
   domain: batch
   level: intermediate
   roles: [devops, sre, platform]
   requires: [batch.deploy.first-job]
+
+- id: batch.diagnose.playbook
+  title: Troubleshoot failed and crashing Batch jobs
+  outcome: Decode container exit codes, troubleshoot image pull errors, resolve network egress routing issues, and inspect CloudWatch log streams.
+  domain: batch
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [batch.diagnose.stuck-jobs]
+
+- id: batch.architecture.multi-node-parallel
+  title: Architect multi-node parallel distributed jobs
+  outcome: Design distributed MPI and GPU training workloads across main and child node ranges using Elastic Fabric Adapter (EFA) and cluster placement groups.
+  domain: batch
+  level: advanced
+  roles: [developer, architect, platform]
+  requires: [batch.compute.fargate-vs-ec2]

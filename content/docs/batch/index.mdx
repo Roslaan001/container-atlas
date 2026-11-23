@@ -1,13 +1,13 @@
 ---
 title: AWS Batch
-description: Running containerised batch jobs with AWS Batch. What exists today, what we've measured, and what's coming.
+description: Running containerised batch workloads with AWS Batch. Architecture, compute allocation, array jobs, Spot resilience, and operational diagnostics.
 sidebar:
   order: 0
   label: Overview
 atlas:
   type: meta
   status: draft
-  last_reviewed: 2026-11-20
+  last_reviewed: 2026-11-23
   references:
     - title: What is AWS Batch?
       url: https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html
@@ -19,24 +19,44 @@ atlas:
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
-The [roadmap](/roadmap/#batch) shows every Batch competency and where each one is taught.
+AWS Batch enables developers, data scientists, and engineers to easily and efficiently run hundreds of thousands of batch computing jobs on AWS.
 
-## In this section
+The [roadmap](/roadmap/#batch) tracks all AWS Batch competencies across developer, DevOps, SRE, and platform engineering roles.
 
-| Page | Type | Runs |
-|---|---|---|
-| [Lab: your first AWS Batch jobs on Fargate](/batch/first-job/) | Lab | Your AWS account, well under US$0.01 |
+---
 
-## Elsewhere on the site
+## Core Curriculum & Architecture
 
-Incidents, best practices and labs filed in other sections that cover this service. This list is generated from each page's metadata, so it stays complete.
+| Guide | Level | Focus & Key Competencies |
+| :--- | :--- | :--- |
+| [**Architecture & Internals**](/batch/architecture/) | Intermediate | Control plane, compute environments, job queues, job lifecycle state machine, and scheduler loop. |
+| [**Allocation Strategies**](/batch/allocation-strategies/) | Intermediate | `BEST_FIT_PROGRESSIVE`, `SPOT_CAPACITY_OPTIMIZED`, `SPOT_PRICE_CAPACITY_OPTIMIZED`, and instance selection. |
+| [**Array Jobs & Dependencies**](/batch/array-jobs/) | Intermediate | Parameter sweeps, `AWS_BATCH_JOB_ARRAY_INDEX`, concurrency throttling, `N_TO_N`, and `SEQUENTIAL` dependencies. |
+| [**Fargate vs. EC2**](/batch/fargate-vs-ec2/) | Intermediate | Sizing limits, GPU requirements, ephemeral storage caps, startup latency, and operational trade-offs. |
+| [**Spot Interruption Resilience**](/batch/spot-interruption/) | Advanced | 2-minute interruption notices, `evaluateOnExit` fail-fast rules, and S3 checkpointing. |
+| [**Troubleshooting Playbook**](/batch/troubleshooting/) | Intermediate | Systematic diagnostic workflows for jobs stuck in `RUNNABLE`, `STARTING`, exit codes (1, 137, 139), and network routing. |
+| [**Multi-Node Parallel (MNP)**](/batch/multi-node-parallel/) | Advanced | Distributed HPC, OpenMPI, Elastic Fabric Adapter (EFA), and cluster placement groups. |
+
+---
+
+## Practical Labs & Incidents
+
+| Resource | Type | Focus |
+| :--- | :--- | :--- |
+| [**Lab: Your first AWS Batch jobs on Fargate**](/batch/first-job/) | Hands-on Lab | Provision a serverless Batch environment and submit your first containerized job. |
+| [**Incident: Job stuck in RUNNABLE**](/incidents/batch-stuck-runnable/) | Incident | Diagnose why jobs accumulate in `RUNNABLE` without provisioning compute. |
+| [**Incident: Exit Code 1 Container Crash**](/incidents/batch-exit-code-failure/) | Incident | Retrieve container CloudWatch log streams and configure fail-fast `evaluateOnExit` rules. |
+
+---
+
+## Elsewhere on the Site
+
+Incidents, best practices, and companion labs filed in other sections that cover AWS Batch:
 
 <ServicePages domain="batch" />
 
-## Facts we've checked
+---
 
-- There is **no additional charge** for AWS Batch. You pay for the compute and other AWS resources your jobs use ([AWS Batch pricing](https://aws.amazon.com/batch/pricing/), checked 2026-11-19).
+## Facts We've Checked
 
-## Further reading
-
-For anything this section doesn't cover, the [AWS Batch best practices](https://docs.aws.amazon.com/batch/latest/userguide/best-practices.html) in the AWS documentation are the reference.
+- There is **no additional charge** for AWS Batch. You pay only for the compute resources (EC2 instances or Fargate tasks) and storage your batch jobs consume ([AWS Batch pricing](https://aws.amazon.com/batch/pricing/), checked 2026-11-23).

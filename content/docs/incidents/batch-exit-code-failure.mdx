@@ -1,0 +1,150 @@
+---
+title: "Crashing in the dark: Debugging container exit code 1 in AWS Batch"
+description: An urgent AWS Batch processing job immediately enters FAILED state with statusReason 'Essential container in task exited'. Learn how to track down the container exit code, pull CloudWatch logs, and configure fail-fast evaluateOnExit rules.
+sidebar:
+  order: 50
+  label: "Batch: Exit Code 1 Crash"
+atlas:
+  type: incident
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-11-23
+  level: intermediate
+  environment: aws
+  evidence_source: reproduced-aws
+  services: [Batch, Fargate]
+  symptoms:
+    - '`Essential container in task exited`'
+    - '`Container exit code 1`'
+    - '`statusReason: Essential container in task exited`'
+  aws_region: eu-west-2
+  tested_with:
+    - AWS CLI 2.41.2
+    - AWS Batch API 2016-08-10
+  competencies:
+    - batch.diagnose.playbook
+    - batch.spot.interruption-resilience
+  references:
+    - title: AWS Batch job states and reasons
+      url: https://docs.aws.amazon.com/batch/latest/userguide/job_states.html
+    - title: Job evaluation rules on exit codes
+      url: https://docs.aws.amazon.com/batch/latest/userguide/job_retries.html
+---
+
+A data ingestion pipeline running on AWS Batch transitions directly from `RUNNING` to `FAILED`. 
+
+The management console displays an ambiguous status reason:
+`Essential container in task exited`
+
+Without understanding where AWS Batch surfaces container exit codes and CloudWatch log streams, operators often spend hours blindly tweaking compute environments or submitting duplicate jobs.
+
+---
+
+## The Scenario
+
+A nighttime analytical processing job was submitted to the production batch queue. After 21 seconds of runtime, the job was marked `FAILED`. No infrastructure alarms were triggered on the underlying Fargate compute environment.
+
+---
+
+## Evidence
+
+### 1. Job Description & Container Status
+
+```text title="aws batch describe-jobs --jobs b3134c06-6d84-4460-b9db-6f5bb4944a93"
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+|                                                                     DescribeJobs                                                                      |
++---------------------------------------+---------+------------------------------------+-----------+----------------------------------------------------+
+|  b3134c06-6d84-4460-b9db-6f5bb4944a93 |  FAILED | Essential container in task exited |     1     | atlas-batch-job-def/default/d72ed0be1a1c49fcb7c... |
++---------------------------------------+---------+------------------------------------+-----------+----------------------------------------------------+
+```
+
+Detailed JSON inspection:
+```json
+{
+  "jobId": "b3134c06-6d84-4460-b9db-6f5bb4944a93",
+  "jobName": "atlas-failed-job",
+  "status": "FAILED",
+  "statusReason": "Essential container in task exited",
+  "container": {
+    "exitCode": 1,
+    "logStreamName": "atlas-batch-job-def/default/d72ed0be1a1c49fcb7c129a39f013ac9"
+  }
+}
+```
+
+### 2. CloudWatch Log Stream Output
+
+Querying the specific log stream identified in `container.logStreamName`:
+
+```text title="aws logs get-log-events --log-group-name /aws/batch/job --log-stream-name atlas-batch-job-def/default/d72ed0be1a1c49fcb7c129a39f013ac9"
+2026-11-23T09:35:48.112Z  [FATAL ERROR] Data corrupt, terminating with code 1
+```
+
+---
+
+## Questions to Answer
+
+1. What caused the job to transition to `FAILED`?
+2. Did the underlying AWS Fargate infrastructure experience an issue?
+3. What is the difference between exit code `1` and exit code `137`?
+
+---
+
+<details>
+<summary>Hint 1: Decoupling infrastructure from application errors</summary>
+The status reason `Essential container in task exited` means the container runtime operated normally, but the primary process running inside the container exited on its own accord.
+</details>
+
+<details>
+<summary>Hint 2: Decoding exit code 1</summary>
+An exit code of `1` indicates an unhandled application exception, validation failure, or explicit `sys.exit(1)` call from inside the application binary.
+</details>
+
+---
+
+## Root Cause
+
+The container process encountered a fatal data validation error during its startup sequence and executed `exit 1`.
+
+Because the container was defined as an `essential` container (the default in AWS Batch container definitions), its termination immediately signaled the ECS task agent to stop the task and report the non-zero exit code to the AWS Batch scheduler.
+
+---
+
+## Remediation & Operational Prevention
+
+### 1. Diagnostic Step: Retrieve Exact Container Logs
+Never debug an AWS Batch failure without inspecting the container's standard output. Extract the log stream name directly from `describe-jobs`:
+
+```bash
+LOG_STREAM=$(aws batch describe-jobs \
+  --jobs b3134c06-6d84-4460-b9db-6f5bb4944a93 \
+  --query "jobs[0].container.logStreamName" \
+  --output text)
+
+aws logs get-log-events \
+  --log-group-name "/aws/batch/job" \
+  --log-stream-name "$LOG_STREAM" \
+  --query "events[*].message" \
+  --output text
+```
+
+### 2. Configure Fail-Fast Retry Rules (`evaluateOnExit`)
+Do not retry deterministic application failures (exit code `1`). If a job fails due to bad input data, retrying it 5 times simply wastes cloud compute.
+
+Add an `evaluateOnExit` block in the job definition to fail fast on application errors while still retrying on Spot interruptions:
+
+```json
+"retryStrategy": {
+  "attempts": 3,
+  "evaluateOnExit": [
+    {
+      "onExitCode": "1",
+      "action": "EXIT"
+    },
+    {
+      "onStatusReason": "Host EC2 *",
+      "action": "RETRY"
+    }
+  ]
+}
+```
