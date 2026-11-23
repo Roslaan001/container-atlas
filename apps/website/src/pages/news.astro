@@ -4,6 +4,7 @@
 // filtered list of AWS's own announcements, and the page says so. If AWS can't be reached during a
 // build, the page still builds and points readers at the official feeds instead.
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { cleanEntityText, filterAnnouncements, parseBlogXml, type NewsItem as Item } from '../news-parser';
 
 const AWS = 'https://aws.amazon.com';
 const UA = { 'user-agent': 'container-atlas-site-build' };
@@ -20,13 +21,6 @@ const PRODUCTS: Record<string, string> = {
 	'aws-elastic-beanstalk': 'Beanstalk',
 };
 
-interface Item {
-	title: string;
-	url: string;
-	date: Date;
-	services: string[];
-}
-
 async function getJson(url: string) {
 	const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(20_000) });
 	if (!res.ok) throw new Error(`${res.status} ${url}`);
@@ -36,8 +30,7 @@ async function getJson(url: string) {
 // Announcements. The What's New feed only covers the last day or two, so this uses the search API
 // behind the What's New page, which can filter by product.
 async function announcements(): Promise<Item[]> {
-	const byId = new Map<string, Item>();
-	const since = Date.now() - DAYS * 86_400_000;
+	const itemsByTag: { tag: string; label: string; items: any[] }[] = [];
 	for (const [tag, label] of Object.entries(PRODUCTS)) {
 		const q = new URL(`${AWS}/api/dirs/items/search`);
 		q.searchParams.set('item.directoryId', 'whats-new-v2');
@@ -47,18 +40,9 @@ async function announcements(): Promise<Item[]> {
 		q.searchParams.set('size', '40');
 		q.searchParams.set('tags.id', `whats-new-v2#general-products#${tag}`);
 		const data = await getJson(q.href);
-		for (const { item } of data.items ?? []) {
-			const f = item.additionalFields ?? {};
-			const date = new Date(f.postDateTime);
-			if (!f.headline || !f.headlineUrl || Number.isNaN(date.getTime()) || date.getTime() < since) continue;
-			const url = new URL(f.headlineUrl, AWS);
-			if (url.origin !== AWS) continue;
-			const existing = byId.get(item.id);
-			if (existing) existing.services.includes(label) || existing.services.push(label);
-			else byId.set(item.id, { title: f.headline.trim(), url: url.href, date, services: [label] });
-		}
+		itemsByTag.push({ tag, label, items: (data.items ?? []).map((x: any) => x.item) });
 	}
-	return [...byId.values()].sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, LIMIT);
+	return filterAnnouncements(itemsByTag, DAYS, LIMIT, AWS);
 }
 
 // The latest posts on the AWS Containers Blog, from its RSS feed.
@@ -66,20 +50,7 @@ async function blog(): Promise<Item[]> {
 	const res = await fetch(`${AWS}/blogs/containers/feed/`, { headers: UA, signal: AbortSignal.timeout(20_000) });
 	if (!res.ok) throw new Error(`${res.status} containers blog feed`);
 	const xml = await res.text();
-	const text = (s = '') =>
-		s
-			.replace(/^<!\[CDATA\[|\]\]>$/g, '')
-			.replace(/&amp;/g, '&')
-			.replace(/&lt;/g, '<')
-			.replace(/&gt;/g, '>')
-			.replace(/&quot;/g, '"')
-			.replace(/&#0?39;|&#8217;/g, '’')
-			.trim();
-	const tag = (block: string, name: string) => text(block.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))?.[1]);
-	return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)]
-		.map(([, b]) => ({ title: tag(b, 'title'), url: tag(b, 'link'), date: new Date(tag(b, 'pubDate')), services: [] }))
-		.filter((i) => i.title && i.url.startsWith(`${AWS}/blogs/`) && !Number.isNaN(i.date.getTime()))
-		.slice(0, 10);
+	return parseBlogXml(xml, AWS);
 }
 
 const settle = async <T,>(f: () => Promise<T>, label: string): Promise<T | null> => {
