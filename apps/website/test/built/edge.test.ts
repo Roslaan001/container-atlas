@@ -149,3 +149,103 @@ describe('built learning paths HTML validation', () => {
 		assert.doesNotMatch(incidentMatch[0], /badge--planned/);
 	});
 });
+
+describe('built pricing page and estimator synchronization', () => {
+	const pricingHtmlPath = join(DIST, 'pricing/index.html');
+
+	test('pricing page exists and contains form and embedded prices JSON', () => {
+		assert.ok(existsSync(pricingHtmlPath), 'pricing/index.html exists in dist/');
+		const html = readFileSync(pricingHtmlPath, 'utf8');
+
+		assert.match(html, /<form[^>]*id="est"/);
+		assert.match(html, /<section[^>]*id="est-out"/);
+
+		const pricesMatch = html.match(/<script type="application\/json" id="est-prices">([\s\S]*?)<\/script>/);
+		assert.ok(pricesMatch, 'missing est-prices embedded script');
+		const prices = JSON.parse(pricesMatch[1]);
+		assert.ok(prices.regions && prices.regions['us-east-1']);
+		assert.ok(prices.rosa && prices.rosa.cluster_per_hour);
+	});
+
+	test('all 8 supported platforms exist in platform selector', () => {
+		const html = readFileSync(pricingHtmlPath, 'utf8');
+		const platforms = [
+			'ecs-fargate',
+			'ecs-ec2',
+			'eks-auto',
+			'eks-mng',
+			'eks-fargate',
+			'beanstalk',
+			'rosa',
+			'lambda',
+		];
+		for (const p of platforms) {
+			assert.match(html, new RegExp(`<option[^>]*value="${p}"`), `missing platform option ${p}`);
+		}
+	});
+
+	test('all application presets exist in preset selector', () => {
+		const html = readFileSync(pricingHtmlPath, 'utf8');
+		const presets = ['three-tier', 'web-db', 'single', 'jobs', 'custom'];
+		for (const p of presets) {
+			assert.match(html, new RegExp(`<option[^>]*value="${p}"`), `missing preset option ${p}`);
+		}
+	});
+
+	test('dynamic toggle attributes exist on form fields', () => {
+		const html = readFileSync(pricingHtmlPath, 'utf8');
+		assert.match(html, /data-for=/);
+		assert.match(html, /data-needs=/);
+		assert.match(html, /data-db=/);
+	});
+});
+
+describe('built incident pages interactive investigation verification', () => {
+	test('incident page contains interactive investigation widget with valid data-inv', () => {
+		const incidentPath = join(DIST, 'incidents/exit-code-137/index.html');
+		assert.ok(existsSync(incidentPath), 'exit-code-137 exists in dist/');
+		const html = readFileSync(incidentPath, 'utf8');
+
+		assert.match(html, /<details class="investigation"/);
+		const dataInvMatch = html.match(/data-inv="([^"]+)"/);
+		assert.ok(dataInvMatch, 'data-inv attribute found');
+		const data = JSON.parse(dataInvMatch[1].replace(/&quot;/g, '"'));
+		assert.ok(data.services && data.services.length > 0);
+		assert.ok(data.services[0].answer);
+		assert.ok(data.services[0].feedback);
+
+		assert.match(html, /class="[^"]*inv-open[^"]*"/);
+		assert.match(html, /class="[^"]*inv-decide[^"]*"/);
+		assert.match(html, /class="[^"]*inv-done[^"]*"/);
+	});
+});
+
+describe('built roadmap interactive elements verification', () => {
+	const roadmapPath = join(DIST, 'roadmap/index.html');
+
+	test('roadmap contains role filter buttons and reset button', () => {
+		assert.ok(existsSync(roadmapPath), 'roadmap/index.html exists in dist/');
+		const html = readFileSync(roadmapPath, 'utf8');
+
+		const roles = ['developer', 'devops', 'sre', 'platform', 'architect', 'security', 'finops'];
+		for (const r of roles) {
+			assert.match(html, new RegExp(`data-role="${r}"`), `missing filter button for role ${r}`);
+		}
+
+		assert.match(html, /class="[^"]*progress-reset[^"]*"/);
+		assert.match(html, /class="[^"]*progress-total[^"]*"/);
+	});
+});
+
+describe('built news page integrity', () => {
+	const newsPath = join(DIST, 'news/index.html');
+
+	test('news page exists and contains official feed links and disclaimer', () => {
+		assert.ok(existsSync(newsPath), 'news/index.html exists in dist/');
+		const html = readFileSync(newsPath, 'utf8');
+
+		assert.match(html, /AWS container news/);
+		assert.match(html, /https:\/\/aws\.amazon\.com\/new\//);
+		assert.match(html, /https:\/\/aws\.amazon\.com\/blogs\/containers\//);
+	});
+});
