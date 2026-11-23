@@ -34,7 +34,7 @@ Fargate runs your containers without servers to manage. You don't call Fargate d
 | [Work within Fargate task storage](/fargate/ephemeral-storage/) | Lesson | Default 20 GiB ephemeral storage, raising it to 200 GiB, storage pricing, and when to mount EFS or EBS volumes |
 | [Fargate architecture and Firecracker MicroVM internals](/fargate/architecture-and-internals/) | Lesson | Firecracker hypervisor boundaries, hardware-isolated Linux kernels, awsvpc ENI allocations, and Task Metadata v4 |
 | [Fargate platform versions and private networking](/fargate/platform-versions-and-networking/) | Lesson | Platform Version 1.4.0 vs LATEST, private subnet connectivity, S3 Gateway endpoint necessity, and ResourceInitializationError diagnostics |
-| [The 270-second black hole: Mismatched ALB deregistration and Fargate Spot termination](/incidents/fargate-spot-interruption-drain/) | Incident | Resolving HTTP 502 Bad Gateway bursts during Spot reclamations by synchronizing ALB deregistration delay with container stopTimeout |
+| [Mismatched ALB deregistration delay and Fargate Spot termination](/incidents/fargate-spot-interruption-drain/) | Incident | Resolving HTTP 502 Bad Gateway bursts during Spot reclamations by synchronizing ALB deregistration delay with container stopTimeout |
 
 ## Facts we've checked
 

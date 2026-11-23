@@ -80,21 +80,45 @@ In ROSA with HCP:
 
 ---
 
-## 2. Infrastructure & Cost Breakdown
+## 2. Infrastructure & Cost Breakdown: The Five Billing Components
 
-The financial impact of Hosted Control Planes is substantial for organizations operating multiple environments:
+To understand ROSA economics, architects must evaluate five distinct cost components. **ROSA with Hosted Control Planes is not free**: while it eliminates dedicated control-plane EC2 instances in your AWS account, it introduces a higher managed cluster service fee.
 
-| Architectural Metric | Classic ROSA (Multi-AZ) | ROSA with HCP (Multi-AZ) | Operational Advantage |
+```text
++-----------------------------------------------------------------------------------------------------+
+| ROSA Billing Structure                                                                              |
+|                                                                                                     |
+| 1. ROSA Cluster Service Fee (Hourly fee paid to AWS/Red Hat for cluster management)                |
+|    - Classic: $0.03/hr (~$21.60/mo)                                                                 |
+|    - HCP:     $0.25/hr (~$180.00/mo)                                                                |
+|                                                                                                     |
+| 2. ROSA Worker Node Service Fee (Hourly software fee per active worker vCPU)                        |
+|    - Both models: $0.171/hr per 4 worker vCPUs ($0.04275 per vCPU-hour)                             |
+|                                                                                                     |
+| 3. Customer-Account Control Plane EC2 Infrastructure (AWS EC2 compute charges)                      |
+|    - Classic: Customer pays for 3 Master + 3 Infra EC2 instances (~$415/mo for 6 x m5.xlarge)       |
+|    - HCP:     $0.00 (Control plane runs in Red Hat/AWS managed infrastructure)                      |
+|                                                                                                     |
+| 4. Customer-Account Worker Node EC2 Infrastructure (AWS EC2 compute charges)                        |
+|    - Both models: Customer pays standard EC2 rates for all active worker instances (e.g. m5.xlarge)  |
+|                                                                                                     |
+| 5. Ancillary AWS Infrastructure (EBS, NLB, PrivateLink, Data Transfer)                              |
+|    - Both models: Standard AWS rates for storage volumes, load balancers, and network egress        |
++-----------------------------------------------------------------------------------------------------+
+```
+
+| Architectural & Billing Dimension | Classic ROSA (Multi-AZ) | ROSA with HCP (Multi-AZ) | Economic & Operational Difference |
 | :--- | :--- | :--- | :--- |
-| **Control Plane Siting** | 3 Dedicated EC2 Masters in Customer VPC | Managed pods in Red Hat AWS account | Strict security isolation |
-| **Infrastructure Nodes** | 3 Dedicated EC2 Nodes (Router/Registry/Prometheus) | Managed platform services | Eliminates 3 idle EC2 instances |
-| **Minimum Base EC2 Footprint** | 6 dedicated m5.xlarge instances (~US$0.576/hr) | **0 EC2 instances** | US$415/month base compute savings |
-| **Fixed Service Fee** | US$0.03/hr (US$22/month) | US$0.25/hr (US$180/month) | Consolidated managed fee |
-| **Worker Service Surcharge** | US$0.171/hr per 4 worker vCPUs | US$0.171/hr per 4 worker vCPUs | Identical worker surcharge |
-| **Cluster Provisioning Time** | 40 – 55 minutes | **10 – 12 minutes** | 4x faster CI/CD provisioning |
+| **Control Plane Siting** | 3 Dedicated EC2 Masters in Customer VPC | Managed pods in Red Hat/AWS account | Relocates control plane out of customer account |
+| **Infrastructure Nodes** | 3 Dedicated EC2 Nodes (Router, Registry, Monitoring) | Managed platform services | Eliminates 3 customer-managed infra instances |
+| **Customer Control Plane EC2 Cost** | ~US$415/month (6 x `m5.xlarge` instances in customer account) | **US$0.00 in customer account** | Eliminates baseline customer-account master/infra EC2 bills |
+| **Fixed Hourly Cluster Fee** | **US$0.03/hr** (~US$21.60/month) | **US$0.25/hr** (~US$180.00/month) | HCP cluster fee covers Red Hat-managed control plane compute |
+| **Worker Node Service Surcharge** | US$0.171/hr per 4 worker vCPUs | US$0.171/hr per 4 worker vCPUs | Identical software surcharge on application compute |
+| **Customer Worker Node EC2 Cost** | Standard AWS EC2 rates per worker | Standard AWS EC2 rates per worker | Identical underlying EC2 charges for application workers |
+| **Cluster Provisioning Time** | 40 – 55 minutes | **10 – 12 minutes** | Pre-warmed pod control plane accelerates launch 4x |
 
-> [!TIP] The Economic Tipping Point
-> For small and medium clusters (under 24 worker nodes), **ROSA with HCP is significantly cheaper** than Classic ROSA. Even though the HCP cluster fee is higher ($0.25/hr vs $0.03/hr), eliminating 6 dedicated `m5.xlarge` master and infrastructure instances saves ~$415/month in underlying AWS EC2 billing.
+> [!TIP] The Net Economic Comparison
+> Because HCP eliminates 6 dedicated `m5.xlarge` instances in the customer's account (saving ~$415/month in AWS EC2 compute) while increasing the cluster management fee from $22/month to $180/month, the **net baseline infrastructure savings is ~$257/month per cluster**. For multi-cluster organizations (e.g., dev, staging, prod across teams), HCP delivers substantial cost reduction alongside faster cluster lifecycle provisioning.
 
 ---
 

@@ -35,18 +35,27 @@ Choosing the wrong strategy can cause high Spot interruption rates, excessive in
 
 ## 1. Supported Allocation Strategies
 
-AWS Batch supports four distinct allocation strategies across On-Demand and Spot compute environments:
+AWS Batch supports six distinct allocation strategies across EC2 Managed compute environments:
 
-| Strategy Enum | Supported Billing Models | Supported Instance Types | Core Behavior & Best Use Case |
+| Strategy Enum | Target Billing Model | Supported Instance Types | Core Scheduling Behavior |
 | :--- | :--- | :--- | :--- |
-| **`BEST_FIT_PROGRESSIVE`** *(Recommended On-Demand)* | On-Demand | `optimal` or explicit instance types | Selects additional instance types that are large enough to fit pending jobs when the lowest-cost instance pool is saturated. Minimizes queue delay. |
-| **`BEST_FIT`** *(Legacy)* | On-Demand | Explicit instance types only (No `optimal`) | Packs jobs onto the lowest-cost instance type that fits the workload. Fails to scale if that specific instance type is constrained in the Availability Zone. |
-| **`SPOT_PRICE_CAPACITY_OPTIMIZED`** *(Recommended Spot)* | Spot | `optimal` or explicit instance types | Evaluates both Spot capacity depth and price. Selects instances from pools that have high capacity availability while delivering deep Spot discounts. |
-| **`SPOT_CAPACITY_OPTIMIZED`** | Spot | `optimal` or explicit instance types | Selects instances strictly from pools with the highest capacity depth, completely ignoring price. Minimizes Spot interruption risk at a slightly higher cost. |
+| **`BEST_FIT_PROGRESSIVE`** *(AWS Recommended On-Demand)* | On-Demand | `optimal` or explicit instance types | Selects additional instance types large enough to fit pending jobs when lowest-cost pool is constrained. Minimizes queue latency. |
+| **`BEST_FIT_PROGRESSIVE_ORDERED`** | On-Demand | Explicit instance types only (No `optimal`) | Follows your specified instance type order, attempting to scale the first instance type before progressively falling back to subsequent types. |
+| **`BEST_FIT`** *(Legacy)* | On-Demand | Explicit instance types only (No `optimal`) | Strictly packs jobs onto the single cheapest instance type. Fails to scale if that specific instance type is constrained in the Availability Zone. |
+| **`SPOT_PRICE_CAPACITY_OPTIMIZED`** *(AWS Recommended Spot)* | Spot | `optimal` or explicit instance types | Evaluates both Spot capacity depth and price. Selects instances from pools with high capacity availability while maximizing discount. |
+| **`SPOT_CAPACITY_OPTIMIZED`** | Spot | `optimal` or explicit instance types | Selects instances strictly from pools with the highest capacity depth, ignoring price. Minimizes Spot interruption risk. |
+| **`SPOT_CAPACITY_OPTIMIZED_PRIORITIZED`** | Spot | Explicit instance types only (No `optimal`) | Selects from high-capacity Spot pools while prioritizing instance types higher up in your configured list. |
+
+### Compute Environment Compatibility
+Not all compute environments support allocation strategies:
+
+- **EC2 Managed (`Type: EC2` or `Type: SPOT`):** **Supported.** AWS Batch provisions and scales EC2 instances using the selected strategy.
+- **EC2 Unmanaged:** **Not applicable.** The customer provisions and scales instances manually; Batch only places containers on pre-existing instances.
+- **Fargate & Fargate Spot (`Type: FARGATE` or `Type: FARGATE_SPOT`):** **Not supported.** Fargate is serverless; AWS manages compute capacity pools behind the scenes. Passing an EC2 allocation strategy to a Fargate compute environment returns a validation error.
 
 ---
 
-## 2. On-Demand Strategies: `BEST_FIT` vs. `BEST_FIT_PROGRESSIVE`
+## 2. On-Demand Strategies: `BEST_FIT` vs. Progressive Options
 
 ### The Problem with Legacy `BEST_FIT`
 `BEST_FIT` attempts to pack jobs into the single cheapest instance type defined in your compute environment. 
@@ -54,32 +63,12 @@ AWS Batch supports four distinct allocation strategies across On-Demand and Spot
 - **The Failure Mode**: If the AWS Region or target Availability Zone runs low on `c5.large` capacity, Batch will not automatically pivot to `c5.xlarge`. Jobs accumulate in the queue in a `RUNNABLE` state despite larger capacity being readily available.
 
 ### Why You Should Use `BEST_FIT_PROGRESSIVE`
-`BEST_FIT_PROGRESSIVE` eliminates this bottleneck:
+`BEST_FIT_PROGRESSIVE` is AWS's recommended default for On-Demand environments:
 1. It first attempts to launch the most cost-effective instance type that satisfies the job's vCPU and memory requirements.
 2. If that instance type encounters capacity constraints or takes too long to provision, it immediately progresses to larger, alternative instance types in your configuration.
 3. It fully supports the **`optimal`** instance keyword, allowing AWS Batch to select across modern general-purpose, compute-optimized, and memory-optimized instance families (such as C6i, M6i, and R6i).
 
-#### CloudFormation Configuration for `BEST_FIT_PROGRESSIVE`
-```yaml
-ComputeEnvironment:
-  Type: AWS::Batch::ComputeEnvironment
-  Properties:
-    Type: MANAGED
-    State: ENABLED
-    ComputeResources:
-      Type: EC2
-      AllocationStrategy: BEST_FIT_PROGRESSIVE
-      MinvCpus: 0
-      MaxvCpus: 256
-      InstanceTypes:
-        - optimal
-      Subnets:
-        - !Ref PrivateSubnetA
-        - !Ref PrivateSubnetB
-      SecurityGroupIds:
-        - !Ref BatchSecurityGroup
-      InstanceRole: !GetAtt BatchInstanceProfile.Arn
-```
+If you must guarantee a specific hierarchy of instance types (e.g. prioritizing instances with local NVMe SSDs first), use **`BEST_FIT_PROGRESSIVE_ORDERED`** with an explicit ordered list of instance types.
 
 ---
 
@@ -87,7 +76,7 @@ ComputeEnvironment:
 
 EC2 Spot instances offer up to a **90% discount** compared to On-Demand pricing by utilizing spare EC2 capacity. However, AWS can reclaim Spot instances with a 2-minute interruption notice whenever On-Demand demand surges.
 
-AWS Batch offers two Spot allocation strategies designed to mitigate this risk:
+AWS Batch offers three Spot allocation strategies:
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -100,7 +89,7 @@ AWS Batch offers two Spot allocation strategies designed to mitigate this risk:
 └────────────────────────────────────────────────────────────────────────┘
 
 ┌────────────────────────────────────────────────────────────────────────┐
-│                     SPOT_PRICE_CAPACITY_OPTIMIZED                      │
+│              SPOT_PRICE_CAPACITY_OPTIMIZED (AWS Recommended)           │
 │                                                                        │
 │   Pool A (Interruption risk: 2%, Price: $0.05/hr)                      │
 │   Pool B (Interruption risk: 3%, Price: $0.032/hr) ◄── SELECTED        │
@@ -108,6 +97,10 @@ AWS Batch offers two Spot allocation strategies designed to mitigate this risk:
 │   Priority: Highest price discount among deep-capacity pools.          │
 └────────────────────────────────────────────────────────────────────────┘
 ```
+
+- **`SPOT_PRICE_CAPACITY_OPTIMIZED` (AWS Recommended Default):** Evaluates Spot pools that have deep capacity pools, and among those pools, picks the ones with the lowest prices. This delivers the best compromise between low interruption rates and maximum cost savings.
+- **`SPOT_CAPACITY_OPTIMIZED`:** Chooses instances purely based on capacity depth, without looking at price differences. Suitable for long-running batch jobs where an interruption incurs high restart costs.
+- **`SPOT_CAPACITY_OPTIMIZED_PRIORITIZED`:** Same capacity-depth selection as `SPOT_CAPACITY_OPTIMIZED`, but respects the order in which instance types are defined in your compute environment. Useful when workloads strongly prefer a specific architecture (e.g., graviton `c7g` before `c6g`) while running on Spot.
 
 ### 1. `SPOT_CAPACITY_OPTIMIZED`
 - **Mechanism**: Inspects real-time Amazon EC2 capacity telemetry and launches instances strictly from pools with the lowest historical and predicted interruption frequency.
