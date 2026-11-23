@@ -1,0 +1,80 @@
+======================================================================
+[2026-11-23 12:09:59Z] Starting Local Empirical Draining Harness
+Node version: v24.21.0
+======================================================================
+[12:09:59.655] === Container Atlas: Fargate Spot Connection Draining Reproduction ===
+[12:09:59.658] ======================================================================
+[12:09:59.658] EXPERIMENT 1: MISMATCHED TIMERS (ALB Deregistration Delay > stopTimeout)
+[12:09:59.658] Simulating default ALB deregistration delay (300s -> 5s scale) vs container premature exit (1.5s)
+[12:09:59.658] ======================================================================
+[12:09:59.683] Target 1 (Fargate Spot) listening on 127.0.0.1:8081
+[12:09:59.683] Target 2 (On-Demand Base) listening on 127.0.0.1:8082
+[12:09:59.685] ALB listening on 127.0.0.1:8080 balancing Targets [8081 (Spot), 8082 (On-Demand)]
+[12:10:00.695] t = 1.0s: AWS SpotInterruption warning received! ECS initiates DeregisterTargets on Target 1.
+[12:10:00.695] t = 1.0s: ALB marks Target 1 (Spot) as DRAINING (deregistration delay = 5.0s).
+[12:10:00.695] t = 1.0s: Target 1 container receives SIGTERM.
+[12:10:02.195] t = 2.5s: Target 1 container exits prematurely (stopTimeout expired). Listening socket closed!
+[12:10:02.212] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:02.311] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:02.411] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:02.511] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:02.611] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:02.711] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:02.813] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:02.913] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:03.013] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:03.114] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:03.214] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:03.317] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:03.416] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:03.517] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:03.618] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:03.719] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:03.819] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:03.919] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:04.020] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:04.119] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:04.219] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:04.319] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:04.421] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:04.521] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:04.621] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:04.721] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:04.821] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:04.921] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:05.022] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:05.123] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:05.224] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:05.325] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:05.424] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:05.525] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:05.626] [ALB Telemetry] Target 8081 socket error (ECONNREFUSED). Emitting HTTP 502 Bad Gateway.
+[12:10:05.696] t = 6.0s: ALB deregistration delay concludes. Target 1 fully DEREGISTERED from routing table.
+[12:10:06.735] --- Experiment 1 Results ---
+[12:10:06.735] Total Requests Sent:    70
+[12:10:06.735] HTTP 200 OK:            35
+[12:10:06.735] HTTP 502 Bad Gateway:   35
+[12:10:06.735] Failure Rate:           50.0%
+[12:10:06.735] ======================================================================
+
+[12:10:07.737] ======================================================================
+[12:10:07.737] EXPERIMENT 2: SYNCHRONIZED ZERO-DOWNTIME CHOREOGRAPHY
+[12:10:07.737] Configured: ALB deregistration delay (3.0s) <= container stopTimeout (15.0s)
+[12:10:07.737] App injects "Connection: close" on SIGTERM and holds process open until ALB deregisters
+[12:10:07.737] ======================================================================
+[12:10:07.742] Target 1 (Fargate Spot) listening on 127.0.0.1:8081
+[12:10:07.742] Target 2 (On-Demand Base) listening on 127.0.0.1:8082
+[12:10:07.743] ALB listening on 127.0.0.1:8080 balancing Targets [8081 (Spot), 8082 (On-Demand)]
+[12:10:08.743] t = 1.0s: AWS SpotInterruption warning received! ECS initiates DeregisterTargets on Target 1.
+[12:10:08.743] t = 1.0s: ALB marks Target 1 (Spot) as DRAINING (deregistration delay = 3.0s).
+[12:10:08.743] t = 1.0s: Target 1 container receives SIGTERM.
+[12:10:08.743] t = 1.0s: Target 1 handler active: setting "Connection: close" on active responses.
+[12:10:08.743] t = 1.0s: Target 1 container holds process open during ALB deregistration buffer.
+[12:10:11.744] t = 4.0s: ALB deregistration delay (3.0s) elapsed! Target 1 fully DEREGISTERED.
+[12:10:12.744] t = 5.0s: Target 1 container finishes all drained work and exits cleanly (exit code 0).
+[12:10:13.775] --- Experiment 2 Results ---
+[12:10:13.775] Total Requests Sent:    60
+[12:10:13.775] HTTP 200 OK:            60
+[12:10:13.775] HTTP 502 Bad Gateway:   0
+[12:10:13.775] Failure Rate:           0.0%
+[12:10:13.775] ======================================================================

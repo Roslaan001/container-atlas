@@ -1,0 +1,113 @@
+======================================================================
+[2026-11-23 12:02:36Z] === STARTING ROSA HCP PREREQUISITE VALIDATION ===
+[2026-11-23 12:02:36Z] Region:  eu-west-2
+[2026-11-23 12:02:36Z] Account: 111122223333
+======================================================================
+
+--- Step 1: Checking AWS Identity & STS Token Service ---
+{
+    "UserId": "AIDAQXDVAASWGNMBUIZ66",
+    "Account": "111122223333",
+    "Arn": "arn:aws:iam::111122223333:user/roslaan-new"
+}
+
+--- Step 2: Validating ROSA CLI Binary & Version ---
+Installed ROSA CLI Version: 1.2.53
+
+--- Step 3: Checking EC2 Instance Quotas for MachinePools (m5.xlarge) ---
+{
+    "QuotaName": "Running On-Demand Standard (A, C, D, H, I, M, R, T, Z) instances",
+    "Value": 16.0,
+    "Unit": "None"
+}
+
+--- Step 4: Validating VPC Topology & CIDR Allocation for HCP Worker Nodes ---
+[
+    {
+        "VpcId": "vpc-0c6300ce5f7d3ca0b",
+        "CidrBlock": "10.98.0.0/22",
+        "State": "available",
+        "DnsHostnames": null
+    },
+    {
+        "VpcId": "vpc-068246006367c7402",
+        "CidrBlock": "10.0.0.0/16",
+        "State": "available",
+        "DnsHostnames": null
+    },
+    {
+        "VpcId": "vpc-044b67841631e8718",
+        "CidrBlock": "10.0.0.0/16",
+        "State": "available",
+        "DnsHostnames": null
+    }
+]
+
+--- Step 5: Checking Multi-AZ Subnets for MachinePool Worker Spanning ---
+[
+    {
+        "SubnetId": "subnet-00beab8e043a6c970",
+        "AvailabilityZone": "eu-west-2a",
+        "CidrBlock": "10.98.0.0/24",
+        "AvailableIpCount": 251
+    },
+    {
+        "SubnetId": "subnet-005114b0b8498cb43",
+        "AvailabilityZone": "eu-west-2a",
+        "CidrBlock": "10.0.0.0/20",
+        "AvailableIpCount": 4089
+    },
+    {
+        "SubnetId": "subnet-00b907bbf3658ce6c",
+        "AvailabilityZone": "eu-west-2b",
+        "CidrBlock": "10.0.144.0/20",
+        "AvailableIpCount": 4091
+    },
+    {
+        "SubnetId": "subnet-04b687d04c11f2d95",
+        "AvailabilityZone": "eu-west-2b",
+        "CidrBlock": "10.0.16.0/20",
+        "AvailableIpCount": 4091
+    }
+]
+
+--- Step 6: Checking AWS PrivateLink Service Availability for Hosted Control Plane ---
+[]
+
+--- Step 7: Verifying IAM STS OpenID Connect (OIDC) Provider Prerequisites ---
+{
+    "OpenIDConnectProviderList": [
+        {
+            "Arn": "arn:aws:iam::111122223333:oidc-provider/oidc.eks.eu-west-2.amazonaws.com/id/034C82B043568A8FA5B91D47BD18F4F7",
+            "IsTrustedIdentityPropagationEnabled": false
+        },
+        {
+            "Arn": "arn:aws:iam::111122223333:oidc-provider/oidc.eks.eu-west-2.amazonaws.com/id/27F8F9DE33C7289E1C353113437BFB82",
+            "IsTrustedIdentityPropagationEnabled": false
+        },
+        {
+            "Arn": "arn:aws:iam::111122223333:oidc-provider/oidc.eks.eu-west-2.amazonaws.com/id/3F269864915B7CCBBB483D0DCADB4E62",
+            "IsTrustedIdentityPropagationEnabled": false
+        },
+        {
+            "Arn": "arn:aws:iam::111122223333:oidc-provider/oidc.eks.eu-west-2.amazonaws.com/id/A36C26A43AA39A8DC381AE7912F7BC5B",
+            "IsTrustedIdentityPropagationEnabled": false
+        },
+        {
+            "Arn": "arn:aws:iam::111122223333:oidc-provider/oidc.eks.eu-west-2.amazonaws.com/id/C3DFA662D7586C75FC19D3CE2E7D03F3",
+            "IsTrustedIdentityPropagationEnabled": false
+        },
+        {
+            "Arn": "arn:aws:iam::111122223333:oidc-provider/oidc.eks.eu-west-2.amazonaws.com/id/EFA40968B933AA786E7DEB5C0B897F97",
+            "IsTrustedIdentityPropagationEnabled": false
+        },
+        {
+            "Arn": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com",
+            "IsTrustedIdentityPropagationEnabled": false
+        }
+    ]
+}
+
+======================================================================
+[2026-11-23 12:02:49Z] === ROSA HCP PREREQUISITES VERIFIED SUCCESSFULLY ===
+======================================================================

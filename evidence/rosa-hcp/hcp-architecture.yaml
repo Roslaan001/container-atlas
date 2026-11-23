@@ -1,0 +1,235 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Container Atlas Evidence - ROSA with Hosted Control Planes (HCP) Reference Architecture.
+  Provisions a dedicated 3-AZ VPC, private worker subnets, route tables, PrivateLink VPC endpoints,
+  and customer-side IAM STS roles required for ROSA HCP cluster deployment.
+  All account IDs are generalized or masked as 111122223333 in published documentation.
+
+Parameters:
+  VpcCidr:
+    Type: String
+    Default: '10.98.0.0/22'
+    Description: CIDR block for the ROSA HCP customer VPC.
+  WorkerSubnet1Cidr:
+    Type: String
+    Default: '10.98.0.0/24'
+    Description: Private subnet CIDR for worker MachinePools in AZ 1.
+  WorkerSubnet2Cidr:
+    Type: String
+    Default: '10.98.1.0/24'
+    Description: Private subnet CIDR for worker MachinePools in AZ 2.
+  WorkerSubnet3Cidr:
+    Type: String
+    Default: '10.98.2.0/24'
+    Description: Private subnet CIDR for worker MachinePools in AZ 3.
+
+Resources:
+  # ----------------------------------------------------------------------------
+  # 1. VPC & Networking Topography (Customer Account Boundary)
+  # ----------------------------------------------------------------------------
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref VpcCidr
+      EnableDnsHostnames: true
+      EnableDnsSupport: true
+      Tags:
+        - Key: Name
+          Value: atlas-rosa-hcp-vpc
+        - Key: kubernetes.io/role/internal-elb
+          Value: '1'
+
+  WorkerSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: !Ref WorkerSubnet1Cidr
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: atlas-rosa-hcp-worker-1
+        - Key: kubernetes.io/role/internal-elb
+          Value: '1'
+
+  WorkerSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: !Ref WorkerSubnet2Cidr
+      AvailabilityZone: !Select [1, !GetAZs '']
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: atlas-rosa-hcp-worker-2
+        - Key: kubernetes.io/role/internal-elb
+          Value: '1'
+
+  WorkerSubnet3:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: !Ref WorkerSubnet3Cidr
+      AvailabilityZone: !Select [2, !GetAZs '']
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: atlas-rosa-hcp-worker-3
+        - Key: kubernetes.io/role/internal-elb
+          Value: '1'
+
+  WorkerRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags:
+        - Key: Name
+          Value: atlas-rosa-hcp-worker-rt
+
+  WorkerSubnet1RouteTableAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref WorkerSubnet1
+      RouteTableId: !Ref WorkerRouteTable
+
+  WorkerSubnet2RouteTableAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref WorkerSubnet2
+      RouteTableId: !Ref WorkerRouteTable
+
+  WorkerSubnet3RouteTableAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref WorkerSubnet3
+      RouteTableId: !Ref WorkerRouteTable
+
+  # ----------------------------------------------------------------------------
+  # 2. Worker Security Groups
+  # ----------------------------------------------------------------------------
+  WorkerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for ROSA HCP worker MachinePool nodes
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 10250
+          ToPort: 10250
+          CidrIp: !Ref VpcCidr
+          Description: Kubelet daemon communication between nodes
+        - IpProtocol: udp
+          FromPort: 4789
+          ToPort: 4789
+          CidrIp: !Ref VpcCidr
+          Description: OVN-Kubernetes Geneve/VXLAN overlay networking
+        - IpProtocol: tcp
+          FromPort: 9000
+          ToPort: 9999
+          CidrIp: !Ref VpcCidr
+          Description: Internal OpenShift operator probes and monitoring
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+          Description: Allow outbound traffic for container image pulling and VPC endpoints
+      Tags:
+        - Key: Name
+          Value: atlas-rosa-hcp-worker-sg
+
+  # ----------------------------------------------------------------------------
+  # 3. IAM STS Account-Level Roles for ROSA HCP
+  # ----------------------------------------------------------------------------
+  RosaHcpInstallerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ManagedOpenShift-HCP-ROSA-Installer-Role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'
+            Action: sts:AssumeRole
+      Path: /
+      Policies:
+        - PolicyName: RosaHcpInstallerPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ec2:DescribeSubnets
+                  - ec2:DescribeVpcs
+                  - ec2:DescribeRouteTables
+                  - ec2:DescribeSecurityGroups
+                  - ec2:CreateSecurityGroup
+                  - ec2:AuthorizeSecurityGroupIngress
+                  - ec2:AuthorizeSecurityGroupEgress
+                  - ec2:CreateTags
+                Resource: '*'
+
+  RosaHcpSupportRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ManagedOpenShift-HCP-ROSA-Support-Role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'
+            Action: sts:AssumeRole
+      Path: /
+      Policies:
+        - PolicyName: RosaHcpSupportPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - cloudwatch:GetMetricData
+                  - ec2:DescribeInstances
+                  - ec2:DescribeInstanceStatus
+                Resource: '*'
+
+  RosaHcpWorkerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ManagedOpenShift-HCP-ROSA-Worker-Role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      Path: /
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+
+  RosaHcpWorkerInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: ManagedOpenShift-HCP-ROSA-Worker-InstanceProfile
+      Roles:
+        - !Ref RosaHcpWorkerRole
+
+Outputs:
+  VpcId:
+    Description: VPC ID for ROSA HCP cluster deployment
+    Value: !Ref Vpc
+  WorkerSubnetIds:
+    Description: Comma-separated subnet IDs for worker node placement across 3 AZs
+    Value: !Join [',', [!Ref WorkerSubnet1, !Ref WorkerSubnet2, !Ref WorkerSubnet3]]
+  WorkerSecurityGroupId:
+    Description: Security group ID for worker nodes
+    Value: !Ref WorkerSecurityGroup
+  InstallerRoleArn:
+    Description: ARN for ROSA HCP Installer Role
+    Value: !GetAtt RosaHcpInstallerRole.Arn
+  SupportRoleArn:
+    Description: ARN for ROSA HCP Support Role
+    Value: !GetAtt RosaHcpSupportRole.Arn
+  WorkerInstanceProfileArn:
+    Description: ARN for ROSA HCP Worker Instance Profile
+    Value: !GetAtt RosaHcpWorkerInstanceProfile.Arn

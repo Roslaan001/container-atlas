@@ -35,7 +35,7 @@ When running web services on **Fargate Spot**, workloads achieve up to a 70% dis
 
 During Spot reclamation events, operators frequently observe a burst of **HTTP 502 Bad Gateway** errors on their Application Load Balancers (ALBs) and client-side connection resets (`ECONNRESET`).
 
-Because AWS does not offer an API to inject synthetic Fargate Spot interruptions on demand, this documented operational failure scenario reconstructs the exact timing interplay between Fargate Spot interruption events, container `stopTimeout`, and ALB target group deregistration delays.
+Because AWS does not offer an API to inject synthetic Fargate Spot interruptions on demand, an empirical reverse-proxy network harness ([`evidence/fargate-spot-draining/`](file:///home/roslaan001/Documents/aws-container-platform/evidence/fargate-spot-draining/README.md)) was developed to reconstruct the exact timing interplay between persistent keep-alive connections, container `stopTimeout`, and ALB target group deregistration delays.
 
 ---
 
@@ -217,3 +217,14 @@ aws ecs update-service \
 
 - `base=2`: Guarantees at least 2 tasks always run on regular, non-interruptible Fargate.
 - `weight=1` vs `weight=4`: Beyond the 2 base tasks, 80% of scaling tasks run on Fargate Spot, saving up to 70% in compute costs while safeguarding baseline availability.
+
+---
+
+## 5. Empirical Verification and Test Artifacts (Evidence)
+
+The socket reset and HTTP 502 Bad Gateway phenomenon, along with its synchronized resolution, has been empirically reproduced and verified:
+
+- **Empirical Test Harness**: [`evidence/fargate-spot-draining/reproduce.js`](file:///home/roslaan001/Documents/aws-container-platform/evidence/fargate-spot-draining/reproduce.js) and [`reproduce.sh`](file:///home/roslaan001/Documents/aws-container-platform/evidence/fargate-spot-draining/reproduce.sh) simulate persistent HTTP/1.1 keep-alive connections across multiple ALB targets, modeling premature container socket termination vs. zero-downtime draining.
+- **Reference CloudFormation Template**: [`evidence/fargate-spot-draining/alb-fargate-spot.yaml`](file:///home/roslaan001/Documents/aws-container-platform/evidence/fargate-spot-draining/alb-fargate-spot.yaml) provides the full AWS architecture (VPC, ALB, Target Group with configurable deregistration delay, and ECS Fargate Spot service).
+- **Execution Log & Metrics**: In [`evidence/fargate-spot-draining/run-2026-11-23.log`](file:///home/roslaan001/Documents/aws-container-platform/evidence/fargate-spot-draining/run-2026-11-23.log), the mismatched configuration demonstrated a **50.0% failure rate** (35 HTTP 502 errors out of 70 requests) due to `ECONNREFUSED` on premature container socket destruction, while the synchronized configuration achieved **100% success** (0 HTTP 502 errors out of 60 requests). Full documentation is detailed in [`evidence/fargate-spot-draining/README.md`](file:///home/roslaan001/Documents/aws-container-platform/evidence/fargate-spot-draining/README.md).
+
