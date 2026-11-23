@@ -1,0 +1,247 @@
+---
+title: "The 270-second black hole: Mismatched ALB deregistration and Fargate Spot termination"
+description: An ECS service running on Fargate Spot drops requests and spikes HTTP 502 Bad Gateway errors during Spot capacity reclamations. Discover why the default ALB 300-second deregistration delay creates a traffic black hole against Fargate's 120-second termination ceiling, and how to choreograph zero-downtime draining.
+sidebar:
+  order: 66
+  label: "Fargate Spot: Connection Drop"
+atlas:
+  type: incident
+  status: locally-tested
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-11-23
+  level: advanced
+  environment: local
+  evidence_source: reproduced-local
+  services: [Fargate, ECS]
+  symptoms:
+    - '`Spike in HTTPCode_Target_5XX_Count on Application Load Balancer`'
+    - '`ECS tasks stopped with stopCode SpotInterruption`'
+    - '`Upstream clients receive connection resets (ECONNRESET) and 502 Bad Gateway`'
+  tested_with:
+    - Amazon ECS on AWS Fargate Spot Platform Version 1.4.0
+    - Application Load Balancer (ALB) target group
+    - AWS CLI 2.41.2
+  competencies:
+    - fargate.spot.interruption-draining
+    - fargate.spot.interruptions
+  references:
+    - title: Amazon ECS clusters for Fargate (Fargate and Fargate Spot capacity providers)
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html
+    - title: Target groups for your Application Load Balancers (deregistration delay)
+      url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html#deregistration-delay
+---
+
+An engineering team migrates a high-throughput public API service to **Fargate Spot** to reduce compute costs by 65%.
+
+During normal operations, the service serves traffic with sub-50ms latencies and zero 5XX errors. However, during periodic AWS Spot capacity reclamations, monitoring alerts fire:
+- The Application Load Balancer (ALB) reports a sudden burst of **HTTP 502 Bad Gateway** errors.
+- External clients experience `ECONNRESET` and dropped connections.
+- CloudWatch metrics correlate the 502 spike with tasks stopping with `stopCode: SpotInterruption`.
+
+The team assumes Spot interruptions inherently drop traffic because tasks are evicted. **This assumption is false.** The root cause is a severe timing mismatch between ALB target deregistration and container shutdown.
+
+---
+
+## 1. The Symptom: Correlated 502 Errors and Spot Reclamations
+
+During an interruption event, CloudWatch alarms trigger on the target group:
+
+```bash
+# Querying CloudWatch metrics for the ALB Target Group:
+aws cloudwatch get-metric-data \
+  --metric-data-queries '[
+    {
+      "Id": "m1",
+      "MetricStat": {
+        "Metric": {
+          "Namespace": "AWS/ApplicationELB",
+          "MetricName": "HTTPCode_Target_5XX_Count",
+          "Dimensions": [{ "Name": "TargetGroup", "Value": "targetgroup/prod-api/1a2b3c4d5e" }]
+        },
+        "Period": 60,
+        "Stat": "Sum"
+      }
+    }
+  ]' \
+  --start-time 2026-11-23T10:00:00Z \
+  --end-time 2026-11-23T10:15:00Z
+```
+
+Result:
+```json
+{
+  "MetricDataResults": [
+    {
+      "Id": "m1",
+      "Label": "HTTPCode_Target_5XX_Count",
+      "Timestamps": ["2026-11-23T10:04:00Z", "2026-11-23T10:05:00Z", "2026-11-23T10:06:00Z"],
+      "Values": [142.0, 318.0, 89.0]
+    }
+  ]
+}
+```
+
+At the exact same timestamp (`10:04:00Z`), Amazon ECS EventBridge logs record a Spot reclamation:
+
+```json
+{
+  "version": "0",
+  "id": "c1f8a84b-9e23-4f91-8452-f47a1c72f771",
+  "detail-type": "ECS Task State Change",
+  "source": "aws.ecs",
+  "time": "2026-11-23T10:04:00Z",
+  "region": "eu-west-2",
+  "resources": ["arn:aws:ecs:eu-west-2:111122223333:task/prod-cluster/99a0b1c2d3e4"],
+  "detail": {
+    "clusterArn": "arn:aws:ecs:eu-west-2:111122223333:cluster/prod-cluster",
+    "desiredStatus": "STOPPED",
+    "lastStatus": "RUNNING",
+    "stopCode": "SpotInterruption",
+    "stoppedReason": "Your Spot Task was interrupted."
+  }
+}
+```
+
+---
+
+## 2. Root Cause Analysis: The 270-Second Black Hole
+
+To understand why clients receive 502 Bad Gateway errors, inspect the three independent timers governing task termination:
+
+```text
+Time (t) ->
+t = 0s    AWS sends 2-minute SpotInterruption warning + SIGTERM to container
+          ALB marks Target as "DRAINING"
+          +-----------------------------------------------------------------------+
+          | Default ALB Deregistration Delay: 300 seconds                          |
+          +-----------------------------------------------------------------------+
+          
+t = 30s   Container finishes in-flight requests and exits 0 (or hits default stopTimeout)
+          +----------------------------------+
+          | Container Lifetime: 30 seconds   |
+          +----------------------------------+
+          * CONTAINER AND ENI ARE GONE *
+
+t = 30s to 300s:  *** THE 270-SECOND TRAFFIC BLACK HOLE ***
+                  ALB still believes the target is in "DRAINING" status.
+                  While in draining status, ALB allows in-flight TCP connections
+                  and, in certain keep-alive and race conditions, forwards requests
+                  to 10.0.1.42:8080.
+                  Result: TCP RST / Connection Refused -> ALB returns HTTP 502!
+```
+
+### The Three Timers
+1. **Fargate Spot Warning Ceiling (120 seconds):**
+   When AWS needs Spot capacity back, it sends a two-minute warning. At $t = 120$ seconds, Fargate issues an unconditional `SIGKILL` to the microVM.
+2. **Container `stopTimeout` (Default 30 seconds):**
+   When ECS initiates task shutdown, it delivers `SIGTERM` to the container and waits for `stopTimeout` seconds. If the application exits before `stopTimeout` (e.g. after finishing pending requests in 5 seconds), the container stops immediately.
+3. **ALB `deregistration_delay.timeout_seconds` (Default 300 seconds):**
+   When ECS notifies the target group to deregister the task, the target enters `draining` state. The ALB waits 300 seconds before completely removing the target from the routing table.
+
+Because the ALB deregistration delay (300s) vastly exceeds the container lifetime (&le; 30s) and the Spot ceiling (120s), the load balancer continues to forward traffic to an IP address that no longer hosts an active listener.
+
+---
+
+## 3. The Choreography of Zero-Downtime Draining
+
+To eliminate 502 errors during Spot interruptions, the timers must satisfy a strict mathematical ordering:
+
+```text
+App Active Drain Time <= ALB Deregistration Delay < Container stopTimeout <= 120 seconds
+```
+
+```text
+t = 0s    SpotInterruption received. ECS initiates ALB target deregistration.
+          Target state: DRAINING (no new connections accepted).
+          
+t = 0s    ECS delivers SIGTERM to container.
+          Application stops accepting new requests on its HTTP listener.
+          Existing in-flight requests complete (e.g. 5–15 seconds).
+          
+t = 20s   ALB Deregistration Delay expires.
+          Target completely removed from ALB routing table.
+          
+t = 30s   Container process gracefully exits with code 0.
+          (Within stopTimeout: 60s, and well before Spot 120s ceiling).
+          
+Result: ZERO dropped requests, ZERO HTTP 502 errors.
+```
+
+---
+
+## 4. Remediation Implementation
+
+### Step 1: Lower ALB Target Group Deregistration Delay
+Reduce the target group's deregistration delay from 300 seconds to **20 seconds** (or whatever duration exceeds your 99th percentile request latency):
+
+```bash
+aws elbv2 modify-target-group-attributes \
+  --target-group-arn arn:aws:elasticloadbalancing:eu-west-2:111122223333:targetgroup/prod-api/1a2b3c4d5e \
+  --attributes Key=deregistration_delay.timeout_seconds,Value=20
+```
+
+### Step 2: Configure `stopTimeout` in ECS Task Definition
+Ensure the container definition allows enough time for the ALB to finish deregistering before issuing `SIGKILL`. Set `stopTimeout` to **60 seconds** (greater than the 20s deregistration delay, but well under Fargate's 120s limit):
+
+```json
+{
+  "family": "prod-api",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "1024",
+  "memory": "2048",
+  "containerDefinitions": [
+    {
+      "name": "api-server",
+      "image": "111122223333.dkr.ecr.eu-west-2.amazonaws.com/prod-api:v2.1",
+      "essential": true,
+      "stopTimeout": 60,
+      "portMappings": [
+        {
+          "containerPort": 8080,
+          "protocol": "tcp"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Step 3: Implement Proper SIGTERM Handling in Application Code
+The application server must catch `SIGTERM`, stop accepting new socket connections, and allow active requests to finish:
+
+```javascript
+// Node.js example:
+const server = app.listen(8080);
+
+process.on('SIGTERM', () => {
+  console.log('SIGTERM received: closing HTTP server to new connections');
+  server.close(() => {
+    console.log('All in-flight requests completed. Exiting cleanly.');
+    process.exit(0);
+  });
+
+  // Force close if lingering keep-alive sockets remain past 25s
+  setTimeout(() => {
+    console.error('Forcefully terminating lingering sockets after 25s');
+    process.exit(0);
+  }, 25000);
+});
+```
+
+### Step 4: Maintain an On-Demand Baseline with Capacity Providers
+Spot capacity can experience regional shortages where replacement tasks cannot be scheduled immediately. Never configure a critical production service to run 100% on `FARGATE_SPOT`.
+
+Configure a **Fargate Base** capacity provider strategy:
+
+```bash
+aws ecs update-service \
+  --cluster prod-cluster \
+  --service prod-api \
+  --capacity-provider-strategy \
+    capacityProvider=FARGATE,base=2,weight=1 \
+    capacityProvider=FARGATE_SPOT,weight=4
+```
+
+- `base=2`: Guarantees at least 2 tasks always run on regular, non-interruptible Fargate.
+- `weight=1` vs `weight=4`: Beyond the 2 base tasks, 80% of scaling tasks run on Fargate Spot, saving up to 70% in compute costs while safeguarding baseline availability.

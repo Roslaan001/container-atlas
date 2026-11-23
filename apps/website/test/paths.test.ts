@@ -718,3 +718,53 @@ describe('Amazon ECR technical depth and operational accuracy', () => {
 		assert.match(kmsIncidentDoc!.body, /ecsTaskExecutionRole/, 'Must document task execution role delegation');
 	});
 });
+
+describe('AWS Fargate technical depth and operational accuracy', () => {
+	const fargateComps = allComps.filter((c) => c.domain === 'fargate');
+	const sizeDoc = publishedDocs.find((p) => p.url === '/fargate/task-sizes-and-limits/');
+	const spotDoc = publishedDocs.find((p) => p.url === '/fargate/spot/');
+	const storageDoc = publishedDocs.find((p) => p.url === '/fargate/ephemeral-storage/');
+	const archDoc = publishedDocs.find((p) => p.url === '/fargate/architecture-and-internals/');
+	const pvDoc = publishedDocs.find((p) => p.url === '/fargate/platform-versions-and-networking/');
+	const spotIncidentDoc = publishedDocs.find((p) => p.url === '/incidents/fargate-spot-interruption-drain/');
+
+	test('all 7 AWS Fargate competencies are registered in competency catalog', () => {
+		assert.equal(fargateComps.length, 7, `Expected 7 AWS Fargate competencies, found ${fargateComps.length}`);
+	});
+
+	test('all 7 AWS Fargate competencies have published content', () => {
+		for (const comp of fargateComps) {
+			const pages = pagesByCompetency.get(comp.id) ?? [];
+			const status = classifyCompetency(pages);
+			assert.notEqual(
+				status.type,
+				'planned',
+				`Fargate competency ${comp.id} ("${comp.title}") has no published content and was marked planned`,
+			);
+		}
+	});
+
+	test('architecture-and-internals documents Firecracker MicroVM, dedicated kernel, and awsvpc ENI', () => {
+		assert.ok(archDoc, 'fargate/architecture-and-internals lesson must exist');
+		assert.match(archDoc!.body, /Firecracker/, 'Must explain Firecracker MicroVM');
+		assert.match(archDoc!.body, /Dedicated Linux Kernel/, 'Must explain dedicated kernel boundary');
+		assert.match(archDoc!.body, /awsvpc/, 'Must explain awsvpc network mode');
+		assert.match(archDoc!.body, /169\.254\.170\.2/, 'Must document Task Metadata v4 endpoint');
+	});
+
+	test('platform-versions-and-networking documents PV 1.4.0, S3 Gateway endpoint, and ResourceInitializationError', () => {
+		assert.ok(pvDoc, 'fargate/platform-versions-and-networking lesson must exist');
+		assert.match(pvDoc!.body, /1\.4\.0/, 'Must document Platform Version 1.4.0');
+		assert.match(pvDoc!.body, /LATEST/, 'Must explain LATEST alias behavior');
+		assert.match(pvDoc!.body, /com\.amazonaws\.<region>\.s3/, 'Must document S3 Gateway Endpoint requirement');
+		assert.match(pvDoc!.body, /ResourceInitializationError/, 'Must diagnose ResourceInitializationError');
+	});
+
+	test('spot incident documents mismatched ALB deregistration delay and stopTimeout black hole', () => {
+		assert.ok(spotIncidentDoc, 'fargate-spot-interruption-drain incident must exist');
+		assert.match(spotIncidentDoc!.body, /SpotInterruption/, 'Must document SpotInterruption stopCode');
+		assert.match(spotIncidentDoc!.body, /deregistration_delay/, 'Must document ALB deregistration delay');
+		assert.match(spotIncidentDoc!.body, /stopTimeout/, 'Must document container stopTimeout');
+		assert.match(spotIncidentDoc!.body, /HTTPCode_Target_5XX_Count/, 'Must document 5XX metric symptom');
+	});
+});

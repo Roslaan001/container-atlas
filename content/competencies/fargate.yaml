@@ -29,3 +29,27 @@
   level: intermediate
   roles: [developer, devops, platform, architect]
   requires: [fargate.sizing.task-sizes]
+
+- id: fargate.architecture.microvm-isolation
+  title: Firecracker MicroVM architecture and kernel isolation
+  outcome: Explain how Fargate executes tasks inside dedicated Firecracker MicroVMs with hardware virtualization, per-task kernel boundaries, awsvpc networking, and why host-level constructs are blocked.
+  domain: fargate
+  level: intermediate
+  roles: [developer, devops, sre, platform, architect, security]
+  requires: [fargate.limits.capabilities]
+
+- id: fargate.spot.interruption-draining
+  title: Choreograph Fargate Spot draining and target deregistration
+  outcome: Coordinate EventBridge SpotInterruption notices, container stopTimeout, and ALB target group deregistration delays to eliminate dropped in-flight client requests.
+  domain: fargate
+  level: advanced
+  roles: [devops, sre, platform, finops]
+  requires: [fargate.spot.interruptions]
+
+- id: fargate.platform.versions
+  title: Manage Fargate platform versions and private networking
+  outcome: Differentiate Fargate platform versions (1.4.0 vs LATEST), diagnose ResourceInitializationError failures in private subnets, and configure required VPC endpoints.
+  domain: fargate
+  level: intermediate
+  roles: [devops, sre, platform]
+  requires: [fargate.sizing.task-sizes]
