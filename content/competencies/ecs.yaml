@@ -6,6 +6,14 @@
   roles: [developer, devops, sre, platform, architect]
   requires: [foundations.container.explain]
 
+- id: ecs.concepts.architecture
+  title: Understand ECS control plane and compute architecture
+  outcome: Explain how the ECS control plane orchestrates tasks, how the service scheduler reconciles state, and the architectural trade-offs between Fargate, EC2, ECS Anywhere, and Express Mode.
+  domain: ecs
+  level: intermediate
+  roles: [developer, devops, sre, platform, architect]
+  requires: [foundations.container.explain]
+
 - id: ecs.resources.task-memory
   title: Size ECS task and container memory
   outcome: Choose task-level and container-level memory settings and explain how each one is enforced.
@@ -14,13 +22,29 @@
   roles: [developer, devops, sre, platform, finops]
   requires: [ecs.concepts.task-definition, foundations.resources.memory-limits]
 
-- id: ecs.diagnose.stopped-task
-  title: Find why an ECS task stopped
-  outcome: Use the stopped reason and container exit codes to work out why an ECS task stopped.
+- id: ecs.networking.modes
+  title: Configure ECS network modes and service discovery
+  outcome: Compare awsvpc, bridge, host, and none network modes, configure ENIs, and integrate services with AWS Cloud Map and load balancers.
+  domain: ecs
+  level: intermediate
+  roles: [developer, devops, sre, platform, architect]
+  requires: [ecs.concepts.architecture, foundations.networking.basics]
+
+- id: ecs.security.iam-roles
+  title: Enforce least privilege with Task, Execution, and Instance roles
+  outcome: Distinguish the Task Execution Role, Task Role, and EC2 Instance Role, verify credential endpoint isolation, and inject secrets securely.
+  domain: ecs
+  level: intermediate
+  roles: [developer, devops, sre, platform, security]
+  requires: [ecs.concepts.task-definition, security.iam.workload-roles]
+
+- id: ecs.deploy.rolling-circuit-breaker
+  title: Execute safe rolling updates with deployment circuit breakers
+  outcome: Calculate minimumHealthyPercent and maximumPercent capacity bounds and configure deployment circuit breakers with automated rollback.
   domain: ecs
   level: intermediate
   roles: [developer, devops, sre, platform]
-  requires: [ecs.concepts.task-definition, foundations.diagnose.oom]
+  requires: [ecs.concepts.task-definition, foundations.shutdown.graceful]
 
 - id: ecs.deploy.graceful-shutdown
   title: Drain ECS tasks without dropping requests
@@ -30,6 +54,38 @@
   roles: [developer, devops, sre, platform]
   requires: [foundations.shutdown.graceful]
 
+- id: ecs.autoscaling.target-tracking
+  title: Scale ECS services with Application Auto Scaling
+  outcome: Configure target tracking scaling policies on CPU, memory, and ALB request counts with tuned scale-out and scale-in cooldowns.
+  domain: ecs
+  level: intermediate
+  roles: [devops, sre, platform, finops]
+  requires: [ecs.concepts.task-definition, observability.metrics.container]
+
+- id: ecs.capacity.ec2-providers
+  title: Manage EC2 capacity with ECS Capacity Providers
+  outcome: Configure Auto Scaling Groups, managed scaling with CapacityProviderReservation, managed termination protection, and instance draining.
+  domain: ecs
+  level: advanced
+  roles: [devops, platform, architect, finops]
+  requires: [ecs.concepts.architecture]
+
+- id: ecs.capacity.placement-strategies
+  title: Optimize task placement and avoid resource fragmentation
+  outcome: Apply binpack, spread, and placement constraints across EC2 container instances and diagnose placement failures.
+  domain: ecs
+  level: advanced
+  roles: [devops, platform, architect]
+  requires: [ecs.capacity.ec2-providers]
+
+- id: ecs.diagnose.stopped-task
+  title: Find why an ECS task stopped
+  outcome: Use the stopped reason and container exit codes to work out why an ECS task stopped.
+  domain: ecs
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [ecs.concepts.task-definition, foundations.diagnose.oom]
+
 - id: ecs.diagnose.image-pull
   title: Diagnose ECS image pull and start failures
   outcome: Tell an image that cannot be pulled apart from one that is pulled but cannot start, using the stop code, the stopped reason and the container logs.
@@ -37,6 +93,22 @@
   level: intermediate
   roles: [developer, devops, sre, platform]
   requires: [ecs.concepts.task-definition, foundations.images.platforms]
+
+- id: ecs.diagnose.health-checks
+  title: Diagnose failing ECS health checks
+  outcome: Find out why an ECS service never becomes stable, using target health reason codes, service events, container health status and the health check grace period.
+  domain: ecs
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.health.checks, ecs.concepts.task-definition]
+
+- id: ecs.diagnose.playbook
+  title: Execute end-to-end ECS diagnostic workflows
+  outcome: Investigate service events, stopped reasons, container exit codes, target health, and CloudWatch logs using systematic CLI diagnostic workflows.
+  domain: ecs
+  level: advanced
+  roles: [developer, devops, sre, platform]
+  requires: [ecs.diagnose.stopped-task, ecs.diagnose.health-checks]
 
 - id: ecs.deploy.express-first
   title: Deploy a first service with Express Mode
@@ -46,10 +118,10 @@
   roles: [developer, devops, sre, platform, finops]
   requires: [foundations.container.explain]
 
-- id: ecs.diagnose.health-checks
-  title: Diagnose failing ECS health checks
-  outcome: Find out why an ECS service never becomes stable, using target health reason codes, service events, container health status and the health check grace period.
+- id: ecs.operations.production-readiness
+  title: Audit and apply ECS production-readiness standards
+  outcome: Evaluate ECS architectures across security, reliability, networking, deployments, autoscaling, and cost optimization against production benchmarks.
   domain: ecs
-  level: intermediate
-  roles: [developer, devops, sre, platform]
-  requires: [foundations.health.checks, ecs.concepts.task-definition]
+  level: advanced
+  roles: [developer, devops, sre, platform, architect, finops]
+  requires: [ecs.deploy.rolling-circuit-breaker, ecs.security.iam-roles, ecs.autoscaling.target-tracking]

@@ -405,3 +405,60 @@ describe('EKS persistent storage and multi-AZ constraints', () => {
 		);
 	});
 });
+
+describe('ECS curriculum technical depth and operational accuracy', () => {
+	const archDoc = publishedDocs.find((p) => p.url === '/ecs/architecture/');
+	const netDoc = publishedDocs.find((p) => p.url === '/ecs/networking/');
+	const secDoc = publishedDocs.find((p) => p.url === '/ecs/security-iam/');
+	const deployDoc = publishedDocs.find((p) => p.url === '/ecs/deployments/');
+	const capDoc = publishedDocs.find((p) => p.url === '/ecs/capacity-providers/');
+	const incidentDoc = publishedDocs.find((p) => p.url === '/incidents/ecs-circuit-breaker-rollback/');
+
+	test('architecture documents control plane internals, scheduler loop, and compute trade-offs', () => {
+		assert.ok(archDoc, 'ecs/architecture lesson must exist');
+		assert.match(archDoc!.body, /State Engine/, 'Must explain ECS State Engine');
+		assert.match(archDoc!.body, /Service Scheduler/, 'Must document Service Scheduler reconciliation loop');
+		assert.match(archDoc!.body, /ECS Anywhere/, 'Must document ECS Anywhere');
+		assert.match(archDoc!.body, /AWS Fargate/, 'Must compare Fargate vs EC2 compute models');
+	});
+
+	test('networking documents awsvpc ENI mechanics, bridge dynamic ports, and Cloud Map', () => {
+		assert.ok(netDoc, 'ecs/networking lesson must exist');
+		assert.match(netDoc!.body, /networkMode.*awsvpc/i, 'Must document awsvpc mode');
+		assert.match(netDoc!.body, /ENI Trunking/, 'Must explain ENI trunking on EC2');
+		assert.match(netDoc!.body, /AWS Cloud Map/, 'Must document Cloud Map service discovery');
+		assert.match(netDoc!.body, /deregistration_delay/, 'Must document connection draining');
+	});
+
+	test('security-iam documents 3-role separation and link-local credentials endpoint', () => {
+		assert.ok(secDoc, 'ecs/security-iam lesson must exist');
+		assert.match(secDoc!.body, /Task Execution Role/, 'Must explain Task Execution Role');
+		assert.match(secDoc!.body, /Task IAM Role/, 'Must explain Task Role');
+		assert.match(secDoc!.body, /169\.254\.170\.2/, 'Must document link-local container credentials endpoint');
+		assert.match(secDoc!.body, /AWS_CONTAINER_CREDENTIALS_RELATIVE_URI/, 'Must document credential env var');
+		assert.match(secDoc!.body, /readonlyRootFilesystem/, 'Must document read-only root filesystems');
+	});
+
+	test('deployments documents capacity boundaries, circuit breakers, and CodeDeploy', () => {
+		assert.ok(deployDoc, 'ecs/deployments lesson must exist');
+		assert.match(deployDoc!.body, /minimumHealthyPercent/, 'Must explain minimumHealthyPercent');
+		assert.match(deployDoc!.body, /maximumPercent/, 'Must explain maximumPercent');
+		assert.match(deployDoc!.body, /DeploymentCircuitBreaker/, 'Must document Deployment Circuit Breaker');
+		assert.match(deployDoc!.body, /CodeDeploy/, 'Must document CodeDeploy blue/green deployments');
+	});
+
+	test('capacity-providers documents Managed Scaling, M formula, and instance draining', () => {
+		assert.ok(capDoc, 'ecs/capacity-providers lesson must exist');
+		assert.match(capDoc!.body, /CapacityProviderReservation/, 'Must explain CapacityProviderReservation metric');
+		assert.match(capDoc!.body, /DRAINING/, 'Must document container instance draining');
+		assert.match(capDoc!.body, /binpack/, 'Must explain binpack placement strategy');
+		assert.match(capDoc!.body, /distinctInstance/, 'Must document placement constraints');
+	});
+
+	test('circuit-breaker incident documents reproducible failure evidence and zero downtime', () => {
+		assert.ok(incidentDoc, 'ecs-circuit-breaker-rollback incident must exist');
+		assert.match(incidentDoc!.body, /Target\.ResponseCodeMismatch/, 'Must document target response code mismatch');
+		assert.match(incidentDoc!.body, /deployment circuit breaker has detected that a deployment failed/, 'Must capture real service event');
+		assert.match(incidentDoc!.body, /failedTasks 3/, 'Must capture failure threshold');
+	});
+});
