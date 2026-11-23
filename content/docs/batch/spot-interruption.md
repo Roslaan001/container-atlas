@@ -6,14 +6,12 @@ sidebar:
   label: "Spot Interruption & Retries"
 atlas:
   type: lesson
-  status: reviewed
-  reviewed_by: [Roslaan001]
+  status: locally-tested
   verified_by: [Roslaan001]
   last_reviewed: 2026-11-23
   level: advanced
-  environment: aws
+  environment: local
   services: [Batch]
-  aws_region: eu-west-2
   tested_with:
     - AWS CLI 2.41.2
     - AWS Batch API 2016-08-10

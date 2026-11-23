@@ -6,8 +6,7 @@ sidebar:
   label: "Multi-Node Parallel (MNP)"
 atlas:
   type: lesson
-  status: reviewed
-  reviewed_by: [Roslaan001]
+  status: locally-tested
   verified_by: [Roslaan001]
   last_reviewed: 2026-11-23
   level: advanced
