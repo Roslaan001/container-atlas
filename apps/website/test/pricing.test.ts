@@ -171,6 +171,17 @@ describe('Database, cache, networking, and operations components', () => {
 		assert.ok(res.lines.some((l) => l.item === 'Traffic between Availability Zones'));
 	});
 
+	test('ECS Gateway shared ALB divides load balancer costs across microservices', () => {
+		const dedicated = estimate('ecs-fargate', 'us-east-1', { ...defaultWorkload, gatewaySharedServices: 1 }, prices);
+		const shared = estimate('ecs-fargate', 'us-east-1', { ...defaultWorkload, gatewaySharedServices: 10 }, prices);
+
+		const dedicatedAlb = dedicated.lines.find((l) => l.item === 'Application Load Balancer')!.usd;
+		const sharedAlbLine = shared.lines.find((l) => l.item.includes('ECS Gateway shared: 1/10'))!;
+		assert.ok(sharedAlbLine, 'Should have ECS Gateway shared line');
+		assert.equal(Math.round(sharedAlbLine.usd * 10), Math.round(dedicatedAlb), 'Shared ALB cost should be 1/10 of dedicated');
+		assert.ok(shared.notes.some((n) => n.includes('shares 1 Application Load Balancer across 10 services')));
+	});
+
 	test('Operations includes CloudWatch logs ingestion/storage and ECR storage', () => {
 		const res = estimate('ecs-fargate', 'us-east-1', defaultWorkload, prices);
 		assert.ok(res.lines.some((l) => l.item === 'CloudWatch Logs ingestion'));

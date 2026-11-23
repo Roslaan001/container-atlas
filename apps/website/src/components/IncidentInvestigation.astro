@@ -10,6 +10,7 @@ interface Service {
 	name: string;
 	evidence: Evidence[];
 	answer: string;
+	question?: string;
 	/** Feedback per option id: why that cause does or doesn't fit this service's evidence. */
 	feedback: Record<string, string>;
 }
@@ -43,7 +44,7 @@ const data = JSON.stringify({ services: services.map((s) => ({ name: s.name, ans
 						))}
 					</ul>
 					<fieldset class="inv-decide" disabled>
-						<legend>What caused the exit code 137 for <code>{s.name}</code>?</legend>
+						<legend>{s.question ?? (s.name ? `What caused the failure for ${s.name}?` : 'What caused this failure?')}</legend>
 						{options.map((o) => (
 							<label>
 								<input type="radio" name={`inv-${si}`} value={o.id} /> {o.label}
@@ -61,7 +62,7 @@ const data = JSON.stringify({ services: services.map((s) => ({ name: s.name, ans
 			</ol>
 		</div>
 		<p class="inv-done" hidden>
-			<strong>Both causes found.</strong> You opened <span class="inv-opened"></span> pieces of evidence and used <span class="inv-used"></span> hints. Next:{' '}
+			<strong>{services.length > 1 ? 'All causes found.' : 'Root cause found.'}</strong> You opened <span class="inv-opened"></span> pieces of evidence and used <span class="inv-used"></span> hints. Next:{' '}
 			{next.map((n, i) => (
 				<>
 					{i > 0 && ' · '}

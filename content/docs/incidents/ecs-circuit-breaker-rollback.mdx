@@ -35,6 +35,7 @@ atlas:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import IncidentInvestigation from '../../../apps/website/src/components/IncidentInvestigation.astro';
 
 <Aside type="tip" title="How to work through this incident">
 Inspect the service events, deployment state transitions, and target group health reasons. Identify why the new deployment failed and prove why active end users experienced zero downtime.
@@ -106,6 +107,39 @@ HTTP/1.1 200 OK  {"version": "v1", "task": "ip-10-99-10-137"}
 1. What caused the individual `v2` tasks to fail their health checks?
 2. Exactly how many tasks failed before the deployment circuit breaker intervened?
 3. Why did end users experience zero 500 errors despite three consecutive tasks crashing?
+
+<IncidentInvestigation
+	services={[
+		{
+			name: "orders-api:v2",
+			evidence: [
+				{ label: "ALB Target Health", body: "Target: 10.99.1.52:8080 - State: unhealthy - Reason: Target.ResponseCodeMismatch (Health checks failed with these codes: [500])" },
+				{ label: "Deployment Circuit Breaker State", body: "rolloutState: FAILED, rolloutStateReason: (service orders-api) (deployment ecs-svc/2222...) deployment failed: failedTasks threshold exceeded (threshold: 3, failed: 3)" },
+				{ label: "Active Traffic Serving Tasks", body: "orders-api:v1 remained at desiredCount: 2, runningCount: 2 with healthy targets throughout the failed v2 deployment." }
+			],
+			answer: "health_check_failure",
+			feedback: {
+				health_check_failure: "Target.ResponseCodeMismatch (HTTP 500) on the target group health check caused new v2 tasks to remain unhealthy, tripping the circuit breaker after 3 failures.",
+				insufficient_cpu: "Tasks were successfully placed and running on Fargate MicroVMs; failure was HTTP health responses, not resource scheduling.",
+				alb_routing: "The ALB correctly routed health probes to v2 and client traffic only to healthy v1 tasks."
+			}
+		}
+	]}
+	options={[
+		{ id: "health_check_failure", label: "Application returned HTTP 500 on ALB health check route" },
+		{ id: "insufficient_cpu", label: "Insufficient CPU or memory to schedule replacement tasks" },
+		{ id: "alb_routing", label: "Load balancer routing rule dropped client requests" }
+	]}
+	hints={[
+		"Inspect Target.ResponseCodeMismatch in the target health description: the ALB received HTTP 500 instead of the expected 200.",
+		"For desiredCount=2, the minimum circuit breaker failure threshold floor is 3 consecutive failed tasks before triggering rollback.",
+		"minimumHealthyPercent: 100 kept existing v1 tasks receiving all traffic because unhealthy v2 tasks are never sent live requests."
+	]}
+	next={[
+		{ label: "Root Cause", href: "#root-cause" },
+		{ label: "Tested Resolution", href: "#tested-resolution" }
+	]}
+/>
 
 ---
 

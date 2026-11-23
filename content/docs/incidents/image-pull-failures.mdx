@@ -42,6 +42,7 @@ atlas:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import IncidentInvestigation from '../../../apps/website/src/components/IncidentInvestigation.astro';
 
 <Aside type="tip" title="How to work through this incident">
 For each service, decide what is wrong **before** opening its hint. Then compare the three: the most useful skill here is recognising each error family on sight.
@@ -109,6 +110,62 @@ The line breaks are added for reading. Each `stoppedReason` is one string.
 2. Two errors begin with `ResourceInitializationError` and one with `CannotPullContainerError`. What step of task startup does each family belong to?
 3. For each service, which words in the message point at the cause?
 4. Why did `catalog` take more than six times as long to fail as `orders`?
+
+<IncidentInvestigation
+	services={[
+		{
+			name: "catalog",
+			evidence: [
+				{ label: "Task stopped reason", body: "ResourceInitializationError: unable to pull secrets or registry auth: The task cannot pull registry auth from Amazon ECR: There is a connection issue between the task and Amazon ECR. Check your task network configuration... dial tcp 3.8.168.109:443: i/o timeout" },
+				{ label: "Subnet & routing", body: "Private subnet with no NAT gateway and no ECR VPC endpoint (com.amazonaws.eu-west-2.ecr.api)." }
+			],
+			answer: "network",
+			feedback: {
+				network: "dial tcp 3.8.168.109:443: i/o timeout and StatusCode: 0: the task could not reach the ECR regional endpoint over the network.",
+				iam: "The request never reached ECR, so IAM policies were never evaluated.",
+				image: "The failure happened during registry authentication before any image reference was resolved."
+			}
+		},
+		{
+			name: "orders",
+			evidence: [
+				{ label: "Task stopped reason", body: "ResourceInitializationError: unable to pull secrets or registry auth: ... operation error ECR: GetAuthorizationToken, https response error StatusCode: 400, api error AccessDeniedException: User: arn:aws:sts::...:assumed-role/orders-exec/... is not authorized to perform: ecr:GetAuthorizationToken on resource: * because no identity-based policy allows the ecr:GetAuthorizationToken action" }
+			],
+			answer: "iam",
+			feedback: {
+				network: "The connection succeeded with StatusCode 400 from ECR, ruling out network timeouts.",
+				iam: "AccessDeniedException: the task execution role lacks the AmazonECSTaskExecutionRolePolicy or ecr:GetAuthorizationToken permissions.",
+				image: "The call failed during token retrieval, before the image repository was accessed."
+			}
+		},
+		{
+			name: "payments",
+			evidence: [
+				{ label: "Task stopped reason", body: "CannotPullContainerError: pull image manifest has been retried 7 time(s): failed to resolve ref 111122223333.dkr.ecr.eu-west-2.amazonaws.com/payments:1.4.3: not found" }
+			],
+			answer: "image",
+			feedback: {
+				network: "Network connectivity and authentication succeeded (StatusCode 200 on auth token).",
+				iam: "IAM credentials worked to authenticate with ECR.",
+				image: "CannotPullContainerError with 'not found': the repository or tag payments:1.4.3 does not exist in the registry."
+			}
+		}
+	]}
+	options={[
+		{ id: "network", label: "Network isolation / routing timeout reaching ECR" },
+		{ id: "iam", label: "Task execution role missing IAM permission" },
+		{ id: "image", label: "Missing image tag or repository in registry" }
+	]}
+	hints={[
+		"Check StatusCode in the stoppedReason: StatusCode 0 with i/o timeout indicates a network routing failure, whereas StatusCode 400 indicates an AWS API rejection.",
+		"Distinguish task execution role from task role: the task execution role is responsible for ECR authentication and CloudWatch logs before the container starts.",
+		"CannotPullContainerError with 'not found' happens after successful authentication when resolving the specific image manifest tag."
+	]}
+	next={[
+		{ label: "Resolution", href: "#resolution" },
+		{ label: "Lessons learned", href: "#lessons-learned" }
+	]}
+/>
 
 <details>
 <summary>Hint 1: the order of task startup</summary>

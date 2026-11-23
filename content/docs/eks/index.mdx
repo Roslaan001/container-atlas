@@ -78,6 +78,7 @@ Follow this progressive engineering progression from Kubernetes foundations thro
 - **What you must already know**: Stage 3 NodePool configurations and Pod specifications.
 - **Failure reproductions to inspect and reproduce**:
   - [EKS Auto Mode launches no nodes because default NodeClass is missing](/incidents/auto-mode-no-nodes/) — Diagnose and fix compute provisioning failures caused by misconfigured node classes, missing subnet discovery tags, and IAM access entry misconfigurations.
+  - [Twenty-eight seconds nobody deployed: EKS Auto Mode consolidation timeouts](/incidents/eks-consolidation-timeouts/) — Diagnose request timeouts caused by Auto Mode node consolidation evicting serving pods without graceful connection draining.
   - [Image pull failures and container startup crashes](/incidents/image-pull-failures/) — Trace image pull rejections caused by missing VPC routing, IAM permission limits, or private subnet misconfigurations.
 - **Evidence of completion**: Identification of `FailedScheduling` events in `kubectl describe pod` and node draining condition blocks.
 - **Observable capability**: You can diagnose compute provisioning deadlocks, identify tag mismatches on VPC subnets, and configure PodDisruptionBudgets that prevent consolidation stalls.

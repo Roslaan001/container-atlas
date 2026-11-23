@@ -123,6 +123,7 @@ export interface Workload {
 	cacheNodes: number;
 	jobs: { count: number; hours: number; vcpu: number; mem: number } | null;
 	alb: boolean;
+	gatewaySharedServices?: number;
 	lcu: number;
 	nat: boolean;
 	natGb: number;
@@ -264,16 +265,22 @@ export function estimate(platform: string, regionId: string, w: Workload, P: Pri
 		}
 
 		// Networking.
-		if (albs > 0) {
-			add('Networking', 'Application Load Balancer', `${plural(albs, 'load balancer')} × ${fmt(H)} h × ${rate(r.alb.hour)}/h`, albs * H * r.alb.hour);
-			if (w.lcu > 0) add('Networking', 'Load balancer capacity units', `${fmt(w.lcu * albs)} LCU × ${fmt(H)} h × ${rate(r.alb.lcu_hour)}/LCU-h`, w.lcu * albs * H * r.alb.lcu_hour);
+		const isEcs = platform === 'ecs-fargate' || platform === 'ecs-ec2';
+		const sharedCount = isEcs && w.gatewaySharedServices && w.gatewaySharedServices > 1 ? Math.min(25, w.gatewaySharedServices) : 1;
+		const effectiveAlbs = albs / sharedCount;
+
+		if (effectiveAlbs > 0) {
+			const label = sharedCount > 1 ? `Application Load Balancer (ECS Gateway shared: 1/${sharedCount})` : 'Application Load Balancer';
+			add('Networking', label, `${plural(effectiveAlbs, 'load balancer')} × ${fmt(H)} h × ${rate(r.alb.hour)}/h`, effectiveAlbs * H * r.alb.hour);
+			if (w.lcu > 0) add('Networking', 'Load balancer capacity units', `${fmt(w.lcu * effectiveAlbs)} LCU × ${fmt(H)} h × ${rate(r.alb.lcu_hour)}/LCU-h`, w.lcu * effectiveAlbs * H * r.alb.lcu_hour);
+			if (sharedCount > 1) notes.push(`Amazon ECS Gateway shares 1 Application Load Balancer across ${sharedCount} services via host-based routing.`);
 		}
 		if (platform === 'rosa' && w.alb) notes.push('ROSA creates its own load balancer for its ingress routers; the load balancer lines approximate it.');
 		if (w.nat) {
 			add('Networking', 'NAT gateways', `${plural(w.azs, 'gateway')} × ${fmt(H)} h × ${rate(r.nat.hour)}/h`, w.azs * H * r.nat.hour);
 			if (w.natGb > 0) add('Networking', 'NAT data processing', `${fmt(w.natGb)} GB × ${rate(r.nat.gb)}/GB`, w.natGb * r.nat.gb);
 		}
-		const ips = albs * w.azs + (w.nat ? w.azs : 0);
+		const ips = effectiveAlbs * w.azs + (w.nat ? w.azs : 0);
 		if (ips > 0) add('Networking', 'Public IPv4 addresses', `${plural(ips, 'address')} × ${fmt(H)} h × ${rate(r.ipv4_hour)}/h`, ips * H * r.ipv4_hour);
 		if (w.outGb > 0) {
 			let left = w.outGb;
