@@ -21,3 +21,19 @@
   level: advanced
   roles: [devops, platform, architect]
   requires: [elastic-beanstalk.deploy.docker, ecs.deploy.express-first]
+
+- id: elastic-beanstalk.standard.deployment-policies
+  title: Master Beanstalk Standard deployment strategies and platform hooks
+  outcome: Compare All-at-Once, Rolling, Rolling with Additional Batch, and Immutable deployment policies, configure .platform hooks, and diagnose deployment failures via /var/log/eb-engine.log.
+  domain: elastic-beanstalk
+  level: intermediate
+  roles: [devops, sre, platform]
+  requires: [elastic-beanstalk.deploy.docker]
+
+- id: elastic-beanstalk.cluster.architecture-and-costs
+  title: Understand Beanstalk Cluster architecture and EKS Auto Mode lifecycle
+  outcome: Dissect the Beanstalk Cluster control plane on Amazon EKS, manage multi-environment sharing, and avoid unexpected idle cluster retention fees.
+  domain: elastic-beanstalk
+  level: intermediate
+  roles: [developer, devops, finops, architect]
+  requires: [elastic-beanstalk.concepts.standard-vs-cluster]

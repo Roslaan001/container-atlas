@@ -768,3 +768,40 @@ describe('AWS Fargate technical depth and operational accuracy', () => {
 		assert.match(spotIncidentDoc!.body, /HTTPCode_Target_5XX_Count/, 'Must document 5XX metric symptom');
 	});
 });
+
+describe('AWS Elastic Beanstalk technical depth and operational accuracy', () => {
+	const ebComps = allComps.filter((c) => c.domain === 'elastic-beanstalk');
+	const stdDeployDoc = publishedDocs.find((p) => p.url === '/elastic-beanstalk/standard-deployments-and-hooks/');
+	const clusterArchDoc = publishedDocs.find((p) => p.url === '/elastic-beanstalk/cluster-architecture-and-economics/');
+
+	test('all 5 Elastic Beanstalk competencies are registered in competency catalog', () => {
+		assert.equal(ebComps.length, 5, `Expected 5 Elastic Beanstalk competencies, found ${ebComps.length}`);
+	});
+
+	test('all 5 Elastic Beanstalk competencies have published content', () => {
+		for (const comp of ebComps) {
+			const pages = pagesByCompetency.get(comp.id) ?? [];
+			const status = classifyCompetency(pages);
+			assert.notEqual(
+				status.type,
+				'planned',
+				`Elastic Beanstalk competency ${comp.id} ("${comp.title}") has no published content and was marked planned`,
+			);
+		}
+	});
+
+	test('standard-deployments-and-hooks documents policies, .platform hooks, and eb-engine logs', () => {
+		assert.ok(stdDeployDoc, 'elastic-beanstalk/standard-deployments-and-hooks lesson must exist');
+		assert.match(stdDeployDoc!.body, /RollingWithAdditionalBatch/, 'Must document RollingWithAdditionalBatch');
+		assert.match(stdDeployDoc!.body, /Immutable/, 'Must document Immutable deployment');
+		assert.match(stdDeployDoc!.body, /\.platform\/hooks/, 'Must document .platform hooks');
+		assert.match(stdDeployDoc!.body, /eb-engine\.log/, 'Must document eb-engine.log');
+	});
+
+	test('cluster-architecture-and-economics documents EKS Auto Mode, ghost cluster retention, and comparisons', () => {
+		assert.ok(clusterArchDoc, 'elastic-beanstalk/cluster-architecture-and-economics lesson must exist');
+		assert.match(clusterArchDoc!.body, /EKS Auto Mode/, 'Must document EKS Auto Mode integration');
+		assert.match(clusterArchDoc!.body, /3-hour|3 hours/i, 'Must document 3-hour ghost cluster retention');
+		assert.match(clusterArchDoc!.body, /\$0\.10\/hr/, 'Must document EKS cluster pricing');
+	});
+});
