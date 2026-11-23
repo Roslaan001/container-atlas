@@ -29,7 +29,7 @@ The [roadmap](/roadmap/#lambda) tracks all AWS Lambda container competencies acr
 |---|---|---|
 | [Architecture & Runtime API](/lambda/architecture/) | Internals | Firecracker MicroVMs, sparse block caching, HTTP Runtime API loop, vCPU scaling |
 | [Packaging & Runtimes](/lambda/packaging-and-runtimes/) | Implementation | AWS base images, custom Linux with RIC, local testing with RIE, Buildx `--provenance=false` |
-| [Cold Starts & Performance](/lambda/cold-starts-and-performance/) | Optimization | Anatomy of cold starts, memory-to-vCPU allocation, `arm64` Graviton, Provisioned Concurrency |
+| [Cold Starts & Performance](/lambda/cold-starts-and-performance/) | Optimization | Anatomy of cold starts, memory-to-vCPU allocation, `arm64` Graviton, SnapStart, Provisioned Concurrency |
 | [Security & Networking](/lambda/security-and-networking/) | Hardening | Read-only root filesystem, `/tmp` storage quotas (up to 10 GB), non-root users, Hyperplane VPC ENIs |
 | [Troubleshooting Playbook](/lambda/troubleshooting/) | Operations | Diagnostic matrix, decoding CloudWatch `REPORT` lines, OOM killer, init timeouts |
 | [Lab: first function from an image](/lambda/container-first-function/) | Hands-on Lab | Real AWS deployment, immutable ECR tags, cold/warm start latency measurement |
@@ -49,3 +49,4 @@ From the official AWS documentation, verified on 2026-11-23:
 - The image must target **one** architecture (`x86_64` or `arm64`). Lambda rejects multi-architecture image indexes and Docker Buildx attestations.
 - The root filesystem is strictly **read-only**. Writable scratch space is limited to `/tmp`, which is configurable from **512 MiB to 10,240 MiB**.
 - Compute power scales proportionally with memory; exactly **1 full dedicated vCPU** is allocated at **1,769 MB**.
+- **Lambda SnapStart supports container images** (launched September 2, 2026), taking Firecracker MicroVM snapshots at version publish time to provide sub-second cold starts without continuous idle provisioned concurrency charges ([Lambda SnapStart documentation](https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html)).

@@ -600,6 +600,35 @@ describe('AWS Lambda container images technical depth and operational accuracy',
 		assert.match(perfDoc!.body, /Provisioned Concurrency/, 'Must explain Provisioned Concurrency');
 	});
 
+	test('cold-starts documents Lambda SnapStart for container images and regression prevents zip-only claims', () => {
+		assert.ok(perfDoc, 'lambda/cold-starts-and-performance lesson must exist');
+		assert.match(perfDoc!.body, /September 2, 2026/, 'Must document September 2, 2026 container image SnapStart launch');
+		assert.match(perfDoc!.body, /SnapStart for functions packaged as container images|SnapStart for container images/i, 'Must document SnapStart container support');
+		assert.match(perfDoc!.body, /Java|Python|\.NET/i, 'Must document supported managed runtimes');
+		assert.match(perfDoc!.body, /Runtime Interface Client/i, 'Must document RIC custom container support');
+		assert.match(perfDoc!.body, /afterRestore/i, 'Must document runtime lifecycle restore hooks');
+		assert.match(perfDoc!.body, /CSPRNG|randomness/i, 'Must document cryptographic uniqueness');
+
+		// Regression prevention: Ensure no documentation claims SnapStart is restricted to zip packages
+		for (const doc of publishedDocs) {
+			assert.doesNotMatch(
+				doc.body,
+				/SnapStart (is|remains) (currently )?restricted to zip/i,
+				`Found obsolete claim that SnapStart is restricted to zip packages in ${doc.url}`,
+			);
+			assert.doesNotMatch(
+				doc.body,
+				/SnapStart.*zip packages only/i,
+				`Found obsolete claim that SnapStart is zip packages only in ${doc.url}`,
+			);
+			assert.doesNotMatch(
+				doc.body,
+				/SnapStart.*only supported on zip/i,
+				`Found obsolete claim that SnapStart is only supported on zip in ${doc.url}`,
+			);
+		}
+	});
+
 	test('security documents read-only root filesystem, /tmp quotas, and Hyperplane VPC ENIs', () => {
 		assert.ok(secDoc, 'lambda/security-and-networking lesson must exist');
 		assert.match(secDoc!.body, /read-only/, 'Must document read-only root filesystem');
@@ -652,6 +681,9 @@ describe('Red Hat OpenShift Service on AWS (ROSA) technical depth and operationa
 		assert.match(hcpDoc!.body, /Security Token Service/, 'Must explain STS IAM roles');
 		assert.match(hcpDoc!.body, /PrivateLink/, 'Must explain AWS PrivateLink networking');
 		assert.match(hcpDoc!.body, /m5\.xlarge/, 'Must document Classic node footprint');
+		assert.match(hcpDoc!.body, /L-1216C47A/, 'Must document EC2 quota L-1216C47A');
+		assert.match(hcpDoc!.body, /32 vCPU/, 'Must document 32 vCPU minimum quota for HCP');
+		assert.match(hcpDoc!.body, /0\.25\/hr/, 'Must document HCP cluster fee');
 	});
 
 	test('ingress-and-routes documents OpenShift Routes, TLS termination, and AWS NLB', () => {

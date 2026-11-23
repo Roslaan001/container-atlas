@@ -1,6 +1,6 @@
 ---
-title: "AWS Lambda cold starts & performance: Memory allocation, Graviton, and Provisioned Concurrency"
-description: Master the performance characteristics of Lambda container images. Understand cold-start mechanics, how memory configuration dictates dedicated vCPU allocation, x86_64 versus arm64 Graviton benchmarks, and how to eliminate cold starts with Provisioned Concurrency.
+title: "AWS Lambda cold starts & performance: Memory allocation, Graviton, SnapStart, and Provisioned Concurrency"
+description: Master the performance characteristics of Lambda container images. Understand cold-start mechanics, how memory configuration dictates dedicated vCPU allocation, x86_64 versus arm64 Graviton benchmarks, and how to eliminate cold starts with SnapStart and Provisioned Concurrency.
 sidebar:
   order: 4
   label: "Cold Starts & Performance"
@@ -19,10 +19,14 @@ atlas:
     - lambda.performance.cold-starts
     - lambda.performance.provisioned-concurrency
   references:
+    - title: AWS Lambda announces SnapStart for container images
+      url: https://aws.amazon.com/about-aws/whats-new/2026/09/aws-lambda-snapstart-container-images/
     - title: Operating Lambda - Performance optimization
       url: https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html
     - title: Configuring provisioned concurrency
       url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html
+    - title: Reducing cold-start latency with AWS Lambda SnapStart
+      url: https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html
     - title: AWS Lambda pricing
       url: https://aws.amazon.com/lambda/pricing/
 ---
@@ -107,32 +111,7 @@ However, **Lambda container cold starts do not scale linearly with image size**:
 
 ---
 
-## 4. Cold-Start Elimination: Provisioned Concurrency vs. SnapStart
-
-When millisecond-level SLA guarantees are required, relying on on-demand cold starts is insufficient:
-
-| Feature | Supported Package Types | Mechanism | Cost Model |
-| :--- | :--- | :--- | :--- |
-| **Provisioned Concurrency** | **Container Images** AND Zip packages | Pre-warms requested execution environments; runs complete Init phase in advance. | Hourly fee ($0.000004166/GB-s) while provisioned |
-| **Lambda SnapStart** | **Zip packages only** (Java, Python, .NET) | Takes a Firecracker snapshot of initialized memory and caches it for rapid resume. | No additional fee for snapshot restoration |
-
-> [!NOTE] SnapStart Container Compatibility
-> While AWS Lambda SnapStart provides near-zero cold starts via Firecracker VM memory snapshots, it is **currently restricted to zip-packaged functions**. For container images, **Provisioned Concurrency** remains the official AWS mechanism for eliminating cold starts.
-
----
-
-## 5. Invocation Timeout Quotas: Standard vs. Managed Instances
-
-Understanding timeout ceilings prevents premature termination:
-
-- **Standard Lambda Invocations**: Hard limit of **15 minutes (900 seconds)** per invocation across synchronous and asynchronous invocations.
-- **AWS Lambda Managed Instances (LMI)**:
-  - **Asynchronous & Event Source Mappings (ESM)**: Supports extended execution up to **90 minutes (5,400 seconds)** for long-running batch jobs and asynchronous pipelines (e.g. Amazon SQS processing).
-  - **Synchronous Invocations on LMI**: Capped at **30 minutes (1,800 seconds)**.
-
----
-
-## 3. Architecture Selection: x86_64 vs. arm64 (Graviton2)
+## 4. Architecture Selection: x86_64 vs. arm64 (Graviton2)
 
 Lambda supports two processor architectures:
 - **`x86_64`**: Intel / AMD processors.
@@ -156,11 +135,109 @@ aws lambda update-function-configuration \
 
 ---
 
-## 4. Eliminating Cold Starts with Provisioned Concurrency
+## 5. Cold-Start Elimination: Lambda SnapStart vs. Provisioned Concurrency
 
-For latency-critical customer-facing APIs where 300 ms – 1 s cold starts are unacceptable, AWS offers **Provisioned Concurrency**.
+When millisecond-level SLA guarantees are required, relying on standard on-demand cold starts is insufficient. AWS provides two enterprise mechanisms to eliminate cold-start latency:
 
-### How Provisioned Concurrency Works
+| Dimension | AWS Lambda SnapStart | Provisioned Concurrency |
+| :--- | :--- | :--- |
+| **Supported Packaging** | **Container Images** AND Zip packages | **Container Images** AND Zip packages |
+| **Supported Runtimes** | Java 11+, Python 3.12+, .NET 8+, and Custom runtimes via RIC | All supported Lambda runtimes and custom containers |
+| **Underlying Mechanism** | Firecracker MicroVM memory/disk snapshot taken at publish time; restored on invoke | Pre-warms live execution environments and keeps runtime active 24/7 |
+| **Startup Latency** | **Sub-second** (typically 100 ms – 200 ms restore time) | **Zero cold start** (immediate handler invocation) |
+| **Idle Cost** | **US$0.00** (Zero idle infrastructure fee) | Continuous hourly fee ($0.000004166/GB-s) per provisioned environment |
+| **Scaling Dynamics** | Automatically scales to burst concurrency limits from cached snapshots | Fixed provisioned pool; overflows spill over to standard cold starts unless auto-scaled |
+| **Version Binding** | Requires published function version or alias | Requires published function version or alias |
+
+---
+
+### Deep Dive: Lambda SnapStart for Container Images
+
+Prior to September 2, 2026, SnapStart supported only zip archives. With the general availability of **SnapStart for functions packaged as container images**, AWS eliminated the trade-off between large container dependencies (up to 10 GB) and sub-second startup latency.
+
+#### 1. Supported Base Images and Custom Runtimes
+SnapStart supports container images built from:
+- **AWS Managed Base Images**:
+  - Java: `java11`, `java17`, `java21`
+  - Python: `python3.12`, `python3.13`
+  - .NET: `dotnet8`, `dotnet9`
+- **Custom Base Images & Runtimes**: Supported on any Linux container image (e.g. Alpine, Debian, Ubuntu) that bundles the **AWS Lambda Runtime Interface Client (RIC)** and exposes runtime snapshot lifecycle hooks.
+
+#### 2. The Snapshot Lifecycle
+When you deploy a container image and publish a function version, Lambda choreographs the snapshot lifecycle ahead of time:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Dev as CI/CD Pipeline
+    participant AWS as Lambda Control Plane
+    participant VM as Firecracker MicroVM
+    participant App as Container Application
+
+    Note over Dev,AWS: Phase 1: Snapshot Creation (At Version Publish)
+    Dev->>AWS: PublishVersion(my-func)
+    AWS->>VM: Launch MicroVM & Mount Container Blocks
+    VM->>App: Execute Extension & Runtime Init
+    VM->>App: Execute Static Code & Dependency Imports
+    App->>VM: Signal Ready (beforeCheckpoint hook)
+    VM->>AWS: Freeze MicroVM State
+    AWS->>AWS: Persist Encrypted Memory & Disk Snapshot to Multi-AZ Cache
+
+    Note over AWS,App: Phase 2: Rapid Resume (On Client Invocations)
+    Dev->>AWS: InvokeFunction(my-func:prod)
+    AWS->>VM: Restore MicroVM from Cached Snapshot (< 200 ms)
+    VM->>App: Trigger afterRestore Lifecycle Hook
+    App->>App: Re-seed CSPRNG & Re-establish Sockets
+    AWS->>App: Deliver Event & Execute Handler
+```
+
+1. **Ahead-of-Time Initialization**: When you call `aws lambda publish-version`, Lambda spins up an ephemeral Firecracker MicroVM, mounts the container layers, and executes the entire initialization phase (`Init Duration`).
+2. **Snapshot Persistence**: Once initialization completes, Firecracker pauses the MicroVM, takes an encrypted snapshot of both the memory state and disk state, and stores it in a low-latency multi-AZ snapshot cache.
+3. **Sub-Second Restoration**: When subsequent invocations arrive, Lambda resumes execution directly from the cached snapshot. Image layer downloading, runtime boot, and module compilation are completely eliminated from the synchronous invocation path, dropping startup latency by up to 90%.
+
+```bash
+# Enable SnapStart on a container image function:
+aws lambda update-function-configuration \
+  --function-name orders-service \
+  --snap-start ApplyOn=PublishedVersions
+
+# Publish a version to trigger snapshot creation:
+aws lambda publish-version \
+  --function-name orders-service \
+  --description "v1 with SnapStart enabled"
+```
+
+#### 3. Uniqueness and Determinism Considerations
+Because dozens or hundreds of concurrent execution environments can be restored from the **exact same memory snapshot**, state that was initialized prior to the snapshot is identical across all resumed instances. Developers must address:
+
+1. **Cryptographic Randomness (CSPRNG Uniqueness)**:
+   Pseudo-random number generators seeded during initialization will produce identical sequences across restored environments unless re-seeded.
+   - Modern AWS-managed base images automatically re-seed system entropy pools (such as `/dev/urandom` and OpenSSL RNG) upon restore.
+   - For custom containers, ensure application-level seeds are regenerated inside the `afterRestore` runtime hook.
+2. **Ephemeral Identity & STS Tokens**:
+   Do not fetch AWS Security Token Service (STS) temporary credentials or IAM session tokens during static initialization. If cached in the snapshot, multiple instances will share the same credential lifecycle, which will eventually expire simultaneously across all resumed environments. Retrieve credentials lazily inside the handler.
+3. **Network Sockets & Database Connection Pools**:
+   TCP sockets and database connections established prior to snapshotting become stale or severed when the snapshot is restored. Connection pools should either:
+   - Be initialized lazily upon the first request inside the handler function.
+   - Register an `afterRestore` lifecycle hook to validate socket health or reconnect to downstream databases.
+
+#### 4. SnapStart Limitations
+- **Published Versions Only**: SnapStart cannot be applied to the mutable `$LATEST` version. It operates strictly on published numeric versions (e.g. `:1`, `:2`) or aliases that point to published versions.
+- **Ephemeral Storage (`/tmp`)**: Data written to `/tmp` during the initialization phase is captured in the snapshot and restored to all instances.
+- **Regional Availability**: Supported in all commercial AWS regions with the exception of Asia Pacific (New Zealand) and Asia Pacific (Taipei).
+- **Concurrency Compatibility**: Cannot be enabled simultaneously with Provisioned Concurrency on the exact same version/alias (SnapStart provides near-instantaneous scaling without the ongoing hourly commitment of Provisioned Concurrency).
+
+#### 5. SnapStart Pricing
+- **Zero Snapshot Fee**: There is no charge for taking, storing, or caching SnapStart snapshots.
+- **Duration Billing**: Invocations running on SnapStart are billed at standard Lambda duration rates. When an environment is restored, the time spent restoring the snapshot (reported as `Restore Duration` in CloudWatch) is billed in 1 ms increments (minimum 1 ms).
+
+---
+
+### Eliminating Cold Starts with Provisioned Concurrency
+
+For workloads requiring strict **0 ms Init latency** (bypassing even the ~150 ms SnapStart restore phase) or runtimes not yet migrated to SnapStart, AWS offers **Provisioned Concurrency**.
+
+#### How Provisioned Concurrency Works
 1. Lambda pre-allocates the requested number of execution environments.
 2. Lambda downloads the container blocks and runs the **entire Init phase** (Extension init, Runtime init, and Function init) in advance.
 3. The environments remain in a warm, initialized state waiting for invocations.
@@ -174,7 +251,7 @@ aws lambda put-provisioned-concurrency-config \
   --provisioned-concurrent-executions 5
 ```
 
-### Auto Scaling Provisioned Concurrency
+#### Auto Scaling Provisioned Concurrency
 Provisioned Concurrency incurs a continuous hourly charge ($0.000004166 per GB-second). To avoid paying for warm instances overnight, attach **Application Auto Scaling**:
 
 ```bash
@@ -203,9 +280,22 @@ aws application-autoscaling put-scaling-policy \
 
 ---
 
-## 5. Practical Cold-Start Reduction Checklist
+## 6. Invocation Timeout Quotas: Standard vs. Managed Instances
 
-1. **Move Heavy Imports Inside Handlers Conditionally**: If a heavy library (e.g., `pandas`, `boto3` DynamoDB resource) is only used on 5% of execution paths, import it lazily inside the handler rather than at the top of the file.
-2. **Reuse Global Connections**: Keep database connection pools and HTTP sessions declared globally outside the handler function so warm invocations reuse existing sockets.
-3. **Right-Size Memory**: Benchmark your function at 1,769 MB to take advantage of dedicated vCPU allocation during cold-start imports.
-4. **Compile Native Dependencies**: Use modern language versions (Python 3.13, Node.js 22) that feature faster import compilation.
+Understanding timeout ceilings prevents premature termination:
+
+- **Standard Lambda Invocations**: Hard limit of **15 minutes (900 seconds)** per invocation across synchronous and asynchronous invocations.
+- **AWS Lambda Managed Instances (LMI)**:
+  - **Asynchronous & Event Source Mappings (ESM)**: Supports extended execution up to **90 minutes (5,400 seconds)** for long-running batch jobs and asynchronous pipelines (e.g. Amazon SQS processing).
+  - **Synchronous Invocations on LMI**: Capped at **30 minutes (1,800 seconds)**.
+
+---
+
+## 7. Practical Cold-Start Reduction Checklist
+
+1. **Leverage SnapStart on Container Images**: For Java 11+, Python 3.12+, and .NET 8+ container images, enable SnapStart on published versions to reduce cold-start latency from seconds to under 200 ms without paying idle concurrency fees.
+2. **Move Heavy Imports Inside Handlers Conditionally**: If a heavy library (e.g., `pandas`, `boto3` DynamoDB resource) is only used on 5% of execution paths, import it lazily inside the handler rather than at the top of the file.
+3. **Reuse Global Connections Safely**: Keep database connection pools and HTTP sessions declared globally outside the handler function so warm invocations reuse existing sockets. If using SnapStart, register restore hooks to refresh connections.
+4. **Right-Size Memory**: Benchmark your function at 1,769 MB to take advantage of dedicated vCPU allocation during cold-start imports.
+5. **Compile Native Dependencies**: Use modern language versions (Python 3.13, Node.js 22) that feature faster import compilation.
+
