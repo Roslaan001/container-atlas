@@ -122,3 +122,14 @@ describe('regression: hand-written lab availability (the stale chooser bug)', ()
 		assert.equal(r.status, 0, r.stderr);
 	});
 });
+
+describe('ECS managed ingress and Gateway verification', () => {
+	test('ECS architecture documentation covers Amazon ECS Gateway and hostSharedAlb', () => {
+		const doc = readFileSync(join(DOCS, 'ecs/architecture.md'), 'utf8');
+		assert.match(doc, /Amazon ECS Gateway/);
+		assert.match(doc, /hostSharedAlb/);
+		assert.match(doc, /create-gateway/);
+		assert.match(doc, /create-express-gateway-service/);
+		assert.match(doc, /gateway-connectors/);
+	});
+});

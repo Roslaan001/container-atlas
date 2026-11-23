@@ -69,4 +69,3 @@ These are checked automatically when the site is built:
 
 A scheduled check marks pages whose `last_reviewed` date is older than their review window, so stale content is visible instead of quietly outdated.
 
-Container Atlas is in **Active Maintenance Mode**. See the [Maintenance Policy](https://github.com/Roslaan001/container-atlas/blob/main/MAINTENANCE.md) for how technical claims, review windows, evidence protections, and upstream AWS changes are governed.

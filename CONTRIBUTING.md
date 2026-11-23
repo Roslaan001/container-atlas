@@ -1,10 +1,8 @@
 # Contributing to Container Atlas
 
-Container Atlas is in **Active Maintenance Mode** (see [MAINTENANCE.md](MAINTENANCE.md)). The curriculum is complete across all 110 competencies and 14 domains; we are not expanding into additional AWS services or adding pages merely for volume.
+Accuracy matters more than volume here: a clear, verified correction to an existing page or behavior is worth more than a speculative page.
 
-Accuracy matters more than volume here: a correction to an existing page is worth more than a new page.
-
-**Where to start:** issues reporting AWS behavior changes, broken links, reproduction errors, or outdated API parameters are prioritized. See [MAINTENANCE.md](MAINTENANCE.md) for the 5-Step Technical Correction Protocol required for all technical modifications.
+**Where to start:** issues reporting AWS behavior changes, broken links, reproduction errors, or outdated API parameters are prioritized. Any technical modification should identify the original claim, the vendor documentation or reproduction evidence, affected files, and verification steps.
 
 ## Ground rules
 
