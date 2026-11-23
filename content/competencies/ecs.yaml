@@ -8,7 +8,7 @@
 
 - id: ecs.concepts.architecture
   title: Understand ECS control plane and compute architecture
-  outcome: Explain how the ECS control plane orchestrates tasks, how the service scheduler reconciles state, and the architectural trade-offs between Fargate, EC2, ECS Anywhere, and Express Mode.
+  outcome: Explain how the ECS control plane orchestrates tasks, how the service scheduler reconciles state, the architectural trade-offs between Fargate, EC2, ECS Anywhere, and Express Mode, and how ECS Gateway automates shared ingress.
   domain: ecs
   level: intermediate
   roles: [developer, devops, sre, platform, architect]

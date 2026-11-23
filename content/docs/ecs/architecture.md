@@ -27,8 +27,12 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html
     - title: Amazon ECS Capacity Providers
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/cluster-capacity-providers.html
+    - title: Amazon ECS Gateway overview and managed ingress
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-gateways.html
+    - title: Amazon ECS Infrastructure Role for Express Gateway Services
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/infrastructure-IAM-role.html
   known_limitations:
-    - Focuses on ECS core orchestration and compute models. Storage volumes (EFS and EBS integration) and detailed networking modes are explored in dedicated companion lessons.
+    - Focuses on ECS core orchestration, compute models, and managed ingress. Storage volumes (EFS and EBS integration) and detailed task networking are explored in dedicated companion lessons.
 ---
 
 Amazon Elastic Container Service (ECS) is AWS's native container orchestrator. Unlike Kubernetes, which requires managing complex distributed etcd consensus stores, kube-apiservers, and multiple independent controllers, Amazon ECS separates the **global managed control plane** entirely from customer workloads.
@@ -201,3 +205,84 @@ Does your workload require GPUs, privileged mode, or custom kernel modules?
 
 > [!TIP]
 > **Architectural Recommendation**: Default to **AWS Fargate** for all stateless web applications, APIs, and background queue workers. Reserve **ECS on EC2** for workloads requiring GPU compute, specialized instance families, custom daemon sets, or ultra-dense bin packing where EC2 pricing arbitrage delivers proven cost reductions.
+
+---
+
+## 6. Ingress Architectures: Application Load Balancers, ECS Gateway, and Express Mode
+
+Exposing containerized workloads running on Amazon ECS to external clients involves distinct architectural patterns depending on multi-tenancy requirements, team ownership boundaries, and operational complexity.
+
+```text
+Traditional ALB per Service                 Amazon ECS Gateway (Shared Managed Ingress)
+───────────────────────────                 ───────────────────────────────────────────
+┌─────────────────────────┐                 ┌─────────────────────────────────────────┐
+│ Dedicated ALB ($16+/mo) │                 │  Account Gateway (hostSharedAlb)        │
+└────────────┬────────────┘                 │  - Centralized Subnets & SecGroups      │
+             │                              │  - Up to 25 Services per Shared ALB     │
+             ▼                              └────────────────────┬────────────────────┘
+┌─────────────────────────┐                                      │ Host-based routing
+│ Service Target Group    │                         ┌────────────┴────────────┐
+└────────────┬────────────┘                         ▼                         ▼
+             │                              ┌───────────────┐         ┌───────────────┐
+             ▼                              │ Service A     │         │ Service B     │
+┌─────────────────────────┐                 │ api.internal  │         │ web.internal  │
+│ ECS Service A Tasks     │                 └───────────────┘         └───────────────┘
+└─────────────────────────┘
+```
+
+### 1. Dedicated Application Load Balancers
+In traditional ECS architectures, platform or service teams provision a dedicated Application Load Balancer (ALB), Target Group, Listener, and Security Groups for each microservice:
+- **Pros**: Complete traffic isolation, dedicated LCU capacity, independent TLS certificate bindings, and isolated WAF rules.
+- **Cons**: Substantial cost overhead (~US$16.00 to US$22.00 per month per service for the ALB base fee alone, plus public IPv4 charges of US$0.005/hr per AZ) and redundant infrastructure provisioning across microservice fleets.
+
+### 2. Amazon ECS Gateway: Managed Ingress & Host-Based ALB Sharing
+**Amazon ECS Gateway** introduces a managed ingress abstraction that centralizes network ingress policy at the account level while enabling microservices to share load balancing infrastructure automatically:
+- **Separation of Platform and Application Responsibilities**:
+  - **Platform Teams** create and configure an account-level `Gateway` defining organizational networking baselines: target VPC subnets, ingress security groups, IP address schemes (`ipv4`, `dualstack`), protocol (`HTTPS`), and maximum ALB count (`maxAlbCount`).
+  - **Application Teams** opt their services into the gateway via `--gateway-connectors`, specifying the service port, health check path, matcher codes, and access filters (`PUBLIC` or `PRIVATE`).
+- **Dynamic Infrastructure Lifecycle & Cost Optimization**:
+  - **Zero Idle ALB Cost**: When an ECS Gateway is created with no services attached, `currentAlbCount` is **0**. ECS does not provision an underlying ALB until an associated service begins receiving traffic.
+  - **Host-Based Routing Density**: Up to **25 ECS services share a single Application Load Balancer** using host-based routing. ECS automatically manages listener rules and target groups, provisioning additional ALBs only when service capacity limits are reached.
+  - **Network Mode Requirement**: Services must use `awsvpc` network mode (supported across both AWS Fargate and ECS on EC2).
+
+#### Gateway Lifecycle via the AWS CLI:
+```bash
+# 1. Create the account gateway (hostSharedAlb configuration)
+aws ecs create-gateway \
+  --name production-ingress-gateway \
+  --infrastructure-role-arn arn:aws:iam::<account-id>:role/ecs-infra-role \
+  --configuration '{"hostSharedAlb":{"networkConfiguration":{"subnets":["subnet-a","subnet-b"]},"scheme":"internet-facing"}}'
+
+# 2. Associate the gateway with an ECS cluster (up to 5 gateways per cluster)
+aws ecs associate-gateway-with-cluster \
+  --gateway production-ingress-gateway \
+  --cluster production-cluster
+
+# 3. Connect a standard ECS service to the gateway
+aws ecs create-service \
+  --cluster production-cluster \
+  --service-name orders-api \
+  --task-definition orders-api:1 \
+  --desired-count 2 \
+  --launch-type FARGATE \
+  --network-configuration "awsvpcConfiguration={subnets=[subnet-a,subnet-b],securityGroups=[sg-app]}" \
+  --gateway-connectors '[{"portName":"http","healthCheck":{"healthCheckProtocol":"HTTP","healthCheckPath":"/healthz","matcher":{"httpCode":"200-299"}},"filters":{"accessTypes":["PUBLIC"]}}]'
+```
+
+### 3. ECS Express Mode (Express Gateway Services)
+While standard ECS Gateway enables shared ingress across independently declared task definitions and clusters, **ECS Express Mode** packages task definitions, compute scheduling, ALB provisioning, and auto-scaling policies into a single turnkey command:
+- **Underlying Mechanism**: Under the hood, Express Mode invokes the `create-express-gateway-service` API using the `AmazonECSInfrastructureRoleforExpressGatewayServices` AWS-managed role (`arn:aws:iam::aws:policy/service-role/AmazonECSInfrastructureRoleforExpressGatewayServices`).
+- **Canary Deployments by Default**: Express Mode automatically configures a 5% canary deployment with a 3-minute evaluation alarm, mitigating deployment failure blast radius automatically without complex CodeDeploy configurations.
+- **Hands-On Verification**: See the hands-on [ECS Express Mode deployment lab](/ecs/express-first-deployment/) for step-by-step rollout and automated teardown scripts.
+
+### 4. Architectural Comparison: Ingress Options on Amazon ECS
+
+| Feature | Dedicated ALB | ECS Gateway (`hostSharedAlb`) | ECS Express Mode | ECS Service Connect |
+|---|---|---|---|---|
+| **Primary Scope** | Single service public/private ingress | Multi-service shared public/private ingress | Turnkey single-service deployment | East-West internal service mesh |
+| **ALB Density** | 1 ALB per service | Up to 25 services per ALB | 1 ALB per service (automated) | Zero load balancers (client-side proxy) |
+| **Idle Cost** | Full ALB fee (~$16–$22/mo) | Zero ALB fee when 0 services attached | Full ALB fee while active (~$0.07/hr total) | Free (compute overhead only) |
+| **Network Mode** | `awsvpc`, `bridge`, `host` | Strictly `awsvpc` | Abstracted managed `awsvpc` | `awsvpc`, `bridge`, `host` |
+| **Routing Model** | Path, host, header, query string | Host-based unique service hostnames | Direct ALB DNS endpoint | Service discovery namespace (`app.cluster.local`) |
+| **Management Effort** | Manual ALB, target group, listener rules | Automated ALB lifecycle managed by ECS | Fully automated single-command CLI | Automated Envoy sidecar configuration |
+

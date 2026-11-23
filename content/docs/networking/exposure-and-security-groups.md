@@ -86,6 +86,9 @@ Three things to notice:
 - **The rule names the client's group, not its addresses.** Fargate tasks get new IP addresses every time they start, so IP-based rules break or become too broad. The group-based rule kept working for a brand-new client task, and still refused a task in another group in the same subnets.
 - **The load balancer path stayed open to everyone.** Anything that can reach a public load balancer can call the api through it. For service-to-service traffic that should stay inside the VPC, call the service directly (as here) or use an **internal** load balancer with its own security group.
 
+> [!TIP]
+> **Managed Ingress with Amazon ECS Gateway**: For microservices architectures where managing individual ALBs, target groups, and listener rules per service introduces administrative bottlenecks and cost overhead, Amazon ECS Gateway allows multiple services (up to 25 services per ALB) to share a managed Application Load Balancer via host-based routing. See the [ECS Gateway ingress architecture](/ecs/architecture/#6-ingress-architectures-application-load-balancers-ecs-gateway-and-express-mode) for details.
+
 ## Checklist
 
 - Tasks in **private subnets** with `assignPublicIp` **disabled**; the load balancer in public subnets.

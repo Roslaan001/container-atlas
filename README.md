@@ -9,9 +9,6 @@ Container Atlas helps engineers move from container fundamentals to designing, o
 
 **Read it at [container-atlas.abdulsomad005.workers.dev](https://container-atlas.abdulsomad005.workers.dev/).**
 
-> [!NOTE]
-> **Active Maintenance Mode.** Container Atlas has achieved its complete curriculum scope, covering 110 competencies across all 14 domains with hands-on AWS labs, reproduced incidents, best practices, and security tracks. The project is maintained for long-term technical correctness, link integrity, and AWS API accuracy. See [MAINTENANCE.md](MAINTENANCE.md) for maintenance boundaries and policies.
-
 ## What makes it different
 
 - **Competencies, not pages.** The roadmap is a graph of things you can *do*, with role-based views over the same material.
