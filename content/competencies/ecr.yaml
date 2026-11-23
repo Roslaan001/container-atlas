@@ -37,3 +37,27 @@
   level: advanced
   roles: [devops, platform, security]
   requires: [ecr.basics.push-pull]
+
+- id: ecr.security.encryption
+  title: Configure KMS encryption and cross-account access
+  outcome: Configure KMS customer-managed key (CMK) and dual-layer server-side encryption (DSSE-KMS) on ECR repositories, and grant cross-account KMS decryption permissions to task execution roles.
+  domain: ecr
+  level: intermediate
+  roles: [security, platform, devops]
+  requires: [ecr.access.pull-permissions]
+
+- id: ecr.security.enhanced-scanning
+  title: Automate vulnerability scanning and pipeline gating
+  outcome: Compare ECR Basic scanning with Enhanced continuous scanning (Amazon Inspector v2), scan language package dependencies, and build automated pipeline gates using EventBridge.
+  domain: ecr
+  level: advanced
+  roles: [security, devops, platform]
+  requires: [ecr.basics.push-pull]
+
+- id: ecr.diagnose.pull-failures
+  title: Troubleshoot container image pull rejections
+  outcome: Diagnose CannotPullContainerError across missing ECR permissions, private subnet VPC endpoint routing, immutable tag conflicts, and KMS decryption denials.
+  domain: ecr
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [ecr.access.pull-permissions, ecr.security.encryption]

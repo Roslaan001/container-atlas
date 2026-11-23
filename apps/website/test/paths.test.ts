@@ -674,3 +674,47 @@ describe('Red Hat OpenShift Service on AWS (ROSA) technical depth and operationa
 		assert.match(sccIncidentDoc!.body, /anyuid/, 'Must explain anyuid SCC trade-offs');
 	});
 });
+
+describe('Amazon ECR technical depth and operational accuracy', () => {
+	const ecrComps = allComps.filter((c) => c.domain === 'ecr');
+	const encDoc = publishedDocs.find((p) => p.url === '/ecr/encryption-and-security/');
+	const scanDoc = publishedDocs.find((p) => p.url === '/ecr/image-scanning-and-compliance/');
+	const kmsIncidentDoc = publishedDocs.find((p) => p.url === '/incidents/ecr-kms-pull-denied/');
+
+	test('all 8 Amazon ECR competencies are registered in competency catalog', () => {
+		assert.equal(ecrComps.length, 8, `Expected 8 Amazon ECR competencies, found ${ecrComps.length}`);
+	});
+
+	test('all 8 Amazon ECR competencies have published content', () => {
+		for (const comp of ecrComps) {
+			const pages = pagesByCompetency.get(comp.id) ?? [];
+			const status = classifyCompetency(pages);
+			assert.notEqual(
+				status.type,
+				'planned',
+				`ECR competency ${comp.id} ("${comp.title}") has no published content and was marked planned`,
+			);
+		}
+	});
+
+	test('encryption-and-security documents KMS CMK, DSSE, and cross-account policies', () => {
+		assert.ok(encDoc, 'ecr/encryption-and-security lesson must exist');
+		assert.match(encDoc!.body, /KMS_DSSE/, 'Must document Dual-layer KMS encryption');
+		assert.match(encDoc!.body, /kms:Decrypt/, 'Must document kms:Decrypt requirement');
+		assert.match(encDoc!.body, /aws:PrincipalOrgID/, 'Must document Organization-wide policy');
+	});
+
+	test('image-scanning documents Basic vs Enhanced scanning, Inspector v2, and EventBridge', () => {
+		assert.ok(scanDoc, 'ecr/image-scanning-and-compliance lesson must exist');
+		assert.match(scanDoc!.body, /Amazon Inspector/, 'Must document Amazon Inspector v2');
+		assert.match(scanDoc!.body, /CONTINUOUS_SCAN/, 'Must document continuous scanning');
+		assert.match(scanDoc!.body, /EventBridge/, 'Must document EventBridge scanning events');
+	});
+
+	test('kms incident documents CannotPullContainerError and cross-account key delegation', () => {
+		assert.ok(kmsIncidentDoc, 'ecr-kms-pull-denied incident must exist');
+		assert.match(kmsIncidentDoc!.body, /CannotPullContainerError/, 'Must document CannotPullContainerError');
+		assert.match(kmsIncidentDoc!.body, /kms:Decrypt/, 'Must document kms:Decrypt');
+		assert.match(kmsIncidentDoc!.body, /ecsTaskExecutionRole/, 'Must document task execution role delegation');
+	});
+});
