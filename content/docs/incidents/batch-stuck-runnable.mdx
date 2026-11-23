@@ -38,6 +38,7 @@ atlas:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import IncidentInvestigation from '../../../apps/website/src/components/IncidentInvestigation.astro';
 
 <Aside type="tip" title="How to work through this incident">
 Decide what is blocking the queue, and why the safety net didn't catch it, **before** opening the hints.
@@ -98,6 +99,51 @@ The first ARN is `report-big` and the second is `report-small-behind`.
 2. The small job needs 0.25 vCPU and the queue is using no capacity. Why isn't it running?
 3. The queue cancels jobs stuck with `MISCONFIGURATION:COMPUTE_ENVIRONMENT_MAX_RESOURCE` after 10 minutes. Exactly what condition has to be true for that action to fire?
 4. What in the evidence tells you whether that condition was met?
+
+<IncidentInvestigation
+	services={[
+		{
+			name: "report-big",
+			evidence: [
+				{ label: "Job resource requirements", body: "vCPUs: 8, Memory: 16384 MiB. Status: RUNNABLE for 6+ hours with no statusReason populated." },
+				{ label: "Compute environment capacity", body: "type: FARGATE, status: ENABLED VALID, maxvCpus: 4." }
+			],
+			answer: "capacity_exceeded",
+			feedback: {
+				capacity_exceeded: "The job requires 8 vCPUs, but the compute environment's maxvCpus ceiling is 4: it can never be placed.",
+				head_of_line: "report-big is the head of the queue, not blocked behind another job.",
+				action_failed: "The timeout action failed to fire because Batch never populated statusReason with the MISCONFIGURATION code."
+			}
+		},
+		{
+			name: "report-small-behind",
+			evidence: [
+				{ label: "Job resource requirements", body: "vCPUs: 0.25, Memory: 512 MiB. Status: RUNNABLE." },
+				{ label: "Queue snapshot (get-job-queue-snapshot)", body: "frontOfQueue: [report-big, report-small-behind]. totalCapacityUsage: 0." }
+			],
+			answer: "head_of_line",
+			feedback: {
+				capacity_exceeded: "The small job requires only 0.25 vCPUs out of 4 maxvCpus; capacity is not the bottleneck.",
+				head_of_line: "Head-of-line blocking: AWS Batch evaluates queue jobs sequentially from the front. report-big blocks report-small-behind from being scheduled.",
+				action_failed: "report-small-behind is healthy and would run immediately if report-big were dequeued."
+			}
+		}
+	]}
+	options={[
+		{ id: "capacity_exceeded", label: "Job requirements exceed compute environment maxvCpus ceiling" },
+		{ id: "head_of_line", label: "Head-of-line queue blocking behind an unrunnable job" },
+		{ id: "action_failed", label: "Time-limit action failed to cancel due to missing statusReason" }
+	]}
+	hints={[
+		"Compare report-big's 8 vCPUs against the compute environment's maxvCpus: 4.",
+		"AWS Batch queues evaluate jobs in strict FIFO order from the front of the queue; jobs behind cannot bypass a stuck job.",
+		"jobStateTimeLimitActions cancel jobs only when the exact matching reason string is populated by Batch on the job record."
+	]}
+	next={[
+		{ label: "Resolution", href: "#resolution" },
+		{ label: "Lessons learned", href: "#lessons-learned" }
+	]}
+/>
 
 <details>
 <summary>Hint 1: the job can never run</summary>

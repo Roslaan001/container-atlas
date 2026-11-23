@@ -1,0 +1,114 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Container Atlas lab "ecs-gateway-shared-ingress". Network, roles and cluster for an Amazon ECS
+  Gateway shared ingress environment. Up to 25 services share a single managed ALB via host-based routing.
+  Delete the services and gateway first, then this stack.
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.96.0.0/24
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: atlas-lab-gateway }, { Key: project, Value: container-atlas }, { Key: lab, Value: ecs-gateway-shared-ingress }]
+
+  Igw:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: ecs-gateway-shared-ingress }]
+
+  IgwAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw }
+
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.96.0.0/25
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: atlas-lab-gateway-a }, { Key: project, Value: container-atlas }, { Key: lab, Value: ecs-gateway-shared-ingress }]
+
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.96.0.128/25
+      AvailabilityZone: !Select [1, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: atlas-lab-gateway-b }, { Key: project, Value: container-atlas }, { Key: lab, Value: ecs-gateway-shared-ingress }]
+
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: ecs-gateway-shared-ingress }]
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttach
+    Properties: { RouteTableId: !Ref RouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Igw }
+
+  SubnetARoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetA, RouteTableId: !Ref RouteTable }
+
+  SubnetBRoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetB, RouteTableId: !Ref RouteTable }
+
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: atlas-lab-gateway
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: ecs-gateway-shared-ingress }]
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - { Effect: Allow, Principal: { Service: ecs-tasks.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: ecs-gateway-shared-ingress }]
+
+  InfrastructureRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - { Effect: Allow, Principal: { Service: ecs.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSInfrastructureRoleforExpressGatewayServices
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: ecs-gateway-shared-ingress }]
+
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for tasks behind ECS Gateway
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 8080
+          ToPort: 8080
+          CidrIp: 0.0.0.0/0
+      Tags: [{ Key: Name, Value: atlas-lab-gateway-task-sg }, { Key: project, Value: container-atlas }, { Key: lab, Value: ecs-gateway-shared-ingress }]
+
+Outputs:
+  SubnetIds: { Value: !Join [',', [!Ref SubnetA, !Ref SubnetB]] }
+  SubnetAId: { Value: !Ref SubnetA }
+  SubnetBId: { Value: !Ref SubnetB }
+  VpcId: { Value: !Ref Vpc }
+  TaskSecurityGroupId: { Value: !Ref TaskSecurityGroup }
+  ExecutionRoleArn: { Value: !GetAtt ExecutionRole.Arn }
+  InfrastructureRoleArn: { Value: !GetAtt InfrastructureRole.Arn }
+  ClusterName: { Value: !Ref Cluster }

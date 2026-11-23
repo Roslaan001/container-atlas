@@ -23,7 +23,8 @@ const labs = groupLabsByService(
 const urls = (s: keyof typeof labs) => labs[s].map((l) => l.url);
 
 describe('lab availability per service', () => {
-	test('ECS has the Express Mode lab', () => assert.deepEqual(urls('ecs'), ['/ecs/express-first-deployment/']));
+	test('ECS lists both Express Mode and Gateway labs', () =>
+		assert.deepEqual(urls('ecs').sort(), ['/ecs/express-first-deployment/', '/ecs/gateway-shared-ingress/']));
 	test('EKS has the Auto Mode lab', () => assert.deepEqual(urls('eks'), ['/eks/auto-mode-first-deployment/']));
 	test('Lambda has the container image lab', () => assert.deepEqual(urls('lambda'), ['/lambda/container-first-function/']));
 	test('AWS Batch has its lab', () => assert.deepEqual(urls('batch'), ['/batch/first-job/']));

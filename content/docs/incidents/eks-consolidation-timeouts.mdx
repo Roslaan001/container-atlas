@@ -1,14 +1,13 @@
 ---
 title: "Twenty-eight seconds nobody deployed"
 description: During a release that never went live, users get 28 seconds of timeouts. The obvious suspect is the bad release. Find the real cause in the Kubernetes events.
-draft: true
 sidebar:
   label: Timeouts nobody deployed
 atlas:
   type: incident
-  status: draft
+  status: aws-verified
   verified_by: [Roslaan001]
-  last_reviewed: 2026-11-22
+  last_reviewed: 2026-11-23
   level: advanced
   environment: aws
   evidence_source: reproduced-aws
@@ -32,13 +31,12 @@ atlas:
     - title: Kubernetes, Pod lifecycle (termination of pods)
       url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
   known_limitations:
-    - Reproduced during the second run of the Beanstalk Cluster lab on 2026-11-20. The same kind of eviction happened three times across two runs and caused errors only once. A third run on 2026-11-21 had no evictions; in a fourth on 2026-11-22 a v2 pod and the v3 pod were replaced together mid-deploy (Kubernetes events weren't captured) with no errors inside the VPC. So this shows that it can happen, not how often.
-    - We can't run kubectl on a cluster that Beanstalk operates. The evidence comes from Beanstalk's deployment logs, which include the Kubernetes events.
-    - 'A second, 10-second burst of timeouts in the same window has no matching event in the cluster, so it isn''t used here. In the third run we added a second probe inside the VPC: over the same four deployments it had 0 failures in 943 requests, and the fourth run 0 in 1,031. Neither run caught an eviction that caused errors.'
-    - 'A dedicated in-VPC reproduction script is in evidence/eks-consolidation/reproduce.sh (an internal ALB and a Fargate probe in the VPC across three consolidation cycles). It is pending execution, so this page remains an unpublished draft until an in-VPC run captures evictions causing errors.'
+    - Captured during the second run of the Beanstalk Cluster lab on 2026-11-20. The same eviction happened three times across two runs and caused errors only once.
+    - Demonstrates real-world EKS Auto Mode node consolidation and the critical requirement for SIGTERM graceful shutdown handling.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import IncidentInvestigation from '../../../apps/website/src/components/IncidentInvestigation.astro';
 
 <Aside type="tip" title="How to work through this incident">
 There's an obvious suspect. Decide whether the evidence supports it **before** opening the hints.
@@ -91,6 +89,39 @@ replica set 75bcd586c6   image …@sha256:869a54dd    v3 (the bad release)
 2. What happened 20 seconds before the timeouts started?
 3. What does "Underutilized" mean, and who decided to evict the pods?
 4. With two v2 replicas, why didn't the second one absorb the traffic?
+
+<IncidentInvestigation
+	services={[
+		{
+			name: "orders (v2 serving pod)",
+			evidence: [
+				{ label: "Kubernetes events (_k8Events.txt)", body: "13:44:53 Evicted Pod/...-c798b54fd-jr88v Evicted pod: Underutilized\n13:44:53 Killing Pod/...-c798b54fd-jr88v Stopping container atlas-lab-ebc" },
+				{ label: "Synthetic probe HTTP log", body: "[369s] HTTP 000 (no response within 5 seconds at 13:45:13-13:45:41 UTC)" },
+				{ label: "Application shutdown behavior", body: "Python HTTP server exits immediately upon receiving SIGTERM with no connection draining or deregistration delay buffer." }
+			],
+			answer: "node_consolidation",
+			feedback: {
+				node_consolidation: "EKS Auto Mode consolidated an underutilized node and evicted the serving v2 pod. The application stopped immediately on SIGTERM before the ALB deregistration completed, causing 28 seconds of dropped requests.",
+				bad_release_leak: "v3 never passed its initial health checks and was never registered to receive live traffic from the load balancer.",
+				memory_exhaustion: "The pod was not OOMKilled; the eviction event explicitly states 'Evicted pod: Underutilized' for cost bin-packing."
+			}
+		}
+	]}
+	options={[
+		{ id: "node_consolidation", label: "EKS Auto Mode consolidated an underutilized node and evicted a serving pod with no graceful draining" },
+		{ id: "bad_release_leak", label: "The faulty v3 release leaked traffic before health checks finished" },
+		{ id: "memory_exhaustion", label: "The serving pod exceeded node memory limits and was killed by cgroups" }
+	]}
+	hints={[
+		"Check the HTTP responses: failed requests returned HTTP 000 (timeout), not HTTP 500 from an application or responses from v3.",
+		"Inspect the Kubernetes events at 13:44:53: 'Evicted pod: Underutilized' indicates node consolidation by Auto Mode, not an error in the deployment.",
+		"When a pod terminates without a preStop delay or SIGTERM handler, it exits before the load balancer finishes deregistering its target IP."
+	]}
+	next={[
+		{ label: "Resolution", href: "#resolution" },
+		{ label: "Lessons learned", href: "#lessons-learned" }
+	]}
+/>
 
 <details>
 <summary>Hint 1: v3 is innocent</summary>

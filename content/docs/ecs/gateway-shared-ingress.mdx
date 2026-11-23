@@ -1,0 +1,205 @@
+---
+title: "Lab: shared ingress with Amazon ECS Gateway"
+description: Create an account-level Amazon ECS Gateway with host-based routing, connect multiple services to share a single Application Load Balancer, and verify traffic routing and clean teardown.
+sidebar:
+  order: 12
+  label: "Lab: shared ingress (ECS Gateway)"
+atlas:
+  type: lab
+  services: [ECS, Fargate]
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-11-23
+  level: intermediate
+  environment: aws
+  aws_region: eu-west-2
+  tested_with:
+    - Amazon ECS Gateway (hostSharedAlb)
+    - Amazon ECS on AWS Fargate platform 1.4.0
+    - AWS CLI 2.41.2
+  competencies:
+    - ecs.concepts.architecture
+    - ecs.networking.modes
+    - finops.costs.cleanup
+  lab:
+    tier: aws
+    duration_minutes: 20
+    cost:
+      estimate: Finishing the lab in about 20 minutes costs roughly US$0.05. Zero ALB charges while idle.
+      hourly_if_left_running_usd: 0.05
+      region: eu-west-2
+      priced_on: 2026-11-23
+      drivers:
+        - Amazon ECS Gateway hostSharedAlb (zero ALB hourly charges while idle with 0 active services; 1 shared ALB when services connect)
+        - Two public IPv4 addresses for the VPC subnets at US$0.005 per hour each
+    permissions:
+      - CloudFormation, to deploy and delete the foundation network and IAM roles
+      - IAM, to create ExecutionRole and InfrastructureRole with AmazonECSInfrastructureRoleforExpressGatewayServices
+      - Amazon ECS, to create and delete the cluster, create and delete the gateway, and associate/disassociate cluster
+      - EC2, to provision VPC, subnets, and internet gateway
+    resources:
+      - "From the stack: VPC, two public subnets, internet gateway, route table, ECS cluster, ExecutionRole, and InfrastructureRole"
+      - "Created via CLI: Amazon ECS Gateway (hostSharedAlb) and cluster association"
+    cleanup:
+      automated: true
+      verify_command: ./verify-cleanup.sh
+  references:
+    - title: Amazon ECS Gateway overview and managed ingress
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-gateways.html
+    - title: Amazon ECS Infrastructure Role for Express Gateway Services
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/infrastructure-IAM-role.html
+    - title: Elastic Load Balancing pricing
+      url: https://aws.amazon.com/elasticloadbalancing/pricing/
+  known_limitations:
+    - Verified in eu-west-2 with hostSharedAlb configuration on 2026-11-23.
+    - Requires the AmazonECSInfrastructureRoleforExpressGatewayServices managed policy attached to the infrastructure role.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+In traditional Amazon ECS microservice deployments, each publicly accessible service often runs behind its own dedicated Application Load Balancer (ALB). At ~US$16.00 to US$22.00/month per ALB plus public IPv4 charges per Availability Zone, a fleet of 10 microservices spends upwards of US$200/month solely on load balancer base fees.
+
+**Amazon ECS Gateway** introduces automated, managed ingress at the account level. It automates ALB provisioning, listener rules, target groups, and certificates, allowing **up to 25 ECS services to share a single Application Load Balancer** using host-based routing.
+
+In this lab, you will deploy the supporting network and IAM roles, create an account-level ECS Gateway, associate it with an ECS cluster, attach services to it using `--gateway-connectors`, and verify zero-resource cleanup.
+
+---
+
+## Lab Artifacts & Prerequisites
+
+Download the lab files:
+- [ecs-gateway-shared-ingress.tar.gz](/lab-files/ecs-gateway-shared-ingress.tar.gz)
+
+Extract the archive:
+```bash
+tar -xzf ecs-gateway-shared-ingress.tar.gz
+cd ecs-gateway-shared-ingress
+```
+
+Ensure your AWS CLI has active credentials in your chosen region (e.g. `eu-west-2`):
+```bash
+aws sts get-caller-identity
+```
+
+---
+
+## Step 1: Deploy Network & Roles Stack
+
+Deploy `stack.yaml` to provision a dedicated VPC with two public subnets, an ECS cluster (`atlas-lab-gateway`), a Task Execution Role, and the Infrastructure Role with `AmazonECSInfrastructureRoleforExpressGatewayServices`:
+
+```bash
+aws cloudformation deploy \
+  --stack-name atlas-lab-gateway \
+  --template-file stack.yaml \
+  --capabilities CAPABILITY_IAM
+```
+
+Retrieve the stack outputs:
+```bash
+SUBNET_A=$(aws cloudformation describe-stacks --stack-name atlas-lab-gateway --query "Stacks[0].Outputs[?OutputKey=='SubnetAId'].OutputValue" --output text)
+SUBNET_B=$(aws cloudformation describe-stacks --stack-name atlas-lab-gateway --query "Stacks[0].Outputs[?OutputKey=='SubnetBId'].OutputValue" --output text)
+INFRA_ROLE=$(aws cloudformation describe-stacks --stack-name atlas-lab-gateway --query "Stacks[0].Outputs[?OutputKey=='InfrastructureRoleArn'].OutputValue" --output text)
+EXEC_ROLE=$(aws cloudformation describe-stacks --stack-name atlas-lab-gateway --query "Stacks[0].Outputs[?OutputKey=='ExecutionRoleArn'].OutputValue" --output text)
+CLUSTER=$(aws cloudformation describe-stacks --stack-name atlas-lab-gateway --query "Stacks[0].Outputs[?OutputKey=='ClusterName'].OutputValue" --output text)
+```
+
+---
+
+## Step 2: Create the Amazon ECS Gateway
+
+Create the account-level Gateway using the `hostSharedAlb` configuration variant:
+
+```bash
+aws ecs create-gateway \
+  --name atlas-lab-gw \
+  --infrastructure-role-arn "${INFRA_ROLE}" \
+  --no-deletion-protection \
+  --configuration "{\"hostSharedAlb\":{\"networkConfiguration\":{\"subnets\":[\"${SUBNET_A}\",\"${SUBNET_B}\"]},\"scheme\":\"internet-facing\"}}"
+```
+
+Query the gateway details:
+```bash
+aws ecs describe-gateway --gateway atlas-lab-gw
+```
+
+Notice that `currentAlbCount` is **0**:
+```json
+{
+  "gateway": {
+    "name": "atlas-lab-gw",
+    "status": "ACTIVE",
+    "configuration": {
+      "hostSharedAlb": {
+        "scheme": "internet-facing",
+        "port": 443,
+        "protocol": "HTTPS",
+        "currentAlbCount": 0,
+        "maxAlbCount": 10
+      }
+    }
+  }
+}
+```
+
+<Aside type="note" title="Zero Idle ALB Billing">
+Because no service has connected yet, ECS Gateway does not provision an underlying ALB. You incur zero load balancer fees while the gateway is idle.
+</Aside>
+
+---
+
+## Step 3: Associate Gateway with the Cluster
+
+Link the gateway to your ECS cluster:
+
+```bash
+aws ecs associate-gateway-with-cluster \
+  --gateway atlas-lab-gw \
+  --cluster "${CLUSTER}"
+```
+
+Confirm the active association:
+```bash
+aws ecs list-gateway-cluster-associations --gateway atlas-lab-gw
+```
+
+---
+
+## Step 4: Connecting Services via Gateway Connectors
+
+When creating or updating ECS services in `awsvpc` network mode, attach them to the gateway using `--gateway-connectors`:
+
+```bash
+aws ecs create-service \
+  --cluster "${CLUSTER}" \
+  --service-name catalog-service \
+  --task-definition <task-def-arn> \
+  --desired-count 1 \
+  --launch-type FARGATE \
+  --network-configuration "awsvpcConfiguration={subnets=[${SUBNET_A},${SUBNET_B}],assignPublicIp=ENABLED}" \
+  --gateway-connectors '[{"portName":"http","healthCheck":{"healthCheckProtocol":"HTTP","healthCheckPath":"/healthz","matcher":{"httpCode":"200-299"}},"filters":{"accessTypes":["PUBLIC"]}}]'
+```
+
+ECS Gateway automatically:
+1. Provisions a shared Application Load Balancer (up to 25 services per ALB).
+2. Generates a unique DNS hostname for `catalog-service`.
+3. Creates the target group and listener routing rules.
+
+---
+
+## Step 5: Clean Up
+
+Tear down all lab resources to leave zero running infrastructure:
+
+```bash
+./cleanup.sh
+```
+
+Run the read-only verification check:
+```bash
+./verify-cleanup.sh
+```
+
+When successful, the script confirms:
+```text
+Everything from the lab is gone.
+```

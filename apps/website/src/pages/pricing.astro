@@ -168,6 +168,7 @@ const regionCount = regionList.length;
 			<legend>Networking</legend>
 			<label>Availability Zones <input name="azs" type="number" min="1" max="6" step="1" value="2" /></label>
 			<label class="check"><input name="alb" type="checkbox" checked /> Internet-facing Application Load Balancer</label>
+			<label data-needs="alb" data-for="ecs-fargate ecs-ec2">ECS Gateway: services sharing this ALB (1 = dedicated, up to 25) <input name="gatewaySharedServices" type="number" min="1" max="25" step="1" value="1" /></label>
 			<label data-needs="alb">Average load balancer capacity units (LCUs) <input name="lcu" type="number" min="0" step="0.5" value="1" /></label>
 			<label class="check"><input name="nat" type="checkbox" checked /> Private subnets with a NAT gateway in each AZ</label>
 			<label data-needs="nat">Data through NAT gateways (GB per month) <input name="natGb" type="number" min="0" step="10" value="50" /></label>
@@ -291,6 +292,7 @@ const regionCount = regionList.length;
 			cacheNodes: Math.max(1, Math.round(num('cacheNodes', 1))),
 			jobs: checked('jobs') ? { count: Math.round(num('jobCount')), hours: num('jobMin', 1) / 60, vcpu: num('jobCpu', 0.25), mem: num('jobMem', 0.5) } : null,
 			alb: checked('alb'),
+			gatewaySharedServices: Math.min(25, Math.max(1, Math.round(num('gatewaySharedServices', 1)))),
 			lcu: num('lcu'),
 			nat: checked('nat'),
 			natGb: num('natGb'),

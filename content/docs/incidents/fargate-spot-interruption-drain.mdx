@@ -31,6 +31,9 @@ atlas:
       url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html#deregistration-delay
 ---
 
+import { Aside } from '@astrojs/starlight/components';
+import IncidentInvestigation from '../../../apps/website/src/components/IncidentInvestigation.astro';
+
 When running web services on **Fargate Spot**, workloads achieve up to a 70% discount off on-demand pricing. However, Fargate Spot tasks are subject to capacity reclamation whenever AWS requires the underlying infrastructure back.
 
 During Spot reclamation events, operators frequently observe a burst of **HTTP 502 Bad Gateway** errors on their Application Load Balancers (ALBs) and client-side connection resets (`ECONNRESET`).
@@ -108,6 +111,39 @@ to 300s    The ALB target group `deregistration_delay.timeout_seconds` is still 
 The default ALB deregistration delay (300 seconds) is **longer than both the container stopTimeout (30 seconds) and the Fargate Spot ceiling (120 seconds)**.
 
 When the container stops at 30 seconds (or is killed at 120 seconds), the ALB still expects the target to be available for draining. Any persistent connection that attempts to send data during that remaining window encounters a closed socket, resulting in dropped requests and 502 errors.
+
+<IncidentInvestigation
+	services={[
+		{
+			name: "fargate-spot-api",
+			evidence: [
+				{ label: "Interruption Event Timeline", body: "t=0s: EventBridge Spot warning. t=30s: container stopTimeout expires, SIGKILL sent. t=120s: Fargate MicroVM teardown." },
+				{ label: "ALB Target Group Configuration", body: "deregistration_delay.timeout_seconds: 300 (default)." },
+				{ label: "Application Metrics During Interruption", body: "HTTPCode_Target_5XX_Count spikes between t=30s and t=300s due to closed TCP sockets on draining targets." }
+			],
+			answer: "dereg_timeout_mismatch",
+			feedback: {
+				dereg_timeout_mismatch: "The ALB deregistration delay (300s) exceeds the container's stopTimeout (30s) and Fargate Spot's 120s termination ceiling: requests routed to draining targets hit closed sockets.",
+				app_crash: "The container did not crash; it was cleanly stopped by ECS when the 30-second stopTimeout expired.",
+				out_of_memory: "No OOMKilled events occurred; the task stopped with stopCode SpotInterruption."
+			}
+		}
+	]}
+	options={[
+		{ id: "dereg_timeout_mismatch", label: "ALB deregistration delay (300s) exceeds container stopTimeout (30s) and Spot ceiling (120s)" },
+		{ id: "app_crash", label: "Application unhandled exception on incoming SIGTERM" },
+		{ id: "out_of_memory", label: "Container exceeded cgroup memory limit during traffic drain" }
+	]}
+	hints={[
+		"Compare the three timers: Spot warning (120s), container stopTimeout (30s default), and ALB deregistration delay (300s default).",
+		"When deregistration delay is longer than container lifetime, the ALB keeps established keep-alive sockets open to an IP that is no longer listening.",
+		"Zero-downtime draining requires: ALB Deregistration Delay <= Container stopTimeout <= 120 seconds."
+	]}
+	next={[
+		{ label: "Zero-Downtime Choreography", href: "#3-the-choreography-of-zero-downtime-draining" },
+		{ label: "Remediation Implementation", href: "#4-remediation-implementation" }
+	]}
+/>
 
 ---
 

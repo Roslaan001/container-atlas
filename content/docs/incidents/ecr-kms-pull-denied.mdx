@@ -32,6 +32,9 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/common-error-messages.html
 ---
 
+import { Aside } from '@astrojs/starlight/components';
+import IncidentInvestigation from '../../../apps/website/src/components/IncidentInvestigation.astro';
+
 A platform engineering team provisions an Amazon ECS service running on AWS Fargate in a production AWS account (`222233334444`). 
 
 The service is configured to pull its container image from a centralized "Shared Services" ECR repository in account `111122223333`.
@@ -104,6 +107,39 @@ The engineering team initially inspected the repository policy in account `11112
 ```
 
 The repository policy appeared completely valid. The task execution role in account `222233334444` also held the standard `AmazonECSTaskExecutionRolePolicy`.
+
+<IncidentInvestigation
+	services={[
+		{
+			name: "payment-api",
+			evidence: [
+				{ label: "ECR Repository Policy", body: "Statement: Allow ecr:BatchGetImage, ecr:GetDownloadUrlForLayer to arn:aws:iam::222233334444:root." },
+				{ label: "ECR Encryption Configuration", body: "encryptionType: KMS, kmsKey: arn:aws:kms:eu-west-2:111122223333:key/a1b2c3d4-..." },
+				{ label: "Task Execution Role IAM Policies", body: "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy attached. No custom kms:* policies." }
+			],
+			answer: "kms_decrypt_missing",
+			feedback: {
+				kms_decrypt_missing: "The repository layers are encrypted with a customer-managed KMS key. Even with full ECR permissions, the task execution role and cross-account KMS key policy must grant kms:Decrypt.",
+				repo_policy_wrong: "The repository policy already grants ecr:BatchGetImage and layer download to account 222233334444.",
+				network_timeout: "The failure is AccessDeniedException on decryption, not a network timeout connecting to the registry."
+			}
+		}
+	]}
+	options={[
+		{ id: "kms_decrypt_missing", label: "Task execution role lacks kms:Decrypt permissions on customer-managed KMS key" },
+		{ id: "repo_policy_wrong", label: "ECR repository policy missing BatchGetImage action" },
+		{ id: "network_timeout", label: "VPC missing NAT Gateway or ECR endpoints" }
+	]}
+	hints={[
+		"Check describe-repositories encryptionConfiguration: look for encryptionType: KMS and a CMK ARN.",
+		"When an ECR repository uses a customer-managed key, image layers are envelope-encrypted; the pulling client must call kms:Decrypt directly.",
+		"Cross-account KMS access requires permissions in both the consuming identity's IAM policy AND the KMS key policy in the owning account."
+	]}
+	next={[
+		{ label: "Root Cause & Envelope Encryption", href: "#the-root-cause-kms-envelope-encryption" },
+		{ label: "Remediation & Fix", href: "#the-remediation-cross-account-kms-key-delegation" }
+	]}
+/>
 
 ---
 
