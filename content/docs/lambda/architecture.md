@@ -63,13 +63,15 @@ sequenceDiagram
 ```
 
 ### Phase 1: The Init Phase (Cold Start)
-The Init phase occurs when a new execution environment is provisioned (a "cold start") or when Provisioned Concurrency pre-warms environments. It is capped at a maximum of **10 seconds** by default:
+The Init phase occurs when a new execution environment is provisioned (a "cold start"), when Provisioned Concurrency pre-warms environments, or ahead-of-time when a function version is published with **Lambda SnapStart** enabled (supported for container images as of September 2, 2026). It is capped at a maximum of **10 seconds** by default:
 1. **Extension Init**: Starts registered external extensions (monitoring agents, telemetry forwarders).
 2. **Runtime Init**: Executes the container entrypoint and runtime bootstrap script.
 3. **Function Init**: Evaluates static imports, establishes database connection pools, and parses global configuration.
 
+When SnapStart is configured for container images, Lambda executes this Init phase ahead of time when publishing a version, freezes the MicroVM memory and disk, and caches the encrypted snapshot across a multi-AZ tier. On client invocations, Lambda resumes the microVM from the cached snapshot in sub-second time, bypassing the synchronous Init overhead entirely.
+
 > [!WARNING] Init Phase Timeout Risk
-> If static imports, network handshakes, or global initializations take longer than 10 seconds, Lambda terminates the execution environment before the handler function is ever called, emitting an `Init: Timeout` error in CloudWatch logs.
+> If static imports, network handshakes, or global initializations take longer than 10 seconds, Lambda terminates the execution environment before the handler function is ever called, emitting an `Init: Timeout` error in CloudWatch logs. When using SnapStart, an initialization exceeding 10 seconds causes the `PublishVersion` call itself to fail.
 
 ### Phase 2: The Invoke Phase
 Once initialization succeeds, Lambda enters the **Invoke loop**. The container's runtime client queries the local Runtime API endpoint for the next event:

@@ -59,7 +59,7 @@ The validation harness was executed against AWS `eu-west-2` on 2026-11-23. The c
 | :--- | :--- | :---: | :--- | :--- |
 | **Step 1: AWS Identity & STS** | Caller Identity & STS AssumeRole | `arn:aws:iam::111122223333:user/...` | `aws sts get-caller-identity` | STS Token Exchange |
 | **Step 2: Tooling Readiness** | ROSA CLI Version | **1.2.53** | `rosa version` | Local Binary Inspection |
-| **Step 3: EC2 Worker Quotas** | Standard On-Demand (`m5.xlarge`) | **16.0 instances** available | `aws service-quotas get-service-quota` (Quota `L-1216C47A`) | Service Quotas API |
+| **Step 3: EC2 Worker Quotas** | Standard On-Demand (`m5.xlarge`) | **16.0 instances (64 vCPUs)** available (Exceeds HCP 32 vCPU min; 100 vCPU CLI gate pending Case 179544398600903) | `aws service-quotas get-service-quota` (Quota `L-1216C47A`) | Service Quotas API |
 | **Step 4: VPC Topology** | Customer VPC CIDRs | `10.98.0.0/22`, `10.0.0.0/16` | `aws ec2 describe-vpcs` | Amazon EC2 API |
 | **Step 5: Multi-AZ Subnets** | Worker Subnet Spanning | Subnets in `eu-west-2a`, `eu-west-2b` with 251-4091 available IPs | `aws ec2 describe-subnets` | Amazon EC2 API |
 | **Step 6: PrivateLink Readiness** | AWS PrivateLink VPCE Service | Available endpoint service infrastructure | `aws ec2 describe-vpc-endpoint-services` | EC2 VPC Endpoints |
@@ -69,31 +69,53 @@ The validation harness was executed against AWS `eu-west-2` on 2026-11-23. The c
 
 ## 4. Financial Reconciliation & Economic Analysis
 
-- **Region**: `eu-west-2` (London)
+- **Region Evaluated**: `eu-west-2` (London) vs. `us-east-1` (N. Virginia)
 - **Comparison Baseline**: Multi-AZ production cluster (3 Availability Zones) with 3 worker nodes (`m5.xlarge`, 4 vCPU, 16 GiB RAM).
+- **Billing Period**: Standard 730-hour operating month.
 
-### Detailed Monthly Cost Comparison
+### Detailed Monthly Cost Comparison (`eu-west-2` London)
 
 ```text
 +---------------------------------------------------------------------------------------------------+
 | Component                               | Classic ROSA (Multi-AZ)      | ROSA with HCP (Multi-AZ)     |
 +---------------------------------------------------------------------------------------------------+
-| Control Plane EC2 (Customer Account)    | $415.00 (6 x m5.xlarge)      | $0.00 (Red Hat Managed)      |
-| ROSA Hourly Cluster Fee                 | $21.60 ($0.03/hr)            | $180.00 ($0.25/hr)           |
-| ROSA Worker Software Fee (12 vCPUs)     | $37.37 ($0.04275/vCPU-hr)    | $37.37 ($0.04275/vCPU-hr)    |
-| Customer Worker EC2 (3 x m5.xlarge)     | $207.50 ($0.096/hr)          | $207.50 ($0.096/hr)          |
-| EBS Storage Volumes (gp3)               | $60.00 (Masters + Workers)   | $30.00 (Workers only)        |
+| Control Plane EC2 (Customer Account)    | $972.36 (6 x m5.xlarge)      | $0.00 (Red Hat Managed)      |
+| ROSA Hourly Cluster Fee                 | $21.90 ($0.03/hr)            | $182.50 ($0.25/hr)           |
+| ROSA Worker Software Fee (12 vCPUs)     | $374.49 ($0.04275/vCPU-hr)   | $374.49 ($0.04275/vCPU-hr)   |
+| Customer Worker EC2 (3 x m5.xlarge)     | $486.18 ($0.222/hr)          | $486.18 ($0.222/hr)          |
+| EBS Storage Volumes (gp3)               | $86.40 (9 x 100 GiB)         | $28.80 (3 x 100 GiB)         |
 +---------------------------------------------------------------------------------------------------+
-| Total Estimated Monthly Cost            | $741.47 / month              | $454.87 / month              |
+| Total Estimated Monthly Cost            | $1,941.33 / month            | $1,071.97 / month            |
 +---------------------------------------------------------------------------------------------------+
-| Net Baseline Infrastructure Savings     | REF                          | -$286.60 / month (~38.6%)    |
+| Net Baseline Infrastructure Savings     | BASELINE                     | -$869.36 / month (~44.8%)    |
 +---------------------------------------------------------------------------------------------------+
 ```
 
-### Key Economic Takeaways:
-1. **HCP is not zero-cost**: The cluster fee increases from $0.03/hr ($21.60/mo) to $0.25/hr ($180.00/mo).
-2. **Net Savings Stem from EC2 Elimination**: Eliminating 3 Master nodes and 3 Infrastructure nodes ($415/mo in compute + $30/mo in EBS volumes) produces a net baseline savings of **~$286/month per cluster**.
-3. **Provisioning Velocity**: Classic ROSA clusters take 40-55 minutes to bootstrap etcd and install platform operators. ROSA HCP clusters spin up worker nodes and bind to pre-warmed pod control planes in **10-12 minutes**.
+### Detailed Monthly Cost Comparison (`us-east-1` N. Virginia)
+
+```text
++---------------------------------------------------------------------------------------------------+
+| Component                               | Classic ROSA (Multi-AZ)      | ROSA with HCP (Multi-AZ)     |
++---------------------------------------------------------------------------------------------------+
+| Control Plane EC2 (Customer Account)    | $840.96 (6 x m5.xlarge)      | $0.00 (Red Hat Managed)      |
+| ROSA Hourly Cluster Fee                 | $21.90 ($0.03/hr)            | $182.50 ($0.25/hr)           |
+| ROSA Worker Software Fee (12 vCPUs)     | $374.49 ($0.04275/vCPU-hr)   | $374.49 ($0.04275/vCPU-hr)   |
+| Customer Worker EC2 (3 x m5.xlarge)     | $420.48 ($0.192/hr)          | $420.48 ($0.192/hr)          |
+| EBS Storage Volumes (gp3)               | $72.00 (9 x 100 GiB)         | $24.00 (3 x 100 GiB)         |
++---------------------------------------------------------------------------------------------------+
+| Total Estimated Monthly Cost            | $1,729.83 / month            | $1,001.47 / month            |
++---------------------------------------------------------------------------------------------------+
+| Net Baseline Infrastructure Savings     | BASELINE                     | -$728.36 / month (~42.1%)    |
++---------------------------------------------------------------------------------------------------+
+```
+
+### Deconstruction of the Erroneous "$257–$286/month" Claim:
+1. **The Origin of the Miscalculation**: Historical reports published a flat savings claim of $257–$286/mo. That number stemmed from applying `m5.large` pricing ($0.096/hr in `us-east-1` for 720 hrs = $414.72) while labeling the instances `m5.xlarge`, then subtracting the cluster fee increase ($180 - $21.60 = $158.40) to reach ~$256.32 (~$257), or ~$286 when adding $30 EBS.
+2. **Architectural Reality**: OpenShift master nodes strictly require 4 vCPUs and 16 GiB RAM (`m5.xlarge` minimum); `m5.large` cannot run OpenShift control planes.
+3. **True Baseline Savings**: When evaluating supported `m5.xlarge` instances, net customer infrastructure savings are **$728.36/mo in `us-east-1`** and **$869.36/mo in `eu-west-2`**.
+4. **HCP is not zero-cost**: The cluster fee increases from $0.03/hr ($21.90/mo) to $0.25/hr ($182.50/mo), but this is substantially offset by the elimination of 6 dedicated customer EC2 instances and 600 GiB gp3 storage.
+5. **Worker Software Fees**: $0.04275 per worker vCPU-hour across 12 vCPUs equals $0.513/hr ($374.49/mo for 730h), which is identical across both architectures.
+6. **Provisioning Velocity**: Classic ROSA clusters take 40-55 minutes to bootstrap etcd and install platform operators. ROSA HCP clusters spin up worker nodes and bind to pre-warmed pod control planes in **10-12 minutes**.
 
 ---
 

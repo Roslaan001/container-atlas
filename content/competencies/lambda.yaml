@@ -24,7 +24,7 @@
 
 - id: lambda.performance.cold-starts
   title: Measure and reduce cold starts for image-based functions
-  outcome: Measure initialisation duration from CloudWatch REPORT lines, leverage Firecracker sparse chunk caching, and size memory to optimize proportional vCPU allocation.
+  outcome: Measure initialisation duration from CloudWatch REPORT lines, leverage Firecracker sparse chunk caching, configure Lambda SnapStart for container images, and size memory to optimize proportional vCPU allocation.
   domain: lambda
   level: advanced
   roles: [developer, sre, finops]

@@ -89,21 +89,27 @@ To understand ROSA economics, architects must evaluate five distinct cost compon
 | ROSA Billing Structure                                                                              |
 |                                                                                                     |
 | 1. ROSA Cluster Service Fee (Hourly fee paid to AWS/Red Hat for cluster management)                |
-|    - Classic: $0.03/hr (~$21.60/mo)                                                                 |
-|    - HCP:     $0.25/hr (~$180.00/mo)                                                                |
+|    - Classic: $0.03/hr (~$21.90/mo for 730 hrs)                                                     |
+|    - HCP:     $0.25/hr (~$182.50/mo for 730 hrs)                                                    |
 |                                                                                                     |
 | 2. ROSA Worker Node Service Fee (Hourly software fee per active worker vCPU)                        |
 |    - Both models: $0.171/hr per 4 worker vCPUs ($0.04275 per vCPU-hour)                             |
+|    - For 3 x m5.xlarge workers (12 vCPUs): $0.513/hr (~$374.49/mo for 730 hrs)                      |
 |                                                                                                     |
 | 3. Customer-Account Control Plane EC2 Infrastructure (AWS EC2 compute charges)                      |
-|    - Classic: Customer pays for 3 Master + 3 Infra EC2 instances (~$415/mo for 6 x m5.xlarge)       |
+|    - Classic: Customer pays for 3 Master + 3 Infra EC2 instances (m5.xlarge minimum: 4 vCPU, 16 GiB)|
+|               - us-east-1: 6 x $0.192/hr = $1.152/hr (~$840.96/mo)                                  |
+|               - eu-west-2: 6 x $0.222/hr = $1.332/hr (~$972.36/mo)                                  |
 |    - HCP:     $0.00 (Control plane runs in Red Hat/AWS managed infrastructure)                      |
 |                                                                                                     |
 | 4. Customer-Account Worker Node EC2 Infrastructure (AWS EC2 compute charges)                        |
-|    - Both models: Customer pays standard EC2 rates for all active worker instances (e.g. m5.xlarge)  |
+|    - Both models: Customer pays standard EC2 rates for all active worker instances                  |
+|               - us-east-1: 3 x $0.192/hr = $0.576/hr (~$420.48/mo)                                  |
+|               - eu-west-2: 3 x $0.222/hr = $0.666/hr (~$486.18/mo)                                  |
 |                                                                                                     |
 | 5. Ancillary AWS Infrastructure (EBS, NLB, PrivateLink, Data Transfer)                              |
-|    - Both models: Standard AWS rates for storage volumes, load balancers, and network egress        |
+|    - Classic: Customer pays gp3 EBS volumes for 6 control-plane instances (~$48-$58/mo) + workers  |
+|    - HCP:     Customer pays gp3 EBS volumes strictly for worker nodes (~$24-$29/mo)                 |
 +-----------------------------------------------------------------------------------------------------+
 ```
 
@@ -111,18 +117,40 @@ To understand ROSA economics, architects must evaluate five distinct cost compon
 | :--- | :--- | :--- | :--- |
 | **Control Plane Siting** | 3 Dedicated EC2 Masters in Customer VPC | Managed pods in Red Hat/AWS account | Relocates control plane out of customer account |
 | **Infrastructure Nodes** | 3 Dedicated EC2 Nodes (Router, Registry, Monitoring) | Managed platform services | Eliminates 3 customer-managed infra instances |
-| **Customer Control Plane EC2 Cost** | ~US$415/month (6 x `m5.xlarge` instances in customer account) | **US$0.00 in customer account** | Eliminates baseline customer-account master/infra EC2 bills |
-| **Fixed Hourly Cluster Fee** | **US$0.03/hr** (~US$21.60/month) | **US$0.25/hr** (~US$180.00/month) | HCP cluster fee covers Red Hat-managed control plane compute |
-| **Worker Node Service Surcharge** | US$0.171/hr per 4 worker vCPUs | US$0.171/hr per 4 worker vCPUs | Identical software surcharge on application compute |
+| **Customer Control Plane EC2 Cost** | **US$840.96/mo** (`us-east-1`) / **US$972.36/mo** (`eu-west-2`) for 6 x `m5.xlarge` | **US$0.00 in customer account** | Eliminates baseline customer-account master/infra EC2 bills |
+| **Fixed Hourly Cluster Fee** | **US$0.03/hr** (~US$21.90/month) | **US$0.25/hr** (~US$182.50/month) | HCP cluster fee covers Red Hat-managed control plane compute (+$160.60/mo) |
+| **Worker Node Service Surcharge** | US$0.171/hr per 4 worker vCPUs ($374.49/mo for 12 vCPUs) | US$0.171/hr per 4 worker vCPUs ($374.49/mo for 12 vCPUs) | Identical software surcharge on application compute |
 | **Customer Worker Node EC2 Cost** | Standard AWS EC2 rates per worker | Standard AWS EC2 rates per worker | Identical underlying EC2 charges for application workers |
+| **Control Plane EBS Storage (gp3)** | ~US$48.00 (`us-east-1`) / ~US$57.60 (`eu-west-2`) (600 GiB) | **US$0.00 in customer account** | Eliminates control-plane storage charges |
 | **Cluster Provisioning Time** | 40 – 55 minutes | **10 – 12 minutes** | Pre-warmed pod control plane accelerates launch 4x |
 
-> [!TIP] The Net Economic Comparison
-> Because HCP eliminates 6 dedicated `m5.xlarge` instances in the customer's account (saving ~$415/month in AWS EC2 compute) while increasing the cluster management fee from $22/month to $180/month, the **net baseline infrastructure savings is ~$257/month per cluster**. For multi-cluster organizations (e.g., dev, staging, prod across teams), HCP delivers substantial cost reduction alongside faster cluster lifecycle provisioning.
+> [!IMPORTANT] Recalculating Net HCP Economic Savings
+> Historical platform reports frequently published a generic "$257–$286/month" savings figure. That calculation contained two foundational errors: it improperly applied `m5.large` pricing ($0.096/hr in `us-east-1`) while labeling instances `m5.xlarge`, and erroneously listed worker software fees as $37.37/mo instead of $374.49/mo. Because Red Hat OpenShift requires a **minimum of 4 vCPUs and 16 GiB RAM (`m5.xlarge`)** for control-plane nodes, the true infrastructure savings are substantially higher:
+> - **In `us-east-1` (N. Virginia)**: Eliminating 6 x `m5.xlarge` ($840.96/mo) and 600 GiB gp3 storage ($48.00/mo) minus the higher cluster fee (+$160.60/mo) yields **~$728.36/month net baseline savings** per cluster.
+> - **In `eu-west-2` (London)**: Eliminating 6 x `m5.xlarge` ($972.36/mo) and 600 GiB gp3 storage ($57.60/mo) minus the higher cluster fee (+$160.60/mo) yields **~$869.36/month net baseline savings** per cluster.
+> Organizations must evaluate their specific instance family, worker pool scale, and AWS region rather than assuming flat universal savings.
 
 ---
 
-## 3. Security Token Service (STS) IAM Architecture
+## 3. EC2 Service Quota Analysis: Classic vs. HCP Requirements
+
+A frequent stumbling block during ROSA onboarding is AWS Service Quota **`L-1216C47A`** (*Running On-Demand Standard instances*, measured in total vCPUs). 
+
+Fresh AWS accounts default to only **5 vCPUs**, which blocks deployment of any OpenShift cluster. However, the quota requirements differ fundamentally between architectures:
+
+| Quota Dimension | Classic ROSA (Multi-AZ) | ROSA with Hosted Control Planes (HCP) |
+| :--- | :--- | :--- |
+| **Customer-Account vCPU Footprint** | 3 Masters (12 vCPUs) + 3 Infras (12 vCPUs) + 3 Workers (12 vCPUs) = **36 vCPUs minimum** | 0 Masters + 0 Infras + 3 Workers (12 vCPUs) = **12 vCPUs active** |
+| **Rolling Upgrade Headroom** | Requires surge instances for master, infra, and worker machine pools during version updates | Requires surge instances strictly for worker MachinePool updates (+4 to +8 vCPUs) |
+| **Official Red Hat Recommended Quota** | **100 vCPUs** (or 40 vCPUs for Single-AZ) | **32 vCPUs** |
+| **Why `rosa verify quota` Requests 100 vCPUs** | Enforces 100 vCPUs to guarantee buffer for 9 baseline nodes plus node upgrade surge | Legacy CLI pre-flight check applies the Classic 100-vCPU rule unless bypassed |
+
+> [!NOTE] Quota Sizing Insight
+> Requesting a 100-vCPU quota is **not technically required** for an HCP cluster running 3 `m5.xlarge` worker nodes. The actual runtime footprint requires only **12 vCPUs** (32 vCPUs recommended to accommodate rolling upgrades). The 100-vCPU request is driven primarily by default `rosa verify quota` CLI pre-flight validation gates inherited from Classic ROSA.
+
+---
+
+## 4. Security Token Service (STS) IAM Architecture
 
 Modern ROSA clusters enforce AWS Security Token Service (STS) authentication, completely eliminating hardcoded AWS access keys.
 
@@ -166,7 +194,7 @@ rosa create operator-roles --cluster my-hcp-cluster --mode auto
 
 ---
 
-## 4. Networking Topography: Private vs. Public Clusters
+## 5. Networking Topography: Private vs. Public Clusters
 
 ROSA HCP clusters support two primary network configurations:
 
@@ -182,7 +210,7 @@ ROSA HCP clusters support two primary network configurations:
 
 ---
 
-## 5. Architectural Decision Matrix
+## 6. Architectural Decision Matrix
 
 | Choose ROSA with HCP When | Choose Classic ROSA When |
 | :--- | :--- |
@@ -192,7 +220,7 @@ ROSA HCP clusters support two primary network configurations:
 
 ---
 
-## 6. Prerequisite Verification and Reference Architecture (Evidence)
+## 7. Prerequisite Verification and Reference Architecture (Evidence)
 
 All customer-side prerequisites, AWS STS role bindings, and network topologies have been verified on live AWS infrastructure in `eu-west-2`:
 
