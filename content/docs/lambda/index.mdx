@@ -1,6 +1,6 @@
 ---
 title: Lambda container images
-description: Running AWS Lambda functions from container images. Architecture, packaging with RIC and RIE, cold starts, security, and operational diagnostics.
+description: Master packaging and running AWS Lambda functions from container images. Architecture, packaging with RIC and RIE, cold starts, SnapStart, security, and operational diagnostics.
 sidebar:
   order: 0
   label: Overview
@@ -15,38 +15,134 @@ atlas:
       url: https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html
     - title: Best practices for working with AWS Lambda functions
       url: https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html
+    - title: Lambda SnapStart for container images
+      url: https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html
 ---
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
-AWS Lambda container images allow developers to package serverless functions up to 10 GB using standard Docker tools, custom Linux runtimes, and system-level dependencies.
+AWS Lambda container images allow developers to package serverless functions up to 10 GB using standard Docker tools, custom Linux runtimes, and system-level dependencies. Instead of managing operating systems or server clusters, Lambda provisions isolated Firecracker microVMs per request, scaling automatically from zero to thousands of concurrent executions.
 
 The [roadmap](/roadmap/#lambda) tracks all AWS Lambda container competencies across developer, DevOps, SRE, and platform engineering roles.
 
-## In this section
+---
 
-| Guide | Topic | Coverage |
+## The 7-Stage Lambda Container Engineering Roadmap
+
+Follow this progressive engineering progression to master containerized serverless functions from Firecracker runtime internals through local emulation, SnapStart cold start elimination, and production SLAs.
+
+### Stage 1: Understand — Serverless Container Architecture and Runtimes
+
+*Establish core mental models of the Lambda execution lifecycle, sparse block caching, and proportional vCPU scaling before writing code.*
+
+- **What you'll understand**: How Lambda mounts and caches container images up to 10 GB using sparse block chunking; the Firecracker microVM execution environment; the HTTP Runtime API loop (`/runtime/invocation/next` and `/runtime/invocation/{AwsRequestId}/response`); proportional vCPU scaling (exactly 1 full dedicated vCPU allocated at 1,769 MB memory); synchronous vs asynchronous timeout boundaries (15 minutes for standard invocations; up to 90 minutes on Lambda Managed Instances).
+- **What you must already know**: Container images, Dockerfiles, HTTP client/server communication, and event-driven architectures.
+- **Documentation to read**:
+  - [Architecture & Runtime API](/lambda/architecture/) — Firecracker MicroVMs, sparse block caching, HTTP Runtime API loop, and vCPU allocation math.
+- **Practical activity**: Review an existing containerized web service or worker script and map its request handler to the Lambda Runtime API specification.
+- **Evidence of completion**: A documented design separating the long-lived initialization phase from the event invocation handler.
+- **Observable capability**: You can explain the exact lifecycle phases (Init, Invoke, Shutdown) of a containerized Lambda function and calculate optimal memory allocation for CPU-bound tasks.
+- **What comes next**: Packaging and deploying your first container function in [Stage 2: Build](#stage-2-build--packaging-and-first-function-deployment).
+
+### Stage 2: Build — Packaging and First Function Deployment
+
+*Package functions with AWS base images or custom runtimes, test locally with RIE, and deploy to AWS.*
+
+- **What you'll understand**: AWS base images vs. custom Linux distributions using the Runtime Interface Client (RIC); local testing and debugging with the Runtime Interface Emulator (RIE); disabling Docker Buildx multi-arch attestations (`--provenance=false`); deploying via AWS CLI or CloudFormation.
+- **What you must already know**: Stage 1 architecture, Docker CLI, AWS CLI configured, Amazon ECR repository available.
+- **Documentation to read**:
+  - [Packaging & Runtimes](/lambda/packaging-and-runtimes/) — AWS base images, custom Linux with RIC, local testing with RIE, and Buildx flags.
+- **Practical lab**:
+  - [Lab: first function from an image](/lambda/container-first-function/) — Deploy a containerized Lambda function to a real AWS account using immutable ECR tags, measure cold vs. warm start latency, and verify invocation output (~US$0.01, ~15 minutes).
+- **Evidence of completion**: Verified HTTP or CLI response from a live Lambda function invocation returning expected payload and CloudWatch `REPORT` metrics.
+- **Observable capability**: You can package any Linux application into a compliant Lambda container image, test it locally with RIE, and deploy it to AWS with immutable image digests.
+- **What comes next**: Optimizing cold starts, SnapStart, and execution performance in [Stage 3: Operate](#stage-3-operate--cold-starts-snapstart-and-concurrency).
+
+### Stage 3: Operate — Cold Starts, SnapStart, and Concurrency
+
+*Operate container functions with minimal latency, configure SnapStart snapshots, and manage execution concurrency.*
+
+- **What you'll understand**: Anatomy of serverless cold starts (sandbox creation vs image download vs runtime initialization); memory allocation impacts on execution speed; Graviton2 (`arm64`) price-performance; AWS Lambda SnapStart for container images (launched September 2, 2026); Provisioned Concurrency vs SnapStart cost trade-offs.
+- **What you must already know**: CloudWatch Logs metrics, container initialization performance profiling.
+- **Documentation to read**:
+  - [Cold Starts & Performance](/lambda/cold-starts-and-performance/) — Anatomy of cold starts, memory-to-vCPU allocation, `arm64` Graviton2, SnapStart snapshot lifecycle, and Provisioned Concurrency economics.
+- **Practical activity**: Enable SnapStart on a containerized function version, publish an alias, and compare cold start latency against an un-snapshotted version in CloudWatch metrics.
+- **Evidence of completion**: CloudWatch `REPORT` line showing `Restore Duration` replacing `Init Duration`, delivering sub-second cold starts without continuous idle provisioned concurrency charges.
+- **Observable capability**: You can eliminate cold start spikes for latency-sensitive APIs using Lambda SnapStart or Provisioned Concurrency and optimize compute spend with Graviton2.
+- **What comes next**: Investigating and reproducing runtime filesystem crashes and architecture mismatches in [Stage 4: Break](#stage-4-break--filesystem-and-architecture-failures).
+
+### Stage 4: Break — Filesystem and Architecture Failures
+
+*Intentionally reproduce realistic container runtime crashes to build deep diagnostic intuition.*
+
+- **What you'll understand**: Why standard Docker containers crash on Lambda with `EROFS: read-only file system`; how building on Apple Silicon (`arm64`) causes `exec format error` on `x86_64` functions; why multi-architecture image indexes and Buildx attestations fail deployment validation.
+- **What you must already know**: Linux filesystem permissions, CPU instruction sets (`x86_64` vs `arm64`).
+- **Failure reproductions to inspect and reproduce**:
+  - [Lambda read-only filesystem crash: EROFS on container root](/incidents/lambda-readonly-filesystem/) — Container attempts to write state, caches, or logs outside `/tmp`, crashing immediately upon invocation.
+  - [Exec format error: multi-arch build mismatch on Lambda](/incidents/exec-format-error/) — Image built for `arm64` deployed to an `x86_64` function crashes with binary execution failure.
+- **Evidence of completion**: Identification of `Runtime.ExitError` or `exec format error` in CloudWatch log streams.
+- **Observable capability**: You can diagnose and resolve read-only filesystem crashes and CPU architecture incompatibilities within minutes.
+- **What comes next**: Mastering the diagnostic telemetry and CloudWatch metric parsing in [Stage 5: Investigate](#stage-5-investigate--diagnostic-telemetry-and-log-analysis).
+
+### Stage 5: Investigate — Diagnostic Telemetry and Log Analysis
+
+*Parse CloudWatch `REPORT` lines, diagnose Init timeouts, and analyze memory ceilings systematically.*
+
+- **What you'll understand**: Decoding the anatomy of a CloudWatch `REPORT` line (`Duration`, `Billed Duration`, `Memory Size`, `Max Memory Used`, `Init Duration`); identifying memory-exhaustion crashes; diagnosing slow initialization routines that exceed function timeouts.
+- **What you must already know**: CloudWatch Logs Insights query syntax, AWS CLI `aws logs get-log-events`.
+- **Documentation to read**:
+  - [Troubleshooting Playbook](/lambda/troubleshooting/) — Diagnostic matrix, decoding CloudWatch `REPORT` lines, OOM killer signals, init timeouts, and CLI inspection recipes.
+- **Practical activity**: Run a CloudWatch Logs Insights query over function execution logs to identify maximum memory consumption and pinpoint functions running near their memory ceiling.
+- **Evidence of completion**: A CloudWatch Logs Insights query result documenting p50, p95, and p99 duration, billed duration, and memory utilization across invocations.
+- **Observable capability**: You can isolate the root cause of function timeouts, memory exhaustion, and initialization failures systematically without guessing.
+- **What comes next**: Hardening container security, configuring VPC connectivity, and minimizing cold starts in [Stage 6: Secure and Optimize](#stage-6-secure-and-optimize--hardening-storage-quotas-and-lean-init).
+
+### Stage 6: Secure and Optimize — Hardening, Storage Quotas, and Lean Init
+
+*Enforce non-root execution, configure ephemeral storage up to 10 GB, and optimize initialization code.*
+
+- **What you'll understand**: Running container images as non-root users (`USER 10001`); configuring ephemeral `/tmp` storage from 512 MiB up to 10,240 MiB; Hyperplane VPC ENIs (zero cold start penalty for VPC connectivity); lazy-loading heavy libraries and caching database connections across invocations.
+- **What you must already know**: Linux user management in Dockerfiles, AWS VPC subnets and security groups.
+- **Documentation to read**:
+  - [Security & Networking](/lambda/security-and-networking/) — Read-only root filesystem, `/tmp` storage quotas (up to 10 GB), non-root users, Hyperplane VPC ENIs, and security group isolation.
+- **Practices to apply**:
+  - [Lean initialization in containerized Lambda functions](/practices/lambda-lean-init/) — Deferring heavy SDK and model loading to optimize initialization performance and reduce cold start latency by up to 50%.
+- **Practical activity**: Update a Dockerfile to declare a non-root `USER`, configure an expanded 2,048 MiB `/tmp` volume, attach the function to private VPC subnets, and refactor database client initialization to reuse connections across warm invocations.
+- **Evidence of completion**: Function running as non-root user in a private VPC with verified connection reuse and expanded `/tmp` write capability.
+- **Observable capability**: You can harden containerized functions to enterprise security standards, connect securely to private VPC databases, and maximize warm-start performance.
+- **What comes next**: Validating full operational readiness against production SLAs in [Stage 7: Production Readiness](#stage-7-production-readiness--serverless-sla-and-production-verification).
+
+### Stage 7: Production Readiness — Serverless SLA and Production Verification
+
+*Verify and certify containerized Lambda functions against enterprise production standards.*
+
+- **What you'll understand**: Production architectural criteria: reserved concurrency limits to prevent account throttling; dead-letter queues (DLQ) for asynchronous event sources; CloudWatch alarms on error rate and duration; deployment safety with function aliases and CodeDeploy blue/green traffic shifting; immutable ECR digest deployments.
+- **What you must already know**: Successful completion of Stages 1 through 6.
+- **Practical validation**: Audit a containerized Lambda architecture against production criteria, validating timeout budgets, concurrency quotas, alarm thresholds, and rollback procedures.
+- **Evidence of completion**: A signed-off Production Serverless Readiness Review certifying operational resilience and cost optimization.
+- **Observable capability**: You can independently architect, package, deploy, monitor, secure, and maintain high-volume production serverless applications using AWS Lambda container images.
+
+---
+
+## All Lambda Lessons, Labs, and Guides
+
+| Page | Stage & Type | What you'll learn |
 |---|---|---|
-| [Architecture & Runtime API](/lambda/architecture/) | Internals | Firecracker MicroVMs, sparse block caching, HTTP Runtime API loop, vCPU scaling |
-| [Packaging & Runtimes](/lambda/packaging-and-runtimes/) | Implementation | AWS base images, custom Linux with RIC, local testing with RIE, Buildx `--provenance=false` |
-| [Cold Starts & Performance](/lambda/cold-starts-and-performance/) | Optimization | Anatomy of cold starts, memory-to-vCPU allocation, `arm64` Graviton, SnapStart, Provisioned Concurrency |
-| [Security & Networking](/lambda/security-and-networking/) | Hardening | Read-only root filesystem, `/tmp` storage quotas (up to 10 GB), non-root users, Hyperplane VPC ENIs |
-| [Troubleshooting Playbook](/lambda/troubleshooting/) | Operations | Diagnostic matrix, decoding CloudWatch `REPORT` lines, OOM killer, init timeouts |
-| [Lab: first function from an image](/lambda/container-first-function/) | Hands-on Lab | Real AWS deployment, immutable ECR tags, cold/warm start latency measurement |
+| [Architecture & Runtime API](/lambda/architecture/) | Stage 1 (Lesson) | Firecracker microVMs, sparse block caching, Runtime API loop, vCPU scaling |
+| [Packaging & Runtimes](/lambda/packaging-and-runtimes/) | Stage 2 (Lesson) | AWS base images, custom Linux with RIC, local RIE testing, Buildx flags |
+| [Lab: first function from an image](/lambda/container-first-function/) | Stage 2 (Lab) | Deploy a live containerized function, verify immutable tags, measure latency |
+| [Cold Starts & Performance](/lambda/cold-starts-and-performance/) | Stage 3 (Lesson) | Cold start anatomy, memory allocation, Graviton2, SnapStart, concurrency |
+| [Troubleshooting Playbook](/lambda/troubleshooting/) | Stage 5 (Lesson) | Diagnostic matrix, decoding REPORT lines, OOM killer, init timeouts |
+| [Security & Networking](/lambda/security-and-networking/) | Stage 6 (Lesson) | Read-only root filesystem, 10 GB `/tmp` storage, non-root users, VPC ENIs |
 
-## Elsewhere on the site
+---
 
-Incidents, best practices and labs filed in other sections that cover this service. This list is generated from each page's metadata, so it stays complete.
+## Elsewhere on the Site
+
+Incidents, best practices, and companion guides filed in other sections that cover AWS Lambda container images:
 
 <ServicePages domain="lambda" />
 
-## Facts we've checked
+---
 
-From the official AWS documentation, verified on 2026-11-23:
-
-- A container image for Lambda can be at most **10 GB** uncompressed, including all layers ([Lambda quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html)).
-- A standard function execution has a maximum timeout of **15 minutes** (900 seconds) per invocation ([Lambda quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html)). Asynchronous event source mappings on Lambda Managed Instances support extended execution up to 90 minutes.
-- The image must target **one** architecture (`x86_64` or `arm64`). Lambda rejects multi-architecture image indexes and Docker Buildx attestations.
-- The root filesystem is strictly **read-only**. Writable scratch space is limited to `/tmp`, which is configurable from **512 MiB to 10,240 MiB**.
-- Compute power scales proportionally with memory; exactly **1 full dedicated vCPU** is allocated at **1,769 MB**.
-- **Lambda SnapStart supports container images** (launched September 2, 2026), taking Firecracker MicroVM snapshots at version publish time to provide sub-second cold starts without continuous idle provisioned concurrency charges ([Lambda SnapStart documentation](https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html)).
+Authoritative documentation: [AWS Lambda Developer Guide: Container Images](https://docs.aws.amazon.com/lambda/latest/dg/images-create.html).

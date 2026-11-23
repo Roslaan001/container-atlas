@@ -1,6 +1,6 @@
 ---
 title: Amazon ECR
-description: The container registry every AWS container service pulls from. Pushing and pulling, access, image hygiene, KMS encryption, vulnerability scanning, and every page on the site that uses ECR.
+description: Master Amazon Elastic Container Registry. Registry architecture, pull-through cache, cross-region replication, lifecycle hygiene, KMS encryption, and vulnerability scanning with Amazon Inspector.
 sidebar:
   order: 0
   label: Overview
@@ -19,36 +19,132 @@ atlas:
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
-Amazon Elastic Container Registry (ECR) stores your images. ECS, EKS, Lambda, Batch and Elastic Beanstalk all pull from it, so many problems that look like a platform problem start here: the wrong image, a pull that's denied, a missing KMS decryption grant, or a registry the task can't reach. The [roadmap](/roadmap/#ecr) lists the ECR competencies and where each is taught.
+Amazon Elastic Container Registry (ECR) is the central container artifact repository for AWS. Amazon ECS, Amazon EKS, AWS Lambda, AWS Batch, and AWS Elastic Beanstalk all pull container images directly from ECR. Operational problems that manifest as orchestrator launch failures frequently originate here: unauthenticated pulls, missing KMS key grants, VPC routing blocks, or tags prematurely deleted by aggressive lifecycle policies.
 
-## In this section
+The [roadmap](/roadmap/#ecr) lists every ECR competency and where each is taught.
 
-| Page | Type | What you'll learn |
+---
+
+## The 7-Stage ECR Engineering Roadmap
+
+Follow this progressive engineering progression to master container registry operations, artifact lifecycle governance, vulnerability scanning, and secure software supply chains.
+
+### Stage 1: Understand — Registry Architecture and Pricing
+
+*Establish core mental models of ECR repositories, authentication tokens, and storage economics before pushing images.*
+
+- **What you'll understand**: Private vs. Public repositories; authorization token lifecycle (`ecr:GetAuthorizationToken` with 12-hour validity); storage pricing ($0.10 per GB-month); intra-region free data transfer vs. inter-region data transfer fees; repository resource policies.
+- **What you must already know**: OCI container image formats, Docker registry protocols, Docker tags vs. SHA256 digests.
+- **Key concepts**:
+  - Repositories exist per application, not per deployment.
+  - Image pulls within the same AWS Region are free of data transfer charges across ECS, EKS, Lambda, and Fargate.
+  - The identity that authenticates to pull images is the execution role (e.g. ECS Task Execution Role), not the container application role.
+- **Practical activity**: Review repository pricing models and calculate monthly storage and transfer costs for a multi-service application with 50 daily builds.
+- **Evidence of completion**: A documented storage budget accounting for untagged image growth and cross-region replication data transfer.
+- **Observable capability**: You can explain the ECR pricing model, structure repository hierarchies, and understand the difference between registry authentication and repository resource permissions.
+- **What comes next**: Pushing images and configuring registry caching in [Stage 2: Build](#stage-2-build--image-distribution-and-caching).
+
+### Stage 2: Build — Image Distribution and Caching
+
+*Authenticate, push images, and protect builds against upstream rate limits using Pull Through Cache.*
+
+- **What you'll understand**: Docker CLI authentication via `aws ecr get-login-password`, multi-stage image pushing, and ECR Pull Through Cache rules for upstream public registries (Docker Hub, Quay.io, ECR Public, GitHub Packages).
+- **What you must already know**: Stage 1 architecture, Docker CLI, AWS CLI configured.
+- **Documentation to read**:
+  - [Cache public container registries with ECR Pull Through Cache](/ecr/pull-through-cache/) — Upstream rate limit protection, upstream failover, and private VPC pulling via VPC endpoints.
+- **Practical activity**: Authenticate the local Docker daemon to an ECR private registry, push a container image, and configure an ECR Pull Through Cache rule for Docker Hub.
+- **Evidence of completion**: Verified image pull from the ECR pull-through cache namespace in a private VPC without internet gateway access.
+- **Observable capability**: You can automate Docker authentication in CI/CD pipelines, push container images, and protect your build and runtime systems against external registry outages and rate limits.
+- **What comes next**: Managing image lifecycles and global distribution in [Stage 3: Operate](#stage-3-operate--lifecycle-hygiene-and-cross-region-replication).
+
+### Stage 3: Operate — Lifecycle Hygiene and Cross-Region Replication
+
+*Automate image cleanup to prevent unbounded storage costs and replicate images across geographic regions.*
+
+- **What you'll understand**: ECR lifecycle policies (count-based vs. age-based evaluation); dry-run policy previews; cross-region and cross-account registry replication; managing replication latency and data transfer costs.
+- **What you must already know**: Production deployment rollback windows, AWS multi-region architectures.
+- **Documentation to read**:
+  - [Expire old images with ECR lifecycle policies](/ecr/lifecycle-policies/) — Design policies that protect currently deployed and rollback-eligible images while purging untagged build artifacts.
+  - [Replicate ECR images across Regions and accounts](/ecr/cross-region-replication/) — Multi-Region registry replication rules, cross-account replication, and transfer cost management.
+- **Practical activity**: Author an ECR lifecycle policy that retains the last 30 tagged production releases, expires untagged images after 1 day, and preview the policy via the AWS CLI before applying.
+- **Evidence of completion**: AWS-verified lifecycle policy preview showing zero active production images marked for expiration.
+- **Observable capability**: You can implement automated repository hygiene that controls storage costs without risking production rollback failures, and configure multi-region image replication.
+- **What comes next**: Investigating and reproducing image pull failures in [Stage 4: Break](#stage-4-break--permission-and-kms-failures).
+
+### Stage 4: Break — Permission and KMS Failures
+
+*Intentionally reproduce realistic authentication, authorization, and encryption failures.*
+
+- **What you'll understand**: Why containers fail with `CannotPullContainerError`, how KMS customer-managed key policies block task execution roles, and how missing VPC endpoints cause pull timeouts.
+- **What you must already know**: Stage 3 lifecycle policies, IAM Task Execution Roles, AWS KMS Key Policies.
+- **Failure reproductions to inspect and reproduce**:
+  - [ECR KMS Pull Denied: Missing Decrypt Permissions](/incidents/ecr-kms-pull-denied/) — Task fails to start because the ECS Task Execution Role lacks `kms:Decrypt` permissions on the repository's KMS customer-managed key.
+  - [Image pull failures and network routing](/incidents/image-pull-failures/) — Tasks in private subnets fail to pull images due to missing ECR VPC endpoints or missing S3 Gateway endpoints.
+- **Evidence of completion**: Exact CLI error messages captured from `stoppedReason` showing `AccessDeniedException` or network timeout during image layer retrieval.
+- **Observable capability**: You can recognize and intentionally reproduce container launch failures caused by KMS policy misconfigurations, repository permissions, and VPC routing blocks.
+- **What comes next**: Mastering systematic diagnostic workflows in [Stage 5: Investigate](#stage-5-investigate--diagnostic-decoding-and-eventbridge-auditing).
+
+### Stage 5: Investigate — Diagnostic Decoding and EventBridge Auditing
+
+*Decode pull failure errors, audit CloudTrail events, and stream vulnerability findings via EventBridge.*
+
+- **What you'll understand**: Distinguishing authorization failures from image tag non-existence; querying AWS CloudTrail for `GetAuthorizationToken` and `BatchGetImage` events; listening to ECR EventBridge scan status events.
+- **What you must already know**: AWS CLI `aws logs`, CloudTrail event history, Amazon EventBridge rule syntax.
+- **Diagnostic workflow**:
+  - When an orchestrator reports `CannotPullContainerError`, inspect the task stop reason to separate authentication, authorization, KMS decryption, and network timeouts.
+  - Query CloudTrail events matching event source `ecr.amazonaws.com` to identify the requesting IAM identity and error codes.
+  - Inspect EventBridge event pattern `aws.ecr:ImageScan` to audit scan completion and critical finding counts.
+- **Evidence of completion**: A diagnostic trace pinpointing the exact IAM policy or security group rule blocking an image pull within 5 minutes.
+- **Observable capability**: You can rapidly troubleshoot image pull failures across any AWS container service using CloudTrail logs and task metadata.
+- **What comes next**: Hardening repository security, tag immutability, and vulnerability scanning in [Stage 6: Secure and Optimize](#stage-6-secure-and-optimize--encryption-scanning-and-immutability).
+
+### Stage 6: Secure and Optimize — Encryption, Scanning, and Immutability
+
+*Harden container supply chains with immutable tags, dual-layer KMS encryption, and continuous vulnerability scanning.*
+
+- **What you'll understand**: Enforcing tag immutability to prevent supply-chain poisoning; deploying by cryptographic SHA256 digest; KMS customer-managed keys (CMK) and dual-layer encryption (DSSE-KMS); Basic vs. Enhanced continuous scanning with Amazon Inspector v2; scanning application language packages (npm, pip, maven, go).
+- **What you must already know**: Cryptographic hashes, CVE vulnerability scoring, AWS KMS.
+- **Documentation to read**:
+  - [ECR encryption and repository security](/ecr/encryption-and-security/) — KMS customer-managed keys (CMK), dual-layer encryption (DSSE), and cross-account KMS key delegation.
+  - [Vulnerability scanning and compliance with Amazon Inspector](/ecr/image-scanning-and-compliance/) — Basic vs. Enhanced continuous scanning, scanning language packages, and EventBridge pipeline gating.
+- **Practices to apply**:
+  - [Make image tags immutable, and deploy by digest](/practices/ecr-immutable-tags/) — Prevent tag overwrites so that what was tested is guaranteed to be what runs in production.
+  - [Scan language packages, not just the OS](/practices/ecr-scan-language-packages/) — Ensure continuous scanning inspects application dependencies rather than only base OS packages.
+- **Practical activity**: Enable tag immutability on a repository, configure DSSE-KMS encryption with a customer-managed key, enable Enhanced Scanning with Inspector, and attempt to overwrite an existing tag to verify rejection.
+- **Evidence of completion**: AWS CLI returning `ImageTagAlreadyExistsException` on overwrite attempt; Amazon Inspector vulnerability assessment showing language package findings.
+- **Observable capability**: You can build a secure, tamper-proof container registry architecture with automated vulnerability gating and continuous compliance scanning.
+- **What comes next**: Certifying complete supply chain security in [Stage 7: Production Readiness](#stage-7-production-readiness--secure-supply-chain-verification).
+
+### Stage 7: Production Readiness — Secure Supply Chain Verification
+
+*Verify and certify enterprise container registry standards for production systems.*
+
+- **What you'll understand**: Production registry requirements: immutable tags enabled across all repositories; continuous vulnerability scanning with zero critical/high CVEs; KMS CMK encryption with audited access logs; rollback-safe lifecycle policies; multi-region replication for disaster recovery.
+- **What you must already know**: Successful completion of Stages 1 through 6.
+- **Practical validation**: Conduct an end-to-end security and compliance audit of your ECR repositories against the secure container supply chain standard.
+- **Evidence of completion**: A documented Supply Chain Compliance Review confirming zero critical CVEs and enforced tag immutability.
+- **Observable capability**: You can independently architect, operate, secure, and govern enterprise-grade container registries across multiple AWS accounts and regions.
+
+---
+
+## All ECR Lessons and Guides
+
+| Page | Stage & Type | What you'll learn |
 |---|---|---|
-| [Expire old images with ECR lifecycle policies](/ecr/lifecycle-policies/) | Lesson, AWS verified | A policy that keeps what you deploy and roll back to, measured with AWS's preview, and the common one that deletes a release while keeping junk |
-| [Replicate ECR images across Regions and accounts](/ecr/cross-region-replication/) | Lesson | Multi-Region registry replication rules, cross-account replication, and transfer cost management |
-| [Cache public container registries with ECR Pull Through Cache](/ecr/pull-through-cache/) | Lesson | Upstream rate limit protection, upstream failover, and private VPC pulling via VPC endpoints |
-| [ECR encryption and repository security](/ecr/encryption-and-security/) | Lesson | KMS customer-managed keys (CMK), dual-layer encryption (DSSE), and cross-account KMS key delegation |
-| [Vulnerability scanning and compliance with Amazon Inspector](/ecr/image-scanning-and-compliance/) | Lesson | Basic vs. Enhanced continuous scanning, scanning language packages, and EventBridge pipeline gating |
+| [Cache public container registries with ECR Pull Through Cache](/ecr/pull-through-cache/) | Stage 2 (Lesson) | Upstream rate limit protection, failover, and private VPC pulling |
+| [Expire old images with ECR lifecycle policies](/ecr/lifecycle-policies/) | Stage 3 (Lesson) | Rollback-safe cleanup policies, lifecycle preview, and tag hygiene |
+| [Replicate ECR images across Regions and accounts](/ecr/cross-region-replication/) | Stage 3 (Lesson) | Multi-Region replication, cross-account sharing, and transfer costs |
+| [ECR encryption and repository security](/ecr/encryption-and-security/) | Stage 6 (Lesson) | KMS CMK keys, dual-layer encryption (DSSE), and key policies |
+| [Vulnerability scanning and compliance with Amazon Inspector](/ecr/image-scanning-and-compliance/) | Stage 6 (Lesson) | Enhanced continuous scanning, language packages, and EventBridge gates |
 
-## Best practices
+---
 
-| Practice | Why |
-|---|---|
-| [Make image tags immutable, and deploy by digest](/practices/ecr-immutable-tags/) | So what you tested is what runs, and a rollback really goes back |
-| [Scan language packages, not just the OS](/practices/ecr-scan-language-packages/) | Basic scanning misses vulnerabilities in your application's dependencies |
+## Elsewhere on the Site
 
-## Facts we've checked
-
-From the AWS documentation and pricing page, verified on 2026-11-23:
-
-- **Storage costs US$0.10 per GB-month**, and pulls by ECS, EKS on EC2, Lambda or Fargate in the **same Region are free**. Pulls from another Region are charged as data transfer ([pricing](https://aws.amazon.com/ecr/pricing/)).
-- **Images are kept until you delete them.** A lifecycle policy expires them by age or count. Preview a policy before applying it: once applied, matching images are expired within 24 hours ([lifecycle policies](https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html)). [Our lesson](/ecr/lifecycle-policies/) shows a policy that's safe for rollbacks.
-- **The identity that pulls isn't your application.** On ECS, it's the task *execution* role. If a repository is encrypted with a customer-managed KMS key, the task execution role must hold explicit `kms:Decrypt` permissions on the KMS Key Policy.
-- **Basic scanning inspects OS packages only.** Enhanced scanning integrates with Amazon Inspector v2 to continuously monitor both OS packages and application dependencies (pip, npm, maven, go).
-
-## Everything on the site that uses ECR
-
-Labs, lessons, incidents and practices from other sections. This list is generated from each page's metadata, so it stays complete.
+Incidents, best practices, and companion guides filed in other sections that use Amazon ECR:
 
 <ServicePages domain="ecr" />
+
+---
+
+Authoritative documentation: [Amazon ECR User Guide](https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html).
