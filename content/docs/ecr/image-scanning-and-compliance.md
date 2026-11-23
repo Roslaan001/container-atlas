@@ -42,26 +42,31 @@ Amazon ECR offers two scanning tiers configured at the registry level:
 ```mermaid
 flowchart TD
     Push["Container Image Pushed to ECR"] --> Choice{"Registry Scanning Configuration"}
-    Choice -->|Basic Scanning| Basic["Basic Scanning Engine (Clair/Trivy)"]
+    Choice -->|Basic Scanning| Basic["AWS-Native Basic Scanning Engine"]
     Choice -->|Enhanced Scanning| Enh["Enhanced Scanning Engine (Amazon Inspector v2)"]
 
     Basic --> ScanOS["Scans OS Packages Only (Debian, Alpine, RHEL)"]
-    Basic --> Once["Scan on Push Only (Point in time)"]
-    Basic --> Free["Included free of charge"]
+    Basic --> Once["Scan on Push or Manual Trigger (Point in time)"]
+    Basic --> Free["Included with ECR at $0 additional charge"]
 
     Enh --> ScanAll["Scans OS Packages AND Language Dependencies (npm, pip, jar, go)"]
     Enh --> Continuous["Continuous Scanning (Re-scans as new CVEs are published)"]
     Enh --> Cost["US$0.09 per initial scan + US$0.01/month per active image"]
 ```
 
-| Dimension | Basic Scanning | Enhanced Scanning (Inspector v2) |
+| Dimension | Basic Scanning (AWS-Native) | Enhanced Scanning (Inspector v2) |
 | :--- | :--- | :--- |
-| **Engine** | Open-source scanning engine (Clair) | Amazon Inspector v2 with AWS threat intelligence |
-| **Scope of Detection** | **Operating System packages only** | **OS packages AND language libraries** (pip, npm, maven, go, gem) |
-| **Cadence** | Scan on push, or manual API trigger | **Continuous scanning** (automatically updates when new CVEs are discovered) |
-| **Scan Duration Limit** | Up to once per 24 hours per image | Continuous monitoring for active images |
-| **Pricing** | **Free** (included with ECR) | **US$0.09 per initial scan** + **US$0.01/month** continuous monitoring fee |
-| **EPSS Score** | Standard CVSS scores only | Includes Exploit Prediction Scoring System (EPSS) probabilities |
+| **Engine** | **AWS-native Basic scanning engine** (AWS completed deprecation of the legacy Clair engine on February 2, 2026) | **Amazon Inspector v2** with AWS threat intelligence feeds |
+| **Scope of Detection** | **Operating System packages only** (RPM, Debian, Alpine Linux distribution CVEs) | **OS packages AND language libraries** (Python `pip`, Node.js `npm`, Java `jar`, Go `modules`, Ruby `gem`, Rust `crates`) |
+| **Cadence** | Scan on push, or manual API trigger (`start-image-scan`) | **Continuous scanning** (`CONTINUOUS_SCAN`) or scan-on-push (`SCAN_ON_PUSH`) |
+| **Scan Frequency Limit** | Up to once per 24 hours per image | Continuous real-time re-evaluation whenever new CVEs are published |
+| **Pricing** | **Included free of charge** with Amazon ECR | **US$0.09 per initial scan** + **US$0.01/month** continuous monitoring fee per active image |
+| **EventBridge Source** | `aws.ecr` (`detail-type: "ECR Image Scan"`) | Both `aws.ecr` (`"ECR Image Scan"`) and native `aws.inspector2` (`"Inspector2 Finding"`) |
+| **Primary APIs** | `describe-image-scan-findings`, `start-image-scan` | `describe-image-scan-findings` plus `inspector2 list-findings`, `list-coverage` |
+| **Risk Metrics** | Standard CVSS v3 base severity | CVSS v3 plus **Exploit Prediction Scoring System (EPSS)** probabilities and known exploit flags |
+
+> [!NOTE] Completion of Clair Deprecation (February 2, 2026)
+> Early versions of ECR Basic scanning utilized the open-source Clair v2 scanner. AWS migrated Basic scanning to an in-house AWS-native CVE scanning engine and completed the full deprecation of Clair on February 2, 2026. While the underlying engine was upgraded to improve stability and distribution coverage, Basic scanning remains strictly limited to operating system package scanning.
 
 > [!WARNING] The Blind Spot of Basic Scanning
 > If a developer pushes a Python container using an official base image (`python:3.13-slim`), Basic scanning reports **0 Critical / 0 High vulnerabilities** because the underlying Debian OS packages are patched. However, if the application's `requirements.txt` bundles a compromised, vulnerable version of `requests` or `urllib3`, **Basic scanning will completely miss it**. Enhanced scanning detects vulnerabilities in both layers.
@@ -102,9 +107,11 @@ aws ecr put-registry-scanning-configuration \
 
 To prevent container images with **Critical or High vulnerabilities** from reaching production environments, integrate ECR scan events with **Amazon EventBridge**.
 
-### The EventBridge Event Pattern
-Whenever an ECR scan completes, Amazon ECR emits an event to the default EventBridge event bus:
+### EventBridge Event Patterns: Basic vs. Enhanced
 
+Amazon ECR and Amazon Inspector emit distinct EventBridge events depending on the scanning tier:
+
+1. **ECR Scan Completion Event (Basic and Enhanced compatibility):**
 ```json
 {
   "source": ["aws.ecr"],
@@ -115,6 +122,25 @@ Whenever an ECR scan completes, Amazon ECR emits an event to the default EventBr
     "finding-severity-counts": {
       "CRITICAL": 1
     }
+  }
+}
+```
+
+2. **Native Amazon Inspector Finding Event (Enhanced continuous scanning):**
+When continuous scanning detects a newly disclosed CVE affecting an existing image, Amazon Inspector emits an event directly:
+```json
+{
+  "source": ["aws.inspector2"],
+  "detail-type": ["Inspector2 Finding"],
+  "detail": {
+    "severity": ["CRITICAL"],
+    "status": ["ACTIVE"],
+    "resources": [
+      {
+        "type": "AWS_ECR_CONTAINER_IMAGE",
+        "id": "arn:aws:ecr:eu-west-2:111122223333:repository/production-api/sha256:abcd..."
+      }
+    ]
   }
 }
 ```

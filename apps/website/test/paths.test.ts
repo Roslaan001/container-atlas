@@ -501,8 +501,10 @@ describe('AWS Batch curriculum technical depth and operational accuracy', () => 
 	test('allocation-strategies documents progressive on-demand and spot optimization', () => {
 		assert.ok(allocDoc, 'batch/allocation-strategies lesson must exist');
 		assert.match(allocDoc!.body, /BEST_FIT_PROGRESSIVE/, 'Must explain BEST_FIT_PROGRESSIVE');
+		assert.match(allocDoc!.body, /BEST_FIT_PROGRESSIVE_ORDERED/, 'Must explain BEST_FIT_PROGRESSIVE_ORDERED');
 		assert.match(allocDoc!.body, /SPOT_CAPACITY_OPTIMIZED/, 'Must explain SPOT_CAPACITY_OPTIMIZED');
 		assert.match(allocDoc!.body, /SPOT_PRICE_CAPACITY_OPTIMIZED/, 'Must explain SPOT_PRICE_CAPACITY_OPTIMIZED');
+		assert.match(allocDoc!.body, /SPOT_CAPACITY_OPTIMIZED_PRIORITIZED/, 'Must explain SPOT_CAPACITY_OPTIMIZED_PRIORITIZED');
 		assert.match(allocDoc!.body, /optimal/, 'Must document optimal instance type keyword');
 	});
 
@@ -707,6 +709,7 @@ describe('Amazon ECR technical depth and operational accuracy', () => {
 	test('image-scanning documents Basic vs Enhanced scanning, Inspector v2, and EventBridge', () => {
 		assert.ok(scanDoc, 'ecr/image-scanning-and-compliance lesson must exist');
 		assert.match(scanDoc!.body, /Amazon Inspector/, 'Must document Amazon Inspector v2');
+		assert.match(scanDoc!.body, /Clair/, 'Must document Clair deprecation');
 		assert.match(scanDoc!.body, /CONTINUOUS_SCAN/, 'Must document continuous scanning');
 		assert.match(scanDoc!.body, /EventBridge/, 'Must document EventBridge scanning events');
 	});
@@ -760,7 +763,7 @@ describe('AWS Fargate technical depth and operational accuracy', () => {
 		assert.match(pvDoc!.body, /ResourceInitializationError/, 'Must diagnose ResourceInitializationError');
 	});
 
-	test('spot incident documents mismatched ALB deregistration delay and stopTimeout black hole', () => {
+	test('spot incident documents mismatched ALB deregistration delay and stopTimeout draining window', () => {
 		assert.ok(spotIncidentDoc, 'fargate-spot-interruption-drain incident must exist');
 		assert.match(spotIncidentDoc!.body, /SpotInterruption/, 'Must document SpotInterruption stopCode');
 		assert.match(spotIncidentDoc!.body, /deregistration_delay/, 'Must document ALB deregistration delay');
