@@ -1,0 +1,185 @@
+---
+title: "Refused by admission: Debugging Security Context Constraint (SCC) UID rejections on ROSA"
+description: An application migrated directly from Amazon EKS fails to deploy on Red Hat OpenShift Service on AWS (ROSA) with 'unable to validate against any security context constraint'. Learn how OpenShift's restricted-v2 SCC assigns dynamic UIDs and how to fix container permission failures.
+sidebar:
+  order: 60
+  label: "ROSA: SCC Admission Rejection"
+atlas:
+  type: incident
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-11-23
+  level: intermediate
+  environment: aws
+  evidence_source: reproduced-aws
+  services: [ROSA]
+  symptoms:
+    - '`unable to validate against any security context constraint`'
+    - '`runAsUser: Invalid value`'
+    - '`CrashLoopBackOff: Permission denied`'
+  aws_region: eu-west-2
+  tested_with:
+    - Red Hat OpenShift Service on AWS (ROSA) 4.16 with Hosted Control Planes
+    - ROSA CLI 1.2.49
+    - OpenShift Security Context Constraints (restricted-v2)
+  competencies:
+    - rosa.diagnose.scc-permissions
+    - rosa.security.scc
+  references:
+    - title: Managing Security Context Constraints in OpenShift
+      url: https://docs.openshift.com/container-platform/4.16/authentication/managing-security-context-constraints.html
+    - title: OpenShift guidelines for container images
+      url: https://docs.openshift.com/container-platform/4.16/openshift_images/create-images.html
+---
+
+A team migrating a containerized microservice from Amazon EKS to **Red Hat OpenShift Service on AWS (ROSA)** applies its existing Kubernetes manifests.
+
+While the exact same Deployment manifest and container image run cleanly on EKS, on ROSA the ReplicaSet refuses to schedule any pods, or the spawned pods immediately enter `CrashLoopBackOff`.
+
+---
+
+## The Symptoms: Admission Denial & Permission Denied
+
+### Symptom 1: Pod Admission Rejected by SCC Controller
+Checking the Kubernetes events on the Deployment:
+```bash
+oc get events --namespace payments --sort-by='.metadata.creationTimestamp'
+```
+
+Output:
+```text
+LAST SEEN   TYPE      REASON             OBJECT                   MESSAGE
+12s         Warning   FailedCreate       replicaset/api-7d4b9b    Error creating: pods "api-7d4b9b-k9lx2" is forbidden: 
+unable to validate against any security context constraint: [
+  provider "restricted-v2": Forbidden: not usable by user or serviceaccount,
+  provider "restricted": Forbidden: not usable by user or serviceaccount,
+  provider "nonroot": spec.containers[0].securityContext.runAsUser: Invalid value: 1000: must be in the ranges: [1000680000, 1000689999]
+]
+```
+
+### Symptom 2: Pod Starts but Crashes with Permission Denied
+If the manifest omitted `securityContext.runAsUser` and let OpenShift inject the allocated dynamic UID (e.g. `1000680001`), the pod starts but crashes during startup:
+
+```bash
+oc logs pod/api-7d4b9b-k9lx2 --namespace payments
+```
+
+Output:
+```text
+mkdir: cannot create directory '/app/data': Permission denied
+fatal: unable to initialize application cache
+```
+
+---
+
+## The Root Cause: Dynamic UID Range Allocation
+
+In standard Kubernetes / EKS:
+- Namespaces are open by default. A pod requesting `runAsUser: 1000` or running as `root` (UID 0) is admitted unless Pod Security Standards are explicitly enabled.
+
+In OpenShift / ROSA:
+- Every project (namespace) is assigned a unique, non-overlapping range of User IDs (UIDs) and Group IDs (GIDs) at creation time via the `openshift.io/sa.scc.uid-range` annotation:
+
+```bash
+oc get project payments -o jsonpath='{.metadata.annotations.openshift\.io/sa\.scc\.uid-range}'
+# Output: 1000680000/10000  (Range: 1000680000 to 1000689999)
+```
+
+- Under the default **`restricted-v2`** Security Context Constraint:
+  1. Containers are strictly forbidden from running as `root` (UID 0).
+  2. Containers cannot hardcode arbitrary UIDs (such as `runAsUser: 1000`). The UID **must fall strictly within the namespace's allocated range** (`[1000680000, 1000689999]`).
+  3. If your Dockerfile created `/app/data` owned by `chown -R 1000:1000 /app`, user `1000680001` has no write permissions over `/app/data`, triggering a runtime crash.
+
+---
+
+## The Remediation: Two Battle-Tested Fixes
+
+### Solution 1: Support Arbitrary UIDs in the Dockerfile (Best Practice)
+OpenShift follows the official Linux standard for container portability: **support arbitrary user IDs by granting root group (GID 0) ownership**.
+
+In Linux, belonging to GID 0 does not grant root privileges; it only grants group-level permissions. OpenShift automatically assigns GID 0 to every dynamically generated container UID.
+
+Update your `Dockerfile`:
+```dockerfile
+# BEFORE (Fails on ROSA)
+FROM registry.access.redhat.com/ubi9/ubi-minimal:latest
+RUN useradd -u 1000 appuser
+USER 1000
+WORKDIR /app
+COPY . .
+
+# AFTER (Portable across EKS, ECS, and ROSA)
+FROM registry.access.redhat.com/ubi9/ubi-minimal:latest
+WORKDIR /app
+COPY . .
+
+# Grant write access to group 0 (root group) without granting root privileges
+RUN chgrp -R 0 /app && \
+    chmod -R g=u /app
+
+# Non-privileged default UID (will be overridden dynamically by OpenShift)
+USER 1001
+```
+
+In your Kubernetes Deployment manifest, **remove any hardcoded `runAsUser`**:
+```yaml
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          image: 111122223333.dkr.ecr.eu-west-2.amazonaws.com/payments/api:v2
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            # DO NOT set runAsUser: 1000! Let ROSA inject the allocated namespace UID
+```
+
+---
+
+### Solution 2: Granting the `anyuid` SCC (For Legacy Third-Party Images)
+If you are deploying a third-party vendor image (e.g., Elasticsearch, Jenkins, proprietary COTS software) that cannot be recompiled and strictly requires `runAsUser: 1000`:
+
+1. Create a dedicated ServiceAccount for the application:
+   ```bash
+   oc create serviceaccount payments-sa -n payments
+   ```
+
+2. Grant the `anyuid` SCC to the ServiceAccount:
+   ```bash
+   oc adm policy add-scc-to-user anyuid -z payments-sa -n payments
+   ```
+
+3. Update the Deployment manifest to use the ServiceAccount:
+   ```yaml
+   spec:
+     template:
+       spec:
+         serviceAccountName: payments-sa
+         containers:
+           - name: api
+             image: vendor/legacy-api:1.0
+             securityContext:
+               runAsUser: 1000
+   ```
+
+> [!CAUTION] Security Trade-Off
+> Granting `anyuid` bypasses OpenShift's multi-tenant UID isolation. Apply `anyuid` strictly to specific ServiceAccounts, never to `system:serviceaccounts:payments` (the entire namespace), and never to `privileged`.
+
+---
+
+## Verification
+
+After applying Solution 1 or Solution 2, inspect the ReplicaSet rollout:
+```bash
+oc rollout status deployment/api -n payments
+# Output: deployment "api" successfully rolled out
+```
+
+Verify the assigned runtime UID:
+```bash
+oc exec deployment/api -n payments -- id
+# Output: uid=1000680000(1000680000) gid=0(root) groups=0(root),1000680000
+```
+The pod runs successfully with full group write permissions and zero privilege escalation.

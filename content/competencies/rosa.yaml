@@ -6,6 +6,22 @@
   roles: [devops, platform, architect, finops]
   requires: [foundations.container.explain]
 
+- id: rosa.architecture.hcp-vs-classic
+  title: Compare Hosted Control Planes (HCP) with Classic ROSA
+  outcome: Architect clusters with Hosted Control Planes (HCP) versus Classic ROSA, evaluate the 9-node Classic minimum versus HCP managed control plane isolation, and configure STS IAM operator roles.
+  domain: rosa
+  level: intermediate
+  roles: [architect, platform, finops]
+  requires: [rosa.concepts.openshift-vs-eks]
+
+- id: rosa.networking.ingress-routes
+  title: Configure OpenShift Routes and Ingress Controllers
+  outcome: Expose services using OpenShift Route custom resources, configure Edge, Passthrough and Re-encrypt TLS, automate AWS NLB integration, and implement Router Sharding.
+  domain: rosa
+  level: intermediate
+  roles: [developer, devops, platform]
+  requires: [rosa.concepts.openshift-vs-eks]
+
 - id: rosa.security.scc
   title: Work with Security Context Constraints
   outcome: Explain why a container image that runs on EKS can be refused on OpenShift, and fix it by changing the image or choosing an appropriate Security Context Constraint.
@@ -13,3 +29,19 @@
   level: intermediate
   roles: [developer, platform, security]
   requires: [rosa.concepts.openshift-vs-eks, foundations.images.dockerfile]
+
+- id: rosa.gitops.pipelines
+  title: Implement GitOps and pipelines on OpenShift
+  outcome: Deploy applications using OpenShift GitOps (Argo CD) and OpenShift Pipelines (Tekton), manage internal registry promotion, and integrate with AWS ECR.
+  domain: rosa
+  level: advanced
+  roles: [developer, devops, platform]
+  requires: [rosa.networking.ingress-routes]
+
+- id: rosa.diagnose.scc-permissions
+  title: Diagnose Security Context Constraint rejections
+  outcome: Troubleshoot admission webhook denials, decode restricted-v2 dynamic UID range violations, inspect ServiceAccount SCC grants, and remediate container permissions.
+  domain: rosa
+  level: intermediate
+  roles: [developer, devops, sre, security]
+  requires: [rosa.security.scc]

@@ -618,3 +618,59 @@ describe('AWS Lambda container images technical depth and operational accuracy',
 		assert.match(readonlyIncidentDoc!.body, /TMPDIR/, 'Must explain TMPDIR redirection');
 	});
 });
+
+describe('Red Hat OpenShift Service on AWS (ROSA) technical depth and operational accuracy', () => {
+	const rosaComps = allComps.filter((c) => c.domain === 'rosa');
+	const vsEksDoc = publishedDocs.find((p) => p.url === '/rosa/openshift-vs-eks/');
+	const hcpDoc = publishedDocs.find((p) => p.url === '/rosa/architecture-hcp/');
+	const ingressDoc = publishedDocs.find((p) => p.url === '/rosa/ingress-and-routes/');
+	const sccDoc = publishedDocs.find((p) => p.url === '/rosa/security-context-constraints/');
+	const gitopsDoc = publishedDocs.find((p) => p.url === '/rosa/gitops-and-pipelines/');
+	const sccIncidentDoc = publishedDocs.find((p) => p.url === '/incidents/rosa-scc-uid-rejection/');
+
+	test('all 6 ROSA competencies are registered in competency catalog', () => {
+		assert.equal(rosaComps.length, 6, `Expected 6 ROSA competencies, found ${rosaComps.length}`);
+	});
+
+	test('all 6 ROSA competencies have published content', () => {
+		for (const comp of rosaComps) {
+			const pages = pagesByCompetency.get(comp.id) ?? [];
+			const status = classifyCompetency(pages);
+			assert.notEqual(
+				status.type,
+				'planned',
+				`ROSA competency ${comp.id} ("${comp.title}") has no published content and was marked planned`,
+			);
+		}
+	});
+
+	test('architecture-hcp documents Hosted Control Planes, STS IAM roles, and AWS PrivateLink', () => {
+		assert.ok(hcpDoc, 'rosa/architecture-hcp lesson must exist');
+		assert.match(hcpDoc!.body, /Hosted Control Planes/, 'Must explain Hosted Control Planes');
+		assert.match(hcpDoc!.body, /Security Token Service/, 'Must explain STS IAM roles');
+		assert.match(hcpDoc!.body, /PrivateLink/, 'Must explain AWS PrivateLink networking');
+		assert.match(hcpDoc!.body, /m5\.xlarge/, 'Must document Classic node footprint');
+	});
+
+	test('ingress-and-routes documents OpenShift Routes, TLS termination, and AWS NLB', () => {
+		assert.ok(ingressDoc, 'rosa/ingress-and-routes lesson must exist');
+		assert.match(ingressDoc!.body, /route\.openshift\.io/, 'Must document Route CR');
+		assert.match(ingressDoc!.body, /passthrough/i, 'Must document Passthrough TLS');
+		assert.match(ingressDoc!.body, /Network Load Balancer/, 'Must document AWS NLB integration');
+		assert.match(ingressDoc!.body, /IngressController/, 'Must document IngressController operator');
+	});
+
+	test('gitops-and-pipelines documents Argo CD, Tekton, and internal registry', () => {
+		assert.ok(gitopsDoc, 'rosa/gitops-and-pipelines lesson must exist');
+		assert.match(gitopsDoc!.body, /Argo CD/, 'Must document OpenShift GitOps');
+		assert.match(gitopsDoc!.body, /Tekton/, 'Must document OpenShift Pipelines');
+		assert.match(gitopsDoc!.body, /Buildah/, 'Must document rootless image builds');
+	});
+
+	test('scc incident documents restricted-v2 dynamic UID violations and remediation', () => {
+		assert.ok(sccIncidentDoc, 'rosa-scc-uid-rejection incident must exist');
+		assert.match(sccIncidentDoc!.body, /restricted-v2/, 'Must document restricted-v2 SCC');
+		assert.match(sccIncidentDoc!.body, /uid-range/, 'Must document dynamic UID range annotation');
+		assert.match(sccIncidentDoc!.body, /anyuid/, 'Must explain anyuid SCC trade-offs');
+	});
+});
