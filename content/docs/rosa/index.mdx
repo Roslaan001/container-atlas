@@ -1,13 +1,13 @@
 ---
 title: Red Hat OpenShift Service on AWS (ROSA)
-description: Managed OpenShift on AWS, compared with Amazon EKS. What exists today, what we've checked, and what's next.
+description: Managed OpenShift on AWS. Control plane architectures, Hosted Control Planes (HCP), ingress routes, Security Context Constraints, and GitOps application delivery.
 sidebar:
   order: 0
   label: Overview
 atlas:
   type: meta
   status: draft
-  last_reviewed: 2026-11-20
+  last_reviewed: 2026-11-23
   references:
     - title: What is Red Hat OpenShift Service on AWS?
       url: https://docs.aws.amazon.com/rosa/latest/userguide/what-is-rosa.html
@@ -17,14 +17,19 @@ atlas:
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
+Red Hat OpenShift Service on AWS (ROSA) provides a fully managed Red Hat OpenShift platform running natively on AWS infrastructure, jointly supported by AWS and Red Hat SREs.
+
+The [roadmap](/roadmap/#rosa) tracks all ROSA competencies across developer, DevOps, SRE, and platform engineering roles.
+
 ## In this section
 
-| Page | Type | Runs |
+| Guide | Topic | Coverage |
 |---|---|---|
-| [ROSA compared with Amazon EKS](/rosa/openshift-vs-eks/) | Concept (draft) | Read-only; from AWS and Red Hat documentation |
-| [Work with Security Context Constraints (SCC) on ROSA](/rosa/security-context-constraints/) | Lesson | Why containers running on EKS fail on OpenShift, adapting images, and granting SCCs |
-
-There's no ROSA lab yet. ROSA needs a Red Hat account as well as an AWS account and has its own service fees, so hands-on content will follow once a test account is set up.
+| [ROSA compared with Amazon EKS](/rosa/openshift-vs-eks/) | Core Concepts | OpenShift platform capabilities, managed support boundaries, pricing comparison |
+| [Architecture: HCP vs. Classic](/rosa/architecture-hcp/) | Architecture | Hosted Control Planes vs Classic 9-node minimum, STS IAM roles, AWS PrivateLink |
+| [Ingress & OpenShift Routes](/rosa/ingress-and-routes/) | Networking | OpenShift Route CRs, TLS termination (Edge/Passthrough/Re-encrypt), AWS NLB automation |
+| [Security Context Constraints](/rosa/security-context-constraints/) | Security | OpenShift's `restricted-v2` SCC, dynamic UID ranges, adapting images for group 0 |
+| [GitOps & Pipelines](/rosa/gitops-and-pipelines/) | App Delivery | Managed Argo CD (GitOps), Tekton (Pipelines), internal OpenShift registry vs ECR |
 
 ## Elsewhere on the site
 
@@ -34,14 +39,9 @@ Incidents, best practices and labs filed in other sections that cover this servi
 
 ## Facts we've checked
 
-From the AWS documentation and pricing page, checked on 2026-11-19 and 2026-11-20:
+From the AWS documentation and pricing page, verified on 2026-11-23:
 
-- ROSA is a managed service for running the Red Hat OpenShift Kubernetes platform on AWS, **jointly supported and operated by AWS and Red Hat** ([What is ROSA?](https://docs.aws.amazon.com/rosa/latest/userguide/what-is-rosa.html)).
-- ROSA with hosted control planes charges a **US$0.25 per hour** cluster fee, plus **US$0.171 per hour for every 4 vCPUs** of worker nodes, **on top of** the AWS infrastructure it runs on ([ROSA pricing](https://aws.amazon.com/rosa/pricing/)).
-
-## Already on the site
-
-- [Choosing an AWS container service](/architecture/choosing-a-service/) explains when ROSA is worth its fees: mainly when an organisation has standardised on OpenShift.
-- The Kubernetes content in the [EKS section](/eks/) applies to OpenShift too, because OpenShift is built on Kubernetes.
-
-
+- ROSA is a managed service for running the Red Hat OpenShift Kubernetes platform on AWS, **jointly supported and operated 24/7 by AWS and Red Hat SREs** ([What is ROSA?](https://docs.aws.amazon.com/rosa/latest/userguide/what-is-rosa.html)).
+- **ROSA with Hosted Control Planes (HCP)** charges a **US$0.25 per hour** cluster fee, plus **US$0.171 per hour for every 4 vCPUs** of worker nodes, with zero EC2 instances dedicated to control plane masters or platform infrastructure ([ROSA pricing](https://aws.amazon.com/rosa/pricing/)).
+- **Classic ROSA** requires a minimum of **9 dedicated EC2 instances** (3 masters, 3 infra nodes, and 3 workers) for a multi-AZ cluster, with a base service fee of US$0.03 per hour.
+- All modern ROSA clusters utilize **AWS Security Token Service (STS)** with OIDC provider federation, eliminating static AWS access keys for cluster operators.
