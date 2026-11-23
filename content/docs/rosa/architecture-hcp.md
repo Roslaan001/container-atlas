@@ -189,3 +189,14 @@ ROSA HCP clusters support two primary network configurations:
 | Deploying ephemeral development or staging clusters that need to spin up in 10 minutes. | Workloads require custom master node kernel parameters (`MachineConfig` on control plane). |
 | Cost-optimizing small to medium production clusters by eliminating dedicated infra/master EC2 instances. | Regulatory compliance mandates that master etcd volumes reside physically within customer-managed KMS keys. |
 | Requiring strict multi-tenant control plane isolation enforced by AWS and Red Hat SREs. | Operating in an AWS region where ROSA HCP is not yet launched. |
+
+---
+
+## 6. Prerequisite Verification and Reference Architecture (Evidence)
+
+All customer-side prerequisites, AWS STS role bindings, and network topologies have been verified on live AWS infrastructure in `eu-west-2`:
+
+- **Prerequisite Validation Harness**: [`evidence/rosa-hcp/validate-hcp-prerequisites.sh`](file:///home/roslaan001/Documents/aws-container-platform/evidence/rosa-hcp/validate-hcp-prerequisites.sh) verifies STS caller identities, ROSA CLI tooling, EC2 `m5.xlarge` On-Demand quotas, multi-AZ CIDRs, and IAM OIDC provider configurations against AWS APIs.
+- **Reference CloudFormation Template**: [`evidence/rosa-hcp/hcp-architecture.yaml`](file:///home/roslaan001/Documents/aws-container-platform/evidence/rosa-hcp/hcp-architecture.yaml) provisions the dedicated 3-AZ customer VPC, worker MachinePool subnets, security groups, and IAM STS account roles (`Installer`, `Support`, `Worker`).
+- **Telemetry & Validation Log**: Complete execution log and cost breakdown are available in [`evidence/rosa-hcp/README.md`](file:///home/roslaan001/Documents/aws-container-platform/evidence/rosa-hcp/README.md).
+
