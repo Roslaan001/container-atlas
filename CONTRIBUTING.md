@@ -1,8 +1,10 @@
 # Contributing to Container Atlas
 
-Thank you for helping. Accuracy matters more than volume here: a correction to an existing page is worth more than a new page.
+Container Atlas is in **Active Maintenance Mode** (see [MAINTENANCE.md](MAINTENANCE.md)). The curriculum is complete across all 110 competencies and 14 domains; we are not expanding into additional AWS services or adding pages merely for volume.
 
-**Where to start:** issues labelled [good first issue](https://github.com/Roslaan001/container-atlas/labels/good%20first%20issue) are small and self-contained, and most need no AWS account. To propose a new page or competency, open a [content proposal](https://github.com/Roslaan001/container-atlas/issues/new?template=propose-content.yml) first, so nobody writes a page that overlaps another one.
+Accuracy matters more than volume here: a correction to an existing page is worth more than a new page.
+
+**Where to start:** issues reporting AWS behavior changes, broken links, reproduction errors, or outdated API parameters are prioritized. See [MAINTENANCE.md](MAINTENANCE.md) for the 5-Step Technical Correction Protocol required for all technical modifications.
 
 ## Ground rules
 
