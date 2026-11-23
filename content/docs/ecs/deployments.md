@@ -102,16 +102,75 @@ The **Deployment Circuit Breaker** monitors task launch and health check failure
                        └── NO  ──► Stop deployment; leave failed tasks stopped
 ```
 
-### Threshold Calculation
-The circuit breaker dynamically sets the failure threshold based on the service's `desiredCount`:
-```text
-Threshold = min(200, max(3, round(0.5 * desiredCount) + 1))
-```
-For example:
-- A service with `desiredCount: 2` has a threshold of **3 failures**.
-- A service with `desiredCount: 10` has a threshold of **6 failures**.
+### Threshold Calculation and Failure Counting Mechanics
 
-### Enabling Circuit Breaker with Rollback
+By default, Amazon ECS dynamically calculates the failure threshold based on the service's current `desiredCount` using the `BOUNDED_PERCENT` model with a default value of `50` (50%):
+
+```text
+Threshold = min(200, max(3, round((value / 100) * desiredCount)))
+```
+
+Key mathematical and operational properties of the default circuit breaker:
+- **Minimum Threshold of 3**: Even if a service has a `desiredCount` of `1` or `2`, the threshold is clamped to at least **3 failures** to prevent transient startup blips from prematurely aborting a rollout (`round(0.5 * 2) = 1`, clamped to `3`).
+- **Maximum Threshold of 200**: For massive services with thousands of tasks, the bounded threshold is capped at **200 failures** to ensure broken deployments abort in a timely manner.
+- **Dynamic Recalculation**: If Application Auto Scaling or an operator updates `desiredCount` while a rolling deployment is actively progressing, the ECS scheduler recalculates the failure threshold against the updated desired count in real time.
+- **Rollback Target**: When rollback is enabled (`rollback: true`), ECS restores the service to the **last completed deployment** (the most recent deployment that reached steady state `COMPLETED`). If a brand-new service experiences a failure on its very first deployment (`v1`), there is no prior completed deployment to revert to; the deployment halts in a `FAILED` state and ceases launching new tasks without rolling back.
+
+### What Contributes to the Failure Threshold?
+A task counts toward the failure threshold under two distinct failure modes:
+1. **Launch Failures (Pre-Running)**: The task fails before reaching the `RUNNING` state. Common causes include ECR authentication/pull errors (`CannotPullContainerError`), missing task execution role permissions, secrets injection failures (`ResourceInitializationError`), or insufficient CPU/memory on EC2 container instances.
+2. **Health Check Failures (Post-Running)**: The task successfully enters `RUNNING`, but fails its container-level health check (`CMD-SHELL`), its Application Load Balancer target group health check (e.g. `Target.ResponseCodeMismatch: [500]`), or its AWS Cloud Map service discovery health check. Once the failure threshold is exceeded, the service scheduler stops the container and increments the deployment's failed task counter.
+
+### Configurable Circuit Breakers: `thresholdConfiguration` and `resetOnHealthyTask`
+
+In modern ECS deployments, operators are not restricted to the default 50% bounded threshold. Amazon ECS provides granular configuration via `thresholdConfiguration` and `resetOnHealthyTask`:
+
+1. **`resetOnHealthyTask` (Failure Counting Model)**:
+   - `true` (Default): **Consecutive Failure Model**. When any newly launched task reaches a healthy state (passing container and ALB health checks), the failure counter resets to `0`. This accommodates applications that experience occasional transient startup glitches.
+   - `false`: **Cumulative Failure Model**. Task failures accumulate throughout the lifetime of the deployment without resetting. If 3 total tasks crash over the course of a 30-minute canary rollout, the breaker trips immediately even if other tasks succeeded in between.
+2. **`thresholdConfiguration` (Threshold Sizing)**:
+   - `type: COUNT`: The failure threshold is a fixed absolute integer (e.g. exactly 5 task failures), independent of `desiredCount`.
+   - `type: BOUNDED_PERCENT` (Default): Multiplies `value` by `desiredCount`, clamped between 3 and 200.
+   - `type: UNBOUNDED_PERCENT`: Multiplies `value` by `desiredCount` without the 200 upper bound clamp.
+
+#### CloudFormation Configuration Example
+```yaml
+DeploymentConfiguration:
+  MinimumHealthyPercent: 100
+  MaximumPercent: 200
+  DeploymentCircuitBreaker:
+    Enable: true
+    Rollback: true
+    ResetOnHealthyTask: false
+    ThresholdConfiguration:
+      Type: COUNT
+      Value: 5
+```
+
+#### AWS CLI Configuration Example
+```bash
+aws ecs update-service \
+  --cluster production \
+  --service orders-api \
+  --deployment-configuration '{
+    "deploymentCircuitBreaker": {
+      "enable": true,
+      "rollback": true,
+      "resetOnHealthyTask": false,
+      "thresholdConfiguration": {
+        "type": "COUNT",
+        "value": 5
+      }
+    },
+    "maximumPercent": 200,
+    "minimumHealthyPercent": 100
+  }'
+```
+
+> [!NOTE]
+> `ThresholdConfiguration` and `ResetOnHealthyTask` apply strictly to the rolling update deployment controller (`ECS`). They are not applicable when using external deployment controllers or blue/green deployments managed by AWS CodeDeploy.
+
+### Enabling Circuit Breaker with Rollback (Standard CloudFormation)
 In your CloudFormation or Terraform configuration:
 ```yaml
 DeploymentConfiguration:

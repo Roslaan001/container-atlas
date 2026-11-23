@@ -88,35 +88,95 @@ Every production ECS architecture involves up to three distinct IAM roles:
 | **Typical Policy** | `AmazonECSTaskExecutionRolePolicy` | Application-specific least-privilege policies | `AmazonEC2ContainerServiceforEC2Role` |
 | **Failure Mode** | Container fails to launch (`CannotPullContainerError`, `ResourceInitializationError`) | Application gets HTTP 403 `AccessDenied` when calling AWS APIs | EC2 instance fails to join the ECS cluster |
 
+### Why Application Code Must Never Receive Execution-Role Permissions
+A common anti-pattern is assigning the same IAM role to both `executionRoleArn` and `taskRoleArn`. This violates least privilege:
+- **Task Execution Role permissions** include reading secrets from Secrets Manager/SSM, decrypting KMS keys used for configuration, and pulling container layers from ECR.
+- If an application container receives execution-role credentials via its Task Role, a Server-Side Request Forgery (SSRF) or remote code execution vulnerability allows an attacker to dump all database credentials, pull private container images, or decrypt cluster secrets.
+- **Rule**: Application code must only receive permissions directly required for runtime execution (e.g., `s3:GetObject` on a specific bucket or `dynamodb:PutItem` on a specific table).
+
 ---
 
 ## 2. How Containers Consume Credentials: The Metadata Endpoint
 
-In `awsvpc` mode, tasks cannot and should not use the host's EC2 Instance Metadata Service (IMDS) because that would allow any container to access credentials belonging to the host or neighbor containers.
+How container code obtains AWS credentials differs fundamentally between **AWS Fargate** and **ECS on EC2**:
 
-Instead, Amazon ECS sets an environment variable inside every container:
-```bash
-AWS_CONTAINER_CREDENTIALS_RELATIVE_URI=/v2/credentials/a1b2c3d4-e5f6-7890-abcd-1234567890ef
-```
+### A. AWS Fargate Isolation Model
+- **Single-Tenant MicroVM**: On Fargate, every task executes in its own dedicated Firecracker MicroVM. There is no shared host OS, no neighbor containers from other services or tenants, and no host EC2 instance role.
+- **No IMDS Available**: The traditional EC2 Instance Metadata Service (`169.254.169.254`) is not accessible inside Fargate tasks. Requests to `169.254.169.254` simply drop or time out.
+- **Credential Endpoint**: Fargate’s hypervisor directly provides credentials via the link-local container credentials endpoint:
+  ```text
+  http://169.254.170.2$AWS_CONTAINER_CREDENTIALS_RELATIVE_URI
+  ```
 
-The AWS SDK (Python `boto3`, Go SDK, Java AWS SDK, Node `@aws-sdk`) automatically detects this variable and requests temporary credentials from the link-local HTTP endpoint:
+### B. ECS on EC2 Isolation Model & The IMDS Exposure Risk
+On EC2, multiple tasks from different services, applications, and security boundaries can be co-located on the same underlying EC2 instance. This introduces serious security considerations:
+
 ```text
-http://169.254.170.2$AWS_CONTAINER_CREDENTIALS_RELATIVE_URI
+┌────────────────────────────────────────────────────────────────────────┐
+│                        EC2 Container Instance                          │
+│                                                                        │
+│   ┌────────────────────────────────────────────────────────────────┐   │
+│   │                      Host Operating System                     │   │
+│   │  • IMDSv2 Endpoint: http://169.254.169.254                     │   │
+│   │  • Assumes: EC2 Instance Profile (ecsInstanceRole)             │   │
+│   │  • ecs-agent daemon running on host network                    │   │
+│   └────────────────────────────────┬───────────────────────────────┘   │
+│                                    │                                   │
+│              iptables redirect     │                                   │
+│              169.254.170.2:80 ─────┼────────┐                          │
+│                                    │        │                          │
+│     ┌──────────────────────────────┴──┐   ┌─▼────────────────────────┐ │
+│     │   Container A (Service: Web)    │   │ Container B (Service: Db)│ │
+│     │   taskRole: web-app-role        │   │ taskRole: db-migrator    │ │
+│     │   Retrieves own STS credentials │   │ Retrieves own STS creds  │ │
+│     └─────────────────────────────────┘   └──────────────────────────┘ │
+└────────────────────────────────────────────────────────────────────────┘
 ```
+
+1. **How `169.254.170.2` Works on EC2**:
+   - The Amazon ECS Agent manages host Linux `iptables` NAT rules that redirect traffic destined for `169.254.170.2:80` to the agent's internal listener port (`51678`).
+   - The ECS agent inspects the request URI (`$AWS_CONTAINER_CREDENTIALS_RELATIVE_URI`), extracts the unique caller token assigned to that specific container, and calls STS `AssumeRole` to return credentials matching that task's `taskRoleArn`.
+2. **The EC2 Instance Metadata Exposure Risk (`169.254.169.254`)**:
+   - If a container on EC2 uses `bridge` or `host` network mode, it can reach the host's IMDS endpoint (`169.254.169.254`) unless explicitly blocked.
+   - If IMDSv1 is active or if IMDSv2 allows a hop limit $> 1$, a compromised container can request security credentials for the host's `ecsInstanceRole`.
+   - The `ecsInstanceRole` allows registering container instances, polling ECS control plane commands, and modifying cluster state. In multi-tenant environments, this allows lateral movement across co-located tasks.
+
+### Host Hardening Controls for ECS on EC2
+
+To protect co-located workloads on EC2 from IMDS credential theft:
+
+1. **Enforce IMDSv2 with Hop Limit 1**:
+   Configure the EC2 Launch Template to require session tokens and set `http-put-response-hop-limit` to `1`:
+   ```bash
+   aws ec2 modify-instance-metadata-options \
+     --instance-id i-1234567890abcdef0 \
+     --http-tokens required \
+     --http-put-response-hop-limit 1 \
+     --http-endpoint enabled
+   ```
+   *Why this works*: Container traffic running over a bridge (`docker0`) or veth pair represents an extra network hop. With `hop_limit = 1`, the IMDS token response packet's TTL expires at the bridge and never reaches the container, effectively blocking container access to host IMDS while leaving host processes functional.
+2. **Block IMDS for `awsvpc` Tasks**:
+   If using `awsvpc` mode on EC2, set the ECS agent configuration variable in `/etc/ecs/ecs.config`:
+   ```ini
+   ECS_AWSVPC_BLOCK_IMDS=true
+   ```
+   This injects iptables rules on each task ENI to drop all packets to `169.254.169.254/32`.
 
 ### Direct Verification via curl inside a Task
-When you query this endpoint from inside a running container:
+When application code or an operator queries the container credentials endpoint:
+```bash
+curl -s "http://169.254.170.2${AWS_CONTAINER_CREDENTIALS_RELATIVE_URI}"
+```
+Output returned from the ECS metadata endpoint (sensitive tokens masked):
 ```json
 {
   "RoleArn": "arn:aws:iam::111122223333:role/atlas-ecs-lifecycle-task-role",
   "AccessKeyId": "ASIAIOSFODNN7EXAMPLE",
   "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
-  "Token": "IQoJb3JpZ2luX2VjE...",
+  "Token": "IQoJb3JpZ2luX2VjEEXAMPLETOKEN...",
   "Expiration": "2026-11-23T14:30:00Z"
 }
 ```
-
-The ECS agent intercepts this link-local address using Linux `iptables` redirect rules and returns short-lived STS credentials tied exclusively to that specific task's `taskRoleArn`.
 
 ---
 
