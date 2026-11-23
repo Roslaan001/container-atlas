@@ -10,7 +10,7 @@ Container Atlas helps engineers move from container fundamentals to designing, o
 **Read it at [container-atlas.abdulsomad005.workers.dev](https://container-atlas.abdulsomad005.workers.dev/).**
 
 > [!NOTE]
-> Under active development. The site has hands-on AWS labs for ECS, EKS, Lambda, AWS Batch and both kinds of Elastic Beanstalk environment, an Incident Library built from reproduced failures, best practices, and security and cost-engineering tracks. Nearly every competency on the [roadmap](https://container-atlas.abdulsomad005.workers.dev/roadmap/) has content; the list of competencies is in [content/competencies/](content/competencies/).
+> **Active Maintenance Mode.** Container Atlas has achieved its complete curriculum scope, covering 110 competencies across all 14 domains with hands-on AWS labs, reproduced incidents, best practices, and security tracks. The project is maintained for long-term technical correctness, link integrity, and AWS API accuracy. See [MAINTENANCE.md](MAINTENANCE.md) for maintenance boundaries and policies.
 
 ## What makes it different
 
