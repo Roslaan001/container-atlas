@@ -33,6 +33,9 @@ atlas:
     - The cost estimate uses the AWS Price List snapshot for eu-west-2 dated 2026-11-21 and assumes the small sample image is deleted within an hour.
   lab:
     tier: aws
+    prerequisites:
+      - AWS CLI v2 profile with the listed ECR permissions in eu-west-2
+      - Docker or Podman installed
     duration_minutes: 25
     cost:
       estimate: Less than US$0.01 for the sample image and one hour of repository storage.

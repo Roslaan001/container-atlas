@@ -38,6 +38,9 @@ atlas:
     - Prices were taken from the AWS Price List API for eu-west-2 on 2026-11-19.
   lab:
     tier: aws
+    prerequisites:
+      - AWS CLI v2 with the listed AWS Batch, IAM, CloudFormation and EC2 permissions in eu-west-2
+      - Python 3 and the lab files
     duration_minutes: 40
     cost:
       estimate: Finishing the lab costs well under US$0.01 in Fargate time. AWS Batch itself has no additional charge.

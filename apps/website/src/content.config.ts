@@ -83,6 +83,7 @@ const labMeta = z
 				drivers: z.array(z.string()).min(1),
 			})
 			.optional(),
+		prerequisites: z.array(z.string().min(1)).min(1),
 		permissions: z.array(z.string()).default([]),
 		resources: z.array(z.string()).default([]),
 		cleanup: z

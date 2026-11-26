@@ -23,6 +23,9 @@ atlas:
     - finops.costs.cleanup
   lab:
     tier: aws
+    prerequisites:
+      - AWS CLI v2 signed in to a sandbox account in eu-west-2
+      - The listed ECS, IAM, CloudFormation and EC2 permissions
     duration_minutes: 20
     cost:
       estimate: Finishing the lab in about 20 minutes costs roughly US$0.05. Zero ALB charges while idle.
