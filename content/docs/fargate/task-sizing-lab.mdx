@@ -71,7 +71,7 @@ Fargate runs each task on AWS-managed compute. You choose a supported task-level
 4. stop both tasks, delete the stack and verify cleanup.
 
 <Aside type="caution" title="Draft lab">
-Run this in a sandbox account. This lab has passed one end-to-end AWS run, but has not been independently reviewed. Read the [lab safety standard](/about/lab-safety/) first.
+Run this in a sandbox account. This lab has passed two end-to-end AWS runs, but has not been independently reviewed. Read the [lab safety standard](/about/lab-safety/) first.
 </Aside>
 
 ## Before you start
@@ -113,6 +113,8 @@ aws ecs describe-tasks --cluster atlas-lab-fargate --tasks "$TASK" \
 ```
 
 Read the task log stream in `/container-atlas/fargate-lab`. It prints the filesystem available under `/tmp`. Fargate tasks also receive an elastic network interface; `awsvpc` is required for Fargate.
+
+Confirm each task reaches `STOPPED` with container exit code `0` before continuing.
 
 ## Step 3: run the larger task
 

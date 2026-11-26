@@ -46,14 +46,24 @@ Use the start URL, Region and account role supplied by your administrator. If yo
 
 ## 3. Confirm the account and Region before creating anything
 
-Every AWS lab lists the Region it uses and the permissions it needs. Set the profile and Region to match the lab. For example:
+Every AWS lab lists the Region it uses and the permissions it needs. Confirm the account and Region before running its commands. In CloudShell, AWS CLI commands use the credentials of the identity signed in to the console. Set the Region for the lab, and leave `AWS_PROFILE` unset so it does not select a profile from another environment:
+
+```bash
+unset AWS_PROFILE
+export AWS_REGION=eu-west-2
+export AWS_DEFAULT_REGION="$AWS_REGION"
+aws sts get-caller-identity
+aws configure list
+```
+
+In a local terminal using the IAM Identity Center profile from the previous step, set that profile's Region instead:
 
 ```bash
 export AWS_PROFILE=atlas-lab
 export AWS_REGION=eu-west-2
-aws sts get-caller-identity
 aws configure set region "$AWS_REGION" --profile "$AWS_PROFILE"
-aws configure get region --profile "$AWS_PROFILE"
+aws sts get-caller-identity
+aws configure list
 ```
 
 Check that the returned account and Region are the ones you intended. Stop if they are not. The account ID in the identity response is not a credential, but redact it before sharing screenshots or logs publicly.

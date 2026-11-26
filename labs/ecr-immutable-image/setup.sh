@@ -6,8 +6,11 @@ ECR_REGISTRY="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
 ECR_REPOSITORY="${ECR_REGISTRY}/atlas-lab-ecr-immutable"
 export ECR_REGISTRY ECR_REPOSITORY
 
-if aws ecr describe-repositories --repository-names atlas-lab-ecr-immutable >/dev/null 2>&1; then
+if output=$(aws ecr describe-repositories --repository-names atlas-lab-ecr-immutable 2>&1); then
   echo "Repository atlas-lab-ecr-immutable already exists. Run ./cleanup.sh first." >&2
+  exit 1
+elif [[ "$output" != *RepositoryNotFoundException* ]]; then
+  echo "Could not check repository state: $output" >&2
   exit 1
 fi
 

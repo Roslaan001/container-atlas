@@ -12,8 +12,13 @@ aws ecr get-login-password --region "$AWS_REGION" |
 "$CONTAINER_RUNTIME" build -t "$ECR_REPOSITORY:1.0.0" -f app/Dockerfile app/v1
 "$CONTAINER_RUNTIME" push "$ECR_REPOSITORY:1.0.0"
 "$CONTAINER_RUNTIME" build -t "$ECR_REPOSITORY:1.0.0" -f app/Dockerfile app/v2
-if "$CONTAINER_RUNTIME" push "$ECR_REPOSITORY:1.0.0"; then
+if push_output=$("$CONTAINER_RUNTIME" push "$ECR_REPOSITORY:1.0.0" 2>&1); then
   echo "ERROR: ECR accepted an overwrite of the immutable tag" >&2
+  exit 1
+fi
+printf '%s\n' "$push_output"
+if ! grep -Eiq 'ImageTagAlreadyExistsException|tag .*already exists|repository .*immutable|immutable.*tag' <<< "$push_output"; then
+  echo "ERROR: the push failed, but not with a recognizable immutable-tag rejection" >&2
   exit 1
 fi
 "$CONTAINER_RUNTIME" build -t "$ECR_REPOSITORY:2.0.0" -f app/Dockerfile app/v2
