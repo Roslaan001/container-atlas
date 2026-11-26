@@ -10,7 +10,7 @@ Accuracy matters more than volume here: a clear, verified correction to an exist
 2. **Never label content `aws-verified` unless you ran it in AWS**, in the Region you list, on the date you list.
 3. **Link primary sources.** Prefer official AWS, Kubernetes and Linux documentation. Every lesson, practice, incident and lab beyond `draft` needs at least one reference.
 4. **Don't copy AWS documentation or AWS best-practice guides.** Link to them and add what they don't give: why, evidence, trade-offs, how to check.
-5. **State your scope.** Under `known_limitations` (shown on the page as "How we tested"), say where and how you tested, and what you didn't. Write it as scope, not apology, and never fill a gap with a cause you didn't measure or source: investigate, or say plainly that it's unexplained.
+5. **State your scope.** Under `known_limitations` (shown on the page as "Testing scope and limitations"), say where and how you tested, and what you didn't. Write it as scope, not apology, and never fill a gap with a cause you didn't measure or source: investigate, or say plainly that it's unexplained.
 
 ## Page metadata
 
@@ -107,7 +107,7 @@ A page moves from `draft` to `reviewed` when someone other than its author has c
 1. **Every technical claim has a source.** Follow each reference link and confirm it says what the page says, today. Note the date you checked.
 2. **Every command, log and error came from a run.** For `locally-tested` and `aws-verified` pages, find the evidence: `tested_with`, and for incidents and labs the script in `evidence/` or `labs/`. If you can, run it. A page that shows output nobody produced can't pass review.
 3. **The status is honest.** `aws-verified` needs a run in AWS; `locally-tested` a run on a machine. If the page claims more than was done, lower the status rather than approve it.
-4. **"How we tested" (`known_limitations`) says what wasn't covered,** as scope, without excuses, and without causes nobody measured.
+4. **"Testing scope and limitations" (`known_limitations`) says what wasn't covered,** as scope, without excuses, and without causes nobody measured.
 5. **Labs:** the cost disclosure is priced for the stated Region, cleanup deletes everything, and `verify-cleanup.sh` proves it (see the [lab safety standard](content/docs/about/lab-safety.md)).
 6. **A learner can follow it.** Prerequisites are linked, and the competencies listed in the frontmatter are what the page actually teaches.
 
