@@ -117,9 +117,10 @@ describe('regression: hand-written lab availability (the stale chooser bug)', ()
 		assert.equal(r.status, 1);
 		for (const s of ['AWS Lambda', 'AWS Batch', 'Elastic Beanstalk']) assert.match(r.stderr, new RegExp(`says ${s} has no lab`));
 	});
-	test('saying ROSA has no lab is allowed, because it has none', () => {
+	test('saying ROSA has no lab fails, because the existing-cluster lab is published', () => {
 		const r = check((d) => append(d, 'ROSA has no lab yet.'));
-		assert.equal(r.status, 0, r.stderr);
+		assert.equal(r.status, 1);
+		assert.match(r.stderr, /says ROSA has no lab, but it has rosa\/first-application-lab\.mdx/);
 	});
 });
 
