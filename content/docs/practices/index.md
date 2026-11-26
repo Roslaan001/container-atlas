@@ -1,6 +1,6 @@
 ---
 title: How best practices work here
-description: Every best practice on Container Atlas comes from official AWS documentation, cited to the exact section. What we add is evidence, trade-offs and a way to check.
+description: Every Container Atlas best practice links to its AWS source and adds measured evidence, trade-offs, and a way to check your environment.
 sidebar:
   order: 0
 atlas:
@@ -16,18 +16,18 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/performance.html
 ---
 
-**Every best practice on this site comes from official AWS documentation, and each page links to the exact AWS section it's based on.** We don't invent best practices, and we don't present our own opinions as AWS guidance.
+**Each practice is based on official AWS documentation and links to the relevant section. Container Atlas adds measured evidence, trade-offs, and checks.**
 
 AWS maintains the guidance and updates it when the services change. Container Atlas adds what a guidance page usually can't:
 
-| Section | What it contains | Whose words |
+| Section | What it contains | Source |
 |---|---|---|
-| **AWS guidance** | What the AWS page recommends, summarised and linked to the section | AWS's |
-| **Evidence** | What happens when you don't follow it, reproduced in AWS or locally, usually from an incident in the [Incident Library](/incidents/exit-code-137/) | Ours, labelled as measured |
-| **Trade-offs** | When following it costs something | Ours |
-| **How to check** | A command or tool that tells you whether you comply | Ours, tested |
+| **AWS guidance** | What the AWS page recommends, summarised and linked to the section | AWS |
+| **Evidence** | What happens when you don't follow it, reproduced in AWS or locally, usually from an incident in the [Incident Library](/incidents/exit-code-137/) | Container Atlas, labelled as measured |
+| **Trade-offs** | When following it costs something | Container Atlas |
+| **How to check** | A command or tool that tells you whether you comply | Container Atlas, tested |
 
-If our evidence ever disagrees with an AWS page, the practice page says so explicitly, with the evidence, rather than quietly choosing one.
+When evidence on a practice page differs from AWS documentation, the page says so explicitly and includes the evidence.
 
 ## The practices
 
