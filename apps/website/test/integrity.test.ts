@@ -68,7 +68,8 @@ describe('labs', () => {
 			});
 			test('belongs to a known section, and to a service if its section is one', () => {
 				assert.ok(p.section in SECTION, `section ${p.section} isn't in SECTION (lab-services.ts)`);
-				if (!['foundations', 'architecture'].includes(p.section)) assert.ok(SERVICE_OF_SECTION[p.section], `section ${p.section} maps to no service`);
+				// ECR and Fargate have their own lab sections, but aren't separate workload choices in the service chooser.
+				if (!['foundations', 'architecture', 'ecr', 'fargate'].includes(p.section)) assert.ok(SERVICE_OF_SECTION[p.section], `section ${p.section} maps to no service`);
 			});
 			if (lab?.tier !== 'aws') return;
 			test('links its download, and the download exists', () => {
@@ -117,9 +118,10 @@ describe('regression: hand-written lab availability (the stale chooser bug)', ()
 		assert.equal(r.status, 1);
 		for (const s of ['AWS Lambda', 'AWS Batch', 'Elastic Beanstalk']) assert.match(r.stderr, new RegExp(`says ${s} has no lab`));
 	});
-	test('saying ROSA has no lab is allowed, because it has none', () => {
+	test('saying ROSA has no lab fails, because the existing-cluster lab is published', () => {
 		const r = check((d) => append(d, 'ROSA has no lab yet.'));
-		assert.equal(r.status, 0, r.stderr);
+		assert.equal(r.status, 1);
+		assert.match(r.stderr, /says ROSA has no lab, but it has rosa\/first-application-lab\.mdx/);
 	});
 });
 

@@ -26,6 +26,9 @@ atlas:
     - CloudShell includes Docker only in some Regions. If `docker` isn't available in your session, build and push the image from your own machine with the temporary credentials from your session page.
   lab:
     tier: sandbox
+    prerequisites:
+      - GitHub account at least 90 days old and an available hosted sandbox session
+      - Browser and a terminal; no AWS account is needed
     duration_minutes: 25
     resources:
       - An ECR repository with one image

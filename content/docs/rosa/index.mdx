@@ -61,6 +61,7 @@ Follow this progressive engineering progression to master enterprise OpenShift o
 - **Documentation to read**:
   - [Ingress & OpenShift Routes](/rosa/ingress-and-routes/) — OpenShift Route CRs, TLS termination models, automated NLB routing, and private ingress controllers.
 - **Practical activity**: Deploy a container service and expose it via an Edge-terminated OpenShift Route with custom certificates, observing automatic AWS NLB target group health registration.
+- **Hands-on lab**: [Deploy and expose an application on an existing ROSA cluster](/rosa/first-application-lab/) — create an OpenShift project, Deployment, Service, and Route, then remove the project.
 - **Evidence of completion**: Public HTTPS response from the application route URL with valid TLS certificate and automated HTTP-to-HTTPS redirect.
 - **Observable capability**: You can configure external and internal application ingress using OpenShift Routes with all three TLS termination methods without installing third-party ingress controllers.
 - **What comes next**: Investigating and reproducing OpenShift security constraints failures in [Stage 4: Break](#stage-4-break--security-context-constraints-and-admission-failures).
@@ -126,6 +127,7 @@ Follow this progressive engineering progression to master enterprise OpenShift o
 | [Ingress & OpenShift Routes](/rosa/ingress-and-routes/) | Stage 3 (Lesson) | Route CRs, TLS termination (Edge/Passthrough/Re-encrypt), AWS NLBs |
 | [Security Context Constraints](/rosa/security-context-constraints/) | Stage 6 (Lesson) | `restricted-v2` SCC, dynamic UIDs, group 0 adaptation, custom SCCs |
 | [GitOps & Pipelines](/rosa/gitops-and-pipelines/) | Stage 6 (Lesson) | Managed Argo CD (GitOps), Tekton (Pipelines), ECR vs internal registry |
+| [Lab: deploy an application on ROSA](/rosa/first-application-lab/) | Stage 3 (Lab) | Deploy a sample workload, expose an OpenShift Route, verify it, and clean up |
 
 ---
 

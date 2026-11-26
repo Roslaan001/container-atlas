@@ -50,6 +50,9 @@ atlas:
     - Prices were taken from the AWS Price List API for eu-west-2 on 2026-11-20. EKS Auto Mode chose the instance types; it may choose others for you.
   lab:
     tier: aws
+    prerequisites:
+      - AWS CLI 2.36.47 or later and Docker or Podman
+      - Sandbox account with the listed Elastic Beanstalk, EKS, IAM, CloudFormation and EC2 permissions
     duration_minutes: 90
     cost:
       estimate: "About US$0.50 for the 90 minutes of the lab, plus about US$1.00 while Beanstalk keeps its cluster, and its nodes, for about three hours after you terminate the environment."
