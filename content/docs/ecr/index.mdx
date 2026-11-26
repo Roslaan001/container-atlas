@@ -52,8 +52,8 @@ Follow this progressive engineering progression to master container registry ope
 - **What you must already know**: Stage 1 architecture, Docker CLI, AWS CLI configured.
 - **Documentation to read**:
   - [Cache public container registries with ECR Pull Through Cache](/ecr/pull-through-cache/) — Upstream rate limit protection, upstream failover, and private VPC pulling via VPC endpoints.
-- **Practical activity**: Authenticate the local Docker daemon to an ECR private registry, push a container image, and configure an ECR Pull Through Cache rule for Docker Hub.
-- **Evidence of completion**: Verified image pull from the ECR pull-through cache namespace in a private VPC without internet gateway access.
+- **Practical activity**: Complete [the lab: push an immutable image to Amazon ECR](/ecr/immutable-image-lab/) to create a private repository, reject a mutable-tag overwrite, and pull by digest. Then configure an ECR Pull Through Cache rule for Docker Hub.
+- **Evidence of completion**: The immutable tag still points at its original digest, the second version can be pulled by digest, and the repository is removed by the cleanup check.
 - **Observable capability**: You can automate Docker authentication in CI/CD pipelines, push container images, and protect your build and runtime systems against external registry outages and rate limits.
 - **What comes next**: Managing image lifecycles and global distribution in [Stage 3: Operate](#stage-3-operate--lifecycle-hygiene-and-cross-region-replication).
 

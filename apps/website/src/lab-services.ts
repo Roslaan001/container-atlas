@@ -12,6 +12,8 @@ export const SECTION: Record<string, string> = {
 	batch: 'AWS Batch',
 	'elastic-beanstalk': 'Elastic Beanstalk',
 	rosa: 'ROSA',
+	ecr: 'Amazon ECR',
+	fargate: 'AWS Fargate',
 	architecture: 'Architecture',
 };
 

@@ -39,6 +39,9 @@ atlas:
     - The rollout failure counts come from a few runs with a request about every half second. They show the effect, not its exact rate.
   lab:
     tier: aws
+    prerequisites:
+      - AWS CLI v2 and kubectl installed or available in AWS CloudShell
+      - Sandbox account with the listed EKS, IAM, CloudFormation and EC2 permissions
     duration_minutes: 75
     cost:
       estimate: Finishing the lab in about 75 minutes costs roughly US$0.30.

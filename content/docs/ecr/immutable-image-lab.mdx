@@ -1,0 +1,137 @@
+---
+title: "Lab: push an immutable image to Amazon ECR"
+description: Create a private ECR repository, push two versions, see an immutable tag reject an overwrite, and deploy by digest.
+sidebar:
+  order: 7
+  label: "Lab: immutable image"
+atlas:
+  type: lab
+  services: [ECR]
+  status: draft
+  last_reviewed: 2026-11-26
+  level: beginner
+  environment: aws
+  aws_region: eu-west-2
+  tested_with:
+    - Amazon ECR private repository in eu-west-2
+    - AWS CLI 2.41.2 and Podman, using public.ecr.aws/docker/library/busybox:1.36
+  competencies:
+    - ecr.basics.push-pull
+    - security.images.pin
+    - finops.costs.cleanup
+  references:
+    - title: Preventing image tags from being overwritten in Amazon ECR
+      url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html
+    - title: Pushing an image to an Amazon ECR private repository
+      url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-push.html
+    - title: Deleting an Amazon ECR private repository
+      url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/repository-delete.html
+    - title: Amazon ECR pricing
+      url: https://aws.amazon.com/ecr/pricing/
+  known_limitations:
+    - One end-to-end run completed in eu-west-2 on 2026-11-26. The behavior has not been independently reviewed or repeated in another environment.
+    - The cost estimate uses the AWS Price List snapshot for eu-west-2 dated 2026-11-21 and assumes the small sample image is deleted within an hour.
+  lab:
+    tier: aws
+    prerequisites:
+      - AWS CLI v2 profile with the listed ECR permissions in eu-west-2
+      - Docker or Podman installed
+    duration_minutes: 25
+    cost:
+      estimate: Less than US$0.01 for the sample image and one hour of repository storage.
+      hourly_if_left_running_usd: 0.0001
+      region: eu-west-2
+      priced_on: 2026-11-21
+      drivers:
+        - private ECR image storage at US$0.10 per GB-month in eu-west-2; no compute or load balancer is created
+    permissions:
+      - Amazon ECR, to create, tag, inspect and delete the lab repository and push images
+      - AWS STS, to read the account ID used in the ECR registry address
+    resources:
+      - "In AWS: one private ECR repository and up to two small image manifests"
+      - "On your machine: a small container image built from the included Dockerfile"
+    cleanup:
+      automated: true
+      verify_command: ./verify-cleanup.sh
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+An image tag is a name that can move. This lab makes the repository refuse an overwrite, then shows why a deployment should use the image digest rather than a tag.
+
+**You will:**
+
+1. create a private ECR repository with immutable tags,
+2. build and push version `1.0.0`,
+3. try to push different bytes under the same tag and inspect the rejection,
+4. push `2.0.0`, compare its digest, and pull it by digest,
+5. remove the repository and verify that it is gone.
+
+<Aside type="caution" title="Draft lab">
+This lab has been run once but has not been independently reviewed. Do not use it in a production account. Review the [lab safety standard](/about/lab-safety/) and use a sandbox account.
+</Aside>
+
+## Before you start
+
+- AWS CLI v2, Docker or Podman, and credentials with the ECR permissions listed above. Use an AWS sandbox profile.
+- The lab files: download [`ecr-immutable-image.tar.gz`](/lab-files/ecr-immutable-image.tar.gz), or work from `labs/ecr-immutable-image/` in the repository.
+- Run one lab at a time. The repository name is fixed, so clean it up before another run.
+
+```bash
+export AWS_REGION=eu-west-2
+cd labs/ecr-immutable-image
+source ./setup.sh
+```
+
+## Step 1: log in to ECR
+
+```bash
+aws ecr get-login-password --region "$AWS_REGION" |
+  docker login --username AWS --password-stdin "$ECR_REGISTRY"
+```
+
+If you use Podman, replace `docker` with `podman` in the login, build and push commands.
+
+## Step 2: push version 1
+
+```bash
+docker build -t "$ECR_REPOSITORY:1.0.0" -f app/Dockerfile app/v1
+docker push "$ECR_REPOSITORY:1.0.0"
+```
+
+## Step 3: try to move the tag
+
+```bash
+docker build -t "$ECR_REPOSITORY:1.0.0" -f app/Dockerfile app/v2
+docker push "$ECR_REPOSITORY:1.0.0"
+```
+
+ECR should reject the second push with `ImageTagAlreadyExistsException`. Check that `1.0.0` still points to one digest:
+
+```bash
+aws ecr describe-images --repository-name atlas-lab-ecr-immutable \
+  --query 'imageDetails[].[imageTags,imageDigest]' --output table
+```
+
+The repository uses `IMMUTABLE` tag mutability. If a team workflow needs a moving `latest` tag, use an immutable exclusion filter for that tag rather than making every tag mutable.
+
+## Step 4: push and pull by digest
+
+```bash
+docker build -t "$ECR_REPOSITORY:2.0.0" -f app/Dockerfile app/v2
+docker push "$ECR_REPOSITORY:2.0.0"
+DIGEST=$(aws ecr describe-images --repository-name atlas-lab-ecr-immutable \
+  --image-ids imageTag=2.0.0 --query 'imageDetails[0].imageDigest' --output text)
+docker pull "$ECR_REPOSITORY@$DIGEST"
+```
+
+The digest identifies the image content. Pin deployments to `repository@sha256:…` when the exact image matters; keep tags for people to read.
+
+## Step 5: clean up
+
+```bash
+./cleanup.sh
+./verify-cleanup.sh
+```
+
+ECR storage is billed by the amount stored and the time it remains. The lab creates no compute resources.

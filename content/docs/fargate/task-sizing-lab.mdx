@@ -1,0 +1,130 @@
+---
+title: "Lab: run and size AWS Fargate tasks"
+description: Run two short ECS tasks on Fargate, inspect their CPU and memory settings, and check their network and ephemeral storage.
+sidebar:
+  order: 7
+  label: "Lab: Fargate task sizing"
+atlas:
+  type: lab
+  services: [Fargate]
+  status: draft
+  last_reviewed: 2026-11-26
+  level: beginner
+  environment: aws
+  aws_region: eu-west-2
+  tested_with:
+    - AWS account in eu-west-2, AWS CLI 2.41.2, and public ECR Busybox 1.36
+    - Two end-to-end runs of both Fargate task sizes, including stack deletion and cleanup verification
+  competencies:
+    - fargate.sizing.task-sizes
+    - fargate.storage.ephemeral
+    - finops.costs.cleanup
+  references:
+    - title: Amazon ECS task definition differences for Fargate
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html
+    - title: Amazon ECS task networking options for Fargate
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-networking.html
+    - title: AWS Fargate pricing
+      url: https://aws.amazon.com/fargate/pricing/
+  known_limitations:
+    - Two end-to-end AWS runs completed in eu-west-2 on 2026-11-26; the lab has not been independently reviewed or repeated in another environment.
+    - The cost estimate uses the AWS Price List snapshot for eu-west-2 dated 2026-11-21.
+  lab:
+    tier: aws
+    prerequisites:
+      - AWS CLI v2 profile with the listed ECS, IAM, CloudFormation and EC2 permissions in eu-west-2
+      - Sandbox account
+    duration_minutes: 30
+    cost:
+      estimate: Under US$0.01 in Fargate runtime for two short tasks; a public IPv4 address is also billed while each task runs.
+      hourly_if_left_running_usd: 0.04
+      region: eu-west-2
+      priced_on: 2026-11-21
+      drivers:
+        - Fargate Linux x86 runtime at US$0.04656 per vCPU-hour and US$0.00511 per GB-hour
+        - one public IPv4 address at US$0.005 per hour while a task is running
+        - small CloudWatch Logs volume; no NAT gateway or load balancer
+    permissions:
+      - CloudFormation, to create and delete the lab stack
+      - IAM, to create and pass the task execution role
+      - Amazon ECS, to register task definitions, run tasks, and read task details
+      - EC2, to create the VPC and public subnet
+      - CloudWatch Logs, to read the task output
+    resources:
+      - "From the stack: one VPC, one public subnet, an internet gateway, route table, security group, ECS cluster, task execution role, log group, and two task definitions"
+      - "While running: one Fargate task at a time, with a public IPv4 address and a private address"
+      - "Created once per account if missing: the ECS service-linked role, which has no hourly charge"
+    cleanup:
+      automated: true
+      verify_command: ./verify-cleanup.sh
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Fargate runs each task on AWS-managed compute. You choose a supported task-level CPU and memory pair; AWS provides the network interface and the default 20 GiB of ephemeral storage.
+
+**You will:**
+
+1. create an ECS cluster and a small public subnet with no NAT gateway,
+2. run a 0.25 vCPU / 0.5 GB task and inspect its network and `/tmp` storage,
+3. run a 0.5 vCPU / 1 GB task and compare its definition,
+4. stop both tasks, delete the stack and verify cleanup.
+
+<Aside type="caution" title="Draft lab">
+Run this in a sandbox account. This lab has passed two end-to-end AWS runs, but has not been independently reviewed. Read the [lab safety standard](/about/lab-safety/) first.
+</Aside>
+
+## Before you start
+
+- AWS CLI v2 and credentials with the permissions listed above. Use an AWS sandbox profile.
+- The lab files: download [`fargate-task-sizing.tar.gz`](/lab-files/fargate-task-sizing.tar.gz), or work from `labs/fargate-task-sizing/` in the repository.
+- The test image is pulled from Amazon ECR Public. Each task receives a public IP so it can reach the image registry; the security group has no inbound rules.
+
+```bash
+export AWS_REGION=eu-west-2
+cd labs/fargate-task-sizing
+```
+
+## Step 1: create the stack
+
+```bash
+aws cloudformation deploy --stack-name atlas-lab-fargate \
+  --template-file stack.yaml --capabilities CAPABILITY_IAM \
+  --tags project=container-atlas lab=fargate-task-sizing
+```
+
+The stack creates two Fargate task definitions. The CPU and memory pairs match the documented Linux Fargate combinations. It does not create a NAT gateway, load balancer, or long-running service.
+
+## Step 2: run the small task
+
+```bash
+SUBNET_ID=$(aws cloudformation describe-stacks --stack-name atlas-lab-fargate \
+  --query 'Stacks[0].Outputs[?OutputKey==`SubnetId`].OutputValue | [0]' --output text)
+SECURITY_GROUP=$(aws cloudformation describe-stacks --stack-name atlas-lab-fargate \
+  --query 'Stacks[0].Outputs[?OutputKey==`SecurityGroupId`].OutputValue | [0]' --output text)
+TASK=$(aws ecs run-task --cluster atlas-lab-fargate \
+  --launch-type FARGATE --task-definition atlas-lab-fargate-small \
+  --network-configuration "awsvpcConfiguration={subnets=[$SUBNET_ID],securityGroups=[$SECURITY_GROUP],assignPublicIp=ENABLED}" \
+  --query 'tasks[0].taskArn' --output text)
+aws ecs wait tasks-stopped --cluster atlas-lab-fargate --tasks "$TASK"
+aws ecs describe-tasks --cluster atlas-lab-fargate --tasks "$TASK" \
+  --query 'tasks[0].[lastStatus,stopCode,containers[0].exitCode,containers[0].networkInterfaces[0].privateIpv4Address]' \
+  --output table
+```
+
+Read the task log stream in `/container-atlas/fargate-lab`. It prints the filesystem available under `/tmp`. Fargate tasks also receive an elastic network interface; `awsvpc` is required for Fargate.
+
+Confirm each task reaches `STOPPED` with container exit code `0` before continuing.
+
+## Step 3: run the larger task
+
+Repeat the command with `--task-definition atlas-lab-fargate-large`. Compare the task-level `cpu` and `memory` values and the billed Fargate resources. Both tasks run sequentially and stop on their own.
+
+## Step 4: clean up
+
+```bash
+./cleanup.sh
+./verify-cleanup.sh
+```
+
+Fargate charges stop when the tasks stop. The stack's VPC, log group and IAM role are removed by cleanup.

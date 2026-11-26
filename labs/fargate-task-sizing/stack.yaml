@@ -1,0 +1,143 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Container Atlas lab "fargate-task-sizing". A small public subnet and ECS cluster for two short Fargate tasks.
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.98.0.0/24
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: atlas-lab-fargate }, { Key: project, Value: container-atlas }, { Key: lab, Value: fargate-task-sizing }]
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: fargate-task-sizing }]
+
+  InternetGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.98.0.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: atlas-lab-fargate }, { Key: project, Value: container-atlas }, { Key: lab, Value: fargate-task-sizing }]
+
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: fargate-task-sizing }]
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: InternetGatewayAttachment
+    Properties:
+      RouteTableId: !Ref RouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  SubnetRoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref RouteTable
+
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Egress only for the Fargate task sizing lab
+      VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: fargate-task-sizing }]
+
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: atlas-lab-fargate
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: fargate-task-sizing }]
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: fargate-task-sizing }]
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /container-atlas/fargate-lab
+      RetentionInDays: 1
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: fargate-task-sizing }]
+
+  SmallTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: atlas-lab-fargate-small
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      RuntimePlatform:
+        OperatingSystemFamily: LINUX
+        CpuArchitecture: X86_64
+      ContainerDefinitions:
+        - Name: small
+          Image: public.ecr.aws/docker/library/busybox:1.36
+          Essential: true
+          Command: [sh, -c, "echo task=small; df -h /tmp; cat /proc/cpuinfo | head -n 6; sleep 20"]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: fargate
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: fargate-task-sizing }]
+
+  LargeTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: atlas-lab-fargate-large
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '512'
+      Memory: '1024'
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      RuntimePlatform:
+        OperatingSystemFamily: LINUX
+        CpuArchitecture: X86_64
+      ContainerDefinitions:
+        - Name: large
+          Image: public.ecr.aws/docker/library/busybox:1.36
+          Essential: true
+          Command: [sh, -c, "echo task=large; df -h /tmp; cat /proc/cpuinfo | head -n 6; sleep 20"]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: fargate
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: fargate-task-sizing }]
+
+Outputs:
+  ClusterName: { Value: !Ref Cluster }
+  SubnetId: { Value: !Ref PublicSubnet }
+  SecurityGroupId: { Value: !GetAtt TaskSecurityGroup.GroupId }

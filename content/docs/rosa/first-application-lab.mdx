@@ -1,0 +1,100 @@
+---
+title: "Lab: deploy an application on ROSA"
+description: Deploy a small sample container to an existing ROSA cluster, expose it with an OpenShift Route, verify the response, and remove the project.
+sidebar:
+  order: 7
+  label: "Lab: first application"
+atlas:
+  type: lab
+  services: [ROSA]
+  status: draft
+  last_reviewed: 2026-11-26
+  level: beginner
+  environment: aws
+  aws_region: eu-west-2
+  competencies:
+    - rosa.networking.ingress-routes
+    - rosa.concepts.openshift-vs-eks
+    - finops.costs.cleanup
+  references:
+    - title: Getting started with ROSA
+      url: https://docs.aws.amazon.com/rosa/latest/userguide/getting-started.html
+    - title: Deploy a sample application with ROSA
+      url: https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/4/epub/tutorials/getting-started-with-rosa
+  known_limitations:
+    - This lab targets an existing ROSA cluster and does not create or delete the cluster.
+    - It has not been run end to end because no ROSA cluster is available in the configured AWS account.
+    - If the cluster autoscaler adds worker capacity for the workload, that additional AWS compute is billed separately.
+  lab:
+    tier: aws
+    prerequisites:
+      - Existing ROSA cluster, oc CLI and permission to create a project, Deployment, Service and Route
+      - Available worker capacity in the cluster's Region
+    duration_minutes: 20
+    cost:
+      estimate: US$0 in additional AWS infrastructure charges when the existing worker pool has capacity. An autoscaler scale-out, if needed, adds worker-node charges.
+      hourly_if_left_running_usd: 0
+      region: eu-west-2
+      priced_on: 2026-11-26
+      drivers:
+        - Existing ROSA cluster and worker nodes are prerequisites and remain billable independently of this lab
+        - A small pod uses existing worker capacity; autoscaler-triggered worker additions are billed at the account's EC2 and ROSA rates
+        - The OpenShift Route uses the cluster's existing ingress controller
+    permissions:
+      - OpenShift access to create and delete a project, Deployment, Service, and Route
+      - Network access to the sample image registry and the route hostname
+    resources:
+      - One OpenShift project, Deployment, Pod, Service, and Route on an existing ROSA cluster
+      - No VPC, load balancer, worker node, or ROSA cluster is created directly by the lab
+    cleanup:
+      automated: true
+      verify_command: ./verify-cleanup.sh
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+ROSA runs OpenShift on AWS infrastructure. This lab deploys a small container workload into a cluster that already exists, then exposes it through the cluster's OpenShift ingress using a Route.
+
+**You will:**
+
+1. create a project on an existing ROSA cluster,
+2. deploy the `hello-openshift` container and expose it with a Route,
+3. verify the route response and the OpenShift objects,
+4. delete the project and verify cleanup.
+
+<Aside type="caution" title="Draft lab">
+This lab has not been run against ROSA. It requires an existing cluster with spare worker capacity. It does not include cluster creation: ROSA cluster and worker costs can exceed a small lab budget. Read the [lab safety standard](/about/lab-safety/) before proceeding.
+</Aside>
+
+## Before you start
+
+- An existing ROSA cluster, an `oc` CLI installation, and a logged-in context for that cluster.
+- Permission to create projects, Deployments, Services, and Routes.
+- Confirm the cluster has capacity so the workload does not trigger worker-node scale-out.
+- The lab files: download [`rosa-first-application.tar.gz`](/lab-files/rosa-first-application.tar.gz), or work from `labs/rosa-first-application/` in the repository.
+
+```bash
+cd labs/rosa-first-application
+oc whoami
+oc get nodes
+```
+
+## Deploy and verify
+
+```bash
+export PROJECT=atlas-rosa-lab
+./lab-test.sh
+```
+
+The script creates the project, applies the Deployment, Service, and Route, waits for the pod, requests the route, and removes the project even if a step fails. To perform the steps manually, use `oc new-project "$PROJECT"`, apply `workload.yaml`, wait for the Deployment, then retrieve the route host with `oc -n "$PROJECT" get route hello-openshift`.
+
+## Clean up
+
+The test script deletes the project automatically. To clean up a manually created project:
+
+```bash
+./cleanup.sh
+./verify-cleanup.sh
+```
+
+Deleting the project removes the lab's Deployment, Pod, Service, and Route. The ROSA cluster and its AWS infrastructure remain in place.

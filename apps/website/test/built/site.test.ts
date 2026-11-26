@@ -36,7 +36,7 @@ describe('service chooser', () => {
 		const actual = JSON.parse(json);
 		const urlsOf = (o: Record<string, { url: string }[]>) => Object.fromEntries(Object.entries(o).map(([s, l]) => [s, l.map((x) => x.url)]));
 		assert.deepEqual(urlsOf(actual), urlsOf(expected));
-		assert.deepEqual(actual.rosa, [], 'ROSA has no lab');
+		assert.deepEqual(actual.rosa.map((l: { url: string }) => l.url), ['/rosa/first-application-lab/']);
 	});
 });
 
