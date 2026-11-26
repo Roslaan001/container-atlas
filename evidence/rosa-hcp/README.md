@@ -1,6 +1,6 @@
 # Evidence: Red Hat OpenShift Service on AWS (ROSA) with Hosted Control Planes (HCP) Prerequisites & Architecture
 
-This directory contains reproducible prerequisite validation scripts, reference infrastructure templates, captured AWS execution logs, and architectural telemetry for:
+This directory contains reproducible prerequisite validation scripts, reference infrastructure templates, captured AWS execution logs, and live ROSA validation evidence for:
 - [`content/docs/rosa/architecture-hcp.md`](../../content/docs/rosa/architecture-hcp.md)
 
 ---
@@ -9,16 +9,17 @@ This directory contains reproducible prerequisite validation scripts, reference 
 
 - `validate-hcp-prerequisites.sh`: Automated bash validation harness inspecting AWS STS identity, ROSA CLI tooling, EC2 machine pool quotas, multi-AZ VPC subnets, PrivateLink endpoint readiness, and IAM OIDC providers.
 - `run-2026-11-23.log`: Complete verbatim execution log captured against AWS `eu-west-2` (London) on 2026-11-23 using AWS CLI 2.41.2 and ROSA CLI 1.2.53. Sensitive account IDs masked as `111122223333`.
+- `smoke-test-2026-11-26.md`: Sanitized live validation results for the provisioned `atlas-hcp` cluster, including worker/operator health and an HTTP route smoke test.
 - `hcp-architecture.yaml`: CloudFormation template provisioning the customer-account boundary: dedicated 3-AZ VPC (`10.98.0.0/22`), private worker subnets, worker security groups, and IAM STS account roles (`ManagedOpenShift-HCP-ROSA-Installer-Role`, `ManagedOpenShift-HCP-ROSA-Support-Role`, `ManagedOpenShift-HCP-ROSA-Worker-Role`).
 
 ---
 
-## 2. Architectural Boundary & Testing Limitation Resolution
+## 2. Architectural Boundary & Provisioning Status
 
 ### The Architectural Boundary
 ROSA with Hosted Control Planes separates infrastructure into two distinct cloud domains:
 1. **Red Hat / AWS Managed Account**: Houses the control plane components (`etcd`, `kube-apiserver`, OpenShift platform operators) running as containerized pods in a secure, multi-tenant cluster managed 24/7 by Red Hat SREs.
-2. **Customer AWS Account**: Houses only the data plane worker nodes (EC2 instances managed via OpenShift MachinePools), customer private VPC subnets, and AWS STS IAM roles. Communication between worker nodes and the hosted control plane is tunneled through an AWS PrivateLink VPC endpoint.
+2. **Customer AWS Account**: Houses the data plane worker nodes (EC2 instances managed via OpenShift MachinePools), customer VPC subnets, egress networking, and AWS STS IAM roles. The current Container Atlas test cluster uses private worker subnets with NAT egress.
 
 ```mermaid
 flowchart LR
@@ -26,15 +27,15 @@ flowchart LR
         HCP["Hosted Control Plane (etcd, kube-apiserver)"]
     end
     subgraph Cust_Account ["Customer AWS Account (eu-west-2)"]
-        PL["AWS PrivateLink Endpoint"]
+        NAT["NAT Gateway egress"]
         W1["Worker Node AZ-1 (m5.xlarge)"]
         W2["Worker Node AZ-2 (m5.xlarge)"]
         W3["Worker Node AZ-3 (m5.xlarge)"]
-        PL <--> W1
-        PL <--> W2
-        PL <--> W3
+        NAT --> W1
+        NAT --> W2
+        NAT --> W3
     end
-    HCP <== PrivateLink ==> PL
+    HCP <== ROSA managed connectivity ==> Cust_Account
 ```
 
 ### Addressing the Licensing & Provisioning Limitation
@@ -42,12 +43,9 @@ Creating an active ROSA HCP cluster via `rosa create cluster --hosted-cp` requir
 - An active Red Hat Customer Portal account and an OpenShift Cluster Manager (OCM) offline API token (`rosa login --token=...`).
 - Explicit billing association and Red Hat subscription terms, followed by multi-tenant control plane allocation ($0.25/hour cluster service fee).
 
-In an open-source testing environment without interactive OCM credentials, triggering end-to-end multi-tenant cluster provisioning is blocked at the OCM authentication boundary.
+The 2026-11-23 log is a historical prerequisites-only run, before OCM access was available. End-to-end provisioning was subsequently completed. The active `atlas-hcp` cluster in `eu-west-2` uses OpenShift 4.22.22, three Ready workers across three availability zones, and the customer VPC defined by `hcp-architecture.yaml`. Current health and workload validation are recorded in [`smoke-test-2026-11-26.md`](smoke-test-2026-11-26.md).
 
-**Resolution**: Rather than relying on unverified claims, we provide:
-1. **Direct AWS API Prerequisite Verification**: Complete empirical validation of all customer-account prerequisites using native AWS CLI and ROSA CLI commands.
-2. **Deterministic Infrastructure as Code**: A standalone CloudFormation template (`hcp-architecture.yaml`) defining the customer-side VPC and IAM STS roles.
-3. **Reproducible Validation Harness**: `validate-hcp-prerequisites.sh` which any operator can run against their AWS account before running `rosa create cluster`.
+The cluster currently has a temporary `cluster-admin` user for setup. A durable user identity provider is still pending Google OAuth client credentials; do not use the temporary admin identity as a long-term user access strategy.
 
 ---
 
@@ -74,6 +72,8 @@ The validation harness was executed against AWS `eu-west-2` on 2026-11-23. The c
 - **Billing Period**: Standard 730-hour operating month.
 
 ### Detailed Monthly Cost Comparison (`eu-west-2` London)
+
+The estimates below cover the listed cluster, worker, and EBS components. They exclude NAT Gateway hourly and data-processing charges, data transfer, load balancers, and application-specific resources. The active cluster and NAT Gateway continue to incur charges while running; verify current AWS billing before using these baseline estimates for budgeting.
 
 ```text
 +---------------------------------------------------------------------------------------------------+
