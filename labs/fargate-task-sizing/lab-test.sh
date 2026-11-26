@@ -37,8 +37,14 @@ for size in small large; do
   fi
   ACTIVE_TASK_ARN=$TASK_ARN
   aws ecs wait tasks-stopped --cluster "$CLUSTER_NAME" --tasks "$TASK_ARN"
-  aws ecs describe-tasks --cluster "$CLUSTER_NAME" --tasks "$TASK_ARN" \
-    --query 'tasks[0].[lastStatus,stopCode,containers[0].exitCode]' --output table
+  TASK_RESULT=$(aws ecs describe-tasks --cluster "$CLUSTER_NAME" --tasks "$TASK_ARN" \
+    --query 'tasks[0].[lastStatus,stopCode,containers[0].exitCode]' --output text)
+  printf 'Task status, stop code, exit code: %s\n' "$TASK_RESULT"
+  read -r TASK_STATUS STOP_CODE EXIT_CODE <<< "$TASK_RESULT"
+  if [[ "$TASK_STATUS" != "STOPPED" || "$EXIT_CODE" != "0" ]]; then
+    echo "ERROR: $size task did not stop successfully (status=$TASK_STATUS stopCode=$STOP_CODE exitCode=$EXIT_CODE)" >&2
+    exit 1
+  fi
   aws logs get-log-events --log-group-name "$LOG_GROUP" \
     --log-stream-name "fargate/$size/$(basename "$TASK_ARN")" \
     --query 'events[].message' --output text || true

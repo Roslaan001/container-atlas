@@ -8,6 +8,10 @@ if ! oc whoami >/dev/null 2>&1; then
   echo "ERROR: oc is not logged in to a cluster" >&2
   exit 1
 fi
+if ! oc get --raw /apis/route.openshift.io/v1 >/dev/null 2>&1; then
+  echo "ERROR: the current cluster does not expose the OpenShift Route API; select the intended ROSA context" >&2
+  exit 1
+fi
 if oc get project "$PROJECT" >/dev/null 2>&1; then
   echo "ERROR: project $PROJECT already exists; choose another PROJECT value" >&2
   exit 1
