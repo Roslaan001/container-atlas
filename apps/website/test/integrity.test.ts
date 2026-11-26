@@ -68,7 +68,8 @@ describe('labs', () => {
 			});
 			test('belongs to a known section, and to a service if its section is one', () => {
 				assert.ok(p.section in SECTION, `section ${p.section} isn't in SECTION (lab-services.ts)`);
-				if (!['foundations', 'architecture'].includes(p.section)) assert.ok(SERVICE_OF_SECTION[p.section], `section ${p.section} maps to no service`);
+				// ECR and Fargate have their own lab sections, but aren't separate workload choices in the service chooser.
+				if (!['foundations', 'architecture', 'ecr', 'fargate'].includes(p.section)) assert.ok(SERVICE_OF_SECTION[p.section], `section ${p.section} maps to no service`);
 			});
 			if (lab?.tier !== 'aws') return;
 			test('links its download, and the download exists', () => {
