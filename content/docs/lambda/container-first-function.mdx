@@ -46,6 +46,9 @@ atlas:
     - Prices were taken from the AWS Price List API for eu-west-2 on 2026-11-19. The Lambda free tier, if your account has it, covers this lab's usage.
   lab:
     tier: aws
+    prerequisites:
+      - AWS CLI v2 and Docker or Podman
+      - Sandbox account with the listed Lambda, ECR, IAM, CloudFormation and CloudWatch permissions
     duration_minutes: 45
     cost:
       estimate: Finishing the lab costs well under US$0.01, mostly ECR storage for two images.

@@ -27,6 +27,9 @@ atlas:
     - If the cluster autoscaler adds worker capacity for the workload, that additional AWS compute is billed separately.
   lab:
     tier: aws
+    prerequisites:
+      - Existing ROSA cluster, oc CLI and permission to create a project, Deployment, Service and Route
+      - Available worker capacity in the cluster's Region
     duration_minutes: 20
     cost:
       estimate: US$0 in additional AWS infrastructure charges when the existing worker pool has capacity. An autoscaler scale-out, if needed, adds worker-node charges.

@@ -27,6 +27,9 @@ atlas:
     - Written before the sandbox opened. The commands haven't been run end to end in it yet, so the output shown is what AWS documents, not what we measured. This page stays in draft until they have.
   lab:
     tier: sandbox
+    prerequisites:
+      - GitHub account at least 90 days old and an available hosted sandbox session
+      - Browser and a terminal; no AWS account is needed
     duration_minutes: 40
     resources:
       - An ECS cluster, task definition and service (two Fargate tasks, 0.25 vCPU and 512 MiB each)

@@ -146,6 +146,9 @@ const SERVICES = [
 	<p>
 		Container Atlas provides two complementary learning structures: <strong>Role-Based Paths</strong>, which navigate the global competency graph from foundational prerequisites through advanced operations for your job role; and <strong>Service Engineering Roadmaps</strong>, which guide you through a 7-stage container engineering framework (Understand → Build → Operate → Break → Investigate → Secure & Optimize → Production Readiness) for each AWS container service.
 	</p>
+	<aside class="atlas-beginner-note">
+		<strong>New to AWS?</strong> Start with <a href="/foundations/first-aws-container-lab/">Before your first AWS container lab</a> to set up safe access and understand accounts, Regions, permissions and costs. If containers are new too, begin with the local <a href="/foundations/what-is-a-container/">container foundations</a>.
+	</aside>
 
 	<div class="atlas-track-selector">
 		<a href="#role-paths" class="track-btn">Role-Based Paths</a>
@@ -268,6 +271,12 @@ const SERVICES = [
 		flex-wrap: wrap;
 		gap: 0.5rem;
 		margin-block: 1.5rem;
+	}
+	.atlas-beginner-note {
+		border-inline-start: 4px solid var(--sl-color-accent);
+		padding: 0.75rem 1rem;
+		margin-block: 1rem 2rem;
+		background: var(--sl-color-gray-6);
 	}
 	.atlas-path-nav a {
 		font-size: var(--sl-text-sm);

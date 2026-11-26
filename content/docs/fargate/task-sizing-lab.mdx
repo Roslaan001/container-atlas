@@ -31,6 +31,9 @@ atlas:
     - The cost estimate uses the AWS Price List snapshot for eu-west-2 dated 2026-11-21.
   lab:
     tier: aws
+    prerequisites:
+      - AWS CLI v2 profile with the listed ECS, IAM, CloudFormation and EC2 permissions in eu-west-2
+      - Sandbox account
     duration_minutes: 30
     cost:
       estimate: Under US$0.01 in Fargate runtime for two short tasks; a public IPv4 address is also billed while each task runs.
