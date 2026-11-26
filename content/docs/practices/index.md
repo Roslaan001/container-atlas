@@ -1,6 +1,6 @@
 ---
 title: How best practices work here
-description: Every best practice on Container Atlas comes from official AWS documentation, cited to the exact section. What we add is evidence, trade-offs and a way to check.
+description: Every Container Atlas best practice links to its AWS source and adds measured evidence, trade-offs, and a way to check your environment.
 sidebar:
   order: 0
 atlas:

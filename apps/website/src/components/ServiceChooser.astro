@@ -78,7 +78,7 @@ const fees = feesFromPrices(prices);
 	const LABS: Record<Service, LabRef[]> = JSON.parse(document.getElementById('chooser-labs')!.textContent!);
 	function labLine(s: Service, esc: (t: string) => string) {
 		const list = LABS[s] ?? [];
-		if (!list.length) return `<p class="labs"><strong>Hands-on lab:</strong> none yet. Facts about ${NAMES[s]} here come from AWS documentation and pricing pages, not from our own runs.</p>`;
+		if (!list.length) return `<p class="labs"><strong>Hands-on lab:</strong> none yet. Facts about ${NAMES[s]} here come from AWS documentation and pricing pages, not from hands-on tests by Container Atlas.</p>`;
 		return `<p class="labs"><strong>Hands-on lab${list.length > 1 ? 's' : ''}:</strong> ${list
 			.map((l) => `<a href="${l.url}">${esc(l.title)}</a> (${esc(l.statusLabel)})`)
 			.join(', ')}</p>`;
