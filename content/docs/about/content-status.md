@@ -44,7 +44,7 @@ Incidents also say where their logs, errors and output came from: **reproduced i
 | **Lesson** | An explanation with steps you can run yourself. |
 | **Lab** | A guided build, locally or in your own AWS account. See [all labs](/labs/). |
 | **Incident** | A failure to investigate, evidence first and answer last. See the [Incident Library](/incidents/). |
-| **Practice** | An AWS best practice with our evidence and a way to check it. See [best practices](/practices/). |
+| **Practice** | An AWS best practice with evidence from Container Atlas and a way to check it. See [best practices](/practices/). |
 | **Reference** | Tables and cheat sheets to look things up. |
 
 ## Levels
