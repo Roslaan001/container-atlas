@@ -33,7 +33,7 @@ From the Amazon ECR User Guide, [Preventing image tags from being overwritten](h
 - Immutability applies to **all tags** in the repository. You can add **exclusions**: wildcard patterns for tags that stay mutable, such as a `latest` or `dev-*` tag.
 - AWS recommends keeping repositories **mutable** when they're used with **pull through cache**, so that ECR can update cached images.
 
-AWS Security Hub checks this as control **[ECR.2] "ECR private repositories should have tag immutability configured"**.
+AWS Security Hub checks this as control **[ECR.2] "ECR private repositories should have tag immutability configured"**. Its documented passing value is `IMMUTABLE`; don't assume a repository using `IMMUTABLE_WITH_EXCLUSION` satisfies the control, even when the exclusions are intentional.
 
 ## Why: a tag is only a label
 
@@ -73,7 +73,7 @@ aws ecr describe-repositories \
   --query 'repositories[].[repositoryName,imageTagMutability]' --output table
 ```
 
-Anything showing `MUTABLE` that isn't a pull-through cache repository is a candidate. If you use AWS Security Hub, control ECR.2 reports the same thing across accounts.
+Anything showing `MUTABLE` that isn't a pull-through cache repository is a candidate. If you use `IMMUTABLE_WITH_EXCLUSION`, check how your Security Hub control evaluates that mode: ECR.2 documents `IMMUTABLE` as its passing value.
 
 ## Trade-offs
 
