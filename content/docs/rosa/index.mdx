@@ -62,7 +62,7 @@ Follow this progressive engineering progression to master enterprise OpenShift o
   - [Ingress & OpenShift Routes](/rosa/ingress-and-routes/) — OpenShift Route CRs, TLS termination models, automated NLB routing, and private ingress controllers.
 - **Practical activity**: Deploy a container service and expose it via an Edge-terminated OpenShift Route with custom certificates, observing automatic AWS NLB target group health registration.
 - **Hands-on lab**: [Deploy and expose an application on an existing ROSA cluster](/rosa/first-application-lab/) — create an OpenShift project, Deployment, Service, and Route, then remove the project.
-- **Evidence of completion**: Public HTTPS response from the application route URL with valid TLS certificate and automated HTTP-to-HTTPS redirect.
+- **Evidence of completion**: Verified on the live `atlas-hcp` cluster: an edge-terminated OpenShift Route redirected HTTP to HTTPS and served the smoke-test response. The route and SCC results are documented in `evidence/rosa-hcp/smoke-test-2026-11-26.md`.
 - **Observable capability**: You can configure external and internal application ingress using OpenShift Routes with all three TLS termination methods without installing third-party ingress controllers.
 - **What comes next**: Investigating and reproducing OpenShift security constraints failures in [Stage 4: Break](#stage-4-break--security-context-constraints-and-admission-failures).
 
@@ -74,7 +74,7 @@ Follow this progressive engineering progression to master enterprise OpenShift o
 - **What you must already know**: Linux user IDs (UIDs), file permissions, container security contexts.
 - **Failure reproductions to inspect and reproduce**:
   - [ROSA SCC UID Rejection: Permission Denied in restricted-v2](/incidents/rosa-scc-uid-rejection/) — Standard container image fails on startup because it expects root access or writes to directories owned by a static UID, rejected by OpenShift admission controllers.
-- **Evidence of completion**: Identification of `PodSecurityViolation` and `failed to create contain: access denied` in `oc describe pod` and container logs.
+- **Evidence of completion**: A namespace-scoped app identity successfully ran a pod under `restricted-v2` with an assigned non-root UID, while a root pod was rejected at admission because UID `0` was outside the namespace's allocated range. Results are documented in `evidence/rosa-hcp/smoke-test-2026-11-26.md`.
 - **Observable capability**: You can predict and reproduce container admission rejections under OpenShift SCCs and diagnose file permission errors caused by dynamic UID allocation.
 - **What comes next**: Mastering OpenShift diagnostic workflows and SRE support collaboration in [Stage 5: Investigate](#stage-5-investigate--cluster-telemetry-and-sre-support-diagnostics).
 

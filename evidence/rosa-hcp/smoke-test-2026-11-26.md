@@ -20,15 +20,22 @@ Validated with `oc get nodes -o wide` and `oc get co`:
 
 ## Application smoke test
 
-Created project `rosa-smoke`, deployed a BusyBox HTTP server, exposed it through a Service and an OpenShift Route, and checked the route from outside the cluster.
+Created project `rosa-smoke`, deployed a BusyBox HTTP server, exposed it through a Service and an edge-terminated OpenShift Route, and checked the route from outside the cluster.
 
 - Pod: `rosa-smoke` — `1/1 Running`, zero restarts at validation.
 - Service: `rosa-smoke` — ClusterIP, port `8080`.
-- Route: `rosa-smoke-rosa-smoke.apps.rosa.atlas-hcp.blo7.p3.openshiftapps.com`.
-- HTTP response: `ROSA-smoke-OK` (HTTP route, no TLS termination configured).
-- The route was tested with `curl --fail --show-error http://rosa-smoke-rosa-smoke.apps.rosa.atlas-hcp.blo7.p3.openshiftapps.com`.
+- TLS route: `rosa-smoke-tls-rosa-smoke.apps.rosa.atlas-hcp.blo7.p3.openshiftapps.com` (`edge` termination, HTTP redirect enabled).
+- HTTP check: returned `302` and redirected to HTTPS.
+- HTTPS check: returned `ROSA-smoke-OK` using the ingress wildcard certificate.
+- The original plaintext route and temporary SCC probes were removed after validation. The workload, Service, and TLS route remain running for Container Atlas follow-up work.
 
-The smoke-test namespace and workload are intentionally left running for follow-up Container Atlas work. They are a connectivity check, not a production application or a TLS validation.
+This is a connectivity and route TLS check, not a production application.
+
+## Additional lab checks
+
+- **Restricted SCC:** The running app pod received SCC `restricted-v2` and UID `1000850000`. A temporary app service account with edit access only in `rosa-smoke` was able to create a normal pod; the pod ran under `restricted-v2` with a cluster-assigned non-root UID. The same identity's root-user pod was rejected at admission because UID `0` falls outside the namespace's allocated UID range. The temporary service account, role binding, and test pod were removed.
+- **Cluster diagnostics:** `oc status -n rosa-smoke`, node readiness, and cluster operator status were checked. All three nodes were Ready and all operators were Available without progressing or degraded conditions. This validates the basic diagnostic workflow; no platform failure was injected.
+- **GitOps and Pipelines:** No OpenShift GitOps or Pipelines subscriptions or workloads were installed at validation time, so those labs remain untested.
 
 ## Follow-up
 
