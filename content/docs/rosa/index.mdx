@@ -48,7 +48,7 @@ Follow this progressive engineering progression to master enterprise OpenShift o
 - **What you'll understand**: AWS Security Token Service (STS) with OIDC federation (eliminating static IAM access keys); required CloudFormation prerequisite stacks; EC2 vCPU service quota requirements (distinguishing Classic 100+ vCPU requirements from streamlined HCP requirements); `rosa` CLI deployment patterns.
 - **What you must already know**: Stage 1 architecture, AWS IAM roles and OIDC identity providers, AWS Service Quotas.
 - **Practical activity**: Validate account prerequisites using the `rosa verify permissions` and `rosa verify quota` tooling, author the required AWS STS account roles, and define private VPC subnet mappings.
-- **Evidence of completion**: Validated STS IAM operator roles and verified EC2 quota headroom passing `rosa verify`.
+- **Evidence of completion**: A live ROSA HCP cluster with three Ready workers, healthy cluster operators, and a successful HTTP route smoke test. The full validation record is maintained in `evidence/rosa-hcp/smoke-test-2026-11-26.md`.
 - **Observable capability**: You can prepare an AWS account for ROSA deployment, configure fine-grained STS operator roles, and avoid quota-induced deployment failures.
 - **What comes next**: Configuring external ingress and traffic routing in [Stage 3: Operate](#stage-3-operate--ingress-routes-and-traffic-management).
 
