@@ -19,6 +19,8 @@ atlas:
     - ecs.diagnose.playbook
     - ecs.diagnose.stopped-task
     - ecs.diagnose.health-checks
+    - ecs.diagnose.image-pull
+    - observability.logs.find
   references:
     - title: Amazon ECS task stop codes
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-stopped-codes.html

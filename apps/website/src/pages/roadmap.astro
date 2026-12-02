@@ -1,12 +1,14 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
+import { classifyCompetency } from '../competency-coverage';
 import { published } from '../published';
 import { DOMAINS, LEVELS, ROLES } from '../content.config';
 import { STATES, STATE_LABEL, STATE_MEANING } from '../progress';
 
 const competencies = await getCollection('competencies');
 const docs = await getCollection('docs', published);
+const total = competencies.length;
 
 const DOMAIN_LABEL: Record<string, string> = {
 	foundations: 'Foundations',
@@ -44,6 +46,22 @@ for (const doc of docs) {
 	}
 }
 const titleOf = new Map(competencies.map((c) => [c.id, c.data.title]));
+const coverageOf = (id: string) => classifyCompetency(coverage.get(id) ?? []);
+const lessonBacked = competencies.filter((c) => coverageOf(c.id).isLessonBacked).length;
+const planned = competencies.filter((c) => coverageOf(c.id).isPlanned).length;
+const otherLinked = total - lessonBacked - planned;
+
+const coverageLabel = (id: string) => {
+	const status = coverageOf(id);
+	if (status.isPlanned) return 'Planned';
+	if (status.isLessonBacked && status.isLabBacked) return 'Lesson + lab';
+	if (status.isLessonBacked) return 'Lesson';
+	if (status.isLabBacked) return 'Lab only';
+	if (status.isIncidentOnly) return 'Incident only · partial';
+	if (status.type === 'practice') return 'Practice';
+	if (status.type === 'concept') return 'Concept';
+	return status.badge;
+};
 
 const groups = DOMAINS.map((domain) => ({
 	domain,
@@ -52,8 +70,6 @@ const groups = DOMAINS.map((domain) => ({
 		.sort((a, b) => LEVELS.indexOf(a.data.level) - LEVELS.indexOf(b.data.level)),
 })).filter((g) => g.items.length > 0);
 
-const total = competencies.length;
-const covered = competencies.filter((c) => coverage.has(c.id)).length;
 ---
 
 <StarlightPage
@@ -65,8 +81,8 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 >
 	<p>
 		Each item is a <strong>competency</strong>: something you will be able to do. Items are grouped by area
-		and ordered from beginner to expert. {covered} of {total} competencies have content so far; the others
-		are planned and open to contributions.
+		and ordered from beginner to expert. {lessonBacked} of {total} competencies have a lesson; {otherLinked}{' '}
+		have other linked content such as a lab, practice, incident or concept; {planned} have no published content yet.
 	</p>
 	<p>
 		<strong>New here?</strong> This page is the full map. To work through it in order, in stages, start from the{' '}
@@ -80,13 +96,13 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 					<li data-domain={g.domain}>
 						<a href={`#${g.domain}`}>{DOMAIN_LABEL[g.domain]}</a>{' '}
 						<span>
-							{g.items.filter((c) => coverage.has(c.id)).length}/{g.items.length}
+							{g.items.filter((c) => coverageOf(c.id).isLessonBacked).length}/{g.items.length} lessons
 						</span>
 					</li>
 				))
 			}
 		</ul>
-		<p>Each area shows how many of its competencies have content.</p>
+		<p>Area counts show competencies with a lesson, not just any linked page.</p>
 	</nav>
 
 	<details class="progress-help">
@@ -125,6 +141,7 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 								<div class="head">
 									<span class:list={['level', `level--${c.data.level}`]}>{c.data.level}</span>
 									<strong>{c.data.title}</strong>
+									<span class="coverage-badge" data-coverage={coverageOf(c.id).type}>{coverageLabel(c.id)}</span>
 									<label class="progress">
 										<span class="sr-only">Your progress on {c.data.title}</span>
 										<select data-competency={c.id}>
@@ -247,6 +264,17 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 	}
 	.areas p {
 		margin-block: 0.25rem 0;
+	}
+	.coverage-badge {
+		font-size: var(--sl-text-xs);
+		padding: 0.1rem 0.45rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 999px;
+		color: var(--sl-color-gray-2);
+	}
+	.coverage-badge[data-coverage='planned'],
+	.coverage-badge[data-coverage='incident'] {
+		border-color: var(--sl-color-orange);
 	}
 	.roles {
 		display: flex;
