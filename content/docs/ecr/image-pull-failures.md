@@ -70,4 +70,17 @@ In ECS, read the task stop code, stopped reason, and container reason together. 
 
 Do not repeatedly restart the workload while changing several policies at once. Capture the full image reference, platform event, runtime identity, and relevant CloudTrail or network evidence first; then verify one targeted correction with a new attempt.
 
+## AWS evidence drill
+
+Before opening the hints in [Migration day: three services won't start](/incidents/image-pull-failures/), classify each task from its stopped reason: network timeout, missing permission, or unresolved image reference. Then use the [ECR KMS pull denial incident](/incidents/ecr-kms-pull-denied/) to add the encryption-key check.
+
+For each case, record the failed gate, the exact phrase that identifies it, which identity or resource owns the fix, and one verification step. Your diagnosis is complete when it separates `StatusCode: 0` with a timeout from `AccessDeniedException` on `ecr:GetAuthorizationToken`, a missing manifest, and `kms:Decrypt` denied by a customer-managed key policy.
+
+<details>
+<summary>Check the answer after you investigate</summary>
+
+`catalog` failed before ECR could answer: its private subnet had no path to the ECR endpoint. `orders` reached ECR, which denied `ecr:GetAuthorizationToken` to the task execution role. `payments` authenticated but referenced a tag that had not been pushed. The KMS incident passed the ECR repository-policy check but failed when the execution role could not decrypt with the repository's customer-managed key. Fix the first failing gate in each case and verify it with a new task attempt.
+
+</details>
+
 For hands-on reinforcement, use the [immutable ECR image lab](/ecr/immutable-image-lab/) and compare the failure patterns in the [image pull incident](/incidents/image-pull-failures/) and [KMS pull denial incident](/incidents/ecr-kms-pull-denied/).

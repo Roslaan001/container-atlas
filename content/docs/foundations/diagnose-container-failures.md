@@ -89,4 +89,22 @@ Test the whole path: the application handler, PID 1 or entrypoint behavior, load
 4. Check image architecture, command/entrypoint, probes, and resource limits against the target runtime.
 5. Change one cause at a time, then verify the new attempt reaches the expected state and stays healthy.
 
+## AWS evidence drill
+
+Work through the [two-container exit-code-137 incident](/incidents/exit-code-137/) and the [EKS architecture-mismatch incident](/incidents/exec-format-error/) before opening their hints. For each workload, write down:
+
+1. The stage that failed: image start, application process, runtime termination, or platform replacement.
+2. The single strongest piece of evidence and what it proves.
+3. The next AWS or Kubernetes check you would run before changing the workload.
+4. One targeted fix and the signal you would use to verify it.
+
+Your answer is complete when it distinguishes the two code-137 causes using AWS task or Pod evidence, and connects the Fargate startup failure to the image and task architectures. Calling a failure from its status alone does not pass the check.
+
+<details>
+<summary>Check the answer after you investigate</summary>
+
+The memory failure is confirmed by the platform's OOM evidence and the workload's memory usage against its configured limit. The separate shutdown failure follows an explicit stop: ECS waited for its configured stop timeout, and the process was then killed. For the architecture incident, the ECS task's `exec format error` means the executable in the pulled image did not match the task's CPU architecture. The first targeted checks are the task's `stoppedReason` and container details, then the image manifest and ECS `runtimePlatform`.
+
+</details>
+
 For service-specific evidence, continue with the [ECS troubleshooting playbook](/ecs/troubleshooting/), [EKS workload guide](/eks/workloads/), or the [incident library](/incidents/).

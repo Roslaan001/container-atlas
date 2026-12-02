@@ -109,8 +109,8 @@ const groups = DOMAINS.map((domain) => ({
 		<summary>Track your progress <span class="progress-total" aria-live="polite"></span></summary>
 		<p>
 			Mark each competency as you go. Opening a page doesn't count: a competency is about what you can <em>do</em>,
-			so you decide where you are against its outcome. Your progress is saved in this browser only. There's no account
-			and nothing is sent anywhere, so it won't follow you to another device or browser.
+			so you decide where you are against its outcome. Progress stays in this browser. Export a backup to carry it to
+			another device or browser; importing merges it and keeps the more advanced state when both have the same competency.
 		</p>
 		<dl>
 			{STATES.map((s) => (
@@ -120,7 +120,12 @@ const groups = DOMAINS.map((domain) => ({
 				</>
 			))}
 		</dl>
-		<p><button type="button" class="progress-reset">Clear my progress</button> <span class="progress-msg" role="status"></span></p>
+		<div class="progress-tools">
+			<button type="button" class="progress-export">Export progress</button>
+			<label class="progress-import">Import progress<input class="progress-file" type="file" accept="application/json,.json" /></label>
+			<button type="button" class="progress-reset">Clear my progress</button>
+		</div>
+		<p class="progress-message" role="status" aria-live="polite"><span class="progress-msg"></span></p>
 	</details>
 
 	<fieldset class="roles" aria-label="Filter by role">
@@ -183,7 +188,7 @@ const groups = DOMAINS.map((domain) => ({
 </StarlightPage>
 
 <script>
-	import { clear, getAll, set, watch, STATE_LABEL, type State } from '../progress';
+	import { clear, exportProgress, getAll, importProgress, set, watch, STATE_LABEL, type State } from '../progress';
 
 	// Progress: one selector per competency, saved in this browser.
 	const selects = document.querySelectorAll<HTMLSelectElement>('select[data-competency]');
@@ -206,6 +211,27 @@ const groups = DOMAINS.map((domain) => ({
 			s.setAttribute('aria-description', `Saved: ${STATE_LABEL[s.value as State]}`);
 		}),
 	);
+	document.querySelector('.progress-export')?.addEventListener('click', () => {
+		const file = new Blob([exportProgress()], { type: 'application/json' });
+		const url = URL.createObjectURL(file);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = `container-atlas-progress-${new Date().toISOString().slice(0, 10)}.json`;
+		link.click();
+		window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+		if (msg) msg.textContent = 'Progress backup downloaded.';
+	});
+	const progressFile = document.querySelector<HTMLInputElement>('.progress-file');
+	progressFile?.addEventListener('change', async () => {
+		const file = progressFile.files?.[0];
+		if (!file) return;
+		const validIds = new Set(Array.from(selects, (select) => select.dataset.competency!));
+		const result = importProgress(await file.text(), validIds);
+		if (msg) {
+			msg.textContent = result.error || `Imported ${result.imported} competencies; ${result.ignored} unchanged or unrecognized entries skipped.`;
+		}
+		progressFile.value = '';
+	});
 	document.querySelector('.progress-reset')?.addEventListener('click', () => {
 		if (!confirm('Clear your progress on every competency? This can’t be undone.')) return;
 		if (msg) msg.textContent = clear() ? 'Progress cleared.' : 'This browser won’t save progress (storage is blocked).';
@@ -302,6 +328,42 @@ const groups = DOMAINS.map((domain) => ({
 		background: var(--sl-color-text-accent);
 		border-color: var(--sl-color-text-accent);
 		color: var(--sl-color-black);
+	}
+	.progress-tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.progress-tools button,
+	.progress-import {
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		padding: 0.3rem 0.8rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.4rem;
+		background: var(--sl-color-bg);
+		color: var(--sl-color-text);
+		cursor: pointer;
+	}
+	.progress-file {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		clip-path: inset(50%);
+		border: 0;
+	}
+	.progress-import:focus-within {
+		outline: 2px solid var(--sl-color-text-accent);
+		outline-offset: 2px;
+	}
+	.progress-message {
+		margin-block: 0.5rem 0;
 	}
 	.competencies {
 		list-style: none;

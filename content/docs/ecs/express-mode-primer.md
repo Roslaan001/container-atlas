@@ -17,9 +17,9 @@ atlas:
     - title: Amazon ECS Express Mode overview
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-overview.html
     - title: Resources created by Amazon ECS Express Mode services
-      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-resources.html
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-work.html
     - title: Creating an Amazon ECS Express Mode service
-      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-create.html
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-create-full.html
 ---
 
 ECS Express Mode turns a container image and a small set of service inputs into a running web service. ECS still uses familiar resources such as a cluster, task definition, service, and load balancer; Express Mode creates and configures much of that infrastructure for you.
@@ -34,7 +34,7 @@ For the service to become healthy, the container must listen on the port ECS exp
 
 ## Understand the managed boundary
 
-Express Mode can create infrastructure such as a cluster, task definition, ECS service, load balancer, TLS certificate, security groups, scaling configuration, alarms, and log resources. The exact resources depend on the service configuration. They remain AWS resources in your account, so their behavior, permissions, and cost still matter.
+Express Mode starts with a container image, a task execution role, and an infrastructure role. It can create infrastructure such as a cluster, task definition, ECS service, load balancer, TLS certificate, security groups, scaling configuration, alarms, and log resources. The exact resources depend on the service configuration. They remain AWS resources in your account, so their behavior, permissions, and cost still matter.
 
 Before launch, decide the image and port, health check route, CPU and memory, public exposure, and expected number of replicas. After launch, inspect the service, task definition, target group, and logs. During an update, understand which deployment strategy Express Mode selected and how long it waits before shifting traffic or removing the old tasks.
 

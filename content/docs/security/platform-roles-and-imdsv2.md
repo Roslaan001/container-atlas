@@ -24,7 +24,7 @@ atlas:
     - title: Amazon EKS node IAM role
       url: https://docs.aws.amazon.com/eks/latest/userguide/create-node-role.html
     - title: Configure the instance metadata service
-      url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html
+      url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-options.html
 ---
 
 Container platforms use several identities because different components perform different jobs. Review each identity by asking: **who assumes it, what action does it perform, and which resource does it need to reach?** Avoid treating a platform role as an application role or granting a broad policy to every role for convenience.
