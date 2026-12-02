@@ -7,8 +7,9 @@ sidebar:
 atlas:
   type: lab
   services: [ECR]
-  status: draft
-  last_reviewed: 2026-11-26
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-02
   level: beginner
   environment: aws
   aws_region: eu-west-2
@@ -30,7 +31,7 @@ atlas:
     - title: Amazon ECR pricing
       url: https://aws.amazon.com/ecr/pricing/
   known_limitations:
-    - One end-to-end run completed in eu-west-2 on 2026-11-26. The behavior has not been independently reviewed or repeated in another environment.
+    - Repeated end-to-end in eu-west-2 on 2026-11-26 and 2026-12-02 with AWS CLI 2.41.2 and Podman. Docker was not exercised.
     - The cost estimate uses the AWS Price List snapshot for eu-west-2 dated 2026-11-21 and assumes the small sample image is deleted within an hour.
   lab:
     tier: aws
@@ -68,8 +69,8 @@ An image tag is a name that can move. This lab makes the repository refuse an ov
 4. request an image tag that is missing, use ECR to find the published image, and recover by digest,
 5. remove the repository and verify that it is gone.
 
-<Aside type="caution" title="Draft lab">
-This lab has been run once but has not been independently reviewed. Do not use it in a production account. Review the [lab safety standard](/about/lab-safety/) and use a sandbox account.
+<Aside type="caution" title="Use a sandbox account">
+This lab creates a private ECR repository and uploads sample images. It creates no compute resources. Review the [lab safety standard](/about/lab-safety/) and use a sandbox account.
 </Aside>
 
 ## Before you start
