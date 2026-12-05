@@ -27,6 +27,18 @@ The [roadmap](/roadmap/#rosa) tracks all ROSA competencies across developer, Dev
 
 ROSA combines the OpenShift application platform with AWS-managed infrastructure and a shared AWS and Red Hat support model. A cluster has a control plane, worker capacity, and platform operators; applications use Kubernetes workloads plus OpenShift services such as Routes and Security Context Constraints.
 
+```mermaid
+flowchart LR
+  Dev[Developer or oc] --> API[ROSA control plane: HCP or Classic]
+  API --> Scheduler[Scheduler and operators]
+  Scheduler --> Node[Worker EC2 nodes]
+  Node --> Pod[Application Pods]
+  Client[Client] --> NLB[AWS load balancer]
+  NLB --> Router[OpenShift router]
+  Router --> Route[Route and Service]
+  Route --> Pod
+```
+
 | Component | What it does | Change or inspect it when… |
 |---|---|---|
 | **Control plane** | Runs the Kubernetes API, stores cluster state, and coordinates scheduling and controllers. HCP hosts it in AWS and Red Hat managed infrastructure; Classic runs dedicated control-plane EC2 instances in your account. | You are choosing the architecture, planning cost, or diagnosing cluster-level health. See [HCP and Classic architecture](/rosa/architecture-hcp/). |
@@ -39,6 +51,15 @@ ROSA combines the OpenShift application platform with AWS-managed infrastructure
 | **STS roles and security constraints** | STS/OIDC links IAM roles to OpenShift service accounts so platform operators can call only their permitted AWS APIs. Security Context Constraints (SCCs) control Pod permissions such as allowed UID and privilege settings. | AWS permissions are denied or a Pod is rejected for its UID or security context. See [SCCs](/rosa/security-context-constraints/). |
 
 For incidents, identify whether the failing layer is the application, OpenShift platform, AWS infrastructure, or an IAM boundary. That distinction helps determine the right logs and support path.
+
+### Ownership and operations
+
+| Concern | ROSA guidance |
+|---|---|
+| **Who operates it** | AWS and Red Hat operate the ROSA service and control plane. You operate application workloads, configure the VPC, and pay for worker compute; Classic also runs control-plane and infrastructure EC2 instances in your account. |
+| **Identity** | STS roles linked through OIDC grant scoped AWS permissions to cluster operators and service accounts; Kubernetes RBAC controls access inside the cluster. |
+| **Cost drivers** | ROSA service fees, worker EC2 compute and storage, load balancers, networking, and—on Classic—control-plane and infrastructure instances. |
+| **First failure check** | Check `oc get co`, Pod events, and router health. For a denied Pod, inspect the SCC and assigned UID; for AWS access failures, inspect the operator's STS role. |
 
 ---
 

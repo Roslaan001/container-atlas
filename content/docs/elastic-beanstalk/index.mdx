@@ -31,6 +31,16 @@ The [roadmap](/roadmap/#elastic-beanstalk) lists every Elastic Beanstalk compete
 
 Elastic Beanstalk groups an application, a packaged application version, and one or more environments. An environment runs a chosen platform and provisions the resources needed to serve that version. The underlying resources differ between Standard and Cluster environments, so check which environment type you are operating.
 
+```mermaid
+flowchart LR
+  Package[Application version] --> Environment[Beanstalk environment]
+  Environment --> Web[Standard web: load balancer and EC2]
+  Environment --> Worker[Standard worker: SQS and EC2]
+  Environment --> Cluster[Cluster: EKS Auto Mode]
+  Client[Web request] --> Web
+  Queue[SQS queue] --> Worker
+```
+
 | Component | What it does | Change or inspect it when… |
 |---|---|---|
 | **Application** | Top-level container for related application versions and environments. | You are organizing separate applications or locating an environment. |
@@ -41,6 +51,15 @@ Elastic Beanstalk groups an application, a packaged application version, and one
 | **Environment configuration and health** | Environment options configure resources and application behavior; deployment policies control how a new version replaces the current one. Elastic Beanstalk health reporting combines platform and instance signals into environment health. | A setting changes infrastructure, a deployment stalls, or the environment reports degraded health. See [deployment policies and hooks](/elastic-beanstalk/standard-deployments-and-hooks/). |
 
 When an environment is unhealthy, inspect its events and health first, then follow the deployment and platform logs for the underlying resource that failed. The [Standard deployment guide](/elastic-beanstalk/standard-deployments-and-hooks/) explains rollout behavior and lifecycle hooks.
+
+### Ownership and operations
+
+| Concern | Elastic Beanstalk guidance |
+|---|---|
+| **Who operates it** | Beanstalk provisions and coordinates the selected platform and environment resources. You choose the tier, platform, capacity, configuration, and deployment policy. |
+| **Identity** | The environment service role lets Beanstalk manage resources; the EC2 instance profile gives application instances their AWS permissions. |
+| **Cost drivers** | There is no extra Beanstalk service fee; costs come from the provisioned EC2, load balancer, EKS cluster, worker, storage, and data transfer resources. |
+| **First failure check** | Inspect environment health and events first, then deployment logs such as `/var/log/eb-engine.log` for Standard instances or the EKS environment's events and Pods for Cluster. |
 
 ---
 

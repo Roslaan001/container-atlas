@@ -31,6 +31,17 @@ The [roadmap](/roadmap/#lambda) tracks all AWS Lambda container competencies acr
 
 A Lambda function combines code or a container image with configuration and an execution role. An event source or direct invocation supplies work; Lambda creates an execution environment to run the handler and returns or records the result.
 
+```mermaid
+flowchart LR
+  Source[Event source] -->|Push| Function[Lambda function]
+  Queue[Queue or stream] --> Mapping[Event source mapping]
+  Mapping --> Function
+  ECR[Container image in ECR] --> Function
+  Function --> Environment[Execution environment]
+  Environment --> Handler[Runtime and handler]
+  Handler --> Result[Response or async retry]
+```
+
 | Component | What it does | Change or inspect it when… |
 |---|---|---|
 | **Function and deployment package** | The function is the deployable unit. Its package is code or a container image stored in ECR; Lambda configuration selects the package, architecture, memory, and timeout. | You need to update code, dependencies, architecture, or the image reference. |
@@ -41,6 +52,15 @@ A Lambda function combines code or a container image with configuration and an e
 | **Versions, aliases, and concurrency** | A published version is an immutable snapshot of function code and configuration. An alias is a movable name for a version or weighted versions; concurrency settings limit or reserve simultaneous executions. | You need controlled rollouts, quick rollback, or protection from unexpected request volume. |
 
 For a container function, verify the image and handler contract first, then check the trigger, execution role, and function limits. The [architecture guide](/lambda/architecture/) explains initialization, invocation, and the Runtime API.
+
+### Ownership and operations
+
+| Concern | Lambda guidance |
+|---|---|
+| **Who operates it** | AWS manages the execution infrastructure; you supply function code or an image, configuration, and event integrations. |
+| **Identity** | The execution role authorizes code running in the function. A resource policy or caller's IAM policy controls who can invoke it. |
+| **Cost drivers** | Invocation count and duration at the configured memory size, plus options such as provisioned concurrency, ephemeral storage, and data transfer. |
+| **First failure check** | Check function metrics and CloudWatch logs; for missing events, inspect trigger permissions or event source mapping state; for throttles, inspect concurrency. |
 
 ---
 
