@@ -15,11 +15,15 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html
     - title: Amazon ECR pricing
       url: https://aws.amazon.com/ecr/pricing/
+    - title: Sync an upstream registry with an Amazon ECR private registry
+      url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/pull-through-cache.html
+    - title: Create a Lambda function using a container image
+      url: https://docs.aws.amazon.com/lambda/latest/dg/images-create.html
 ---
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
-Amazon Elastic Container Registry (ECR) is the central container artifact repository for AWS. Amazon ECS, Amazon EKS, AWS Lambda, AWS Batch, and AWS Elastic Beanstalk all pull container images directly from ECR. Operational problems that manifest as orchestrator launch failures frequently originate here: unauthenticated pulls, missing KMS key grants, VPC routing blocks, or tags prematurely deleted by aggressive lifecycle policies.
+Amazon Elastic Container Registry (ECR) is the central container artifact repository for AWS. Amazon ECS, Amazon EKS, AWS Lambda, AWS Batch, and AWS Elastic Beanstalk all use container images in ECR. Lambda requires the image to be in a regular private ECR repository; it cannot pull an image through an ECR pull-through cache rule. Copy or publish that image to a standard ECR repository before configuring the function. Operational problems that manifest as orchestrator launch failures frequently originate here: unauthenticated pulls, missing KMS key grants, VPC routing blocks, or tags prematurely deleted by aggressive lifecycle policies.
 
 The [roadmap](/roadmap/#ecr) lists every ECR competency and where each is taught.
 
@@ -34,9 +38,12 @@ flowchart LR
   Build[Build or CI] --> Auth[Registry login]
   Auth --> Repo[ECR repository]
   Repo --> Image[Manifest and layers]
-  Image --> Runtime[ECS, EKS, Batch, or Lambda]
-  Upstream[Upstream registry] --> Cache[Pull-through cache]
-  Cache --> Repo
+  Image --> Runtime[ECS, EKS, or Batch]
+  Image --> Lambda[Lambda function]
+  Upstream[Upstream registry] --> Cache[Pull-through cache rule]
+  Cache --> CachedRepo[Cached ECR repository]
+  CachedRepo --> CachedImage[Cached manifest and layers]
+  CachedImage --> Runtime
   Repo --> Replica[Replicated repository]
 ```
 
@@ -48,7 +55,7 @@ flowchart LR
 | **Login token and authorization** | `GetAuthorizationToken` supplies Docker-compatible credentials for registry login. IAM and repository policies separately decide which actions that identity may perform. | Pushes or runtime pulls fail with authentication or authorization errors. See [image pull failures](/incidents/image-pull-failures/). |
 | **Lifecycle policies and tag immutability** | Lifecycle policies select images for expiration; tag immutability prevents a published tag from being overwritten. | You need to control storage growth or protect deployed and rollback images. See [lifecycle policies](/ecr/lifecycle-policies/). |
 | **Encryption and vulnerability scanning** | Encryption protects images at rest with an AWS-managed or customer-managed KMS key. Scanning checks image contents for known vulnerabilities and reports findings. | You need to meet encryption requirements or investigate vulnerable packages. See [encryption](/ecr/encryption-and-security/) and [scanning](/ecr/image-scanning-and-compliance/). |
-| **Replication and pull-through cache** | Replication copies images to configured accounts or Regions. Pull-through cache keeps a private ECR copy of images fetched from supported upstream registries. | You need images near workloads in other Regions or want to reduce direct dependence on an upstream registry. See [replication](/ecr/cross-region-replication/) and [pull-through cache](/ecr/pull-through-cache/). |
+| **Replication and pull-through cache** | Replication copies images to configured accounts or Regions. Pull-through cache creates or refreshes a private ECR repository for images fetched from supported upstream registries; ECS, EKS, and Batch can pull through that path. Lambda does not support image pulls through a pull-through cache rule, so copy or publish the image to a standard private ECR repository first. | You need images near workloads in other Regions or want to reduce direct dependence on an upstream registry. For Lambda, make sure the function points to a normal private ECR repository, not a cache-rule URI. See [replication](/ecr/cross-region-replication/), [pull-through cache](/ecr/pull-through-cache/), and [Lambda container images](https://docs.aws.amazon.com/lambda/latest/dg/images-create.html). |
 
 ### Ownership and operations
 
