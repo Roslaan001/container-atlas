@@ -51,6 +51,7 @@ Follow this progressive engineering progression to master container registry ope
 - **What you'll understand**: Docker CLI authentication via `aws ecr get-login-password`, multi-stage image pushing, and ECR Pull Through Cache rules for upstream public registries (Docker Hub, Quay.io, ECR Public, GitHub Packages).
 - **What you must already know**: Stage 1 architecture, Docker CLI, AWS CLI configured.
 - **Documentation to read**:
+  - [Understand and diagnose container image pulls on AWS](/ecr/image-pull-failures/) — Follow the registry, runtime identity, network, encryption, and platform checks when an image won't start.
   - [Cache public container registries with ECR Pull Through Cache](/ecr/pull-through-cache/) — Upstream rate limit protection, upstream failover, and private VPC pulling via VPC endpoints.
 - **Practical activity**: Complete [the lab: push an immutable image to Amazon ECR](/ecr/immutable-image-lab/) to create a private repository, reject a mutable-tag overwrite, and pull by digest. Then follow [the ECR-to-ECS release practice](/ecs/ecr-to-express-release/) to deploy the private image by digest. Configure an ECR Pull Through Cache rule for Docker Hub as a separate exercise.
 - **Evidence of completion**: The immutable tag still points at its original digest, the second version can be pulled by digest, and the repository is removed by the cleanup check.
@@ -131,6 +132,7 @@ Follow this progressive engineering progression to master container registry ope
 
 | Page | Stage & Type | What you'll learn |
 |---|---|---|
+| [Image pulls and failures](/ecr/image-pull-failures/) | Stage 2 (Lesson) | Registry access, runtime identities, networking, KMS, and platform matching |
 | [Cache public container registries with ECR Pull Through Cache](/ecr/pull-through-cache/) | Stage 2 (Lesson) | Upstream rate limit protection, failover, and private VPC pulling |
 | [Expire old images with ECR lifecycle policies](/ecr/lifecycle-policies/) | Stage 3 (Lesson) | Rollback-safe cleanup policies, lifecycle preview, and tag hygiene |
 | [Replicate ECR images across Regions and accounts](/ecr/cross-region-replication/) | Stage 3 (Lesson) | Multi-Region replication, cross-account sharing, and transfer costs |

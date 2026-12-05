@@ -1,12 +1,14 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
+import { classifyCompetency } from '../competency-coverage';
 import { published } from '../published';
 import { DOMAINS, LEVELS, ROLES } from '../content.config';
 import { STATES, STATE_LABEL, STATE_MEANING } from '../progress';
 
 const competencies = await getCollection('competencies');
 const docs = await getCollection('docs', published);
+const total = competencies.length;
 
 const DOMAIN_LABEL: Record<string, string> = {
 	foundations: 'Foundations',
@@ -44,6 +46,22 @@ for (const doc of docs) {
 	}
 }
 const titleOf = new Map(competencies.map((c) => [c.id, c.data.title]));
+const coverageOf = (id: string) => classifyCompetency(coverage.get(id) ?? []);
+const lessonBacked = competencies.filter((c) => coverageOf(c.id).isLessonBacked).length;
+const planned = competencies.filter((c) => coverageOf(c.id).isPlanned).length;
+const otherLinked = total - lessonBacked - planned;
+
+const coverageLabel = (id: string) => {
+	const status = coverageOf(id);
+	if (status.isPlanned) return 'Planned';
+	if (status.isLessonBacked && status.isLabBacked) return 'Lesson + lab';
+	if (status.isLessonBacked) return 'Lesson';
+	if (status.isLabBacked) return 'Lab only';
+	if (status.isIncidentOnly) return 'Incident only · partial';
+	if (status.type === 'practice') return 'Practice';
+	if (status.type === 'concept') return 'Concept';
+	return status.badge;
+};
 
 const groups = DOMAINS.map((domain) => ({
 	domain,
@@ -52,8 +70,6 @@ const groups = DOMAINS.map((domain) => ({
 		.sort((a, b) => LEVELS.indexOf(a.data.level) - LEVELS.indexOf(b.data.level)),
 })).filter((g) => g.items.length > 0);
 
-const total = competencies.length;
-const covered = competencies.filter((c) => coverage.has(c.id)).length;
 ---
 
 <StarlightPage
@@ -65,8 +81,8 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 >
 	<p>
 		Each item is a <strong>competency</strong>: something you will be able to do. Items are grouped by area
-		and ordered from beginner to expert. {covered} of {total} competencies have content so far; the others
-		are planned and open to contributions.
+		and ordered from beginner to expert. {lessonBacked} of {total} competencies have a lesson; {otherLinked}{' '}
+		have other linked content such as a lab, practice, incident or concept; {planned} have no published content yet.
 	</p>
 	<p>
 		<strong>New here?</strong> This page is the full map. To work through it in order, in stages, start from the{' '}
@@ -80,21 +96,21 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 					<li data-domain={g.domain}>
 						<a href={`#${g.domain}`}>{DOMAIN_LABEL[g.domain]}</a>{' '}
 						<span>
-							{g.items.filter((c) => coverage.has(c.id)).length}/{g.items.length}
+							{g.items.filter((c) => coverageOf(c.id).isLessonBacked).length}/{g.items.length} lessons
 						</span>
 					</li>
 				))
 			}
 		</ul>
-		<p>Each area shows how many of its competencies have content.</p>
+		<p>Area counts show competencies with a lesson, not just any linked page.</p>
 	</nav>
 
 	<details class="progress-help">
 		<summary>Track your progress <span class="progress-total" aria-live="polite"></span></summary>
 		<p>
 			Mark each competency as you go. Opening a page doesn't count: a competency is about what you can <em>do</em>,
-			so you decide where you are against its outcome. Your progress is saved in this browser only. There's no account
-			and nothing is sent anywhere, so it won't follow you to another device or browser.
+			so you decide where you are against its outcome. Progress stays in this browser. Export a backup to carry it to
+			another device or browser; importing merges it and keeps the more advanced state when both have the same competency.
 		</p>
 		<dl>
 			{STATES.map((s) => (
@@ -104,7 +120,12 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 				</>
 			))}
 		</dl>
-		<p><button type="button" class="progress-reset">Clear my progress</button> <span class="progress-msg" role="status"></span></p>
+		<div class="progress-tools">
+			<button type="button" class="progress-export">Export progress</button>
+			<label class="progress-import">Import progress<input class="progress-file" type="file" accept="application/json,.json" /></label>
+			<button type="button" class="progress-reset">Clear my progress</button>
+		</div>
+		<p class="progress-message" role="status" aria-live="polite"><span class="progress-msg"></span></p>
 	</details>
 
 	<fieldset class="roles" aria-label="Filter by role">
@@ -125,6 +146,7 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 								<div class="head">
 									<span class:list={['level', `level--${c.data.level}`]}>{c.data.level}</span>
 									<strong>{c.data.title}</strong>
+									<span class="coverage-badge" data-coverage={coverageOf(c.id).type}>{coverageLabel(c.id)}</span>
 									<label class="progress">
 										<span class="sr-only">Your progress on {c.data.title}</span>
 										<select data-competency={c.id}>
@@ -166,7 +188,7 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 </StarlightPage>
 
 <script>
-	import { clear, getAll, set, watch, STATE_LABEL, type State } from '../progress';
+	import { clear, exportProgress, getAll, importProgress, set, watch, STATE_LABEL, type State } from '../progress';
 
 	// Progress: one selector per competency, saved in this browser.
 	const selects = document.querySelectorAll<HTMLSelectElement>('select[data-competency]');
@@ -189,6 +211,27 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 			s.setAttribute('aria-description', `Saved: ${STATE_LABEL[s.value as State]}`);
 		}),
 	);
+	document.querySelector('.progress-export')?.addEventListener('click', () => {
+		const file = new Blob([exportProgress()], { type: 'application/json' });
+		const url = URL.createObjectURL(file);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = `container-atlas-progress-${new Date().toISOString().slice(0, 10)}.json`;
+		link.click();
+		window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+		if (msg) msg.textContent = 'Progress backup downloaded.';
+	});
+	const progressFile = document.querySelector<HTMLInputElement>('.progress-file');
+	progressFile?.addEventListener('change', async () => {
+		const file = progressFile.files?.[0];
+		if (!file) return;
+		const validIds = new Set(Array.from(selects, (select) => select.dataset.competency!));
+		const result = importProgress(await file.text(), validIds);
+		if (msg) {
+			msg.textContent = result.error || `Imported ${result.imported} competencies; ${result.ignored} unchanged or unrecognized entries skipped.`;
+		}
+		progressFile.value = '';
+	});
 	document.querySelector('.progress-reset')?.addEventListener('click', () => {
 		if (!confirm('Clear your progress on every competency? This can’t be undone.')) return;
 		if (msg) msg.textContent = clear() ? 'Progress cleared.' : 'This browser won’t save progress (storage is blocked).';
@@ -248,6 +291,17 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 	.areas p {
 		margin-block: 0.25rem 0;
 	}
+	.coverage-badge {
+		font-size: var(--sl-text-xs);
+		padding: 0.1rem 0.45rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 999px;
+		color: var(--sl-color-gray-2);
+	}
+	.coverage-badge[data-coverage='planned'],
+	.coverage-badge[data-coverage='incident'] {
+		border-color: var(--sl-color-orange);
+	}
 	.roles {
 		display: flex;
 		flex-wrap: wrap;
@@ -274,6 +328,42 @@ const covered = competencies.filter((c) => coverage.has(c.id)).length;
 		background: var(--sl-color-text-accent);
 		border-color: var(--sl-color-text-accent);
 		color: var(--sl-color-black);
+	}
+	.progress-tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.progress-tools button,
+	.progress-import {
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		padding: 0.3rem 0.8rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.4rem;
+		background: var(--sl-color-bg);
+		color: var(--sl-color-text);
+		cursor: pointer;
+	}
+	.progress-file {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		clip-path: inset(50%);
+		border: 0;
+	}
+	.progress-import:focus-within {
+		outline: 2px solid var(--sl-color-text-accent);
+		outline-offset: 2px;
+	}
+	.progress-message {
+		margin-block: 0.5rem 0;
 	}
 	.competencies {
 		list-style: none;
