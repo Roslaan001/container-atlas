@@ -6,20 +6,21 @@ sidebar:
   label: "Lab: first deployment (Auto Mode)"
 atlas:
   type: lab
-  services: [ECR]
+  services: [EKS]
   status: aws-verified
   verified_by: [Roslaan001]
-  last_reviewed: 2026-11-19
+  last_reviewed: 2026-12-03
   level: beginner
   environment: aws
   aws_region: eu-west-2
   tested_with:
     - Amazon EKS 1.37 with EKS Auto Mode (general-purpose NodePool)
-    - AWS CLI 2.36.44 and kubectl 1.37.0
+    - AWS CLI 2.41.2 and kubectl 1.37.0
     - nginx 1.29.8 and 1.30.7 images from Amazon ECR Public, pinned by digest
   competencies:
     - eks.deploy.auto-first
     - eks.deploy.graceful-termination
+    - eks.resources.requests-limits
     - finops.costs.idle
     - finops.costs.cleanup
   references:
@@ -34,25 +35,26 @@ atlas:
     - title: Kubernetes, container lifecycle hooks
       url: https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/
   known_limitations:
-    - Prices were taken from the AWS Price List API for eu-west-2 on 2026-11-19. Auto Mode chose a c6a.large node in our runs; it may choose a different instance type for you, at a different price.
+    - Prices were taken from the AWS Price List API for eu-west-2 on 2026-11-19. On 2026-12-03, Auto Mode used c6a.large nodes for the sizing exercise; it may choose a different instance type or node count for you, at a different price.
     - 'The lab exposes the app with an Application Load Balancer. A Kubernetes Service of type LoadBalancer (a Network Load Balancer) would also work, but our test account can''t create Network Load Balancers: `CreateLoadBalancer` returns `OperationNotPermitted` (checked again on 2026-11-21 with evidence/eks/nlb-permission-check.sh). It''s an account restriction that only AWS Support can lift. See Troubleshooting.'
-    - The rollout failure counts come from a few runs with a request about every half second. They show the effect, not its exact rate.
+    - The rollout failure counts come from a few runs with a request about every half second. On 2026-12-03, 1 of 99 requests failed without a `preStop` hook and 0 of 105 failed after adding it; they show the effect, not its exact rate.
   lab:
     tier: aws
     prerequisites:
       - AWS CLI v2 and kubectl installed or available in AWS CloudShell
       - Sandbox account with the listed EKS, IAM, CloudFormation and EC2 permissions
-    duration_minutes: 75
+    duration_minutes: 90
     cost:
-      estimate: Finishing the lab in about 75 minutes costs roughly US$0.30.
-      hourly_if_left_running_usd: 0.27
+      estimate: Finishing the lab in about 90 minutes costs roughly US$0.60, including time for the sizing exercise to launch a second small node.
+      hourly_if_left_running_usd: 0.40
       region: eu-west-2
       priced_on: 2026-11-19
       drivers:
         - the EKS control plane at US$0.10 per hour, from the moment the cluster exists, even with nothing running
         - one c6a.large node at US$0.0909 per hour plus the EKS Auto Mode fee of US$0.0109 per hour
+        - the sizing exercise may briefly add a second small node; actual instance shape and cost can vary
         - an Application Load Balancer at US$0.02646 per hour plus capacity units
-        - three public IPv4 addresses at US$0.005 per hour each, and about 85 GB of gp3 storage for the node
+        - three public IPv4 addresses at US$0.005 per hour each, and about 85 GB of gp3 storage per node
     permissions:
       - CloudFormation, to create and delete the lab stack
       - IAM, to create two roles and pass them to EKS (iam:CreateRole, iam:AttachRolePolicy, iam:PassRole)
@@ -75,19 +77,20 @@ EKS Auto Mode runs a Kubernetes cluster where AWS also operates the nodes: it pi
 
 1. create an Auto Mode cluster and see that it starts with **zero** nodes,
 2. deploy nginx and watch Auto Mode launch a node for it,
-3. expose it to the internet with an Application Load Balancer,
-4. roll out version 2 and **measure dropped requests**, then fix them with a `preStop` hook,
-5. delete everything, including resources that `aws ec2 describe-instances` doesn't show by default.
+3. increase pod CPU and memory requests and inspect how the scheduler places the pods,
+4. expose the application with an Application Load Balancer,
+5. roll out version 2 and **measure dropped requests**, then fix them with a `preStop` hook,
+6. delete everything, including resources that `aws ec2 describe-instances` doesn't show by default.
 
 <Aside type="caution" title="This lab costs more than the ECS lab, even when idle">
-An EKS cluster costs US$0.10 per hour for the control plane alone, whether or not anything runs on it. With the node and load balancer, this lab costs about **US$0.27 per hour** if left running, almost four times the [ECS Express Mode lab](/ecs/express-first-deployment/). Run it in one sitting and clean up at the end.
+An EKS cluster costs US$0.10 per hour for the control plane alone, whether or not anything runs on it. With the load balancer and up to two small nodes during the sizing exercise, this lab costs about **US$0.40 per hour** if left running, almost four times the [ECS Express Mode lab](/ecs/express-first-deployment/). Run it in one sitting and clean up at the end.
 </Aside>
 
 ## Before you start
 
 - Read the [lab safety standard](/about/lab-safety/), and use a sandbox account with a budget alert.
 - Install the AWS CLI v2 and `kubectl` (version 1.36 to 1.38, within one minor version of the cluster). AWS CloudShell has both.
-- Get the lab files: download [`eks-auto-first-deployment.tar.gz`](/lab-files/eks-auto-first-deployment.tar.gz), or in a terminal run `curl -sSL https://container-atlas.abdulsomad005.workers.dev/lab-files/eks-auto-first-deployment.tar.gz | tar xz && cd eks-auto-first-deployment`. It contains `stack.yaml`, `k8s/hello.yaml`, `k8s/ingress.yaml`, `cleanup.sh` and `verify-cleanup.sh`. It's the `labs/eks-auto-first-deployment/` folder of the repository.
+- Get the lab files: download [`eks-auto-first-deployment.tar.gz`](/lab-files/eks-auto-first-deployment.tar.gz), or in a terminal run `curl -sSL https://container-atlas.abdulsomad005.workers.dev/lab-files/eks-auto-first-deployment.tar.gz | tar xz && cd eks-auto-first-deployment`. It contains `stack.yaml`, `k8s/hello.yaml`, `k8s/sizing.yaml`, `k8s/ingress.yaml`, `cleanup.sh` and `verify-cleanup.sh`. It's the `labs/eks-auto-first-deployment/` folder of the repository.
 
 ```bash
 export AWS_REGION=eu-west-2
@@ -145,7 +148,46 @@ kubectl get nodepool general-purpose -o jsonpath='{range .spec.template.spec.req
 The built-in `general-purpose` NodePool allows only **on-demand**, **amd64** instances from the c, m and r families, generation 5 or newer. No Spot and no Graviton unless you add your own NodePool. See the [exec format error incident](/incidents/exec-format-error/) for what that means for arm64 images.
 </Aside>
 
-## Step 3: expose it with a load balancer
+## Step 3: tune requests and inspect scheduling
+
+Pods start with small CPU and memory requests. The requests tell the scheduler how much node capacity each Pod needs; they are reservations for placement, not a measurement of what nginx is using. A limit is enforced at runtime. `sizing.yaml` adds two separate nginx Pods so you can change their requests without disrupting the web service.
+
+Apply the small workload and inspect which nodes run the Pods:
+
+```bash
+kubectl apply -f k8s/sizing.yaml
+kubectl rollout status deployment/sizing
+kubectl get pods -l app=sizing -o wide
+kubectl get nodes -L node.kubernetes.io/instance-type
+```
+
+Now raise the reservation to one CPU and one GiB per Pod. The `1500m` CPU limit and `1Gi` memory limit cap what each container may use:
+
+```bash
+kubectl set resources deployment/sizing \
+  --requests=cpu=1000m,memory=1Gi \
+  --limits=cpu=1500m,memory=1Gi
+kubectl rollout status deployment/sizing
+kubectl get pods -l app=sizing -o wide
+kubectl get nodes -L node.kubernetes.io/instance-type
+```
+
+Compare the Pod node names with each node's allocatable capacity and requested resources:
+
+```bash
+kubectl describe node <node-name> | sed -n '/Allocated resources:/,/Events:/p'
+kubectl describe pod -l app=sizing | grep -A6 'Requests:'
+```
+
+In the 2026-12-03 run, the two small Pods shared one `c6a.large`. With the larger requests, Auto Mode placed one sizing Pod on each of two `c6a.large` nodes. Your placement can differ because Auto Mode chooses among eligible instance types and accounts for all existing Pod requests. If a Pod remains `Pending`, inspect its events with `kubectl describe pod`; a `FailedScheduling` message explains which requested resource did not fit. Small requests are cheap to schedule, but setting them below a workload's actual needs can cause CPU throttling or memory pressure. Before continuing, remove the extra workload:
+
+```bash
+kubectl delete -f k8s/sizing.yaml --wait=true
+```
+
+The cleanup script also removes it if you stop early.
+
+## Step 4: expose it with a load balancer
 
 ```bash
 kubectl apply -f k8s/ingress.yaml
@@ -166,7 +208,7 @@ Server: nginx/1.29.8
 
 The annotation `alb.ingress.kubernetes.io/target-type: ip` registers **pod IP addresses** directly as load balancer targets, so traffic goes straight to the pods rather than through the node.
 
-## Step 4: ship version 2, and count the failures
+## Step 5: ship version 2, and count the failures
 
 In a second terminal, send a request every half second and print the status code:
 
@@ -199,7 +241,7 @@ kubectl set image deploy/hello nginx=public.ecr.aws/nginx/nginx@sha256:72c9b856f
 
 With the `preStop` sleep, our three rollouts had **no failed requests** (0 of 299). [Handle SIGTERM in every container](/practices/handle-sigterm/#exiting-fast-is-not-enough-behind-a-load-balancer) has the numbers and the reasoning.
 
-## Step 5: clean up, and prove it
+## Step 6: clean up, and prove it
 
 ```bash
 ./cleanup.sh
@@ -240,6 +282,7 @@ We found this the hard way: our first verification script reported "no instances
 If the scripts can't run, do this in the lab's Region, in this order:
 
 1. **With kubectl:** `kubectl delete ingress hello`, then wait until **EC2 → Load Balancers** no longer lists `k8s-default-hello-…`.
+   If the `sizing` Deployment is still present, remove it with `kubectl delete deployment sizing`.
 2. **CloudFormation:** delete the stack `atlas-lab-eks` and wait for it to finish.
 3. **EC2 → Instances:** check that no instance tagged `eks:eks-cluster-name = atlas-lab-eks` is running. The console may hide managed instances in the same way as the CLI.
 4. **Resource Groups & Tag Editor:** search for tag `lab` = `eks-auto-first-deployment`.
@@ -248,6 +291,7 @@ If the scripts can't run, do this in the lab's Region, in this order:
 
 - EKS Auto Mode starts with **no nodes** and launches them when pods need them, in about 30 seconds in our runs.
 - The built-in NodePool makes choices for you, **on-demand amd64 only**, and you change them with your own NodePools.
+- Pod requests reserve scheduler capacity; changing them can change where Auto Mode places Pods or which nodes it launches.
 - A rolling update behind a load balancer can **drop requests** unless pods keep serving while they are deregistered.
 - Cleanup order matters, and **EC2 hides managed resources by default**, so verification has to ask for them.
 
