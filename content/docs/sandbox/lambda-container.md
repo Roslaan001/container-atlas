@@ -42,7 +42,7 @@ atlas:
       automated: true
 ---
 
-You'll package a small Python function as a container image, push it to Amazon ECR, run it on Lambda, and call it two ways. Everything happens in a [sandbox session](/sandbox/): start one, then open **CloudShell** from your session page.
+You'll package a small Python function as a container image, push it to Amazon ECR, run it on Lambda, and call it two ways. Everything happens in a [hosted sandbox session](https://container-atlas-sandbox.abdulsomad005.workers.dev/): start one, then open **CloudShell** from your session page.
 
 ## 1. Write the function and its Dockerfile
 
