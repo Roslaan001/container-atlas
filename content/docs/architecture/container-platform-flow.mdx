@@ -17,6 +17,16 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/security-iam-roles.html
     - title: Amazon CloudWatch
       url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html
+    - title: Pass sensitive data to an Amazon ECS container
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/specifying-sensitive-data-tutorial.html
+    - title: Amazon EKS EBS CSI driver
+      url: https://docs.aws.amazon.com/eks/latest/userguide/ebs-csi.html
+    - title: Sign images in Amazon ECR
+      url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-signing.html
+    - title: Configure an Amazon SQS event source mapping for Lambda
+      url: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html
+    - title: Connect to an Amazon RDS DB instance
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_CommonTasks.Connect.html
 ---
 
 An application container depends on more than its orchestrator. Its image must be available, a runtime must start it on compute, network rules must let it reach its dependencies, IAM must authorize AWS API calls, and logs and metrics must make its behavior visible.
@@ -51,12 +61,23 @@ The diagram shows the common building blocks, not a requirement that every workl
 
 | Component | Role in the flow | Where to learn more |
 |---|---|---|
-| **Amazon ECR** | Stores container images. A runtime pulls the image selected by a tag or digest. The identity that starts a workload needs pull permission. | [Understand and diagnose image pulls](/ecr/image-pull-failures/), [ECR overview](/ecr/) |
+| **Amazon ECR** | Stores container images. A runtime pulls the image selected by a tag or digest. The identity that starts a workload needs pull permission. | [Understand and diagnose image pulls](/incidents/image-pull-failures/), [ECR overview](/ecr/) |
 | **Runtime service and compute** | ECS, EKS, Batch, Elastic Beanstalk, and ROSA manage workload placement in different ways. EC2 instances provide host capacity; Fargate supplies hostless compute through supported services; Lambda supplies its own execution environment. | [Choose a service](/architecture/choosing-a-service/), [Fargate overview](/fargate/) |
 | **VPC, subnets, routes, and security groups** | The VPC is the network boundary. Subnets place resources in Availability Zones; route tables determine network paths; security groups are stateful allow-lists attached to network interfaces. Private workloads need a route through NAT or VPC endpoints to reach required services. | [Networking overview](/networking/), [Private subnets](/networking/private-subnets/), [Security groups and load balancers](/networking/exposure-and-security-groups/) |
 | **DNS and load balancers** | DNS gives callers a stable name. An ALB or NLB accepts traffic and forwards it to healthy targets; target groups and security-group rules determine whether traffic reaches the workload. | [Load balancing on EKS](/eks/load-balancing/), [ECS networking](/ecs/networking/), [Expose only the load balancer](/networking/exposure-and-security-groups/) |
 | **IAM roles and Kubernetes RBAC** | IAM roles grant AWS API permissions to services, startup agents, and application code. Kubernetes RBAC separately controls what a user or service account can do inside a cluster. Keep startup permissions distinct from application permissions. | [ECS task and execution roles](/ecs/security-iam/), [EKS Pod Identity](/eks/pod-identity/), [Lambda security and networking](/lambda/security-and-networking/) |
 | **CloudWatch** | Container runtimes can send stdout and stderr to CloudWatch Logs. Metrics and alarms help detect unhealthy tasks, failed requests, resource pressure, and service-level impact. | [Observability overview](/observability/), [Alarms and metrics](/observability/alarms-and-metrics/) |
+
+## Optional branches
+
+The main flow is enough for a stateless workload. Add these services when the application needs credentials, durable data, event processing, or release controls.
+
+| Path | How the components connect | Key boundary or first check | Further reading |
+|---|---|---|---|
+| **Secrets and encryption** | A task or function references a secret in Secrets Manager or Systems Manager Parameter Store. Its startup/execution identity retrieves the value; if the secret uses a customer-managed KMS key, that identity and the key policy must allow decryption. Values injected into environment variables are read at startup and do not refresh in a running container; rotation needs an application refresh path or a new task/function environment. | Keep the startup permission separate from the application's AWS API role. Check the secret ARN, role policy, KMS key policy, rotation schedule, and VPC endpoint or route. | [Secrets for containers](/security/secrets/), [ECS IAM roles](/ecs/security-iam/), [ECR encryption](/ecr/encryption-and-security/) |
+| **Persistent data** | A Kubernetes persistent-volume claim is provisioned by a CSI driver: EBS supplies block storage in one Availability Zone, while EFS provides shared file storage. Applications use their IAM role and AWS APIs for S3 objects; S3 is object storage, not a mounted block volume. Relational data can live in RDS and is reached over the VPC using database credentials, commonly stored in Secrets Manager. | Choose storage based on access mode and failure domain. Check the StorageClass, CSI driver, volume AZ, filesystem mount, database route/security groups, credential rotation, or the application's S3 permissions. | [EBS on EKS](/eks/storage-ebs/), [Stateful workloads and EFS](/eks/stateful-workloads/), [Fargate ephemeral storage](/fargate/ephemeral-storage/), [Connect to RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_CommonTasks.Connect.html), [Secrets for containers](/security/secrets/) |
+| **Events and service discovery** | EventBridge routes events to targets; SQS buffers work; Lambda event source mappings poll queues and streams. AWS Batch queues jobs for the Batch scheduler. ECS Cloud Map and Kubernetes Services provide names for reaching running workloads. | Check event rules and target permissions, queue visibility/retry settings, mapping state, Batch queue status, or service DNS and health. | [Lambda event sources](https://docs.aws.amazon.com/lambda/latest/dg/lambda-invocation.html), [Batch architecture](/batch/architecture/), [ECS networking and Cloud Map](/ecs/networking/) |
+| **Image trust and rollout** | CI builds the image and can record build provenance. ECR scanning checks contents; ECR with AWS Signer can attach a cryptographic signature. Deploy by digest to identify exact image bytes, then let health checks gate rollout and rollback. | Verify that the signature/provenance matches the image digest and that a failed deployment keeps the previous healthy revision available. | [ECR image signing](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-signing.html), [ECR scanning](/ecr/image-scanning-and-compliance/), [Deploy by immutable digest](/practices/ecr-immutable-tags/), [ECS deployments and rollback](/ecs/deployments/) |
 
 ## Where the cost comes from
 
