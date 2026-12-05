@@ -7,9 +7,10 @@
 # network interfaces can keep the VPC from being deleted.
 set -uo pipefail
 export AWS_REGION=${AWS_REGION:-eu-west-2}
-STACK=atlas-lab-eks
-CLUSTER=atlas-lab-eks
-VPC=$(aws ec2 describe-vpcs --filters Name=tag:lab,Values=eks-auto-first-deployment --query 'Vpcs[0].VpcId' --output text)
+STACK=${STACK_NAME:-atlas-lab-eks}
+CLUSTER=${CLUSTER_NAME:-atlas-lab-eks}
+LAB_ID=${LAB_ID:-eks-auto-first-deployment}
+VPC=$(aws ec2 describe-vpcs --filters "Name=tag:lab,Values=$LAB_ID" --query 'Vpcs[0].VpcId' --output text)
 
 if aws eks describe-cluster --name "$CLUSTER" >/dev/null 2>&1; then
   KUBECONFIG=$(mktemp); export KUBECONFIG
@@ -19,7 +20,7 @@ if aws eks describe-cluster --name "$CLUSTER" >/dev/null 2>&1; then
   kubectl get svc -A -o jsonpath='{range .items[?(@.spec.type=="LoadBalancer")]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' |
     while read -r ns name; do kubectl -n "$ns" delete svc "$name" --wait=true --timeout=5m; done
   echo "== deleting workloads"
-  kubectl delete deployment/hello service/hello --ignore-not-found
+  kubectl delete deployment/hello deployment/sizing service/hello --ignore-not-found
   kubectl delete namespace evidence --ignore-not-found --wait=true --timeout=5m
   kubectl delete nodepool arm64 --ignore-not-found
 fi
