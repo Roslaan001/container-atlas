@@ -27,6 +27,13 @@ SECURITY_GROUP=$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" \
   --query 'Stacks[0].Outputs[?OutputKey==`SecurityGroupId`].OutputValue | [0]' --output text)
 
 for size in small large; do
+  TASK_SHAPE=$(aws ecs describe-task-definition --task-definition "atlas-lab-fargate-$size" \
+    --query 'taskDefinition.[cpu,memory]' --output text)
+  printf 'Task definition CPU and memory (CPU units, MiB): %s\n' "$TASK_SHAPE"
+  case "$size:$TASK_SHAPE" in
+    small:$'256\t512'|large:$'512\t1024') ;;
+    *) echo "ERROR: unexpected CPU/memory shape for $size task: $TASK_SHAPE" >&2; exit 1 ;;
+  esac
   TASK_ARN=$(aws ecs run-task --cluster "$CLUSTER_NAME" --launch-type FARGATE \
     --task-definition "atlas-lab-fargate-$size" \
     --network-configuration "awsvpcConfiguration={subnets=[$SUBNET_ID],securityGroups=[$SECURITY_GROUP],assignPublicIp=ENABLED}" \
@@ -38,11 +45,16 @@ for size in small large; do
   ACTIVE_TASK_ARN=$TASK_ARN
   aws ecs wait tasks-stopped --cluster "$CLUSTER_NAME" --tasks "$TASK_ARN"
   TASK_RESULT=$(aws ecs describe-tasks --cluster "$CLUSTER_NAME" --tasks "$TASK_ARN" \
-    --query 'tasks[0].[lastStatus,stopCode,containers[0].exitCode]' --output text)
-  printf 'Task status, stop code, exit code: %s\n' "$TASK_RESULT"
-  read -r TASK_STATUS STOP_CODE EXIT_CODE <<< "$TASK_RESULT"
+    --query 'tasks[0].[lastStatus,stopCode,containers[0].exitCode,containers[0].networkInterfaces[0].privateIpv4Address]' \
+    --output text)
+  printf 'Task status, stop code, exit code, private IP: %s\n' "$TASK_RESULT"
+  read -r TASK_STATUS STOP_CODE EXIT_CODE PRIVATE_IP <<< "$TASK_RESULT"
   if [[ "$TASK_STATUS" != "STOPPED" || "$EXIT_CODE" != "0" ]]; then
     echo "ERROR: $size task did not stop successfully (status=$TASK_STATUS stopCode=$STOP_CODE exitCode=$EXIT_CODE)" >&2
+    exit 1
+  fi
+  if [[ -z "$PRIVATE_IP" || "$PRIVATE_IP" == "None" ]]; then
+    echo "ERROR: $size task did not report a private IPv4 address" >&2
     exit 1
   fi
   aws logs get-log-events --log-group-name "$LOG_GROUP" \
