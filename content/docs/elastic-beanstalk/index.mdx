@@ -61,6 +61,8 @@ When an environment is unhealthy, inspect its events and health first, then foll
 | **Cost drivers** | There is no extra Beanstalk service fee; costs come from the provisioned EC2, load balancer, EKS cluster, worker, storage, and data transfer resources. |
 | **First failure check** | Inspect environment health and events first, then deployment logs such as `/var/log/eb-engine.log` for Standard instances or the EKS environment's events and Pods for Cluster. |
 
+For how Beanstalk connects to shared image storage, VPC networking, IAM, and logging, see [the shared container platform flow](/architecture/container-platform-flow/).
+
 ---
 
 ## Two Kinds of Environment: Architecture & Cost Models

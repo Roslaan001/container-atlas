@@ -1,0 +1,78 @@
+---
+title: How AWS container services fit together
+description: Follow a container from its image through AWS runtime, compute, networking, identity, and observability components shared by ECS, EKS, Batch, Lambda, Elastic Beanstalk, and ROSA.
+sidebar:
+  order: 2
+atlas:
+  type: reference
+  status: draft
+  last_reviewed: 2026-12-05
+  level: beginner
+  environment: conceptual
+  services: [ECS, EKS, Fargate, Lambda, Batch, Elastic Beanstalk, ROSA, ECR]
+  references:
+    - title: Amazon VPC basics
+      url: https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html
+    - title: Best practices for IAM roles in Amazon ECS
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/security-iam-roles.html
+    - title: Amazon CloudWatch
+      url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html
+---
+
+An application container depends on more than its orchestrator. Its image must be available, a runtime must start it on compute, network rules must let it reach its dependencies, IAM must authorize AWS API calls, and logs and metrics must make its behavior visible.
+
+## The shared flow
+
+```mermaid
+flowchart LR
+  Build[Build or CI] --> ECR[ECR image repository]
+  ECR --> Runtime[ECS, EKS, Batch, Beanstalk, or ROSA]
+  Runtime --> Capacity[EC2, Fargate, or managed platform capacity]
+  Capacity --> Workload[Task, Pod, or Batch job]
+  Event[API or event source] --> Lambda[Lambda function]
+  ECR --> Lambda
+  Code[Lambda code package] --> Lambda
+  Lambda --> Environment[Lambda execution environment]
+  Environment --> Function[Function handler]
+  Client[Web client] --> DNS[DNS and load balancer]
+  DNS --> Workload
+  Workload --> VPC[VPC subnets, routes, and security groups]
+  Function -. when configured .-> VPC
+  Identity[IAM roles and Kubernetes RBAC] -. authorize .-> Runtime
+  Identity -. authorize .-> Workload
+  Identity -. authorize .-> Function
+  Workload --> Observe[CloudWatch logs and metrics]
+  Function --> Observe
+```
+
+The diagram shows the common building blocks, not a requirement that every workload uses every path. Batch jobs can run without a public load balancer; Lambda functions can be invoked by events; and Fargate is a compute option used through ECS, EKS, or Batch.
+
+## What each shared component does
+
+| Component | Role in the flow | Where to learn more |
+|---|---|---|
+| **Amazon ECR** | Stores container images. A runtime pulls the image selected by a tag or digest. The identity that starts a workload needs pull permission. | [Understand and diagnose image pulls](/ecr/image-pull-failures/), [ECR overview](/ecr/) |
+| **Runtime service and compute** | ECS, EKS, Batch, Elastic Beanstalk, and ROSA manage workload placement in different ways. EC2 instances provide host capacity; Fargate supplies hostless compute through supported services; Lambda supplies its own execution environment. | [Choose a service](/architecture/choosing-a-service/), [Fargate overview](/fargate/) |
+| **VPC, subnets, routes, and security groups** | The VPC is the network boundary. Subnets place resources in Availability Zones; route tables determine network paths; security groups are stateful allow-lists attached to network interfaces. Private workloads need a route through NAT or VPC endpoints to reach required services. | [Networking overview](/networking/), [Private subnets](/networking/private-subnets/), [Security groups and load balancers](/networking/exposure-and-security-groups/) |
+| **DNS and load balancers** | DNS gives callers a stable name. An ALB or NLB accepts traffic and forwards it to healthy targets; target groups and security-group rules determine whether traffic reaches the workload. | [Load balancing on EKS](/eks/load-balancing/), [ECS networking](/ecs/networking/), [Expose only the load balancer](/networking/exposure-and-security-groups/) |
+| **IAM roles and Kubernetes RBAC** | IAM roles grant AWS API permissions to services, startup agents, and application code. Kubernetes RBAC separately controls what a user or service account can do inside a cluster. Keep startup permissions distinct from application permissions. | [ECS task and execution roles](/ecs/security-iam/), [EKS Pod Identity](/eks/pod-identity/), [Lambda security and networking](/lambda/security-and-networking/) |
+| **CloudWatch** | Container runtimes can send stdout and stderr to CloudWatch Logs. Metrics and alarms help detect unhealthy tasks, failed requests, resource pressure, and service-level impact. | [Observability overview](/observability/), [Alarms and metrics](/observability/alarms-and-metrics/) |
+
+## Where the cost comes from
+
+The orchestrator is only part of the bill. Compute duration, EC2 instances, EBS volumes, public IPv4 addresses, load balancers, NAT gateways, log ingestion and retention, and data transfer can each add charges. Some of these resources keep charging while the application is idle; check the [idle-cost guide](/cost/idle-costs/) and [cost estimator](/pricing/) when comparing architectures.
+
+## Follow the path that failed
+
+Start at the last component that worked, then follow the flow forward:
+
+| Symptom | First components to check |
+|---|---|
+| Task or function cannot start its image | Image name and digest, ECR login and repository permissions, KMS access, and VPC endpoints or NAT. |
+| Pod or task stays pending | Scheduler events, requested CPU and memory, matching compute capacity, and subnet IP availability. |
+| Workload starts but cannot reach a dependency | VPC route table, security-group rules, DNS resolution, and the dependency's endpoint policy. |
+| Web application is healthy internally but unreachable | DNS, listener and target group health, load-balancer security group, workload security group, and application health check. |
+| Application receives `AccessDenied` | The runtime's application role and its trust/policy scope; check startup/execution roles separately. |
+| Users report errors but the service looks healthy | Application logs, request-level metrics, load-balancer metrics, and alarms that reflect user impact. |
+
+These are shared starting points. Each service overview explains its own components and links to deeper service-specific troubleshooting guides.
