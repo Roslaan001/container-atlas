@@ -33,11 +33,11 @@ A Lambda function combines code or a container image with configuration and an e
 
 | Component | What it does | Change or inspect it when… |
 |---|---|---|
-| **Function and image** | The function is the deployable unit; a container image supplies its runtime and application files. | You need to update code, dependencies, architecture, or the image reference. |
-| **Handler and runtime** | The handler processes an invocation; the runtime connects it to the Lambda invocation lifecycle. | The function starts but fails to process an event, or you choose a custom runtime. |
-| **Execution environment** | Provides the isolated runtime in which initialization and one or more invocations execute. | You are diagnosing initialization errors, reuse behavior, or cold starts. See [cold starts and performance](/lambda/cold-starts-and-performance/). |
-| **Trigger and event source** | Starts invocations directly or reads events from an integrated source. | Events are not arriving, are duplicated, or need retry and batching behavior. |
-| **Execution role and configuration** | IAM permissions and settings such as memory, timeout, environment variables, and concurrency shape execution. | AWS API calls are denied, invocations time out, or scaling needs control. See [security and networking](/lambda/security-and-networking/). |
+| **Function and deployment package** | The function is the deployable unit. Its package is code or a container image stored in ECR; Lambda configuration selects the package, architecture, memory, and timeout. | You need to update code, dependencies, architecture, or the image reference. |
+| **Handler and runtime** | The handler is the application entry point. The runtime supplies the invocation contract: it passes an event to the handler and returns the handler's result or error. | The function starts but fails to process an event, or you choose a custom runtime. |
+| **Trigger and event source mapping** | A trigger invokes a function. Some sources push events directly; an event source mapping polls supported queues or streams and invokes the function with records. | Events do not arrive, the mapping is disabled, or batch size and polling behavior need adjustment. |
+| **Synchronous and asynchronous invocation** | Synchronous callers wait for the function's response. Asynchronous invocation queues the event and returns before processing; Lambda retries eligible failures. | You need to choose response behavior or diagnose duplicate delivery and retries. |
+| **Execution environment and IAM** | The isolated environment initializes the runtime and may be reused for later invocations. The execution role grants the function's code permission to call AWS APIs; separate permissions control which services may invoke it. | You are diagnosing cold starts, access denied errors, or invocation permission failures. See [cold starts](/lambda/cold-starts-and-performance/) and [security and networking](/lambda/security-and-networking/). |
 
 For a container function, verify the image and handler contract first, then check the trigger, execution role, and function limits. The [architecture guide](/lambda/architecture/) explains initialization, invocation, and the Runtime API.
 

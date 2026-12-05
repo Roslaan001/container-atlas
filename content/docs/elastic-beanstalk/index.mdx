@@ -35,9 +35,9 @@ Elastic Beanstalk groups an application, a packaged application version, and one
 |---|---|---|
 | **Application** | Top-level container for related application versions and environments. | You are organizing separate applications or locating an environment. |
 | **Application version** | A deployable package, such as a container bundle, identified by a version label. | You need to deploy or roll back to a particular application package. |
-| **Environment** | Runs an application version and maintains its configured capacity and health. | You need to change scaling, networking, environment properties, or deployment policy. |
+| **Environment and tier** | An environment runs one application version. Its tier selects a web server for HTTP requests or a worker for background jobs, commonly pulled from an SQS queue. | You need to choose how requests or background work are handled, or change capacity, networking, properties, or deployment policy. |
 | **Platform** | Supplies the managed operating system, runtime, and container integration. | A deployment depends on platform behavior or requires a platform update. |
-| **Managed infrastructure** | Standard environments use EC2-based resources; Cluster environments use EKS-backed infrastructure. | You need to understand capacity ownership, cost, access, or the source of a failure. See [Cluster architecture](/elastic-beanstalk/cluster-architecture-and-economics/). |
+| **Managed infrastructure** | Standard web environments use an Elastic Load Balancing load balancer, an EC2 Auto Scaling group, and EC2 instances; a Standard worker tier uses an SQS worker process and does not need a load balancer. Cluster environments run on EKS-backed infrastructure with shared Auto Mode capacity. | You need to understand what Beanstalk provisions, where capacity runs, or which AWS resource to inspect. See [Cluster architecture](/elastic-beanstalk/cluster-architecture-and-economics/). |
 
 When an environment is unhealthy, inspect its events and health first, then follow the deployment and platform logs for the underlying resource that failed. The [Standard deployment guide](/elastic-beanstalk/standard-deployments-and-hooks/) explains rollout behavior and lifecycle hooks.
 

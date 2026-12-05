@@ -31,10 +31,11 @@ Batch separates the job request from the queue and the compute that runs it. A j
 
 | Component | What it does | Change or inspect it when… |
 |---|---|---|
-| **Job definition** | Reusable job template containing the image, resource requests, command, roles, and runtime settings. | You need to change how a job starts or what resources it requests. |
-| **Job** | One submitted execution, with its own parameters, status, and logs. | You need to follow a run, find its exit code, or inspect why it is waiting. |
-| **Job queue** | Holds jobs and applies queue priority and ordering while they await placement. | Jobs are waiting behind other work or you need to separate workload priorities. |
-| **Compute environment** | Defines the compute capacity Batch can use, such as Fargate or managed EC2 capacity. | Jobs cannot be placed, or you need different instance types, scaling, GPU, or Spot capacity. |
+| **Job definition** | A reusable recipe for a job: container image, command, CPU and memory requests, environment, and retry settings. | You need to change what the job runs or the resources and retry behavior it requests. |
+| **Job** | One submitted run of the container image described by a job definition, with its own parameters, lifecycle state, and logs. | You need to follow a run, find its exit code, or inspect why it is waiting. |
+| **Job queue** | Holds submitted jobs and links them to one or more compute environments in a chosen order. Queue priority affects which queue the scheduler evaluates first. | Jobs wait behind other work, use the wrong compute environment, or need separate priorities. |
+| **AWS Batch scheduler** | The managed scheduler evaluates queued jobs, checks their resource needs, and places runnable jobs on suitable capacity. It is operated by Batch; you configure queues and compute environments around it. | Jobs stay `RUNNABLE`; check queue priority, compute environment order and health, and available capacity. |
+| **Compute environment** | The capacity Batch can place jobs on: Fargate, EC2 instances, or ECS Managed Instances, in the configured VPC subnets. | Jobs cannot be placed, or you need different instance types, scaling, GPU, or Spot capacity. |
 
 The [architecture guide](/batch/architecture/) explains how these components connect through scheduling and the job lifecycle. If a job remains `RUNNABLE`, inspect the queue and compute environment before debugging the container itself; see [troubleshooting](/batch/troubleshooting/).
 

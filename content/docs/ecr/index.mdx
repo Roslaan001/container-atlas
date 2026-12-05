@@ -31,11 +31,11 @@ ECR stores and distributes container images. A registry belongs to an AWS accoun
 
 | Component | What it does | Change or inspect it when… |
 |---|---|---|
-| **Registry and repository** | The registry is the account-and-Region endpoint; repositories group images for applications or teams. | A workload cannot find an image, or you need to scope access and policies. |
-| **Image, tag, and digest** | An image is the stored artifact; a tag is a human-readable reference, while a digest identifies exact content. | You need reproducible deployments or to investigate a tag that points to unexpected content. |
-| **Authentication and permissions** | IAM and repository policies authorize registry and image operations; workload execution identities commonly authorize pulls. | Pushes or runtime pulls fail with authorization errors. See [image pull failures](/ecr/image-pull-failures/). |
-| **Lifecycle and replication** | Lifecycle policies expire selected images; replication copies images across configured Regions or accounts. | Storage grows, rollback images are at risk, or workloads need images in another Region. |
-| **Encryption and scanning** | Encryption protects stored images; scanning reports known vulnerabilities in image contents. | You need to meet security controls or respond to vulnerability findings. See [encryption](/ecr/encryption-and-security/) and [scanning](/ecr/image-scanning-and-compliance/). |
+| **Registry and repository** | A private registry is scoped to an AWS account and Region. A repository is a named collection of images inside that registry, with its own settings and policy. | A workload cannot find an image, or you need to scope access and repository configuration. |
+| **Image manifest and layers** | The manifest describes an image's configuration and the content layers that make up its filesystem. ECR stores the manifest and layers so container services can pull the image. | A pull fails on a manifest or layer, or you need to understand what is actually stored. |
+| **Tag and digest** | A tag is a readable name that can point to an image; a digest is a content-derived identifier for that exact image. Tags can be mutable unless immutability is enabled. | You need reproducible deployments or to investigate a tag that points to unexpected content. |
+| **Login token and authorization** | `GetAuthorizationToken` supplies Docker-compatible credentials for registry login. IAM and repository policies separately decide which actions that identity may perform. | Pushes or runtime pulls fail with authentication or authorization errors. See [image pull failures](/ecr/image-pull-failures/). |
+| **Repository controls and distribution** | Lifecycle policies expire selected images; tag immutability prevents overwrites; scanning and encryption protect images; replication and pull-through cache support distribution. | You need retention, supply-chain controls, vulnerability findings, or access across Regions. See [lifecycle](/ecr/lifecycle-policies/), [encryption](/ecr/encryption-and-security/), and [scanning](/ecr/image-scanning-and-compliance/). |
 
 When a container service cannot start an image, trace the path from the image reference to repository permissions, encryption, and network access. The [pull failure guide](/ecr/image-pull-failures/) walks through those checks.
 
