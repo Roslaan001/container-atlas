@@ -114,11 +114,12 @@ Choose subnets in the same VPC, in different Availability Zones, with public IPv
 ```bash
 aws ec2 describe-subnets --filters "Name=vpc-id,Values=$VPC_ID" \
   --query 'Subnets[].{Subnet:SubnetId,AZ:AvailabilityZone,PublicIP:MapPublicIpOnLaunch}' --output table
-aws ec2 describe-route-tables --filters "Name=association.subnet-id,Values=$SUBNET_A,$SUBNET_B" \
-  --query 'RouteTables[].Routes[?DestinationCidrBlock==`0.0.0.0/0`].GatewayId' --output table
+aws ec2 describe-route-tables --filters "Name=vpc-id,Values=$VPC_ID" \
+  --query 'RouteTables[].{RouteTable:RouteTableId,Main:Associations[?Main==`true`].Main|[0],Subnets:Associations[?SubnetId!=`null`].SubnetId,DefaultRoute:Routes[?DestinationCidrBlock==`0.0.0.0/0`].GatewayId}' \
+  --output table
 ```
 
-The runner checks that both subnet IDs belong to the selected VPC, are in different AZs, and map public IPs on launch. Confirm each subnet's route table has a default route to an internet gateway before proceeding.
+The route-table output lists explicit subnet associations and identifies the main table. For each selected subnet, use its explicitly associated table if one appears; otherwise use the VPC's main route table. Confirm that table has a default route to an internet gateway before proceeding. The runner also checks that both subnet IDs belong to the selected VPC, are in different AZs, and map public IPs on launch.
 
 ## Step 1: create the service
 
