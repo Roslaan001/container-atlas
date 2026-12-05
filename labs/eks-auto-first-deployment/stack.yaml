@@ -7,6 +7,14 @@ Parameters:
   KubernetesVersion:
     Type: String
     Default: '1.37'
+  ClusterName:
+    Type: String
+    Default: atlas-lab-eks
+    AllowedPattern: '[A-Za-z0-9][A-Za-z0-9_-]+'
+  LabId:
+    Type: String
+    Default: eks-auto-first-deployment
+    AllowedPattern: '[a-z0-9][a-z0-9-]+'
 
 Resources:
   Vpc:
@@ -15,12 +23,12 @@ Resources:
       CidrBlock: 10.96.0.0/22
       EnableDnsSupport: true
       EnableDnsHostnames: true
-      Tags: [{ Key: Name, Value: atlas-lab-eks }, { Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+      Tags: [{ Key: Name, Value: !Ref ClusterName }, { Key: project, Value: container-atlas }, { Key: lab, Value: !Ref LabId }]
 
   Igw:
     Type: AWS::EC2::InternetGateway
     Properties:
-      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: !Ref LabId }]
 
   IgwAttach:
     Type: AWS::EC2::VPCGatewayAttachment
@@ -36,7 +44,7 @@ Resources:
       CidrBlock: 10.96.0.0/23
       AvailabilityZone: !Select [0, !GetAZs '']
       MapPublicIpOnLaunch: true
-      Tags: [{ Key: Name, Value: atlas-lab-eks-a }, { Key: kubernetes.io/role/elb, Value: '1' }, { Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+      Tags: [{ Key: Name, Value: !Sub '${ClusterName}-a' }, { Key: kubernetes.io/role/elb, Value: '1' }, { Key: project, Value: container-atlas }, { Key: lab, Value: !Ref LabId }]
 
   SubnetB:
     Type: AWS::EC2::Subnet
@@ -45,13 +53,13 @@ Resources:
       CidrBlock: 10.96.2.0/23
       AvailabilityZone: !Select [1, !GetAZs '']
       MapPublicIpOnLaunch: true
-      Tags: [{ Key: Name, Value: atlas-lab-eks-b }, { Key: kubernetes.io/role/elb, Value: '1' }, { Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+      Tags: [{ Key: Name, Value: !Sub '${ClusterName}-b' }, { Key: kubernetes.io/role/elb, Value: '1' }, { Key: project, Value: container-atlas }, { Key: lab, Value: !Ref LabId }]
 
   RouteTable:
     Type: AWS::EC2::RouteTable
     Properties:
       VpcId: !Ref Vpc
-      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: !Ref LabId }]
 
   DefaultRoute:
     Type: AWS::EC2::Route
@@ -83,7 +91,7 @@ Resources:
         - arn:aws:iam::aws:policy/AmazonEKSBlockStoragePolicyV2
         - arn:aws:iam::aws:policy/AmazonEKSLoadBalancingPolicy
         - arn:aws:iam::aws:policy/AmazonEKSNetworkingPolicy
-      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: !Ref LabId }]
 
   # Node role: the EC2 instances Auto Mode launches use it to join the cluster and pull images.
   NodeRole:
@@ -96,12 +104,12 @@ Resources:
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/AmazonEKSWorkerNodeMinimalPolicy
         - arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly
-      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: !Ref LabId }]
 
   Cluster:
     Type: AWS::EKS::Cluster
     Properties:
-      Name: atlas-lab-eks
+      Name: !Ref ClusterName
       Version: !Ref KubernetesVersion
       RoleArn: !GetAtt ClusterRole.Arn
       ResourcesVpcConfig:
@@ -120,7 +128,7 @@ Resources:
         ElasticLoadBalancing: { Enabled: true }
       StorageConfig:
         BlockStorage: { Enabled: true }
-      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: eks-auto-first-deployment }]
+      Tags: [{ Key: project, Value: container-atlas }, { Key: lab, Value: !Ref LabId }]
 
 Outputs:
   ClusterName: { Value: !Ref Cluster }
