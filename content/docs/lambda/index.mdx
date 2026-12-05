@@ -27,6 +27,22 @@ The [roadmap](/roadmap/#lambda) tracks all AWS Lambda container competencies acr
 
 ---
 
+## Lambda components at a glance
+
+A Lambda function combines code or a container image with configuration and an execution role. An event source or direct invocation supplies work; Lambda creates an execution environment to run the handler and returns or records the result.
+
+| Component | What it does | Change or inspect it when… |
+|---|---|---|
+| **Function and image** | The function is the deployable unit; a container image supplies its runtime and application files. | You need to update code, dependencies, architecture, or the image reference. |
+| **Handler and runtime** | The handler processes an invocation; the runtime connects it to the Lambda invocation lifecycle. | The function starts but fails to process an event, or you choose a custom runtime. |
+| **Execution environment** | Provides the isolated runtime in which initialization and one or more invocations execute. | You are diagnosing initialization errors, reuse behavior, or cold starts. See [cold starts and performance](/lambda/cold-starts-and-performance/). |
+| **Trigger and event source** | Starts invocations directly or reads events from an integrated source. | Events are not arriving, are duplicated, or need retry and batching behavior. |
+| **Execution role and configuration** | IAM permissions and settings such as memory, timeout, environment variables, and concurrency shape execution. | AWS API calls are denied, invocations time out, or scaling needs control. See [security and networking](/lambda/security-and-networking/). |
+
+For a container function, verify the image and handler contract first, then check the trigger, execution role, and function limits. The [architecture guide](/lambda/architecture/) explains initialization, invocation, and the Runtime API.
+
+---
+
 ## The 7-Stage Lambda Container Engineering Roadmap
 
 Follow this progressive engineering progression to master containerized serverless functions from Firecracker runtime internals through local emulation, SnapStart cold start elimination, and production SLAs.

@@ -27,6 +27,22 @@ The [roadmap](/roadmap/#elastic-beanstalk) lists every Elastic Beanstalk compete
 
 ---
 
+## Elastic Beanstalk components at a glance
+
+Elastic Beanstalk groups an application, a packaged application version, and one or more environments. An environment runs a chosen platform and provisions the resources needed to serve that version. The underlying resources differ between Standard and Cluster environments, so check which environment type you are operating.
+
+| Component | What it does | Change or inspect it when… |
+|---|---|---|
+| **Application** | Top-level container for related application versions and environments. | You are organizing separate applications or locating an environment. |
+| **Application version** | A deployable package, such as a container bundle, identified by a version label. | You need to deploy or roll back to a particular application package. |
+| **Environment** | Runs an application version and maintains its configured capacity and health. | You need to change scaling, networking, environment properties, or deployment policy. |
+| **Platform** | Supplies the managed operating system, runtime, and container integration. | A deployment depends on platform behavior or requires a platform update. |
+| **Managed infrastructure** | Standard environments use EC2-based resources; Cluster environments use EKS-backed infrastructure. | You need to understand capacity ownership, cost, access, or the source of a failure. See [Cluster architecture](/elastic-beanstalk/cluster-architecture-and-economics/). |
+
+When an environment is unhealthy, inspect its events and health first, then follow the deployment and platform logs for the underlying resource that failed. The [Standard deployment guide](/elastic-beanstalk/standard-deployments-and-hooks/) explains rollout behavior and lifecycle hooks.
+
+---
+
 ## Two Kinds of Environment: Architecture & Cost Models
 
 Elastic Beanstalk offers two fundamentally different container runtimes:

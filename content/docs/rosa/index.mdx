@@ -23,6 +23,23 @@ The [roadmap](/roadmap/#rosa) tracks all ROSA competencies across developer, Dev
 
 ---
 
+## ROSA components at a glance
+
+ROSA combines the OpenShift application platform with AWS-managed infrastructure and a shared AWS and Red Hat support model. A cluster has a control plane, worker capacity, and platform operators; applications use Kubernetes workloads plus OpenShift services such as Routes and Security Context Constraints.
+
+| Component | What it does | Change or inspect it when… |
+|---|---|---|
+| **Control plane** | Hosts the Kubernetes and OpenShift APIs and coordinates cluster state. ROSA offers Hosted Control Planes and Classic architectures. | You are choosing the architecture, planning cost, or diagnosing cluster-level health. See [HCP and Classic architecture](/rosa/architecture-hcp/). |
+| **Worker nodes** | Run application pods and consume EC2 capacity in your VPC. | Pods cannot be scheduled or workloads need different compute capacity. |
+| **Cluster Operators** | Operate core OpenShift capabilities such as networking and ingress. | A platform capability is degraded or cluster updates are blocked. |
+| **Projects, workloads, and Services** | Projects provide namespace-level organization; workloads run pods; Services provide stable in-cluster endpoints. | You are deploying an app or debugging pod readiness and service discovery. |
+| **Routes and ingress** | OpenShift Routes publish application endpoints through the cluster ingress layer, which can provision AWS load-balancing resources. | An application works inside the cluster but is unreachable externally. See [ingress and Routes](/rosa/ingress-and-routes/). |
+| **IAM and security constraints** | STS roles authorize cluster operators; Security Context Constraints govern pod security settings. | AWS permissions are denied or a pod is rejected for its UID or security context. See [SCCs](/rosa/security-context-constraints/). |
+
+For incidents, identify whether the failing layer is the application, OpenShift platform, AWS infrastructure, or an IAM boundary. That distinction helps determine the right logs and support path.
+
+---
+
 ## The 7-Stage ROSA Engineering Roadmap
 
 Follow this progressive engineering progression to master enterprise OpenShift on AWS from architecture and pricing reconciliation through Hosted Control Planes, ingress routing, SCC security adaptation, and Day-2 cluster operations.

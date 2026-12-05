@@ -25,6 +25,22 @@ The [roadmap](/roadmap/#ecr) lists every ECR competency and where each is taught
 
 ---
 
+## ECR components at a glance
+
+ECR stores and distributes container images. A registry belongs to an AWS account and Region; repositories organize images; tags and digests identify image versions. Permissions, encryption, and lifecycle rules govern who can pull images and how long they remain available.
+
+| Component | What it does | Change or inspect it when… |
+|---|---|---|
+| **Registry and repository** | The registry is the account-and-Region endpoint; repositories group images for applications or teams. | A workload cannot find an image, or you need to scope access and policies. |
+| **Image, tag, and digest** | An image is the stored artifact; a tag is a human-readable reference, while a digest identifies exact content. | You need reproducible deployments or to investigate a tag that points to unexpected content. |
+| **Authentication and permissions** | IAM and repository policies authorize registry and image operations; workload execution identities commonly authorize pulls. | Pushes or runtime pulls fail with authorization errors. See [image pull failures](/ecr/image-pull-failures/). |
+| **Lifecycle and replication** | Lifecycle policies expire selected images; replication copies images across configured Regions or accounts. | Storage grows, rollback images are at risk, or workloads need images in another Region. |
+| **Encryption and scanning** | Encryption protects stored images; scanning reports known vulnerabilities in image contents. | You need to meet security controls or respond to vulnerability findings. See [encryption](/ecr/encryption-and-security/) and [scanning](/ecr/image-scanning-and-compliance/). |
+
+When a container service cannot start an image, trace the path from the image reference to repository permissions, encryption, and network access. The [pull failure guide](/ecr/image-pull-failures/) walks through those checks.
+
+---
+
 ## The 7-Stage ECR Engineering Roadmap
 
 Follow this progressive engineering progression to master container registry operations, artifact lifecycle governance, vulnerability scanning, and secure software supply chains.

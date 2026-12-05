@@ -29,6 +29,22 @@ The [roadmap](/roadmap/#fargate) lists every Fargate competency and where each i
 
 ---
 
+## Fargate components at a glance
+
+Fargate is a compute option used through services such as ECS, EKS, and AWS Batch. You describe the workload in that service's task or pod specification; Fargate supplies isolated compute, networking, and storage for each workload. The service you use still controls scheduling and deployment.
+
+| Component | What it does | Change or inspect it when… |
+|---|---|---|
+| **Task or pod specification** | Declares containers and their CPU, memory, and runtime settings through ECS, EKS, or Batch. | A workload is rejected, cannot start, or needs different resources. |
+| **Fargate task environment** | Runs the workload in an isolated environment without customer-managed worker instances. | You need to understand the compute boundary or diagnose startup and runtime behavior. |
+| **Task network interface** | Connects the workload to the VPC using the networking model supported by the orchestrator. | The workload cannot reach a dependency or has no route to the required endpoint. |
+| **Ephemeral storage and platform version** | Provide task-local storage and the underlying Fargate runtime version. | You hit storage limits or need to understand runtime capabilities and updates. |
+| **Fargate Spot** | Uses interruptible spare capacity at a lower price, with interruption handling required in the workload. | A workload can tolerate interruption and retry or drain safely. See [Spot coordination](/fargate/spot-drain-coordination/). |
+
+Choose Fargate when you want AWS to manage the worker hosts and your workload fits its supported resource and runtime settings. See [task sizes and limits](/fargate/task-sizes-and-limits/) before sizing a task.
+
+---
+
 ## The 7-Stage Fargate Engineering Roadmap
 
 Follow this progressive engineering progression to master serverless container compute from kernel isolation internals through Spot failure modes and production readiness audits.

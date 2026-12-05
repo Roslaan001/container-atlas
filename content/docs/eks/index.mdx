@@ -20,6 +20,22 @@ The [roadmap](/roadmap/#eks) tracks every EKS competency, prerequisites, and lea
 
 ---
 
+## EKS components at a glance
+
+An EKS application runs through several layers: AWS operates the Kubernetes control plane, worker nodes provide compute, and Kubernetes objects describe and expose workloads. Add-ons and AWS integrations provide networking, storage, identity, and load balancing.
+
+| Component | What it does | Change or inspect it when… |
+|---|---|---|
+| **EKS cluster and control plane** | Provides the Kubernetes API and managed control-plane services for a cluster. | You need to configure cluster access, version upgrades, or control-plane networking. |
+| **Nodes and node pools** | Provide CPU and memory where pods run; managed node groups or Auto Mode can manage provisioning. | Pods remain pending, or workload requirements call for different capacity. |
+| **Pods and workload controllers** | Pods run containers; Deployments, StatefulSets, and Jobs manage their desired lifecycle. | You need to deploy, scale, roll out, or run stateful and one-off workloads. See [workloads](/eks/workloads/). |
+| **Networking and load balancing** | VPC CNI provides pod networking; Kubernetes Services and AWS load-balancing integrations provide discovery and ingress. | Pods cannot communicate, or traffic cannot reach an application. See [networking](/eks/networking-vpc-cni/) and [load balancing](/eks/load-balancing/). |
+| **Add-ons, storage, and identity** | Cluster add-ons extend platform functions; CSI drivers provision storage; Pod Identity connects workloads to IAM permissions. | Pods lack persistent volumes or AWS API access. See [storage](/eks/storage-ebs/) and [Pod Identity](/eks/pod-identity/). |
+
+For a detailed account of what EKS Auto Mode manages for you, see [its component guide](/eks/auto-mode-components/). When diagnosing a problem, identify which layer owns it: Kubernetes workload, node capacity, cluster integration, or AWS networking and IAM.
+
+---
+
 ## The 7-Stage EKS Engineering Roadmap
 
 Follow this progressive engineering progression from Kubernetes foundations through production operations, failure investigations, and Day-2 cluster lifecycle management.
