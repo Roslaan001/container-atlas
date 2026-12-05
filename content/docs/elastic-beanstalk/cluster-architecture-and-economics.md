@@ -18,6 +18,7 @@ atlas:
     - AWS CLI 2.41.2
   competencies:
     - elastic-beanstalk.cluster.architecture-and-costs
+    - elastic-beanstalk.concepts.standard-vs-cluster
   references:
     - title: Beanstalk Cluster concepts and architecture
       url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/beanstalk-cluster-concepts.html

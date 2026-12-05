@@ -34,6 +34,8 @@ atlas:
 
 In [What a container actually is](/foundations/what-is-a-container/) you saw that a container is a process. This lesson covers where that process's files come from: the **image**.
 
+If a workload has already launched and then stops, see [Diagnose common container failures from evidence](/foundations/diagnose-container-failures/).
+
 You need three ideas: **layers**, the **manifest** that lists them, and the **platform** an image is built for. The third one causes one of the most common first-deployment failures on Fargate and Lambda.
 
 ## An image is a stack of layers

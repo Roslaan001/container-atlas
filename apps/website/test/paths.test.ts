@@ -153,12 +153,12 @@ describe('EKS competencies coverage integrity', () => {
 		}
 	});
 
-	test('eks.deploy.auto-first is classified as lab', () => {
+	test('eks.deploy.auto-first retains its lab backing alongside lesson coverage', () => {
 		const pages = pagesByCompetency.get('eks.deploy.auto-first') ?? [];
 		const status = classifyCompetency(pages);
-		assert.equal(status.type, 'lab');
-		assert.equal(status.badge, 'Lab');
 		assert.equal(status.isLabBacked, true);
+		assert.equal(status.isLessonBacked, true);
+		assert.ok(pages.some((page) => page.href === '/eks/auto-mode-first-deployment/' && page.type === 'lab'));
 	});
 
 	test('eks.auto-mode.nodepools is backed by both a dedicated lesson and diagnostic incident', () => {

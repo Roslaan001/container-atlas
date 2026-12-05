@@ -106,11 +106,10 @@ describe('built learning paths HTML validation', () => {
 		assert.match(html, /id="platform"/);
 	});
 
-	test('built paths page renders coverage classification badges', () => {
+	test('built paths page reflects the completed lesson coverage map', () => {
 		const html = readFileSync(pathsHtmlPath, 'utf8');
 		assert.match(html, /class="[^"]*badge--lesson[^"]*"/);
-		assert.match(html, /class="[^"]*badge--lab[^"]*"/);
-		assert.match(html, /class="[^"]*badge--incident[^"]*"/);
+		assert.doesNotMatch(html, /class="[^"]*badge--planned[^"]*"/);
 	});
 
 	test('published EKS lessons are rendered with lesson badge and not planned', () => {
@@ -140,13 +139,13 @@ describe('built learning paths HTML validation', () => {
 		assert.doesNotMatch(nodeMatch[0], /badge--planned/);
 	});
 
-	test('incident-only competencies render with incident badge', () => {
+	test('batch job diagnosis uses its lesson as the primary learning-path page', () => {
 		const html = readFileSync(pathsHtmlPath, 'utf8');
-		const incidentMatch = html.match(/<li[^>]*data-competency="batch\.diagnose\.stuck-jobs"[\s\S]*?<\/li>/);
-		assert.ok(incidentMatch, 'batch.diagnose.stuck-jobs list item found');
-		assert.match(incidentMatch[0], /badge--incident/);
-		assert.match(incidentMatch[0], /Incident-based/);
-		assert.doesNotMatch(incidentMatch[0], /badge--planned/);
+		const batchMatch = html.match(/<li[^>]*data-competency="batch\.diagnose\.stuck-jobs"[\s\S]*?<\/li>/);
+		assert.ok(batchMatch, 'batch.diagnose.stuck-jobs list item found');
+		assert.match(batchMatch[0], /badge--lesson/);
+		assert.match(batchMatch[0], /href="\/batch\/troubleshooting\/"/);
+		assert.doesNotMatch(batchMatch[0], /badge--planned|badge--incident/);
 	});
 });
 

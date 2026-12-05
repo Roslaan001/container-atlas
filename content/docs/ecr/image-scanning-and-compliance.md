@@ -18,6 +18,7 @@ atlas:
     - Amazon EventBridge
   competencies:
     - ecr.security.enhanced-scanning
+    - security.images.scan
   references:
     - title: Image scanning in Amazon ECR
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning.html

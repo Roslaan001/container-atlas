@@ -17,6 +17,7 @@ atlas:
     - AWS CLI 2.41.2
   competencies:
     - elastic-beanstalk.standard.deployment-policies
+    - elastic-beanstalk.deploy.docker
   references:
     - title: Deployment policies and configurations (Elastic Beanstalk)
       url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.rolling-version-deploy.html
