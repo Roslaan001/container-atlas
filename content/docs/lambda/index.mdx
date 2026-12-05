@@ -62,6 +62,8 @@ For a container function, verify the image and handler contract first, then chec
 | **Cost drivers** | Invocation count and duration at the configured memory size, plus options such as provisioned concurrency, ephemeral storage, and data transfer. |
 | **First failure check** | Check function metrics and CloudWatch logs; for missing events, inspect trigger permissions or event source mapping state; for throttles, inspect concurrency. |
 
+For how Lambda connects to image storage, event sources, IAM, and CloudWatch, see [the shared container platform flow](/architecture/container-platform-flow/).
+
 ---
 
 ## The 7-Stage Lambda Container Engineering Roadmap
