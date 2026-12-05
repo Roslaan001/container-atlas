@@ -28,10 +28,12 @@ These objects fit together as a deployment chain: a task definition describes a 
 
 | Component | What it does | Change or inspect it when… |
 |---|---|---|
-| **Task definition** | Versioned recipe for container images, CPU and memory, networking, logging, and IAM roles. | You need to change the image, resources, container settings, or task identity. |
-| **Task** | A running or one-off copy of a task definition. | You need to inspect container status, stop reasons, or exit codes. |
-| **Service** | Maintains a desired number of tasks, replaces failed tasks, and coordinates deployments and load-balancer registration. | You need to change replica count, rollout behavior, or scaling. |
-| **Cluster and capacity** | Groups ECS services and tasks with the compute they use, such as Fargate or EC2 capacity providers. | Tasks cannot be placed, or you need to choose who manages the underlying compute. |
+| **Task definition** | A versioned recipe that describes one or more containers to run together, including their images, CPU and memory, networking, logs, and roles. | You need to change the image, resources, container settings, or task identity. |
+| **Task** | A running copy of a task definition. Its containers start and stop as a unit; a task can run once as a job or be kept running by a service. | You need to inspect container status, stop reasons, or exit codes. |
+| **Service** | A controller that keeps the requested number of tasks running, replaces stopped tasks, coordinates deployments, and can register tasks with a load balancer. | You need to change replica count, rollout behavior, health checks, or scaling. |
+| **Cluster and capacity provider** | A cluster is a logical place to group ECS services and tasks; it is not itself a server. Capacity providers connect a cluster to compute: an EC2 provider scales an associated Auto Scaling group, while Fargate providers supply AWS-managed compute per task. | Tasks cannot be placed, or you need to choose whether you manage EC2 hosts or let Fargate manage them. |
+| **Task role and execution role** | The task role gives application code permission to call AWS APIs. The execution role lets the ECS agent pull images, write logs, and retrieve configured secrets while starting a task. | App calls fail with access denied, or a task fails before the app starts. |
+| **Task networking and load balancer** | In `awsvpc` mode, each task gets a VPC network interface and private IP. A load balancer target group sends incoming traffic to healthy service tasks. | A task cannot reach a dependency, or users cannot reach a healthy service. See [networking](/ecs/networking/). |
 
 For the relationships, task lifecycle, and role distinction, see [the ECS building blocks guide](/ecs/concepts/). For failures, start with [the troubleshooting playbook](/ecs/troubleshooting/).
 
