@@ -29,6 +29,17 @@ The [roadmap](/roadmap/#batch) tracks all AWS Batch competencies across develope
 
 Batch separates the job request from the queue and the compute that runs it. A job definition supplies reusable settings, a job queue holds submitted work, and a compute environment supplies capacity for the scheduler to place jobs on.
 
+```mermaid
+flowchart LR
+  Image[Image in ECR] --> Definition[Job definition]
+  Submit[Submit job using definition] --> Queue[Job queue]
+  Definition --> Submit
+  Queue --> Scheduler[Batch scheduler]
+  Scheduler --> Compute[Compute environment]
+  Compute --> Job[Container job]
+  Job --> Logs[CloudWatch Logs]
+```
+
 | Component | What it does | Change or inspect it when… |
 |---|---|---|
 | **Job definition** | A reusable recipe for a job: container image, command, CPU and memory requests, environment, and retry settings. | You need to change what the job runs or the resources and retry behavior it requests. |
@@ -38,6 +49,15 @@ Batch separates the job request from the queue and the compute that runs it. A j
 | **Compute environment** | The capacity Batch can place jobs on: Fargate, EC2 instances, or ECS Managed Instances, in the configured VPC subnets. | Jobs cannot be placed, or you need different instance types, scaling, GPU, or Spot capacity. |
 | **IAM roles** | The job role grants the application in the container access to AWS APIs. The execution role lets the runtime pull images, write logs, and retrieve secrets. The Batch service role lets Batch manage compute; EC2 environments also need an instance role so their hosts can register with ECS. | A job starts but gets access denied, fails before its container starts, or its EC2 host does not register. |
 | **Job logs** | With the `awslogs` driver configured in the job definition, the container's stdout and stderr are sent to a CloudWatch Logs group and stream. | A job fails without useful output, or you need the application error behind a non-zero exit code. |
+
+### Ownership and operations
+
+| Concern | AWS Batch guidance |
+|---|---|
+| **Who operates it** | AWS runs the scheduler. With managed compute environments, Batch provisions and scales the selected compute; you provide job definitions, queues, and network settings. |
+| **Identity** | The job role is for application code; the execution role is for image pulls, logs, and secrets; Batch and EC2 hosts use separate infrastructure roles. |
+| **Cost drivers** | The underlying Fargate or EC2 compute while jobs run, plus storage, logs, and data transfer. |
+| **First failure check** | Inspect job status and `statusReason`; if it is `RUNNABLE`, check queue priority and compute-environment capacity; if it ran, inspect its CloudWatch log stream. |
 
 The [architecture guide](/batch/architecture/) explains how these components connect through scheduling and the job lifecycle. If a job remains `RUNNABLE`, inspect the queue and compute environment before debugging the container itself; see [troubleshooting](/batch/troubleshooting/).
 

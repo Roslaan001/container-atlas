@@ -29,6 +29,17 @@ The [roadmap](/roadmap/#ecr) lists every ECR competency and where each is taught
 
 ECR stores and distributes container images. A registry belongs to an AWS account and Region; repositories organize images; tags and digests identify image versions. Permissions, encryption, and lifecycle rules govern who can pull images and how long they remain available.
 
+```mermaid
+flowchart LR
+  Build[Build or CI] --> Auth[Registry login]
+  Auth --> Repo[ECR repository]
+  Repo --> Image[Manifest and layers]
+  Image --> Runtime[ECS, EKS, Batch, or Lambda]
+  Upstream[Upstream registry] --> Cache[Pull-through cache]
+  Cache --> Repo
+  Repo --> Replica[Replicated repository]
+```
+
 | Component | What it does | Change or inspect it when… |
 |---|---|---|
 | **Registry and repository** | A private registry is scoped to an AWS account and Region. A repository is a named collection of images inside that registry, with its own settings and policy. | A workload cannot find an image, or you need to scope access and repository configuration. |
@@ -38,6 +49,15 @@ ECR stores and distributes container images. A registry belongs to an AWS accoun
 | **Lifecycle policies and tag immutability** | Lifecycle policies select images for expiration; tag immutability prevents a published tag from being overwritten. | You need to control storage growth or protect deployed and rollback images. See [lifecycle policies](/ecr/lifecycle-policies/). |
 | **Encryption and vulnerability scanning** | Encryption protects images at rest with an AWS-managed or customer-managed KMS key. Scanning checks image contents for known vulnerabilities and reports findings. | You need to meet encryption requirements or investigate vulnerable packages. See [encryption](/ecr/encryption-and-security/) and [scanning](/ecr/image-scanning-and-compliance/). |
 | **Replication and pull-through cache** | Replication copies images to configured accounts or Regions. Pull-through cache keeps a private ECR copy of images fetched from supported upstream registries. | You need images near workloads in other Regions or want to reduce direct dependence on an upstream registry. See [replication](/ecr/cross-region-replication/) and [pull-through cache](/ecr/pull-through-cache/). |
+
+### Ownership and operations
+
+| Concern | ECR guidance |
+|---|---|
+| **Who operates it** | AWS operates the registry service; you configure repositories, policies, retention, and distribution rules. |
+| **Identity** | A caller uses IAM credentials to get a registry login token; IAM and repository policies authorize push, pull, and management actions. Workload execution identities authorize runtime pulls. |
+| **Cost drivers** | Stored image data, cross-Region or internet data transfer, and enabled security or scanning features. |
+| **First failure check** | Separate login authentication from repository authorization, then verify the image tag or digest, KMS access, and network path. |
 
 When a container service cannot start an image, trace the path from the image reference to repository permissions, encryption, and network access. The [pull failure guide](/ecr/image-pull-failures/) walks through those checks.
 
