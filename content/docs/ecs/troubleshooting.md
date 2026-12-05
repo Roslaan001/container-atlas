@@ -169,7 +169,7 @@ else
 fi
 ```
 
-If no stopped task is found, stop here and use the service events or linked incidents; skip the task-specific commands below. For a stopped task, save the exact image URI, stop code, and stopped reason before changing anything. `TaskFailedToStart` means application code did not run; a container exit after startup needs a different investigation.
+If no stopped task is returned, there is no task ARN for the `describe-tasks` commands below. Use the service events to identify the failed task, or compare with the linked incidents; continue this drill when you have a stopped task ARN. For a stopped task, save the exact image URI, stop code, and stopped reason before changing anything. `TaskFailedToStart` means application code did not run; a container exit after startup needs a different investigation.
 
 Read the task definition to identify the pull identity and exact image reference:
 
