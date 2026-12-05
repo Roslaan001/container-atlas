@@ -5,8 +5,8 @@ sidebar:
   order: 3
   label: Moving to ECS
 atlas:
-  type: concept
-  services: [Fargate]
+  type: lesson
+  services: [Elastic Beanstalk, ECS, Fargate]
   status: draft
   last_reviewed: 2026-11-20
   level: advanced

@@ -25,6 +25,46 @@ The [roadmap](/roadmap/#batch) tracks all AWS Batch competencies across develope
 
 ---
 
+## AWS Batch components at a glance
+
+Batch separates the job request from the queue and the compute that runs it. A job definition supplies reusable settings, a job queue holds submitted work, and a compute environment supplies capacity for the scheduler to place jobs on.
+
+```mermaid
+flowchart LR
+  Image[Image in ECR] --> Definition[Job definition]
+  Submit[Submit job using definition] --> Queue[Job queue]
+  Definition --> Submit
+  Queue --> Scheduler[Batch scheduler]
+  Scheduler --> Compute[Compute environment]
+  Compute --> Job[Container job]
+  Job --> Logs[CloudWatch Logs]
+```
+
+| Component | What it does | Change or inspect it when… |
+|---|---|---|
+| **Job definition** | A reusable recipe for a job: container image, command, CPU and memory requests, environment, and retry settings. | You need to change what the job runs or the resources and retry behavior it requests. |
+| **Job** | One submitted run of the container image described by a job definition, with its own parameters, lifecycle state, and logs. | You need to follow a run, find its exit code, or inspect why it is waiting. |
+| **Job queue** | Holds submitted jobs and links them to one or more compute environments in a chosen order. Queue priority affects which queue the scheduler evaluates first. | Jobs wait behind other work, use the wrong compute environment, or need separate priorities. |
+| **AWS Batch scheduler** | The managed scheduler evaluates queued jobs, checks their resource needs, and places runnable jobs on suitable capacity. It is operated by Batch; you configure queues and compute environments around it. | Jobs stay `RUNNABLE`; check queue priority, compute environment order and health, and available capacity. |
+| **Compute environment** | The capacity Batch can place jobs on: Fargate, EC2 instances, or ECS Managed Instances, in the configured VPC subnets. | Jobs cannot be placed, or you need different instance types, scaling, GPU, or Spot capacity. |
+| **IAM roles** | The job role grants the application in the container access to AWS APIs. The execution role lets the runtime pull images, write logs, and retrieve secrets. The Batch service role lets Batch manage compute; EC2 environments also need an instance role so their hosts can register with ECS. | A job starts but gets access denied, fails before its container starts, or its EC2 host does not register. |
+| **Job logs** | With the `awslogs` driver configured in the job definition, the container's stdout and stderr are sent to a CloudWatch Logs group and stream. | A job fails without useful output, or you need the application error behind a non-zero exit code. |
+
+### Ownership and operations
+
+| Concern | AWS Batch guidance |
+|---|---|
+| **Who operates it** | AWS runs the scheduler. With managed compute environments, Batch provisions and scales the selected compute; you provide job definitions, queues, and network settings. |
+| **Identity** | The job role is for application code; the execution role is for image pulls, logs, and secrets; Batch and EC2 hosts use separate infrastructure roles. |
+| **Cost drivers** | The underlying Fargate or EC2 compute while jobs run, plus storage, logs, and data transfer. |
+| **First failure check** | Inspect job status and `statusReason`; if it is `RUNNABLE`, check queue priority and compute-environment capacity; if it ran, inspect its CloudWatch log stream. |
+
+The [architecture guide](/batch/architecture/) explains how these components connect through scheduling and the job lifecycle. If a job remains `RUNNABLE`, inspect the queue and compute environment before debugging the container itself; see [troubleshooting](/batch/troubleshooting/).
+
+For how Batch connects to shared AWS image storage, VPC networking, identity, and logs, see [the shared container platform flow](/architecture/container-platform-flow/).
+
+---
+
 ## The 7-Stage AWS Batch Engineering Roadmap
 
 Follow this progressive engineering progression to master batch container architectures from job scheduling fundamentals through massive array processing, Spot resilience, and distributed HPC workloads.
@@ -127,6 +167,7 @@ Follow this progressive engineering progression to master batch container archit
 |---|---|---|
 | [Architecture & Internals](/batch/architecture/) | Stage 1 (Lesson) | Control plane, compute environments, queues, state machine |
 | [Fargate vs. EC2 in AWS Batch](/batch/fargate-vs-ec2/) | Stage 1 (Lesson) | Sizing limits, GPU requirements, storage caps, trade-offs |
+| [Prepare and follow your first AWS Batch job](/batch/first-job-primer/) | Stage 2 (Lesson) | Job definitions, queues, compute environments, job states, and logs |
 | [Lab: Your first AWS Batch jobs on Fargate](/batch/first-job/) | Stage 2 (Lab) | Provision serverless Batch environment, submit container jobs |
 | [Allocation Strategies](/batch/allocation-strategies/) | Stage 3 (Lesson) | `BEST_FIT_PROGRESSIVE`, Spot allocation strategies, instance picking |
 | [Array Jobs & Dependencies](/batch/array-jobs/) | Stage 3 (Lesson) | Parameter sweeps, `AWS_BATCH_JOB_ARRAY_INDEX`, dependencies |

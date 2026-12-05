@@ -17,6 +17,8 @@ atlas:
     - AWS Batch API 2016-08-10
   competencies:
     - batch.diagnose.playbook
+    - batch.diagnose.stuck-jobs
+    - observability.logs.find
   references:
     - title: Troubleshooting AWS Batch
       url: https://docs.aws.amazon.com/batch/latest/userguide/troubleshooting.html
