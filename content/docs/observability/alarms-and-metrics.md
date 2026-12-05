@@ -20,6 +20,7 @@ atlas:
   competencies:
     - observability.alarms.user-impact
     - observability.metrics.container
+    - observability.events.correlate
   references:
     - title: CloudWatch metrics for your Application Load Balancer
       url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-cloudwatch-metrics.html

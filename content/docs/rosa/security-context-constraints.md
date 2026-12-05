@@ -17,6 +17,7 @@ atlas:
     - kubectl 1.37.0
   competencies:
     - rosa.security.scc
+    - rosa.diagnose.scc-permissions
   references:
     - title: Managing Security Context Constraints in OpenShift
       url: https://docs.openshift.com/container-platform/4.16/authentication/managing-security-context-constraints.html

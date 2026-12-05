@@ -157,6 +157,8 @@ A container you start by hand stays exited. Orchestrators react:
 
 This is why "it exits immediately" looks so different from one platform to another. The [Container exits immediately incident](/incidents/container-exits-immediately/) shows the same failing image on ECS and EKS.
 
+For memory kills, architecture mismatches, and graceful termination, continue with [Diagnose common container failures from evidence](/foundations/diagnose-container-failures/).
+
 ## Check yourself
 
 <details>
