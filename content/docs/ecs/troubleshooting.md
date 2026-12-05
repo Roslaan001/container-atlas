@@ -160,12 +160,16 @@ CLUSTER=my-cluster
 SERVICE=my-service
 TASK_ARN=$(aws ecs list-tasks --cluster "$CLUSTER" --service-name "$SERVICE" \
   --desired-status STOPPED --max-results 1 --query 'taskArns[0]' --output text)
-aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK_ARN" \
-  --query 'tasks[0].[taskArn,stopCode,stoppedReason,taskDefinitionArn,containers[*].[name,image,reason]]' \
-  --output json
+if [[ -z "$TASK_ARN" || "$TASK_ARN" == "None" ]]; then
+  echo "No stopped task found. Inspect the service events or compare with the linked incidents."
+else
+  aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK_ARN" \
+    --query 'tasks[0].[taskArn,stopCode,stoppedReason,taskDefinitionArn,containers[*].[name,image,reason]]' \
+    --output json
+fi
 ```
 
-If the result is `None`, the service has no stopped task in ECS's recent task history. Use the service events to find an affected task or inspect the recorded incidents. For a stopped task, save the exact image URI, stop code, and stopped reason before changing anything. `TaskFailedToStart` means application code did not run; a container exit after startup needs a different investigation.
+If no stopped task is found, stop here and use the service events or linked incidents; skip the task-specific commands below. For a stopped task, save the exact image URI, stop code, and stopped reason before changing anything. `TaskFailedToStart` means application code did not run; a container exit after startup needs a different investigation.
 
 Read the task definition to identify the pull identity and exact image reference:
 
