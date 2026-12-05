@@ -1,0 +1,217 @@
+---
+title: "Lab: build a standard ECS Fargate service"
+description: Define an ECS task and service yourself, connect its Fargate task ENIs to an Application Load Balancer, ship a new image digest, and verify cleanup.
+sidebar:
+  order: 12
+  label: "Lab: standard Fargate service"
+atlas:
+  type: lab
+  services: [ECS, Fargate]
+  status: draft
+  last_reviewed: 2026-12-05
+  level: beginner
+  environment: aws
+  aws_region: eu-west-2
+  competencies:
+    - ecs.concepts.task-definition
+    - ecs.networking.modes
+    - ecs.deploy.rolling-circuit-breaker
+  references:
+    - title: Amazon ECS task definitions
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definitions.html
+    - title: Amazon ECS services
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html
+    - title: Amazon ECS task networking
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-networking.html
+    - title: Application Load Balancer target groups
+      url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html
+    - title: Amazon ECS deployment circuit breaker
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html
+    - title: AWS Fargate pricing
+      url: https://aws.amazon.com/fargate/pricing/
+    - title: Elastic Load Balancing pricing
+      url: https://aws.amazon.com/elasticloadbalancing/pricing/
+    - title: Amazon VPC pricing
+      url: https://aws.amazon.com/vpc/pricing/
+  known_limitations:
+    - The CloudFormation template and scripts have not been run in AWS. The page is a draft and makes no claim that the deployment or cleanup has been verified.
+    - The stack uses two public subnets for the internet-facing load balancer and assigns a public IP to each Fargate task so tasks can pull from ECR Public without a NAT gateway. The task security group accepts application traffic only from the load balancer security group.
+  lab:
+    tier: aws
+    prerequisites:
+      - AWS CLI v2 or AWS CloudShell, with the CloudFormation, ECS, EC2, Elastic Load Balancing, IAM, and CloudWatch Logs permissions listed below
+      - A sandbox AWS account and a Region with at least two Availability Zones; the estimate is for eu-west-2
+      - Bash and curl, or AWS CloudShell
+      - Read the ECS concepts lesson and before-your-first-lab guide
+    duration_minutes: 60
+    cost:
+      estimate: Plan for about US$0.08 for one hour of use in eu-west-2. This is a planning estimate from the repository price snapshot, not a measured bill; actual cost depends on load balancer capacity, deployment overlap, Region, and cleanup time.
+      hourly_if_left_running_usd: 0.07
+      region: eu-west-2
+      priced_on: 2026-11-21
+      drivers:
+        - Application Load Balancer at about US$0.02646 per hour, plus load balancer capacity units
+        - At least two public IPv4 addresses for the load balancer, and one for the running task, at about US$0.005 per address-hour
+        - One Fargate task with 0.25 vCPU and 0.5 GB at about US$0.014 per hour; a rolling deployment can briefly run a second task
+        - CloudWatch Logs ingestion and storage; the log group expires after one day
+    permissions:
+      - CloudFormation, to create, update and delete the stack
+      - IAM, to create the task execution role and pass it to ECS (iam:CreateRole, iam:AttachRolePolicy, iam:PassRole)
+      - IAM iam:CreateServiceLinkedRole if the ECS or Elastic Load Balancing service-linked role does not already exist in the account
+      - Amazon ECS, to create and inspect the cluster, task definition, service and deployments
+      - EC2, to create the VPC, subnets, internet gateway, route table and security groups
+      - Elastic Load Balancing, to create and inspect the Application Load Balancer, listener and target group
+      - CloudWatch Logs, to read the task log group and streams
+    resources:
+      - "From the stack: a VPC with two public subnets in separate Availability Zones, an internet gateway, route table, two security groups, an ECS cluster, a task execution role, a one-day CloudWatch log group, an Application Load Balancer, listener, target group, task definition and ECS service"
+      - "Created once per account if missing: the ECS and Elastic Load Balancing service-linked roles (no hourly charge)"
+    cleanup:
+      automated: true
+      verify_command: ./verify-cleanup.sh
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+This lab walks through a **regular Amazon ECS service on AWS Fargate**. You define the task definition, cluster, service, network configuration, security groups, load balancer target group and listener in CloudFormation. That lets you see how ECS connects a long-running task to a VPC and an Application Load Balancer.
+
+The service is intentionally small: one nginx task, 0.25 vCPU and 0.5 GB of memory. The service keeps one task running and uses the ECS deployment circuit breaker. The CloudFormation stack creates everything in the resource inventory above.
+
+**You will:**
+
+1. deploy a standard ECS task definition and service,
+2. trace an ALB request through its target group to a Fargate task ENI,
+3. update the service by changing the image digest and observe the rolling deployment,
+4. remove the stack and confirm that the resources are gone.
+
+<Aside type="caution" title="Draft lab — review before running">
+This lab and its scripts have not been run in AWS. Review the CloudFormation template, permissions and cost estimate before using it. Do not use a production account. If a deployment or cleanup fails, stop and inspect CloudFormation Events before retrying.
+</Aside>
+
+The sample service and its load balancer are internet-facing over **HTTP**. Use only the public nginx sample; do not put private data, credentials or a real application behind this lab's listener.
+
+## Before you start
+
+- Read [the lab safety standard](/about/lab-safety/) and [before your first AWS container lab](/foundations/first-aws-container-lab/). Use a dedicated sandbox account, not production, and confirm the account and Region before creating resources.
+- Read [Task definitions, tasks, services and clusters](/ecs/concepts/) and the [ECS networking guide](/ecs/networking/). In particular, understand the difference between a task execution role and a task role, and why Fargate uses `awsvpc` networking.
+- Check your account's VPC quota. The lab creates one VPC, and the [lab safety guide](/about/lab-safety/) explains what to do if a Region is near its quota.
+- Review the cost estimate above. The ALB and its public IPv4 addresses keep charging while the stack exists. Delete the stack when you finish.
+- Get the files: download [`ecs-standard-fargate-service.tar.gz`](/lab-files/ecs-standard-fargate-service.tar.gz), or in a terminal run `curl -sSL https://container-atlas.abdulsomad005.workers.dev/lab-files/ecs-standard-fargate-service.tar.gz | tar xz && cd ecs-standard-fargate-service`. The archive contains the files from `labs/ecs-standard-fargate-service/`. If you cloned the repository instead, change into that folder before running the commands.
+- Set the Region used for the estimate:
+
+  ```bash
+  export AWS_REGION=eu-west-2
+  ```
+
+## Architecture
+
+```text
+Internet
+   │ HTTP :80
+   ▼
+┌─────────────────────────────┐
+│ Application Load Balancer   │  public subnets in two AZs
+└─────────────┬───────────────┘
+              │ HTTP :80; target type ip
+              ▼
+       ┌─────────────────┐
+       │ Fargate task ENI │  public IP for image pulls
+       │ nginx :80        │  task security group allows
+       └─────────────────┘  inbound only from the ALB SG
+```
+
+There is no NAT gateway. The ALB is public, while the task's security group accepts port 80 only from the ALB security group. The task has a public IP so it can pull the public image without a NAT gateway; its security group does not allow clients to bypass the ALB and connect directly to the task.
+
+## Deploy and inspect the service
+
+<Steps>
+
+1. The default image is nginx 1.29.8 pinned by digest. Deploy the stack, which creates the network, cluster, role, task definition and service:
+
+   ```bash
+   aws cloudformation deploy --stack-name atlas-lab-ecs-standard --template-file stack.yaml \
+     --capabilities CAPABILITY_IAM \
+     --tags project=container-atlas lab=ecs-standard-fargate-service
+   ```
+
+2. Read the outputs and wait for the service to become stable:
+
+   ```bash
+   out() {
+     aws cloudformation describe-stacks --stack-name atlas-lab-ecs-standard \
+       --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue | [0]" --output text
+   }
+   CLUSTER=$(out ClusterName)
+   SERVICE=$(out ServiceName)
+   DNS=$(out LoadBalancerDnsName)
+   TARGET_GROUP=$(out TargetGroupArn)
+   TASK_SG=$(out TaskSecurityGroupId)
+
+   aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+   ENDPOINT="http://$DNS"
+   curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 5 "$ENDPOINT/"
+   ```
+
+3. Inspect the service deployment, the target health and the task definition:
+
+   ```bash
+   aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
+     --query 'services[0].[status,desiredCount,runningCount,deployments[*].[status,rolloutState,taskDefinition]]' \
+     --output table
+   aws elbv2 describe-target-health --target-group-arn "$TARGET_GROUP" \
+     --query 'TargetHealthDescriptions[*].[Target.Id,TargetHealth.State,TargetHealth.Reason]' --output table
+   aws ecs describe-task-definition --task-definition atlas-lab-ecs-standard \
+     --query 'taskDefinition.[family,revision,cpu,memory,networkMode,executionRoleArn]' --output table
+   aws ec2 describe-network-interfaces --filters Name=group-id,Values="$TASK_SG" \
+     --query 'NetworkInterfaces[*].[PrivateIpAddress,Association.PublicIp,Status]' --output table
+   ```
+
+   Find the task's ENI in the service security group. Compare its security group with the load balancer's security group: the task's inbound rule names the ALB security group as its source. The target group uses target type `ip` because Fargate tasks in `awsvpc` mode register their task IP addresses.
+
+</Steps>
+
+## Update the service
+
+The task definition is a versioned blueprint. Updating the `Image` parameter causes CloudFormation to register a new task definition revision and update the ECS service to use it. The circuit breaker is enabled with rollback on a failed deployment.
+
+The second nginx image is pinned to an immutable digest as well:
+
+```bash
+V2=public.ecr.aws/nginx/nginx@sha256:991f8a1a4e934b6054dce54482f57b3b1e63f56b8471d5b808d927aaeed91d2e
+aws cloudformation deploy --stack-name atlas-lab-ecs-standard --template-file stack.yaml \
+  --capabilities CAPABILITY_IAM --parameter-overrides "Image=$V2" \
+  --tags project=container-atlas lab=ecs-standard-fargate-service
+aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 5 "$ENDPOINT/"
+```
+
+While the deployment runs, inspect the ECS service's recent events and deployment list. After it stabilizes, run `curl -I "$ENDPOINT/"` to inspect the server header. In the ECS console, compare the active and previous task definition revisions and note which digest each revision uses.
+
+**Checkpoint:** explain how changing the task definition produces a new service deployment; what `minimumHealthyPercent: 100` and `maximumPercent: 200` permit during replacement; what the ALB health check proves; and why the task does not accept inbound traffic directly from the internet.
+
+## Clean up and verify
+
+The stack owns the ECS service, so CloudFormation removes the service and waits for its tasks to drain before it removes the target group, load balancer and VPC. Run:
+
+```bash
+./cleanup.sh
+./verify-cleanup.sh
+```
+
+The verification script is read-only. It checks the CloudFormation stack, ECS cluster, load balancer, target group, tagged VPC, log group and active task definitions. A failed AWS read is reported as a failed check, not as proof that a resource is gone. ECS may retain a deregistered task definition revision; it cannot run and has no hourly charge.
+
+If stack deletion fails, open **CloudFormation → Stacks → atlas-lab-ecs-standard → Events** and inspect the first `DELETE_FAILED` event. Correct the named dependency and run `./cleanup.sh` again. Do not manually delete stack resources while CloudFormation is still deleting them.
+
+### If deployment or cleanup fails
+
+CloudFormation Events identify the resource that failed and whether the stack completed rollback. If deployment ends in `ROLLBACK_COMPLETE`, check that no lab VPC or load balancer remains with `./verify-cleanup.sh`; then you can start again. If it ends in `ROLLBACK_FAILED` or deletion ends in `DELETE_FAILED`, do not redeploy over it. Inspect the failed resource in the service console and resolve the dependency before retrying cleanup.
+
+If CloudFormation cannot delete the stack and the resources need manual removal, use the inventory above and remove dependencies in this order: set the ECS service desired count to zero, wait for its tasks to stop, then delete the service; remove its ALB listener, target group and load balancer; delete the log group and ECS cluster; then detach the internet gateway and remove the route table associations, subnets, route table, security groups and VPC. Delete the task execution role after the service is gone. Check **Resource Groups & Tag Editor** in the lab Region for resources tagged `lab=ecs-standard-fargate-service`, and run the read-only verification script after cleanup. A VPC deletion error usually means an ENI or load balancer still exists; check again after the service and ALB finish deleting.
+
+## What this lab teaches
+
+- A task definition specifies the image, size, execution role, logs and network mode; an ECS service keeps a desired number of those tasks running.
+- Fargate tasks use `awsvpc`: each task gets a VPC network interface and security groups. The load balancer forwards traffic to the task IP registered in the target group.
+- The task execution role lets ECS pull the image and send logs. It is not an application task role.
+- A rolling update uses health checks to decide whether the replacement tasks can receive traffic; the deployment circuit breaker can roll back if a deployment cannot stabilize.
+
+For the more automated deployment, compare this with [your first deployment using ECS Express Mode](/ecs/express-first-deployment/). Continue with [ECS deployments and circuit breakers](/ecs/deployments/) and [ECS troubleshooting](/ecs/troubleshooting/).
