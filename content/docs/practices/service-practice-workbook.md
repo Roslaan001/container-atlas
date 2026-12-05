@@ -86,11 +86,11 @@ Remember that **ECR stores images**, while ECS, EKS, Lambda, Batch and Elastic B
 
 For each AWS activity, use a sandbox account, follow the lab's listed permissions and cost estimate, and run its cleanup verification. Do not copy an `aws-verified` label from this table as a substitute for checking the page's current status and review date.
 
-### What this workbook cannot yet give you
+### Where guided AWS practice is still missing
 
-The available exercises do **not** provide the same hands-on depth for every service:
+The repository does **not** provide the same guided AWS practice for every service. In particular, **this PR does not add** a step-by-step deployment exercise for an ordinary ECS service on Fargate:
 
-- Fargate's AWS lab runs standalone tasks; ECS Express Mode creates a service but abstracts much of the ordinary ECS service configuration. There is no published, reviewed AWS-account lab here for building a standard ECS Fargate service from its task definition, cluster, service, networking and load balancer pieces. The managed [private ECS sandbox](/sandbox/ecs-private-service/) is a separate draft experience.
+- The existing Fargate task exercise runs standalone tasks. The ECS Express Mode exercise creates a service but abstracts much of the standard ECS configuration. Neither walks through creating a task definition and service, connecting VPC networking and a load balancer, and verifying cleanup as one guided project. The managed [private ECS sandbox](/sandbox/ecs-private-service/) is a separate draft experience.
 - The ROSA lab deploys into an existing cluster; it does not teach cluster creation or its full cost and access setup.
 - The ECR-to-ECS release workflow is a draft practice, and the ECR and ROSA lab pages are also marked draft. Treat them as material for review, not verified lab runs.
 
