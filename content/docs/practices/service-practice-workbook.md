@@ -28,7 +28,7 @@ atlas:
       url: https://docs.aws.amazon.com/rosa/latest/userguide/what-is-rosa.html
   known_limitations:
     - This workbook links to the labs and lessons present in the repository. Lab availability and verification status can change; check each lab page and the generated Labs list before starting.
-    - Exercises do not replace the integrated project that should follow this practice. Several AWS services have no self-contained lab in the repository, and the ROSA lab requires an existing cluster.
+    - Exercises do not replace the integrated project that should follow this practice. The ROSA lab deploys into an existing cluster and does not guide cluster creation.
 ---
 
 This workbook helps you practise the **choices and operating differences** across AWS container services. It uses existing lessons and labs; it does not assume you have access to every service or ask you to create resources just to complete a comparison.
@@ -83,7 +83,6 @@ Remember that **ECR stores images**, while ECS, EKS, Lambda, Batch and Elastic B
 | Run work that starts and finishes | [First AWS Batch jobs on Fargate](/batch/first-job/) — AWS-verified lab | Job state sequence, retry or array-job result, and cleanup check. |
 | Compare managed application platforms | [Beanstalk Standard](/elastic-beanstalk/standard-first-environment/) and [Beanstalk Cluster](/elastic-beanstalk/cluster-first-environment/) labs — AWS-verified | What each environment created, what it hides, release behavior, and what continues to cost while resources remain. |
 | Try OpenShift on AWS | [First ROSA application](/rosa/first-application-lab/) — draft lab; requires an existing ROSA cluster | Project/namespace, route, application response, and cleanup result. |
-| Try an ordinary private ECS service or Lambda container in a managed sandbox | [Private ECS service](/sandbox/ecs-private-service/) and [Lambda container](/sandbox/lambda-container/) — hosted sandbox, draft | How you reached the workload and which access boundary controlled it. |
 
 For each AWS activity, use a sandbox account, follow the lab's listed permissions and cost estimate, and run its cleanup verification. Do not copy an `aws-verified` label from this table as a substitute for checking the page's current status and review date.
 
