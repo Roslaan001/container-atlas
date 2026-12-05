@@ -7,14 +7,15 @@ sidebar:
 atlas:
   type: lab
   services: [Fargate]
-  status: draft
-  last_reviewed: 2026-11-26
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-02
   level: beginner
   environment: aws
   aws_region: eu-west-2
   tested_with:
     - AWS account in eu-west-2, AWS CLI 2.41.2, and public ECR Busybox 1.36
-    - Two end-to-end runs of both Fargate task sizes, including stack deletion and cleanup verification
+    - Four end-to-end runs of both Fargate task sizes, including task definition sizing, private IP inspection, stack deletion and cleanup verification
   competencies:
     - fargate.sizing.task-sizes
     - fargate.storage.ephemeral
@@ -27,7 +28,7 @@ atlas:
     - title: AWS Fargate pricing
       url: https://aws.amazon.com/fargate/pricing/
   known_limitations:
-    - Two end-to-end AWS runs completed in eu-west-2 on 2026-11-26; the lab has not been independently reviewed or repeated in another environment.
+    - All four AWS runs completed in eu-west-2. The task's reported processor model identifies its underlying host and does not expose the task's allocated vCPU count; use the task definition's CPU and memory values for the provisioned Fargate shape.
     - The cost estimate uses the AWS Price List snapshot for eu-west-2 dated 2026-11-21.
   lab:
     tier: aws
@@ -70,8 +71,8 @@ Fargate runs each task on AWS-managed compute. You choose a supported task-level
 3. run a 0.5 vCPU / 1 GB task and compare its definition,
 4. stop both tasks, delete the stack and verify cleanup.
 
-<Aside type="caution" title="Draft lab">
-Run this in a sandbox account. This lab has passed two end-to-end AWS runs, but has not been independently reviewed. Read the [lab safety standard](/about/lab-safety/) first.
+<Aside type="caution" title="Use a sandbox account">
+This lab creates a VPC and runs two short Fargate tasks. Read the [lab safety standard](/about/lab-safety/) and use a sandbox account.
 </Aside>
 
 ## Before you start
@@ -110,6 +111,8 @@ aws ecs wait tasks-stopped --cluster atlas-lab-fargate --tasks "$TASK"
 aws ecs describe-tasks --cluster atlas-lab-fargate --tasks "$TASK" \
   --query 'tasks[0].[lastStatus,stopCode,containers[0].exitCode,containers[0].networkInterfaces[0].privateIpv4Address]' \
   --output table
+aws ecs describe-task-definition --task-definition atlas-lab-fargate-small \
+  --query 'taskDefinition.[cpu,memory,networkMode]' --output table
 ```
 
 Read the task log stream in `/container-atlas/fargate-lab`. It prints the filesystem available under `/tmp`. Fargate tasks also receive an elastic network interface; `awsvpc` is required for Fargate.
@@ -118,7 +121,14 @@ Confirm each task reaches `STOPPED` with container exit code `0` before continui
 
 ## Step 3: run the larger task
 
-Repeat the command with `--task-definition atlas-lab-fargate-large`. Compare the task-level `cpu` and `memory` values and the billed Fargate resources. Both tasks run sequentially and stop on their own.
+Repeat the command with `--task-definition atlas-lab-fargate-large`, and query that definition:
+
+```bash
+aws ecs describe-task-definition --task-definition atlas-lab-fargate-large \
+  --query 'taskDefinition.[cpu,memory,networkMode]' --output table
+```
+
+Compare the task-level `cpu` and `memory` values with the supported Fargate shapes and pricing. The first task requests 256 CPU units / 512 MiB; the second requests 512 CPU units / 1,024 MiB. Both tasks run sequentially and stop on their own.
 
 ## Step 4: clean up
 

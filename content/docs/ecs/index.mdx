@@ -49,6 +49,7 @@ Follow this progressive engineering progression from fundamental architecture th
 - **Practical lab**:
   - [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) — Launch a real AWS deployment running on Fargate with active ALB routing and verified public HTTP 200 responses (~US$0.10, ~15 minutes).
   - [Shared Ingress with Amazon ECS Gateway](/ecs/gateway-shared-ingress/) — Share a single Application Load Balancer across multiple independent microservices using Amazon ECS Gateway and host-based routing (~US$0.15, ~20 minutes).
+  - [Practice: release an ECR image to ECS Express Mode](/ecs/ecr-to-express-release/) — Connect image build, private ECR publishing, digest-based deployment, rollout verification, rollback, and cleanup.
 - **Evidence of completion**: Verified HTTP 200 response from a live Application Load Balancer endpoint backed by healthy ECS tasks.
 - **Observable capability**: You can provision an ECS cluster, register a task definition, and configure a public-facing service behind an ALB using either the AWS CLI or CloudFormation.
 - **What comes next**: Configuring production networking, rolling deployments, and capacity scaling in [Stage 3: Operate](#stage-3-operate--networking-deployments-and-capacity).
@@ -134,6 +135,7 @@ Follow this progressive engineering progression from fundamental architecture th
 | [Architecture & internals](/ecs/architecture/) | Stage 1 (Understand) | Control plane vs data plane, Service Scheduler loop, launch types |
 | [Understand a first service with ECS Express Mode](/ecs/express-mode-primer/) | Stage 2 (Understand) | Request path, managed resources, health, rollout, and cleanup |
 | [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) | Stage 2 (Build) | Hands-on lab: real AWS deployment, ALB routing, public verification |
+| [Practice: release an ECR image to ECS Express Mode](/ecs/ecr-to-express-release/) | Stage 2 (Build) | End-to-end private image release, canary rollout, rollback, and cleanup |
 | [Shared Ingress with Amazon ECS Gateway](/ecs/gateway-shared-ingress/) | Stage 2 (Build) | Hands-on lab: share one ALB across multiple microservices with ECS Gateway |
 | [Networking & Service Discovery](/ecs/networking/) | Stage 3 (Operate) | `awsvpc`, ENI trunking, AWS Cloud Map private DNS, ALB/NLB target groups |
 | [Deployments & Circuit Breakers](/ecs/deployments/) | Stage 3 (Operate) | Rolling updates, minimum healthy percent math, automated circuit breaker rollback |
