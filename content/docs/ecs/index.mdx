@@ -22,6 +22,46 @@ The [roadmap](/roadmap/#ecs) tracks every ECS competency, prerequisites, and lea
 
 ---
 
+## ECS components at a glance
+
+These objects fit together as a deployment chain: a task definition describes a workload, tasks run it, a service keeps long-running tasks healthy, and a cluster groups services and their compute capacity.
+
+```mermaid
+flowchart LR
+  ECR[Image in ECR] --> TD[Task definition]
+  TD --> Service[ECS service]
+  Service --> Scheduler[ECS scheduler]
+  Scheduler --> Task[Task: one or more containers]
+  Capacity[EC2 Auto Scaling group or Fargate] --> Task
+  Client[Client] --> LB[Load balancer]
+  LB --> Task
+```
+
+| Component | What it does | Change or inspect it when… |
+|---|---|---|
+| **Task definition** | A versioned recipe that describes one or more containers to run together, including their images, CPU and memory, networking, logs, and roles. | You need to change the image, resources, container settings, or task identity. |
+| **Task** | A running copy of a task definition. Its containers start and stop as a unit; a task can run once as a job or be kept running by a service. | You need to inspect container status, stop reasons, or exit codes. |
+| **Service** | A controller that keeps the requested number of tasks running, replaces stopped tasks, coordinates deployments, and can register tasks with a load balancer. | You need to change replica count, rollout behavior, health checks, or scaling. |
+| **Cluster and capacity provider** | A cluster is a logical place to group ECS services and tasks; it is not itself a server. Capacity providers connect a cluster to compute: an EC2 provider scales an associated Auto Scaling group, while Fargate providers supply AWS-managed compute per task. | Tasks cannot be placed, or you need to choose whether you manage EC2 hosts or let Fargate manage them. |
+| **ECS scheduler and agent** | The ECS service scheduler places tasks to meet a service's desired count. On EC2, the ECS agent runs on each container instance, starts and monitors tasks, and reports status; AWS manages the host-side runtime on Fargate. | Tasks cannot be placed, an EC2 instance fails to register, or ECS and container status do not agree. |
+| **Task role and execution role** | The task role gives application code permission to call AWS APIs. The execution role lets the ECS agent pull images, write logs, and retrieve configured secrets while starting a task. | App calls fail with access denied, or a task fails before the app starts. |
+| **Task networking, service discovery, and load balancer** | In `awsvpc` mode, each task gets a VPC network interface and private IP. AWS Cloud Map can give services discoverable DNS names; a load balancer target group routes external traffic to healthy service tasks. | A task cannot reach a dependency, another service cannot find it, or users cannot reach it. See [networking](/ecs/networking/). |
+
+### Ownership and operations
+
+| Concern | ECS guidance |
+|---|---|
+| **Who operates it** | AWS operates the ECS control plane. With EC2 capacity, you manage the Auto Scaling group and instance configuration; with Fargate, AWS manages the worker hosts. |
+| **Identity** | The task role is for application calls; the execution role is for image pulls, logs, and startup secrets. EC2 container instances also need an instance role. |
+| **Cost drivers** | EC2 instance-hours and attached storage, or Fargate CPU, memory, and storage duration; add load balancer and data-transfer costs where used. |
+| **First failure check** | Read ECS service events and task stop reasons, then check container logs and whether the selected capacity has room. |
+
+For the relationships, task lifecycle, and role distinction, see [the ECS building blocks guide](/ecs/concepts/). For failures, start with [the troubleshooting playbook](/ecs/troubleshooting/).
+
+For how ECS connects to shared AWS networking, image storage, identity, and logs, see [the shared container platform flow](/architecture/container-platform-flow/).
+
+---
+
 ## The 7-Stage ECS Engineering Roadmap
 
 Follow this progressive engineering progression from fundamental architecture through production operations, simulated failure modes, and security hardening.

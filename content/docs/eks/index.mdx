@@ -20,6 +20,45 @@ The [roadmap](/roadmap/#eks) tracks every EKS competency, prerequisites, and lea
 
 ---
 
+## EKS components at a glance
+
+An EKS application runs through several layers: AWS operates the Kubernetes control plane, worker nodes provide compute, and Kubernetes objects describe and expose workloads. Add-ons and AWS integrations provide networking, storage, identity, and load balancing.
+
+```mermaid
+flowchart LR
+  User[User or kubectl] --> API[Kubernetes API server]
+  API --> Scheduler[Scheduler and controllers]
+  Scheduler --> Pod[Pod]
+  Node[EC2 node, Auto Mode node, or Fargate] --> Pod
+  Client[Client traffic] --> LB[Load balancer or ingress]
+  LB --> Svc[Kubernetes Service]
+  Svc --> Pod
+```
+
+| Component | What it does | Change or inspect it when… |
+|---|---|---|
+| **EKS cluster and control plane** | AWS runs the Kubernetes API server and control-plane services. The API server accepts requests, etcd stores cluster state, the scheduler assigns Pods to nodes, and controllers reconcile the desired state. | You need to configure cluster access, version upgrades, or control-plane networking. |
+| **Nodes and node pools** | A node is a worker machine registered with Kubernetes. It is usually an EC2 instance from a managed or self-managed node group, or one provisioned by Auto Mode. With a Fargate profile, EKS runs each matching Pod in Fargate-managed compute; it appears as a node in Kubernetes, but you do not manage an EC2 host for it. | Pods remain pending, or workload requirements call for different compute. Choose EC2-backed nodes when you need node-level control or features such as DaemonSets; use Fargate for matching Pods when you want AWS to manage the worker host. See [Fargate on EKS](/fargate/). |
+| **Pods and workload controllers** | A Pod is Kubernetes’ smallest deployable unit. It contains one or more containers that share the Pod’s network identity and can share mounted storage. Kubernetes schedules Pods onto nodes; Deployments, StatefulSets, and Jobs create and replace Pods to match the workload you describe. | You need to deploy or scale an application, inspect a container, or diagnose why a Pod is pending or unhealthy. See [workloads](/eks/workloads/). |
+| **Networking and load balancing** | VPC CNI gives Pods VPC addresses. CoreDNS resolves in-cluster service names. A Kubernetes Service gives a changing set of Pods a stable address; AWS load-balancing integrations can expose a Service or Ingress externally. | Pods cannot communicate, names do not resolve, or traffic cannot reach an application. See [networking](/eks/networking-vpc-cni/) and [load balancing](/eks/load-balancing/). |
+| **Cluster add-ons** | In a standard cluster, CoreDNS resolves service names, `kube-proxy` handles Service traffic rules, and the VPC CNI assigns Pod networking. Auto Mode provides several of these functions as managed node services instead of pods in `kube-system`. | A platform function is missing, degraded, or conflicts with an add-on you installed. See [Auto Mode components](/eks/auto-mode-components/). |
+| **Storage and workload identity** | A CSI driver connects Kubernetes volume requests to storage; an EBS `StorageClass` selects the EBS provisioner. Auto Mode uses its own EBS CSI driver. Pod Identity links a Kubernetes service account to an IAM role for AWS API access. | Pods cannot mount a volume or receive AWS API permissions. See [storage](/eks/storage-ebs/) and [Pod Identity](/eks/pod-identity/). |
+
+### Ownership and operations
+
+| Concern | EKS guidance |
+|---|---|
+| **Who operates it** | AWS operates the control plane. Compute may be customer-managed EC2, provisioned through Auto Mode, or AWS-managed Fargate for matching Pods. |
+| **Identity** | IAM access entries and Kubernetes RBAC control cluster access; node roles serve nodes; Pod Identity grants AWS permissions to application service accounts. |
+| **Cost drivers** | Cluster fee, EC2 or Fargate compute, persistent volumes, and load balancers. |
+| **First failure check** | Start with `kubectl get pods,nodes` and `kubectl describe pod` events; then check node capacity, add-on health, and AWS-side networking or IAM. |
+
+For a detailed account of what EKS Auto Mode manages for you, see [its component guide](/eks/auto-mode-components/). When diagnosing a problem, identify which layer owns it: Kubernetes workload, node capacity, cluster integration, or AWS networking and IAM.
+
+For how EKS connects to shared AWS networking, image storage, identity, and logs, see [the shared container platform flow](/architecture/container-platform-flow/).
+
+---
+
 ## The 7-Stage EKS Engineering Roadmap
 
 Follow this progressive engineering progression from Kubernetes foundations through production operations, failure investigations, and Day-2 cluster lifecycle management.

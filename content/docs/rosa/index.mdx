@@ -23,6 +23,48 @@ The [roadmap](/roadmap/#rosa) tracks all ROSA competencies across developer, Dev
 
 ---
 
+## ROSA components at a glance
+
+ROSA combines the OpenShift application platform with AWS-managed infrastructure and a shared AWS and Red Hat support model. A cluster has a control plane, worker capacity, and platform operators; applications use Kubernetes workloads plus OpenShift services such as Routes and Security Context Constraints.
+
+```mermaid
+flowchart LR
+  Dev[Developer or oc] --> API[ROSA control plane: HCP or Classic]
+  API --> Scheduler[Scheduler and operators]
+  Scheduler --> Node[Worker EC2 nodes]
+  Node --> Pod[Application Pods]
+  Client[Client] --> NLB[AWS load balancer]
+  NLB --> Router[OpenShift router]
+  Router --> Route[Route and Service]
+  Route --> Pod
+```
+
+| Component | What it does | Change or inspect it when… |
+|---|---|---|
+| **Control plane** | Runs the Kubernetes API, stores cluster state, and coordinates scheduling and controllers. HCP hosts it in AWS and Red Hat managed infrastructure; Classic runs dedicated control-plane EC2 instances in your account. | You are choosing the architecture, planning cost, or diagnosing cluster-level health. See [HCP and Classic architecture](/rosa/architecture-hcp/). |
+| **Worker nodes and machine pools** | Worker nodes are EC2 instances in your VPC that provide CPU and memory for application Pods. Machine pools define and scale groups of those workers. Classic also has dedicated infrastructure nodes; HCP keeps the control plane outside your account. | Pods cannot be scheduled, or workloads need different capacity. |
+| **Pods and workload controllers** | A Pod is the smallest deployable unit and contains one or more containers. Deployments keep a chosen number of interchangeable Pods running; StatefulSets manage Pods that need stable identity or storage. | You are deploying, scaling, or debugging a container that is pending or unhealthy. |
+| **Projects and Services** | A project is an OpenShift namespace for grouping and isolating application resources. A Kubernetes Service gives changing Pods a stable in-cluster address and DNS name. | You are organizing workloads or debugging service discovery and traffic between Pods. |
+| **Cluster Operators** | Operators are controllers that install and maintain OpenShift platform capabilities, such as networking, storage, and ingress. | A platform capability is degraded or cluster updates are blocked. |
+| **Cluster networking and storage** | The cluster network connects Pods and Services; VPC subnets and security groups connect cluster nodes to AWS and to the hosted control plane when using HCP. CSI drivers connect persistent-volume claims to AWS storage such as EBS. | Pods cannot communicate, nodes cannot reach required endpoints, or a volume will not mount. |
+| **Routes and ingress** | A Route maps a hostname to a Service. The Ingress Operator runs router Pods, and AWS load-balancing resources direct external traffic to those routers. | An application works inside the cluster but is unreachable externally. See [ingress and Routes](/rosa/ingress-and-routes/). |
+| **STS roles and security constraints** | STS/OIDC links IAM roles to OpenShift service accounts so platform operators can call only their permitted AWS APIs. Security Context Constraints (SCCs) control Pod permissions such as allowed UID and privilege settings. | AWS permissions are denied or a Pod is rejected for its UID or security context. See [SCCs](/rosa/security-context-constraints/). |
+
+For incidents, identify whether the failing layer is the application, OpenShift platform, AWS infrastructure, or an IAM boundary. That distinction helps determine the right logs and support path.
+
+### Ownership and operations
+
+| Concern | ROSA guidance |
+|---|---|
+| **Who operates it** | AWS and Red Hat operate the ROSA service and control plane. You operate application workloads, configure the VPC, and pay for worker compute; Classic also runs control-plane and infrastructure EC2 instances in your account. |
+| **Identity** | STS roles linked through OIDC grant scoped AWS permissions to cluster operators and service accounts; Kubernetes RBAC controls access inside the cluster. |
+| **Cost drivers** | ROSA service fees, worker EC2 compute and storage, load balancers, networking, and—on Classic—control-plane and infrastructure instances. |
+| **First failure check** | Check `oc get co`, Pod events, and router health. For a denied Pod, inspect the SCC and assigned UID; for AWS access failures, inspect the operator's STS role. |
+
+For how ROSA connects to shared AWS networking, IAM, ingress, and observability, see [the shared container platform flow](/architecture/container-platform-flow/).
+
+---
+
 ## The 7-Stage ROSA Engineering Roadmap
 
 Follow this progressive engineering progression to master enterprise OpenShift on AWS from architecture and pricing reconciliation through Hosted Control Planes, ingress routing, SCC security adaptation, and Day-2 cluster operations.

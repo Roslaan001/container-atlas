@@ -29,6 +29,42 @@ The [roadmap](/roadmap/#fargate) lists every Fargate competency and where each i
 
 ---
 
+## Fargate components at a glance
+
+Fargate is a compute option used through services such as ECS, EKS, and AWS Batch. You describe the workload in that service's task or pod specification; Fargate supplies isolated compute, networking, and storage for each workload. The service you use still controls scheduling and deployment.
+
+```mermaid
+flowchart LR
+  Orchestrator[ECS, EKS, or Batch] --> Spec[Task, Pod, or job request]
+  Spec --> Compute[Fargate isolated compute]
+  Compute --> ENI[VPC network interface and IP]
+  ENI --> Dependency[Application dependencies]
+  Spec --> Bill[CPU, memory, and storage usage]
+```
+
+| Component | What it does | Change or inspect it when… |
+|---|---|---|
+| **Task or pod specification** | ECS task definitions, EKS Pod specs, and Batch job definitions declare the containers and CPU, memory, and runtime settings. The orchestrator decides when and where to run them. | A workload is rejected, cannot start, or needs different resources. |
+| **Isolated Fargate compute** | AWS supplies compute without customer-managed worker hosts. Each ECS task or EKS Pod receives an isolated runtime backed by a Firecracker microVM. | You need to understand who manages the host or what isolation boundary the workload gets. |
+| **VPC network interface** | Fargate attaches a network interface to the task or Pod, giving it VPC connectivity, an IP address, and security-group rules. Subnets and routes determine what it can reach. | The workload cannot reach a dependency, or image pulls and outbound traffic time out. |
+| **CPU, memory, and ephemeral storage** | The workload requests CPU and memory; Fargate bills for the provisioned compute and provides task-local ephemeral storage. | You need to size a workload, estimate cost, or diagnose memory and disk limits. See [task sizes and limits](/fargate/task-sizes-and-limits/) and [ephemeral storage](/fargate/ephemeral-storage/). |
+| **Platform version and Fargate Spot** | The platform version supplies runtime capabilities and updates. Spot uses spare capacity at a lower price but can interrupt workloads. On EKS, a Fargate profile selects which Pods run on Fargate. | You need a platform capability, or the workload can tolerate Spot interruption and retry or drain safely. See [Spot coordination](/incidents/fargate-spot-interruption-drain/). |
+
+Choose Fargate when you want AWS to manage the worker hosts and your workload fits its supported resource and runtime settings. See [task sizes and limits](/fargate/task-sizes-and-limits/) before sizing a task.
+
+### Ownership and operations
+
+| Concern | Fargate guidance |
+|---|---|
+| **Who operates it** | AWS operates the host, microVM, and task or Pod compute layer. ECS, EKS, or Batch still controls workload scheduling and lifecycle. |
+| **Identity** | ECS applications use a task role; EKS applications can use Pod Identity. Separate execution permissions let the runtime pull images and initialize the workload. |
+| **Cost drivers** | Requested CPU, memory, and ephemeral storage for the time the task or Pod runs; Spot pricing applies to eligible interruption-tolerant workloads. |
+| **First failure check** | Check the orchestrator's task or Pod events, resource sizing and supported settings, then ENI/IP availability and subnet routes. For EKS, confirm the Pod matches a Fargate profile. |
+
+For how Fargate fits under ECS, EKS, or Batch and connects to VPC networking and IAM, see [the shared container platform flow](/architecture/container-platform-flow/).
+
+---
+
 ## The 7-Stage Fargate Engineering Roadmap
 
 Follow this progressive engineering progression to master serverless container compute from kernel isolation internals through Spot failure modes and production readiness audits.
