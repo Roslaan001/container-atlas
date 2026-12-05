@@ -25,6 +25,21 @@ The [roadmap](/roadmap/#batch) tracks all AWS Batch competencies across develope
 
 ---
 
+## AWS Batch components at a glance
+
+Batch separates the job request from the queue and the compute that runs it. A job definition supplies reusable settings, a job queue holds submitted work, and a compute environment supplies capacity for the scheduler to place jobs on.
+
+| Component | What it does | Change or inspect it when… |
+|---|---|---|
+| **Job definition** | Reusable job template containing the image, resource requests, command, roles, and runtime settings. | You need to change how a job starts or what resources it requests. |
+| **Job** | One submitted execution, with its own parameters, status, and logs. | You need to follow a run, find its exit code, or inspect why it is waiting. |
+| **Job queue** | Holds jobs and applies queue priority and ordering while they await placement. | Jobs are waiting behind other work or you need to separate workload priorities. |
+| **Compute environment** | Defines the compute capacity Batch can use, such as Fargate or managed EC2 capacity. | Jobs cannot be placed, or you need different instance types, scaling, GPU, or Spot capacity. |
+
+The [architecture guide](/batch/architecture/) explains how these components connect through scheduling and the job lifecycle. If a job remains `RUNNABLE`, inspect the queue and compute environment before debugging the container itself; see [troubleshooting](/batch/troubleshooting/).
+
+---
+
 ## The 7-Stage AWS Batch Engineering Roadmap
 
 Follow this progressive engineering progression to master batch container architectures from job scheduling fundamentals through massive array processing, Spot resilience, and distributed HPC workloads.

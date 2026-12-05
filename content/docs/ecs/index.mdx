@@ -22,6 +22,21 @@ The [roadmap](/roadmap/#ecs) tracks every ECS competency, prerequisites, and lea
 
 ---
 
+## ECS components at a glance
+
+These objects fit together as a deployment chain: a task definition describes a workload, tasks run it, a service keeps long-running tasks healthy, and a cluster groups services and their compute capacity.
+
+| Component | What it does | Change or inspect it when… |
+|---|---|---|
+| **Task definition** | Versioned recipe for container images, CPU and memory, networking, logging, and IAM roles. | You need to change the image, resources, container settings, or task identity. |
+| **Task** | A running or one-off copy of a task definition. | You need to inspect container status, stop reasons, or exit codes. |
+| **Service** | Maintains a desired number of tasks, replaces failed tasks, and coordinates deployments and load-balancer registration. | You need to change replica count, rollout behavior, or scaling. |
+| **Cluster and capacity** | Groups ECS services and tasks with the compute they use, such as Fargate or EC2 capacity providers. | Tasks cannot be placed, or you need to choose who manages the underlying compute. |
+
+For the relationships, task lifecycle, and role distinction, see [the ECS building blocks guide](/ecs/concepts/). For failures, start with [the troubleshooting playbook](/ecs/troubleshooting/).
+
+---
+
 ## The 7-Stage ECS Engineering Roadmap
 
 Follow this progressive engineering progression from fundamental architecture through production operations, simulated failure modes, and security hardening.
