@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Maintainer script to run the learner workflow and cleanup for future AWS re-verification.
-# This script has not been run in AWS; the associated learning page remains draft.
+# Maintainers use this script to verify deployment, image update, cleanup and read-only cleanup checks.
 set -euo pipefail
 cd "$(dirname "$0")"
 export AWS_REGION=${AWS_REGION:-eu-west-2}

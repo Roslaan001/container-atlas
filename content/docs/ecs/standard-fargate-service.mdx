@@ -7,11 +7,16 @@ sidebar:
 atlas:
   type: lab
   services: [ECS, Fargate]
-  status: draft
+  status: aws-verified
+  verified_by: [Roslaan001]
   last_reviewed: 2026-12-05
   level: beginner
   environment: aws
   aws_region: eu-west-2
+  tested_with:
+    - Amazon ECS on AWS Fargate, AWS account in eu-west-2
+    - AWS CLI 2.41.2, curl 8.21.0
+    - One full run of lab-test.sh on 2026-12-05; both nginx digests deployed, the service stabilized, and cleanup verification passed
   competencies:
     - ecs.concepts.task-definition
     - ecs.networking.modes
@@ -34,7 +39,8 @@ atlas:
     - title: Amazon VPC pricing
       url: https://aws.amazon.com/vpc/pricing/
   known_limitations:
-    - The CloudFormation template and scripts have not been run in AWS. The page is a draft and makes no claim that the deployment or cleanup has been verified.
+    - One full AWS run completed in eu-west-2 on 2026-12-05. A prior attempt hit transient AWS API connectivity loss during cleanup; the stack was removed and verified separately, then a complete retry passed.
+    - Prices are an estimate from the repository's eu-west-2 snapshot dated 2026-11-21, not a measured bill; other Regions differ.
     - The stack uses two public subnets for the internet-facing load balancer and assigns a public IP to each Fargate task so tasks can pull from ECR Public without a NAT gateway. The task security group accepts application traffic only from the load balancer security group.
   lab:
     tier: aws
@@ -83,8 +89,8 @@ The service is intentionally small: one nginx task, 0.25 vCPU and 0.5 GB of memo
 3. update the service by changing the image digest and observe the rolling deployment,
 4. remove the stack and confirm that the resources are gone.
 
-<Aside type="caution" title="Draft lab — review before running">
-This lab and its scripts have not been run in AWS. Review the CloudFormation template, permissions and cost estimate before using it. Do not use a production account. If a deployment or cleanup fails, stop and inspect CloudFormation Events before retrying.
+<Aside type="caution" title="Use a sandbox account">
+This lab creates a public Application Load Balancer and billable Fargate compute. Review its cost estimate, resource inventory and permissions before running it. Do not use a production account. If a deployment or cleanup fails, stop and inspect CloudFormation Events before retrying.
 </Aside>
 
 The sample service and its load balancer are internet-facing over **HTTP**. Use only the public nginx sample; do not put private data, credentials or a real application behind this lab's listener.
