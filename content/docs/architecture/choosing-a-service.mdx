@@ -27,6 +27,8 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-overview.html
     - title: AWS App Runner availability change
       url: https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html
+    - title: AWS services in scope by compliance program
+      url: https://aws.amazon.com/compliance/services-in-scope/
   known_limitations:
     - Version 0. The rules are deliberately simple and few, and every one is listed below. They are a starting point for a conversation, not a substitute for one.
     - Each result says whether Container Atlas has a hands-on lab for that service, taken from the labs themselves. Where there is none, facts about the service come from AWS documentation and pricing pages checked on 2026-11-19, not from our own runs.
@@ -69,7 +71,7 @@ Each rule adds to or subtracts from a service's score. **+3** and **+2** are str
 
 ## What this guide deliberately ignores
 
-- **Compliance and data residency.** All six services can be used in regulated environments. The answer depends on your controls, not the service name.
+- **Compliance and data residency.** This chooser does not determine whether a service, feature or Region is in scope for your compliance program, or whether your workload meets your organization's controls. Check AWS's current [services-in-scope list](https://aws.amazon.com/compliance/services-in-scope/) and your organization's requirements before choosing.
 - **Exact cost.** The rules use cost *shape* (idle cost, fixed fees), not totals. Price your own workload with the [cost estimator](/pricing/), which compares the same application on every service, or the AWS Pricing Calculator.
 - **Migration cost.** Moving an existing workload has costs that don't show up in a greenfield comparison.
 - **App Runner.** It no longer accepts new customers (since 30 April 2026), and AWS points new projects to ECS Express Mode.
