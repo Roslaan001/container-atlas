@@ -1,6 +1,6 @@
 # Evidence: EKS Auto Mode consolidation and in-VPC rollout probe
 
-Script for [`content/docs/incidents/eks-consolidation-timeouts.mdx`](../../content/docs/incidents/eks-consolidation-timeouts.mdx) (currently draft) and in-VPC rollout validation for [`content/docs/practices/handle-sigterm.md`](../../content/docs/practices/handle-sigterm.md).
+Script for [`content/docs/incidents/eks-consolidation-timeouts.mdx`](../../content/docs/incidents/eks-consolidation-timeouts.mdx) and in-VPC rollout validation for [`content/docs/practices/handle-sigterm.md`](../../content/docs/practices/handle-sigterm.md).
 
 ## Purpose
 
@@ -21,7 +21,17 @@ The original consolidation timeouts incident was observed from a workstation pro
 
 | Detail | Specification |
 |---|---|
-| Status | **Pending execution** |
+| Status | **Executed 2026-12-05; rollout results captured, but Auto Mode consolidation was not triggered** |
 | Estimated runtime | ~1 hour 45 minutes |
 | Estimated cost | ~US$0.55 (EKS cluster, ALB, Fargate probe task, EC2 nodes) |
 | Prerequisites | AWS CLI v2, kubectl, Python 3, EC2 vCPU quota in `eu-west-2` |
+
+## Run results (2026-12-05, `eu-west-2`)
+
+The in-VPC probe made 2,576 requests. Three rollouts without a `preStop` hook had 5 failures across 140 requests (one ALB 502 and four probe timeouts). Three rollouts with a 15-second `preStop` sleep had no failures across 156 requests.
+
+The three 10-minute consolidation windows recorded 1,807 requests with no failures, but the test did **not** cause a node consolidation: both `c6a.large` nodes remained in place, and Kubernetes events reported `Unconsolidatable: Can't replace with a cheaper node`. These windows do not establish whether an actual consolidation would interrupt requests.
+
+The target-health check did not report both targets healthy within its 10-minute wait. The in-VPC probe subsequently received HTTP 200 responses, so the rollout measurements ran, but the script's target-health confirmation remains unresolved.
+
+Full captures are in [`captures-2026-12-05/`](captures-2026-12-05/). The script deleted the ALB and stack; its final checks found no cluster, instances, load balancers, VPC, or probe resources left behind.
