@@ -1,16 +1,21 @@
 ---
 title: 'Lab: a Lambda function from a container image'
 description: In the hosted sandbox, build a container image, run it as a Lambda function, and call it directly and through a function URL that requires AWS sign-in.
-draft: true
 sidebar:
   order: 2
   label: 'Lab: Lambda container image'
 atlas:
   type: lab
-  status: draft
-  last_reviewed: 2026-11-21
+  status: aws-verified
+  last_reviewed: "2026-12-05"
   level: beginner
-  environment: conceptual
+  environment: aws
+  aws_region: eu-west-2
+  tested_with:
+    - AWS CLI 2.41.2
+    - Podman, building for linux/amd64
+    - AWS Lambda Python 3.13 base image
+  verified_by: [Roslaan001]
   competencies:
     - lambda.images.requirements
     - ecr.basics.push-pull
@@ -22,7 +27,6 @@ atlas:
     - title: AWS CloudShell compute environment, specifications and software
       url: https://docs.aws.amazon.com/cloudshell/latest/userguide/vm-specs.html
   known_limitations:
-    - Written before the sandbox opened. The commands haven't been run end to end in it yet, so the output shown is what AWS documents, not what we measured. This page stays in draft until they have.
     - CloudShell includes Docker only in some Regions. If `docker` isn't available in your session, build and push the image from your own machine with the temporary credentials from your session page.
   lab:
     tier: sandbox
@@ -38,7 +42,22 @@ atlas:
       automated: true
 ---
 
-You'll package a small Python function as a container image, push it to Amazon ECR, run it on Lambda, and call it two ways. Everything happens in a [sandbox session](/sandbox/): start one, then open **CloudShell** from your session page.
+You'll package a small Python function as a container image, push it to Amazon ECR, run it on Lambda, and call it two ways. Everything happens in a [hosted sandbox session](https://container-atlas-sandbox.abdulsomad005.workers.dev/): start one, then open **CloudShell** from your session page.
+
+## Before you create resources: check the session
+
+Run this in each terminal you'll use for AWS CLI commands: CloudShell, or your own machine after exporting the session's temporary credentials. It only asks AWS who the current credentials belong to. Continue only when the ARN is the sandbox learner role; if it isn't, stop and reopen the terminal from your active sandbox session.
+
+```bash
+export AWS_REGION=eu-west-2 AWS_DEFAULT_REGION=eu-west-2
+ARN=$(aws sts get-caller-identity --query Arn --output text) || exit 1
+case "$ARN" in
+  arn:aws:sts::*:assumed-role/AtlasLearner/gh-*) printf 'Sandbox role confirmed: %s\n' "$ARN" ;;
+  *) printf 'STOP: these are not Container Atlas sandbox credentials: %s\n' "$ARN" >&2; exit 1 ;;
+esac
+```
+
+This check helps catch a personal AWS profile or a different account before the lab creates anything. It does not replace the sandbox's service limits or cost controls.
 
 ## 1. Write the function and its Dockerfile
 
