@@ -57,6 +57,10 @@ describe('Labs page and downloads', () => {
 			for (const f of ['cleanup.sh', 'verify-cleanup.sh']) assert.ok(tar.includes(`${d}/${f}\0`), `/lab-files/${d}.tar.gz has no ${d}/${f}`);
 		}
 	});
+	test('draft labs do not expose downloadable archives', () => {
+		const draftDirs = new Set(labPages.filter((p) => !published(p)).flatMap((p) => [...p.body.matchAll(/\/lab-files\/([a-z0-9-]+)\.tar\.gz/g)].map((m) => m[1])));
+		for (const d of draftDirs) assert.ok(!existsSync(join(DIST, 'lab-files', `${d}.tar.gz`)), `/lab-files/${d}.tar.gz is linked only from a draft lab`);
+	});
 });
 
 describe('roadmap', () => {
@@ -132,5 +136,31 @@ describe('learning paths', () => {
 			else assert.equal(covered.length, 0, `${id} has content (${covered.join(', ')}) but no link`);
 			assert.equal(inner.includes('planned'), !href, `${id}: "planned" should mark exactly the steps without content`);
 		}
+	});
+});
+
+describe('beginner curriculum navigation and competency guidance', () => {
+	test('foundations links forward to Docker, then independent Kubernetes before EKS', () => {
+		const foundations = built('/foundations/');
+		const docker = built('/docker/');
+		const kubernetes = built('/kubernetes/');
+		const paths = built('/paths/');
+		assert.ok(foundations.includes('href="/docker/"'));
+		assert.ok(docker.includes('href="/kubernetes/"'));
+		assert.ok(kubernetes.includes('href="/eks/"'));
+		assert.ok(paths.includes('Starting from zero?'));
+		assert.ok(paths.includes('href="/foundations/"'));
+	});
+	test('lesson pages show competency prerequisites and route to learning paths', () => {
+		const lesson = built('/docker/build-and-image-design/');
+		assert.ok(lesson.includes('What to know first'));
+		assert.ok(lesson.includes('href="/roadmap/#docker.architecture.cli"'));
+		assert.ok(lesson.includes('href="/paths/"'));
+	});
+	test('roadmap shows the milestone domains and competency assessment criteria', () => {
+		const roadmap = built('/roadmap/');
+		assert.ok(roadmap.includes('Docker and container fundamentals'));
+		assert.ok(roadmap.includes('Kubernetes fundamentals'));
+		assert.ok(roadmap.includes('How to demonstrate this'));
 	});
 });

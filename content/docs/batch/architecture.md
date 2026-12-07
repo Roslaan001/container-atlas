@@ -25,7 +25,7 @@ atlas:
     - title: AWS Batch job lifecycle
       url: https://docs.aws.amazon.com/batch/latest/userguide/job_states.html
     - title: AWS Batch scheduling logic
-      url: https://docs.aws.amazon.com/batch/latest/userguide/scheduling-logic.html
+      url: https://docs.aws.amazon.com/batch/latest/userguide/job_scheduling.html
   known_limitations:
     - Focuses on managed compute environments (Fargate and EC2). Unmanaged compute environments (where users provision and register custom container instances) are covered in companion operations material.
 ---

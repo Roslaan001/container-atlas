@@ -94,6 +94,8 @@ export default defineConfig({
 						{ label: 'Choosing a service', slug: 'architecture/choosing-a-service' },
 						{ label: 'Cost estimator', link: '/pricing/' },
 						{ label: 'Foundations', collapsed: true, items: section('foundations') },
+						{ label: 'Docker', collapsed: true, items: section('docker') },
+						{ label: 'Kubernetes fundamentals', collapsed: true, items: section('kubernetes') },
 					],
 				},
 				{ label: 'Services', items: groups(SERVICES) },

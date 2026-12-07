@@ -1,0 +1,26 @@
+---
+title: Kubernetes fundamentals
+description: Learn Kubernetes as an independent open-source platform before studying Amazon EKS.
+sidebar:
+  order: 1
+atlas:
+  type: meta
+  status: draft
+  last_reviewed: 2026-12-07
+---
+
+Kubernetes is an open-source system for declaring and reconciling containerized workloads. It is useful to learn its API and operational model before adding a cloud provider's networking, identity and managed control plane. This sequence is **not an EKS guide**. It assumes familiarity with [Linux, networking and applications](/foundations/) and [Docker](/docker/).
+
+All lessons are **Draft** and command examples have not been claimed as executed. Use an isolated local [Kind](https://kind.sigs.k8s.io/) or [Minikube](https://minikube.sigs.k8s.io/docs/) environment; local clusters still use CPU, memory and disk on your computer. Check current tool installation docs and version compatibility first.
+
+## Learning sequence
+
+1. [Architecture and local clusters](/kubernetes/architecture-and-local-clusters/)
+2. [Workloads and controllers](/kubernetes/workloads-and-controllers/)
+3. [Networking and DNS](/kubernetes/networking-and-dns/)
+4. [Configuration and storage](/kubernetes/configuration-and-storage/)
+5. [Resources and scheduling](/kubernetes/resources-and-scheduling/)
+6. [Security and RBAC](/kubernetes/security-and-rbac/)
+7. [Scaling and troubleshooting](/kubernetes/scaling-and-troubleshooting/)
+
+Only after this sequence should a learner move to [Amazon EKS](/eks/), where AWS-managed control-plane behavior, IAM integration and VPC networking add provider-specific concerns.

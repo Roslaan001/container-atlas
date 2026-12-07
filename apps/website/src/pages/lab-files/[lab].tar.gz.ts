@@ -5,13 +5,35 @@ import type { APIRoute, GetStaticPaths } from 'astro';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { parse } from 'yaml';
 
 const LABS = new URL('../../../../../labs/', import.meta.url).pathname;
+const DOCS = new URL('../../../../../content/docs/', import.meta.url).pathname;
 
-export const getStaticPaths: GetStaticPaths = () =>
-	readdirSync(LABS, { withFileTypes: true })
-		.filter((e) => e.isDirectory())
+/** Markdown pages below the content root. */
+function pages(dir: string): string[] {
+	return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+		const path = join(dir, e.name);
+		if (e.isDirectory()) return pages(path);
+		return /\.mdx?$/.test(e.name) && !e.name.startsWith('_') ? [path] : [];
+	});
+}
+
+export const getStaticPaths: GetStaticPaths = () => {
+	// Only build archives that a published lab page links. A directory may exist for an unpublished draft;
+	// making that archive public would bypass the content's draft status.
+	const linked = new Set<string>();
+	for (const path of pages(DOCS)) {
+		const raw = readFileSync(path, 'utf8');
+		const match = raw.match(/^---\n([\s\S]*?)\n---\n?/);
+		const frontmatter = match ? parse(match[1]) ?? {} : {};
+		if (frontmatter.draft === true || frontmatter.atlas?.type !== 'lab' || !frontmatter.atlas.lab) continue;
+		for (const [, lab] of (match ? raw.slice(match[0].length) : raw).matchAll(/\/lab-files\/([a-z0-9-]+)\.tar\.gz/g)) linked.add(lab);
+	}
+	return readdirSync(LABS, { withFileTypes: true })
+		.filter((e) => e.isDirectory() && linked.has(e.name))
 		.map((e) => ({ params: { lab: e.name } }));
+};
 
 /** Every file under dir, skipping dotfiles (a lab's local .state) and folders like __pycache__. */
 function files(dir: string): string[] {

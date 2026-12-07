@@ -23,7 +23,7 @@ atlas:
     - title: Amazon ECR Pricing — Data transfer and storage
       url: https://aws.amazon.com/ecr/pricing/
     - title: AWS Architecture Blog — Cross-account replication in Amazon ECR
-      url: https://aws.amazon.com/blogs/containers/cross-account-replication-with-amazon-ecr/
+      url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/replication.html
   known_limitations:
     - ECR replication rules apply only to new images pushed after the rule is activated. Images existing in the repository before rule creation are not back-replicated automatically.
 ---

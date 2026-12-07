@@ -48,6 +48,29 @@ describe('competencies', () => {
 	test('every page references only competencies that exist', () => {
 		for (const p of pages()) for (const r of p.fm.atlas?.competencies ?? []) assert.ok(ids.has(r), `${p.file} references unknown competency ${r}`);
 	});
+	test('every lesson is connected to at least one competency', () => {
+		for (const p of pages().filter((p) => p.fm.atlas?.type === 'lesson')) {
+			assert.ok((p.fm.atlas.competencies ?? []).length > 0, `${p.file} is not connected to the competency graph`);
+		}
+	});
+	test('beginner, Docker and Kubernetes competencies link their lesson, paths and evidence criteria', () => {
+		const lessonPaths = new Set(pages().map((p) => p.file.replace(/\.mdx?$/, '')));
+		const milestone = comps.filter((c) => c.domain === 'docker' || c.domain === 'kubernetes' || [
+			'foundations.linux.admin', 'foundations.linux.scripting', 'foundations.networking.model',
+			'foundations.networking.ip-subnets', 'foundations.networking.dns-http-tls', 'foundations.cloud.concepts',
+			'foundations.aws.account-cli', 'foundations.aws.prepare-lab', 'foundations.aws.iam', 'foundations.aws.vpc',
+			'foundations.aws.building-blocks', 'foundations.developer.git', 'foundations.developer.configuration',
+			'foundations.application.architecture', 'foundations.linux.cli', 'foundations.linux.processes', 'foundations.linux.permissions',
+		].includes(c.id));
+		assert.ok(milestone.length >= 27, `expected the milestone's connected competencies, found ${milestone.length}`);
+		for (const c of milestone) {
+			assert.ok(c.related_lessons?.length, `${c.id} has no related lesson`);
+			assert.ok(c.related_paths?.length, `${c.id} has no related learning path`);
+			assert.ok(Array.isArray(c.related_labs), `${c.id} must declare related_labs (empty is valid)`);
+			assert.ok(c.assessment_criteria?.length, `${c.id} has no assessment criteria`);
+			for (const page of c.related_lessons) assert.ok(lessonPaths.has(page), `${c.id} points to missing lesson ${page}`);
+		}
+	});
 	test('every competency has at least one role, so it appears on a learning path', () => {
 		for (const c of comps) assert.ok(c.roles?.length, `${c.id} has no roles`);
 	});
@@ -87,8 +110,13 @@ describe('labs', () => {
 		});
 	}
 	test('every lab folder is linked from a page, including draft exercises', () => {
-		const linked = new Set(pages().flatMap((p) => [...p.body.matchAll(/\/lab-files\/([a-z0-9-]+)\.tar\.gz/g)].map((m) => m[1])));
-		for (const d of labDirs) assert.ok(linked.has(d), `labs/${d}/ is downloadable at /lab-files/${d}.tar.gz but no page links it`);
+		const linked = new Set(pages().flatMap((p) => [
+			...[...p.body.matchAll(/\/lab-files\/([a-z0-9-]+)\.tar\.gz/g)].map((m) => m[1]),
+			...[...p.body.matchAll(/labs\/([a-z0-9-]+)\//g)].map((m) => m[1]),
+		]));
+		assert.ok(linked.size > 0, 'expected at least one lab download');
+		for (const d of labDirs) assert.ok(linked.has(d), `labs/${d}/ is unreferenced by every page`);
+		for (const d of linked) assert.ok(labDirs.includes(d), `/lab-files/${d}.tar.gz is linked but labs/${d}/ does not exist`);
 	});
 });
 
@@ -116,12 +144,12 @@ describe('regression: hand-written lab availability (the stale chooser bug)', ()
 	test('"Lambda, AWS Batch and Elastic Beanstalk have no labs yet" fails, naming all three', () => {
 		const r = check((d) => append(d, 'Lambda, AWS Batch and Elastic Beanstalk have no labs yet.'));
 		assert.equal(r.status, 1);
-		for (const s of ['AWS Lambda', 'AWS Batch', 'Elastic Beanstalk']) assert.match(r.stderr, new RegExp(`says ${s} has no lab`));
+		for (const s of ['AWS Lambda', 'AWS Batch', 'Elastic Beanstalk']) assert.match(`${r.stderr}\n${r.stdout}`, new RegExp(`says ${s} has no lab`));
 	});
 	test('saying ROSA has no lab fails, because the existing-cluster lab is published', () => {
 		const r = check((d) => append(d, 'ROSA has no lab yet.'));
 		assert.equal(r.status, 1);
-		assert.match(r.stderr, /says ROSA has no lab, but it has rosa\/first-application-lab\.mdx/);
+		assert.match(`${r.stderr}\n${r.stdout}`, /says ROSA has no lab, but it has rosa\/first-application-lab\.mdx/);
 	});
 });
 

@@ -61,7 +61,15 @@ Some pages are **generated from this metadata**, so you don't edit them by hand:
 - the Labs page (`apps/website/src/pages/labs.astro`), from each lab's `lab:` block;
 - the roadmap, from `competencies`, and the homepage's "Recently updated" list.
 
-Every other page needs **a link from its section's overview** (`content/docs/<section>/index.md`). `npm run check` fails if a lesson, lab, practice or other page isn't linked from its overview, so that every page can be found without the sidebar.
+Every published page needs **a link from its section's overview** (`content/docs/<section>/index.md`). `npm run check` fails if a published lesson, lab, practice, incident or other page isn't linked from its overview, so every page in the production site can be found without the sidebar. Pages with `draft: true` are excluded from production and do not need a live overview link until they are ready to publish; an overview may describe them as planned work without linking to the unpublished route.
+
+### Lessons and competency relationships
+
+Lessons are canonical Knowledge Layer content. Link them to one or more observable competency IDs in `atlas.competencies`; do not restate the same explanation in a path or lab. A lesson should state its prerequisites in learner-facing prose (the page also shows prerequisites from the competency graph), learning objectives, conceptual explanation, practical example, safe commands and expected observations, common mistakes, troubleshooting, security/cost concerns where relevant, exercises, official references, related next lessons and current verification limits. Use a diagram when it communicates relationships more clearly than prose. Do not invent command output: label conceptual examples and distinguish expected output from results actually observed.
+
+New competencies belong in `content/competencies/*.yaml`. Give each a unique dotted ID, observable outcome, domain, difficulty, relevant roles, prerequisite IDs and assessment criteria a learner can verify. Also record canonical `related_lessons`, `related_paths` and `related_labs` values; use an empty related-labs list where no lab exists yet, rather than inventing one. Prerequisites must form a directed acyclic graph. The roadmap and role paths use this graph, so add edges only when the earlier skill is genuinely needed.
+
+Keep lesson status at `draft` until an independent reviewer checks claims against the linked references. `reviewed` does not mean commands were run; use `locally-tested` only with a real local execution record and `aws-verified` only after execution in the declared AWS Region. State version-sensitive assumptions and known limitations explicitly.
 
 ### Incidents
 

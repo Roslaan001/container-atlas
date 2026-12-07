@@ -20,7 +20,7 @@ atlas:
     - ecs.concepts.task-definition
   references:
     - title: Amazon ECS architectural principles
-      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/welcome.html
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html
     - title: Amazon ECS service scheduler
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html
     - title: AWS Fargate compute architecture
@@ -28,9 +28,9 @@ atlas:
     - title: Amazon ECS Capacity Providers
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/cluster-capacity-providers.html
     - title: Amazon ECS Gateway overview and managed ingress
-      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-gateways.html
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/gateway-overview.html
     - title: Amazon ECS Infrastructure Role for Express Gateway Services
-      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/infrastructure-IAM-role.html
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/infrastructure_IAM_role.html
   known_limitations:
     - Focuses on ECS core orchestration, compute models, and managed ingress. Storage volumes (EFS and EBS integration) and detailed task networking are explored in dedicated companion lessons.
 ---

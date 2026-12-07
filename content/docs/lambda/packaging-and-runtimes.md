@@ -25,7 +25,7 @@ atlas:
     - title: AWS Lambda base images for containers
       url: https://docs.aws.amazon.com/lambda/latest/dg/runtimes-images.html
     - title: Testing Lambda container images locally with RIE
-      url: https://docs.aws.amazon.com/lambda/latest/dg/images-test.html
+      url: https://docs.aws.amazon.com/lambda/latest/dg/cmr-building-images.html
 ---
 
 To execute successfully on AWS Lambda, a container image must satisfy two strict runtime requirements:

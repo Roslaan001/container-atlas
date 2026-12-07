@@ -25,7 +25,7 @@ atlas:
     - title: Kubernetes Documentation — Services
       url: https://kubernetes.io/docs/concepts/services-networking/service/
     - title: Amazon EKS Best Practices Guide — Workload Management
-      url: https://docs.aws.amazon.com/eks/latest/best-practices/workloads.html
+      url: https://docs.aws.amazon.com/eks/latest/best-practices/scale-workloads.html
   known_limitations:
     - Exercises demonstrate core Kubernetes workload primitives and lifecycle management applicable to all standard and Auto Mode EKS clusters. Load balancer integration with AWS ALB/NLB controllers is introduced conceptually here and detailed in the EKS load balancing guide.
 ---

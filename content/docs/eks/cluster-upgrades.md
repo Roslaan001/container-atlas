@@ -21,7 +21,7 @@ atlas:
     - title: Amazon EKS User Guide — Updating an Amazon EKS cluster Kubernetes version
       url: https://docs.aws.amazon.com/eks/latest/userguide/update-cluster.html
     - title: Amazon EKS User Guide — Amazon EKS extended support for Kubernetes versions
-      url: https://docs.aws.amazon.com/eks/latest/userguide/extended-support-pricing.html
+      url: https://aws.amazon.com/eks/pricing/
     - title: Kubernetes Documentation — Deprecated API Migration Guide
       url: https://kubernetes.io/docs/reference/using-api/deprecation-guide/
   known_limitations:
