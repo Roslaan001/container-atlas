@@ -66,6 +66,19 @@
 	margin: 0.25rem 0 0;
 }
 
+.atlas-prerequisites {
+	margin-block: 1.5rem;
+	padding: 0.75rem 1rem;
+	border-inline-start: 4px solid var(--sl-color-accent);
+	background: var(--sl-color-gray-6);
+}
+.atlas-prerequisites h2 {
+	margin: 0;
+	font-size: var(--sl-text-lg);
+}
+.atlas-prerequisites p { margin-block: 0.5rem; }
+.assessment-criteria { margin-block: 0.5rem; }
+
 /* Progressive hints in incidents: make each <details> read as a deliberate step. */
 .sl-markdown-content details {
 	border: 1px solid var(--sl-color-gray-5);

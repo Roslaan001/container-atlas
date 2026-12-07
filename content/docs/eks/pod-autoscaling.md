@@ -21,7 +21,7 @@ atlas:
     - title: Kubernetes Documentation — Horizontal Pod Autoscaler
       url: https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/
     - title: Amazon EKS Best Practices Guide — Horizontal Pod Autoscaler
-      url: https://docs.aws.amazon.com/eks/latest/best-practices/hpa.html
+      url: https://docs.aws.amazon.com/eks/latest/best-practices/application.html
     - title: Karpenter Documentation — Overview
       url: https://karpenter.sh/docs/
   known_limitations:

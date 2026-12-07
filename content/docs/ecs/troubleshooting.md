@@ -23,11 +23,11 @@ atlas:
     - observability.logs.find
   references:
     - title: Amazon ECS task stop codes
-      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-stopped-codes.html
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/stopped-task-error-codes.html
     - title: Amazon ECS service event messages
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-event-messages.html
     - title: Troubleshooting Amazon ECS task definitions
-      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/troubleshooting-task-defs.html
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/troubleshooting.html
   known_limitations:
     - Focuses on command-line diagnostics and runtime error decoding. Deep memory profiling and heap dumps are covered in companion observability practices.
 ---

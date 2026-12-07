@@ -1,0 +1,97 @@
+- id: kubernetes.architecture.local
+  title: Explain Kubernetes architecture and run a local cluster
+  outcome: Describe the API server, etcd, scheduler, controllers, kubelet and proxy responsibilities, then inspect a local Kind or Minikube cluster without confusing Kubernetes with EKS.
+  domain: kubernetes
+  level: beginner
+  roles: [developer, devops, sre, platform, architect]
+  requires: [docker.architecture.cli, foundations.networking.model]
+  related_lessons: [kubernetes/architecture-and-local-clusters]
+  related_paths: [beginner, developer, devops, sre, platform, architect]
+  related_labs: []
+  assessment_criteria:
+    - Identify which component stores desired cluster state and which places a pod on a node.
+    - Use kubectl to identify cluster context and node readiness before applying a manifest.
+
+- id: kubernetes.workloads
+  title: Deploy and manage Kubernetes workloads
+  outcome: Create and inspect Pods, Deployments and related controllers, update a workload declaratively, and explain when StatefulSets, DaemonSets, Jobs or CronJobs fit.
+  domain: kubernetes
+  level: beginner
+  roles: [developer, devops, sre, platform]
+  requires: [kubernetes.architecture.local]
+  related_lessons: [kubernetes/workloads-and-controllers]
+  related_paths: [beginner, developer, devops, sre, platform]
+  related_labs: []
+  assessment_criteria:
+    - Apply a Deployment manifest and verify rollout and replica count.
+    - Choose a controller for a one-off task, scheduled task and per-node agent.
+
+- id: kubernetes.networking
+  title: Expose Kubernetes workloads and diagnose service networking
+  outcome: Explain pod IPs, Services, cluster DNS, CNI, Ingress and Gateway API roles, and trace a request from a client to a selected pod.
+  domain: kubernetes
+  level: beginner
+  roles: [developer, devops, sre, platform]
+  requires: [kubernetes.workloads, foundations.networking.dns-http-tls]
+  related_lessons: [kubernetes/networking-and-dns]
+  related_paths: [beginner, developer, devops, sre, platform]
+  related_labs: []
+  assessment_criteria:
+    - Explain why a Service selector with no matching pods has no endpoints.
+    - Distinguish the API resource Ingress from an installed ingress controller; explain Gateway API at a high level.
+
+- id: kubernetes.configuration.storage
+  title: Configure applications and persist Kubernetes data
+  outcome: Configure workloads with ConfigMaps and Secrets, explain the limits of Kubernetes Secret encoding, and choose PVC and StorageClass concepts for persistent data.
+  domain: kubernetes
+  level: beginner
+  roles: [developer, devops, sre, platform, security]
+  requires: [kubernetes.workloads]
+  related_lessons: [kubernetes/configuration-and-storage]
+  related_paths: [beginner, developer, devops, sre, platform, security]
+  related_labs: []
+  assessment_criteria:
+    - Update non-secret configuration without baking it into the image.
+    - Trace a pod volume request through PVC to a provisioned volume conceptually.
+
+- id: kubernetes.scheduling.resources
+  title: Schedule Kubernetes workloads with resource requests
+  outcome: Explain how requests affect placement and limits affect runtime behavior, and use selectors, affinity, taints, tolerations and topology rules to reason about placement.
+  domain: kubernetes
+  level: intermediate
+  roles: [devops, sre, platform, finops]
+  requires: [kubernetes.workloads, foundations.resources.memory-limits]
+  related_lessons: [kubernetes/resources-and-scheduling]
+  related_paths: [devops, sre, platform, finops]
+  related_labs: []
+  assessment_criteria:
+    - Diagnose a Pending pod from its scheduling events and node allocatable resources.
+    - Explain a request/limit pair and how a taint interacts with a toleration.
+
+- id: kubernetes.security.rbac
+  title: Apply Kubernetes identity and workload security controls
+  outcome: Distinguish authentication from authorization, scope RBAC permissions, and explain service accounts, security contexts, namespaces and admission policy boundaries.
+  domain: kubernetes
+  level: intermediate
+  roles: [devops, sre, platform, security]
+  requires: [kubernetes.architecture.local, kubernetes.configuration.storage]
+  related_lessons: [kubernetes/security-and-rbac]
+  related_paths: [devops, sre, platform, security]
+  related_labs: []
+  assessment_criteria:
+    - Explain why a RoleBinding is namespaced and a ClusterRoleBinding is cluster-wide.
+    - Identify a privileged pod setting and propose a less-privileged alternative.
+
+- id: kubernetes.scale.troubleshoot
+  title: Scale and troubleshoot Kubernetes workloads
+  outcome: Use status, events, logs and probes to diagnose common workload failures, and explain the inputs and limits of HPA, VPA and node autoscaling.
+  domain: kubernetes
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [kubernetes.networking, kubernetes.scheduling.resources, kubernetes.configuration.storage]
+  related_lessons: [kubernetes/scaling-and-troubleshooting]
+  related_paths: [developer, devops, sre, platform]
+  related_labs: []
+  assessment_criteria:
+    - Use describe, events, current logs and previous logs to investigate a failing pod.
+    - Explain why HPA needing metrics and node autoscaling are different control loops.

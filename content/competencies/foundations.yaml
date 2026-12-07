@@ -8,6 +8,47 @@
   level: beginner
   roles: [developer, devops, sre, platform, architect, security, finops]
 
+- id: foundations.linux.cli
+  title: Use the Linux command line
+  outcome: Navigate files and directories, inspect text, combine commands safely, and interpret a program's exit status.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, architect, security, finops]
+  related_lessons: [foundations/linux-cli]
+  related_paths: [beginner, developer, devops, sre, platform, architect, security, finops]
+  related_labs: []
+  assessment_criteria:
+    - Navigate to a directory and inspect files without changing them.
+    - Explain a pipeline and a command's exit status.
+
+- id: foundations.linux.processes
+  title: Inspect Linux processes and signals
+  outcome: Find a process, interpret its parent and state, and safely request shutdown with a signal.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, security]
+  requires: [foundations.linux.cli]
+  related_lessons: [foundations/linux-processes]
+  related_paths: [beginner, developer, devops, sre, platform, security]
+  related_labs: []
+  assessment_criteria:
+    - Find a process and explain its PID and parent relationship.
+    - Describe the difference between requesting termination and forcing termination.
+
+- id: foundations.linux.permissions
+  title: Understand Linux users and file permissions
+  outcome: Read owner, group and mode bits, and set the least privilege required for a file or process.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, security]
+  requires: [foundations.linux.cli]
+  related_lessons: [foundations/linux-permissions]
+  related_paths: [beginner, developer, devops, sre, platform, security]
+  related_labs: []
+  assessment_criteria:
+    - Read owner, group and permission bits from a file listing.
+    - Choose the least access needed for a stated file operation.
+
 - id: foundations.namespaces.inspect
   title: Inspect namespaces and cgroup limits
   outcome: Show which namespaces a container uses and read its CPU and memory limits from both inside and outside the container.
@@ -102,3 +143,198 @@
   level: intermediate
   roles: [developer, devops, sre, platform, security]
   requires: [foundations.container.explain]
+
+- id: foundations.linux.admin
+  title: Administer a Linux host safely
+  outcome: Inspect services, packages, environment, logs, disk and memory; connect to a host with SSH; and choose a safe next diagnostic command.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.linux.cli, foundations.linux.processes, foundations.linux.permissions]
+  related_lessons: [foundations/linux-administration]
+  related_paths: [beginner, devops, sre, platform]
+  related_labs: []
+  assessment_criteria:
+    - Explain what systemctl, journalctl, df, free and ss each reveal.
+    - Diagnose a service that is stopped without changing host state.
+
+- id: foundations.linux.scripting
+  title: Write a small safe shell script
+  outcome: Use variables, arguments, conditionals, loops and exit statuses to automate a repeatable diagnostic task without unsafe expansion or hidden failures.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.linux.cli, foundations.linux.processes]
+  related_lessons: [foundations/shell-scripting]
+  related_paths: [beginner, devops, sre, platform]
+  related_labs: []
+  assessment_criteria:
+    - Run a script with a positional argument and explain its exit status.
+    - Quote variable expansions and handle a command failure explicitly.
+
+- id: foundations.networking.model
+  title: Explain how an IP packet reaches a service
+  outcome: Trace a request across address, subnet, route, DNS lookup, transport port and application protocol, distinguishing what each layer can and cannot prove.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, architect, security]
+  requires: [foundations.linux.cli]
+  related_lessons: [foundations/networking-model]
+  related_paths: [beginner, devops, sre, platform, architect]
+  related_labs: []
+  assessment_criteria:
+    - Identify the network, transport and application layers in a request example.
+    - Distinguish an address, port, DNS name and URL.
+
+- id: foundations.networking.ip-subnets
+  title: Read IPv4 and IPv6 addresses and CIDR ranges
+  outcome: Recognize private and public address ranges, interpret CIDR prefix lengths, and explain the limits of a subnet calculation without relying on memorized classful networks.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, architect, security]
+  requires: [foundations.networking.model]
+  related_lessons: [foundations/ip-addresses-and-subnets]
+  related_paths: [beginner, devops, sre, platform, architect]
+  related_labs: []
+  assessment_criteria:
+    - Determine whether two IPv4 addresses belong to a stated CIDR range.
+    - Name RFC 1918 private IPv4 ranges and recognize IPv6 notation.
+
+- id: foundations.networking.dns-http-tls
+  title: Diagnose DNS, HTTP and TLS failures
+  outcome: Use DNS and HTTP client evidence to separate name resolution, connection, protocol and certificate failures, and explain what HTTPS protects.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, security]
+  requires: [foundations.networking.model, foundations.networking.ip-subnets]
+  related_lessons: [foundations/dns-http-tls]
+  related_paths: [beginner, devops, sre, platform, security]
+  related_labs: []
+  assessment_criteria:
+    - Interpret dig and curl output for a name-resolution and TLS error.
+    - Explain the role and limitation of a TCP port and TLS certificate.
+
+- id: foundations.cloud.concepts
+  title: Explain cloud service and deployment models
+  outcome: Compare IaaS, PaaS and SaaS by what the provider and customer operate, and describe shared responsibility without treating it as a transfer of all security duties.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, architect, security, finops]
+  related_lessons: [foundations/cloud-computing]
+  related_paths: [beginner, devops, sre, platform, architect, security, finops]
+  related_labs: []
+  assessment_criteria:
+    - Place an EC2 virtual machine, a managed container platform and a SaaS application on the responsibility spectrum.
+    - Identify one customer responsibility in each example.
+
+- id: foundations.aws.account-cli
+  title: Navigate an AWS account and CLI safely
+  outcome: Identify the AWS account and Region in use, inspect CLI identity before an operation, and explain why account boundaries and Regions affect resources and charges.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, architect, security, finops]
+  requires: [foundations.cloud.concepts]
+  related_lessons: [foundations/aws-accounts-and-cli]
+  related_paths: [beginner, devops, sre, platform, architect, security, finops]
+  related_labs: []
+  assessment_criteria:
+    - Use sts get-caller-identity to identify the active principal and account.
+    - Explain the difference between a named profile and a Region setting.
+
+- id: foundations.aws.prepare-lab
+  title: Prepare safely for an AWS container lab
+  outcome: Select a sandbox account and approved identity, confirm the account and Region, understand likely charges and cleanup, and avoid running a lab in production.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, architect, security, finops]
+  requires: [foundations.aws.account-cli, foundations.aws.iam]
+  related_lessons: [foundations/first-aws-container-lab]
+  related_paths: [beginner, developer, devops, sre, platform, architect, security, finops]
+  related_labs: []
+  assessment_criteria:
+    - Identify the account and Region before a lab create/update operation.
+    - Explain the cost, required permissions and cleanup plan before starting.
+
+- id: foundations.aws.iam
+  title: Explain AWS IAM identities and least privilege
+  outcome: Distinguish users, roles, policies and temporary credentials, and determine whether an example policy grants only the actions and resources needed for a task.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, architect, security]
+  requires: [foundations.aws.account-cli]
+  related_lessons: [foundations/aws-iam-basics]
+  related_paths: [beginner, devops, sre, platform, architect, security]
+  related_labs: []
+  assessment_criteria:
+    - Explain why workloads should use roles and temporary credentials instead of embedded access keys.
+    - Identify an over-broad action or resource in a sample policy.
+
+- id: foundations.aws.vpc
+  title: Trace traffic through an AWS VPC
+  outcome: Explain how subnets, route tables, internet and NAT gateways, security groups and network ACLs combine to permit or block a connection.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, architect, security]
+  requires: [foundations.networking.ip-subnets, foundations.aws.account-cli, foundations.aws.iam]
+  related_lessons: [foundations/aws-vpc-basics]
+  related_paths: [beginner, devops, sre, platform, architect, security]
+  related_labs: []
+  assessment_criteria:
+    - Trace an outbound connection from a private subnet through its route and NAT gateway.
+    - Explain why a security group rule alone does not create a route.
+
+- id: foundations.aws.building-blocks
+  title: Choose AWS compute, storage and observability building blocks
+  outcome: Explain the basic roles of EC2, S3, EBS, CloudWatch and CloudTrail, and identify which service provides compute, object storage, block storage, metrics/logs or an API audit trail.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, architect, security, finops]
+  requires: [foundations.aws.account-cli, foundations.aws.iam, foundations.aws.vpc]
+  related_lessons: [foundations/aws-core-services]
+  related_paths: [beginner, devops, sre, platform, architect, security, finops]
+  related_labs: []
+  assessment_criteria:
+    - Select the right storage type for a virtual machine disk, object and shared file system.
+    - Distinguish CloudWatch operational telemetry from CloudTrail API activity history.
+
+- id: foundations.developer.git
+  title: Use Git and GitHub for a small engineering change
+  outcome: Inspect a repository, create a branch, review a diff, commit a focused change and explain how GitHub hosts collaboration around Git repositories.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.linux.cli]
+  related_lessons: [foundations/git-and-github]
+  related_paths: [beginner, developer, devops, platform]
+  related_labs: []
+  assessment_criteria:
+    - Create a branch and show the exact staged diff before committing.
+    - Explain the difference between a local commit and a pushed branch.
+
+- id: foundations.developer.configuration
+  title: Read YAML, JSON and environment-based configuration
+  outcome: Read and validate simple YAML and JSON documents, explain environment variables as process configuration, and avoid putting secrets into source control.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, security]
+  requires: [foundations.linux.cli]
+  related_lessons: [foundations/configuration-formats]
+  related_paths: [beginner, developer, devops, platform, security]
+  related_labs: []
+  assessment_criteria:
+    - Identify a malformed YAML indentation and a valid JSON object.
+    - Explain why a value in an environment variable is not automatically secret.
+
+- id: foundations.application.architecture
+  title: Explain a small web application's request path
+  outcome: Describe the process, port, HTTP request, configuration and dependency boundaries in a small service, and identify what a health endpoint can and cannot establish.
+  domain: foundations
+  level: beginner
+  roles: [developer, devops, sre, platform, architect]
+  requires: [foundations.networking.model, foundations.developer.configuration]
+  related_lessons: [foundations/applications-and-rest-apis]
+  related_paths: [beginner, developer, devops, platform, architect]
+  related_labs: []
+  assessment_criteria:
+    - Diagram a request from a client to an application process and one dependency.
+    - Distinguish a liveness check from a dependency-aware readiness check.

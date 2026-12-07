@@ -21,7 +21,7 @@ atlas:
     - title: Amazon ECR User Guide — Pull through cache rules
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/pull-through-cache.html
     - title: AWS Containers Blog — Announcing pull through cache for Amazon ECR
-      url: https://aws.amazon.com/blogs/containers/announcing-pull-through-cache-repositories-for-amazon-elastic-container-registry/
+      url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/pull-through-cache.html
     - title: Docker Hub — Rate limiting documentation
       url: https://docs.docker.com/docker-hub/download-rate-limit/
   known_limitations:

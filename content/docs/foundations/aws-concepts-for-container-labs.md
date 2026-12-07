@@ -10,6 +10,11 @@ atlas:
   last_reviewed: 2026-12-05
   level: beginner
   environment: conceptual
+  competencies:
+    - foundations.aws.prepare-lab
+    - foundations.aws.iam
+    - foundations.aws.vpc
+    - foundations.aws.building-blocks
   references:
     - title: IAM best practices
       url: https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html

@@ -12,6 +12,8 @@ const total = competencies.length;
 
 const DOMAIN_LABEL: Record<string, string> = {
 	foundations: 'Foundations',
+	docker: 'Docker and container fundamentals',
+	kubernetes: 'Kubernetes fundamentals',
 	ecs: 'Amazon ECS',
 	eks: 'Amazon EKS',
 	fargate: 'AWS Fargate',
@@ -155,6 +157,12 @@ const groups = DOMAINS.map((domain) => ({
 									</label>
 								</div>
 								<p class="outcome">{c.data.outcome}</p>
+								{c.data.assessment_criteria.length > 0 && (
+									<details class="assessment-criteria">
+										<summary>How to demonstrate this</summary>
+										<ul>{c.data.assessment_criteria.map((criterion) => <li>{criterion}</li>)}</ul>
+									</details>
+								)}
 								{c.data.requires.length > 0 && (
 									<p class="requires">
 										Builds on:{' '}

@@ -4,8 +4,8 @@
 //   2. every competency id referenced by a page or by another competency exists
 //      (Astro only logs unknown references, it does not fail the build);
 //   3. pages whose last review is older than their status's review window are reported as stale;
-//   4. every lesson, lab, incident and practice is linked from its section's overview page, so a
-//      new page can't be published without readers being able to find it. (The Incident Library
+//   4. every published lesson, lab, incident and practice is linked from its section's overview page,
+//      so a new page can't be published without readers being able to find it. (The Incident Library
 //      and the Labs page are generated from frontmatter, so they need no check.)
 //   5. images: every image has alt text, is stored next to the page (no hotlinking, no absolute
 //      paths, which skip optimisation), exists, is a supported format within the size limit, and
@@ -83,7 +83,8 @@ for (const e of await readdir(ROOT, { withFileTypes: true })) {
 	for (const f of files) {
 		if (f === indexFile) continue;
 		const fm = parse((await readFile(join(dir, f), 'utf8')).match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '') ?? {};
-		if (fm.atlas?.type === 'meta') continue;
+		// Draft pages are not in the production build, so they don't need a live overview link yet.
+		if (fm.draft === true || fm.atlas?.type === 'meta') continue;
 		const href = `/${e.name}/${f.replace(/\.mdx?$/, '')}/`;
 		if (!index.includes(`](${href})`) && !index.includes(`href="${href}"`)) {
 			errors.push(`content/docs/${e.name}/${indexFile}: doesn't link ${href} (every page needs a way in from its section overview)`);
