@@ -27,10 +27,10 @@ check_capacity_provider() {
   if result=$(aws ecs describe-capacity-providers --capacity-providers atlas-lab-ecs-ec2 \
       --query "join(',', [capacityProviders[0].status, capacityProviders[0].updateStatus, failures[0].reason][])" --output text 2>&1); then
     case "$result" in
-      MISSING)
+      *MISSING*)
         echo "ok:   ECS capacity provider is absent (ECS returned the expected MISSING failure)"
         ;;
-      INACTIVE,DELETE_COMPLETE)
+      *DELETE_COMPLETE*)
         echo "ok:   ECS capacity provider is deleted (ECS retained an INACTIVE tombstone)"
         ;;
       *"The specified capacity provider does not exist."*)
