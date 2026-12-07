@@ -1,0 +1,230 @@
+---
+title: "Lab: scale ECS capacity with an EC2 capacity provider"
+description: Attach a managed ECS capacity provider to a small Auto Scaling group, place tasks on distinct EC2 hosts, observe scale-out, and verify cleanup.
+sidebar:
+  order: 12
+  label: "Lab: EC2 capacity provider"
+atlas:
+  type: lab
+  services: [ECS]
+  status: draft
+  last_reviewed: 2026-12-03
+  level: intermediate
+  environment: aws
+  aws_region: eu-west-2
+  references:
+    - title: Amazon ECS capacity providers
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/cluster-capacity-providers.html
+    - title: Amazon ECS task placement constraints
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-placement-constraints.html
+    - title: Amazon ECS-optimized Amazon Linux AMIs
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-optimized_AMI.html
+    - title: Amazon EC2 On-Demand pricing
+      url: https://aws.amazon.com/ec2/pricing/on-demand/
+    - title: Amazon VPC public IPv4 pricing
+      url: https://aws.amazon.com/vpc/pricing/
+  known_limitations:
+    - This lab has not been run in AWS. The cost is an estimate from the repository's eu-west-2 price snapshot dated 2026-11-21 and can change; check AWS prices before deployment.
+    - The instance needs outbound HTTPS access to ECS, Systems Manager Parameter Store, and public ECR. The lab uses one existing public subnet and does not create or change its VPC, route table, or internet gateway.
+    - The scale-out demonstration depends on ECS managed scaling and EC2 launch time; allow several minutes for the second instance to register.
+    - The sample uses an idle BusyBox process to teach task placement and capacity scaling. It does not expose a web endpoint or demonstrate production application availability.
+  competencies:
+    - ecs.capacity.ec2-providers
+    - ecs.capacity.placement-strategies
+    - finops.costs.cleanup
+  lab:
+    tier: aws
+    prerequisites:
+      - AWS CLI v2 with CloudFormation, ECS, EC2, Auto Scaling, IAM, and SSM read permissions in eu-west-2
+      - A dedicated sandbox account with a budget alert
+      - An existing VPC and one public subnet with a route to an internet gateway; the subnet must be in the VPC supplied as VPC_ID
+      - Bash, plus AWS credentials that can create IAM roles and an ECS service-linked role if the account does not already have one
+    duration_minutes: 45
+    cost:
+      estimate: About US$0.08 for a 45-minute run if scale-out reaches two instances; data transfer may add a small amount.
+      hourly_if_left_running_usd: 0.12
+      region: eu-west-2
+      priced_on: 2026-11-21
+      drivers:
+        - Up to two Linux t3.medium On-Demand EC2 instances at US$0.0472 per instance-hour in the repository price snapshot
+        - Up to two in-use public IPv4 addresses at US$0.005 per address-hour
+        - Two encrypted 30 GiB gp3 boot volumes, charged at US$0.0928 per GiB-month
+        - No NAT gateway, load balancer, EKS control plane, or paid ECS control plane
+    permissions:
+      - CloudFormation, to create and delete the lab stack
+      - EC2, to describe the selected VPC and subnet and create/delete a security group and instances
+      - Auto Scaling, to create and delete the one-to-two-instance Auto Scaling group
+      - IAM, to create the ECS instance role/profile, attach the ECS instance policy, and pass that role to EC2 Auto Scaling (iam:PassRole); iam:CreateServiceLinkedRole if ECS has not created its service-linked role before
+      - ECS, to create the cluster, capacity provider, task definition and service, update the service and inspect task placement
+      - Systems Manager, to read the ECS-optimized AMI parameter used by CloudFormation
+    resources:
+      - "One ECS cluster, one managed capacity provider, one Auto Scaling group (one t3.medium initially, maximum two), one launch template, an instance role/profile, and one security group"
+      - "Each EC2 instance has an encrypted 30 GiB gp3 boot volume and a public IPv4 address for outbound access; the security group has no inbound rules"
+      - "One short-lived ECS service and task definition, created by the instructions; the existing VPC, subnet, routes, and internet gateway are not modified"
+    cleanup:
+      automated: true
+      verify_command: ./verify-cleanup.sh
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+ECS on EC2 gives you control over the hosts, but you must also make capacity available when tasks need it. In this lab, ECS managed scaling connects a capacity provider to an Auto Scaling group. A placement constraint makes the second task require a second host, so you can observe the capacity provider add an EC2 instance.
+
+**You will:**
+
+1. attach an ECS managed capacity provider to a one-instance Auto Scaling group,
+2. run one task and inspect the EC2 instance that hosts it,
+3. raise the service desired count to two and watch ECS add capacity,
+4. confirm the tasks are on distinct hosts, then remove and verify the lab resources.
+
+<Aside type="caution" title="Use a sandbox account">
+This lab creates one or two EC2 instances and public IPv4 addresses. The maximum is two instances, but they keep billing until cleanup. Set a budget alert, use a dedicated sandbox, and run <code>./cleanup.sh</code> as soon as you finish.
+</Aside>
+
+## Before you start
+
+- Read the [lab safety standard](/about/lab-safety/).
+- Use an existing **public subnet** with an internet gateway route. This lab does not create or edit your VPC, subnet, route table, or internet gateway. The instance security group has no inbound rules; the EC2 instance gets a public IPv4 address only for outbound AWS API and image access.
+- Set the VPC and subnet values and choose the Region. The estimate uses the <code>eu-west-2</code> price snapshot dated 2026-11-21:
+
+  ~~~bash
+  export AWS_REGION=eu-west-2
+  export VPC_ID=vpc-0123456789abcdef0
+  export SUBNET_ID=subnet-0123456789abcdef0
+  ~~~
+
+- Download [ecs-ec2-capacity-provider.tar.gz](/lab-files/ecs-ec2-capacity-provider.tar.gz), or from the repository use <code>labs/ecs-ec2-capacity-provider/</code>. The folder contains <code>stack.yaml</code>, <code>cleanup.sh</code>, and <code>verify-cleanup.sh</code>.
+- Confirm the subnet belongs to the VPC and has a default route to an internet gateway:
+
+  ~~~bash
+  SUBNET_VPC_ID=$(aws ec2 describe-subnets --subnet-ids "$SUBNET_ID" \
+    --query 'Subnets[0].VpcId' --output text)
+  aws ec2 describe-subnets --subnet-ids "$SUBNET_ID" \
+    --query "Subnets[0].[VpcId,AvailabilityZone,MapPublicIpOnLaunch]" --output table
+  test "$SUBNET_VPC_ID" = "$VPC_ID" || { echo "SUBNET_ID is not in VPC_ID" >&2; exit 1; }
+
+  ROUTE_TABLE_ID=$(aws ec2 describe-route-tables \
+    --filters Name=association.subnet-id,Values="$SUBNET_ID" \
+    --query 'RouteTables[0].RouteTableId' --output text)
+  if [ "$ROUTE_TABLE_ID" = None ]; then
+    ROUTE_TABLE_ID=$(aws ec2 describe-route-tables \
+      --filters Name=vpc-id,Values="$SUBNET_VPC_ID" Name=association.main,Values=true \
+      --query 'RouteTables[0].RouteTableId' --output text)
+  fi
+  echo "Using route table $ROUTE_TABLE_ID"
+  aws ec2 describe-route-tables --route-table-ids "$ROUTE_TABLE_ID" \
+    --query "RouteTables[0].Routes[?DestinationCidrBlock=='0.0.0.0/0'].[GatewayId,State]" --output table
+  ~~~
+
+The lab associates a public IPv4 address in the launch template even if <code>MapPublicIpOnLaunch</code> is false. Do not use a production subnet.
+
+## Step 1: create the cluster and capacity
+
+~~~bash
+cd labs/ecs-ec2-capacity-provider
+aws cloudformation deploy --stack-name atlas-lab-ecs-ec2 --template-file stack.yaml \
+  --parameter-overrides ExistingVpcId="$VPC_ID" ExistingSubnetId="$SUBNET_ID" \
+  --capabilities CAPABILITY_IAM \
+  --tags project=container-atlas lab=ecs-ec2-capacity-provider
+~~~
+
+The stack creates an ECS-optimized Amazon Linux 2023 EC2 instance, an ECS instance role, and an Auto Scaling group with <code>min=1</code>, <code>desired=1</code>, <code>max=2</code>. It creates the managed capacity provider too. The provider is associated with the cluster in the next step; CloudFormation keeps the cluster, provider, and Auto Scaling group independently deletable.
+
+Get the names and associate the provider:
+
+~~~bash
+out() {
+  aws cloudformation describe-stacks --stack-name atlas-lab-ecs-ec2 \
+    --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
+}
+CLUSTER=$(out ClusterName)
+CAPACITY_PROVIDER=$(out CapacityProviderName)
+ASG=$(out AutoScalingGroupName)
+
+aws ecs put-cluster-capacity-providers --cluster "$CLUSTER" \
+  --capacity-providers "$CAPACITY_PROVIDER" \
+  --default-capacity-provider-strategy "capacityProvider=$CAPACITY_PROVIDER,weight=1"
+~~~
+
+Wait until the first instance registers as an ECS container instance:
+
+~~~bash
+aws ecs list-container-instances --cluster "$CLUSTER" --status ACTIVE --output table
+aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
+  --query 'AutoScalingGroups[0].[MinSize,DesiredCapacity,MaxSize,Instances[].LifecycleState]' --output table
+~~~
+
+It can take a few minutes for the EC2 instance to boot and register. Do not create the service until <code>list-container-instances</code> shows one active instance.
+
+## Step 2: place the first task
+
+Register a tiny task that sleeps without opening a port. It uses public ECR and needs no task role or execution role:
+
+~~~bash
+TASK_DEFINITION=$(aws ecs register-task-definition --family atlas-lab-ecs-ec2-worker \
+  --network-mode bridge --requires-compatibilities EC2 --cpu 256 --memory 256 \
+  --container-definitions '[{"name":"worker","image":"public.ecr.aws/docker/library/busybox:1.36.1","essential":true,"cpu":128,"memory":128,"command":["sh","-c","sleep 3600"]}]' \
+  --tags key=project,value=container-atlas key=lab,value=ecs-ec2-capacity-provider \
+  --query 'taskDefinition.taskDefinitionArn' --output text)
+
+aws ecs create-service --cluster "$CLUSTER" --service-name atlas-lab-ec2-workers \
+  --task-definition "$TASK_DEFINITION" --desired-count 1 \
+  --capacity-provider-strategy "capacityProvider=$CAPACITY_PROVIDER,weight=1" \
+  --placement-constraints type=distinctInstance \
+  --tags key=project,value=container-atlas key=lab,value=ecs-ec2-capacity-provider
+aws ecs wait services-stable --cluster "$CLUSTER" --services atlas-lab-ec2-workers
+~~~
+
+Find the container instance and its EC2 instance ID:
+
+~~~bash
+TASKS=$(aws ecs list-tasks --cluster "$CLUSTER" --service-name atlas-lab-ec2-workers \
+  --desired-status RUNNING --query 'taskArns' --output text)
+CONTAINER_INSTANCE=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks $TASKS \
+  --query 'tasks[0].containerInstanceArn' --output text)
+aws ecs describe-container-instances --cluster "$CLUSTER" --container-instances "$CONTAINER_INSTANCE" \
+  --query 'containerInstances[0].[status,ec2InstanceId,runningTasksCount,remainingResources]' --output table
+~~~
+
+The task is placed on the one registered host. The <code>distinctInstance</code> constraint will not let ECS place another task from this service on that same host.
+
+## Step 3: ask for a second host
+
+Increase the service to two tasks:
+
+~~~bash
+aws ecs update-service --cluster "$CLUSTER" --service atlas-lab-ec2-workers --desired-count 2
+~~~
+
+Watch the service events while ECS managed scaling reacts to the pending task:
+
+~~~bash
+watch -n 10 "aws ecs describe-services --cluster $CLUSTER --services atlas-lab-ec2-workers --query 'services[0].[runningCount,pendingCount,events[0].message]' --output table"
+~~~
+
+The capacity provider should raise the Auto Scaling group's desired capacity to two. The EC2 instance must boot and register before the second task can start. This can take several minutes. When the service is stable, verify two tasks and two distinct container instances:
+
+~~~bash
+aws ecs wait services-stable --cluster "$CLUSTER" --services atlas-lab-ec2-workers
+TASKS=$(aws ecs list-tasks --cluster "$CLUSTER" --service-name atlas-lab-ec2-workers \
+  --desired-status RUNNING --query 'taskArns' --output text)
+aws ecs describe-tasks --cluster "$CLUSTER" --tasks $TASKS \
+  --query 'tasks[].{task:taskArn,containerInstance:containerInstanceArn,lastStatus:lastStatus}' --output table
+aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
+  --query 'AutoScalingGroups[0].[DesiredCapacity,MaxSize,Instances[].LifecycleState]' --output table
+~~~
+
+If the second task stays pending, inspect the service events, <code>describe-capacity-providers</code>, and the Auto Scaling group activity history. The most common causes are a capacity provider that is not associated with the cluster, an instance that has not registered yet, or missing outbound access to ECS and public ECR.
+
+## Step 4: clean up and prove it
+
+~~~bash
+./cleanup.sh
+./verify-cleanup.sh
+~~~
+
+Cleanup deletes the ECS service and waits for it to become inactive, removes the lab capacity provider from the dedicated cluster, deregisters the task definition, then deletes the CloudFormation stack. The verifier checks the stack, cluster, provider, Auto Scaling group, tagged EC2 instances, and task definitions. Cleanup does not delete or change the VPC, subnet, route table, or internet gateway you supplied.
+
+<Aside type="note" title="No AWS run claimed">
+This lab is marked **Draft** because it has not been run end to end in AWS yet. The scripts and estimate need a real AWS run, including cleanup verification, before the status can be raised.
+</Aside>

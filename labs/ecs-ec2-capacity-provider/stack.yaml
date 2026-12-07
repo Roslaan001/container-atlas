@@ -1,0 +1,154 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Container Atlas lab "ecs-ec2-capacity-provider". Adds one small ECS-on-EC2 Auto Scaling
+  group and a managed capacity provider to an existing public subnet. The ECS service and
+  task definition are created by the lab commands, then removed before this stack.
+
+Parameters:
+  ExistingVpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: VPC that contains ExistingSubnetId. The lab does not change the VPC.
+  ExistingSubnetId:
+    Type: AWS::EC2::Subnet::Id
+    Description: Existing public subnet with an internet gateway route and outbound internet access.
+  EcsOptimizedAmi:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ecs/optimized-ami/amazon-linux-2023/recommended/image_id
+    Description: Current Amazon ECS-optimized Amazon Linux 2023 AMI for this Region.
+
+Resources:
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: atlas-lab-ecs-ec2
+      Tags:
+        - { Key: project, Value: container-atlas }
+        - { Key: lab, Value: ecs-ec2-capacity-provider }
+
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role
+      Tags:
+        - { Key: project, Value: container-atlas }
+        - { Key: lab, Value: ecs-ec2-capacity-provider }
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref InstanceRole]
+
+  InstanceSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: ECS lab instances; no inbound access, outbound for ECS and image pulls
+      VpcId: !Ref ExistingVpcId
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - { Key: project, Value: container-atlas }
+        - { Key: lab, Value: ecs-ec2-capacity-provider }
+
+  LaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      TagSpecifications:
+        - ResourceType: launch-template
+          Tags:
+            - { Key: project, Value: container-atlas }
+            - { Key: lab, Value: ecs-ec2-capacity-provider }
+      LaunchTemplateData:
+        ImageId: !Ref EcsOptimizedAmi
+        InstanceType: t3.medium
+        IamInstanceProfile:
+          Arn: !GetAtt InstanceProfile.Arn
+        MetadataOptions:
+          HttpEndpoint: enabled
+          HttpTokens: required
+          HttpPutResponseHopLimit: 1
+        CreditSpecification:
+          CpuCredits: standard
+        NetworkInterfaces:
+          - DeviceIndex: '0'
+            AssociatePublicIpAddress: true
+            Groups: [!Ref InstanceSecurityGroup]
+        BlockDeviceMappings:
+          - DeviceName: /dev/xvda
+            Ebs:
+              DeleteOnTermination: true
+              Encrypted: true
+              VolumeSize: 30
+              VolumeType: gp3
+        UserData:
+          Fn::Base64:
+            Fn::Sub: |
+              #!/bin/bash
+              set -eu
+              printf '\nECS_CLUSTER=%s\nECS_CONTAINER_STOP_TIMEOUT=30s\n' '${Cluster}' >> /etc/ecs/ecs.config
+              systemctl enable --now ecs
+        TagSpecifications:
+          - ResourceType: instance
+            Tags:
+              - { Key: project, Value: container-atlas }
+              - { Key: lab, Value: ecs-ec2-capacity-provider }
+          - ResourceType: volume
+            Tags:
+              - { Key: project, Value: container-atlas }
+              - { Key: lab, Value: ecs-ec2-capacity-provider }
+
+  AutoScalingGroup:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    Properties:
+      MinSize: '1'
+      MaxSize: '2'
+      DesiredCapacity: '1'
+      VPCZoneIdentifier: [!Ref ExistingSubnetId]
+      HealthCheckType: EC2
+      LaunchTemplate:
+        LaunchTemplateId: !Ref LaunchTemplate
+        Version: !GetAtt LaunchTemplate.LatestVersionNumber
+      Tags:
+        - Key: Name
+          Value: atlas-lab-ecs-ec2
+          PropagateAtLaunch: true
+        - Key: project
+          Value: container-atlas
+          PropagateAtLaunch: true
+        - Key: lab
+          Value: ecs-ec2-capacity-provider
+          PropagateAtLaunch: true
+
+  CapacityProvider:
+    Type: AWS::ECS::CapacityProvider
+    Properties:
+      Name: atlas-lab-ecs-ec2
+      AutoScalingGroupProvider:
+        AutoScalingGroupArn: !GetAtt AutoScalingGroup.AutoScalingGroupARN
+        ManagedScaling:
+          Status: ENABLED
+          TargetCapacity: 100
+          MinimumScalingStepSize: 1
+          MaximumScalingStepSize: 1
+          InstanceWarmupPeriod: 180
+        ManagedTerminationProtection: DISABLED
+      Tags:
+        - { Key: project, Value: container-atlas }
+        - { Key: lab, Value: ecs-ec2-capacity-provider }
+
+Outputs:
+  ClusterName:
+    Value: !Ref Cluster
+  CapacityProviderName:
+    Value: !Ref CapacityProvider
+  AutoScalingGroupName:
+    Value: !Ref AutoScalingGroup
+  InstanceSecurityGroupId:
+    Value: !Ref InstanceSecurityGroup
