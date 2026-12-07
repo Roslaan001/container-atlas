@@ -38,6 +38,7 @@ It creates one private ECR repository and a Kubernetes namespace with a Deployme
 - Complete the [EKS Auto Mode first deployment lab](/eks/auto-mode-first-deployment/) and leave its `atlas-lab-eks` cluster running. This practice uses that lab's Auto Mode node role, which includes `AmazonEC2ContainerRegistryPullOnly`.
 - Use the same AWS account and Region for the cluster and ECR repository. The commands below use `eu-west-2`.
 - Install AWS CLI v2, `kubectl`, Docker or Podman, and `curl`. Use a sandbox AWS account and read the [lab safety standard](/about/lab-safety/).
+- Download the draft artifacts: [eks-ecr-release.tar.gz](/lab-files/eks-ecr-release.tar.gz). They are also in `labs/eks-ecr-release/` in the repository.
 - Work from the `labs/eks-ecr-release/` folder in the repository. The files are small and can also be copied to a local directory.
 
 ## 1. Create a private, immutable ECR repository
