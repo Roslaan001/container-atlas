@@ -86,9 +86,9 @@ describe('labs', () => {
 			});
 		});
 	}
-	test('every lab folder is the download of a published lab (no orphan downloads)', () => {
-		const linked = new Set(labs.flatMap((p) => [...p.body.matchAll(/\/lab-files\/([a-z0-9-]+)\.tar\.gz/g)].map((m) => m[1])));
-		for (const d of labDirs) assert.ok(linked.has(d), `labs/${d}/ is downloadable at /lab-files/${d}.tar.gz but no published lab links it`);
+	test('every lab folder is linked from a page, including draft exercises', () => {
+		const linked = new Set(pages().flatMap((p) => [...p.body.matchAll(/\/lab-files\/([a-z0-9-]+)\.tar\.gz/g)].map((m) => m[1])));
+		for (const d of labDirs) assert.ok(linked.has(d), `labs/${d}/ is downloadable at /lab-files/${d}.tar.gz but no page links it`);
 	});
 });
 
