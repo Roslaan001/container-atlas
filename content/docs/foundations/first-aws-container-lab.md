@@ -10,6 +10,8 @@ atlas:
   last_reviewed: 2026-11-26
   level: beginner
   environment: conceptual
+  competencies:
+    - foundations.aws.prepare-lab
   references:
     - title: AWS CLI authentication and access credentials
       url: https://docs.aws.amazon.com/cli/latest/userguide/cli-chap-authentication.html

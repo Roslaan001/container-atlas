@@ -10,6 +10,11 @@ const atlas = Astro.locals.starlightRoute?.entry.data.atlas;
 const show = atlas && atlas.type !== 'meta';
 const references = show ? atlas.references : [];
 const competencies = show && atlas.competencies.length > 0 ? await getEntries(atlas.competencies) : [];
+const prerequisiteRefs = competencies.flatMap((c) => c.data.requires);
+const prerequisites = [...new Map((await getEntries(prerequisiteRefs)).map((c) => [c.id, c])).values()];
+const relatedLessons = [...new Set(competencies.flatMap((c) => c.data.related_lessons))];
+const relatedLabs = [...new Set(competencies.flatMap((c) => c.data.related_labs))];
+const relatedPaths = [...new Set(competencies.flatMap((c) => c.data.related_paths))];
 const route = Astro.locals.starlightRoute;
 // Credits: Git authors, plus reviewers and verifiers from frontmatter. Not on generated pages or the 404.
 const credits = atlas && route && route.entry.id !== '404' ? await creditsFor(route.entry) : null;
@@ -24,6 +29,15 @@ issue.searchParams.set('page', pageUrl);
 ---
 
 <Default><slot /></Default>
+{
+	prerequisites.length > 0 && (
+		<aside class="atlas-prerequisites" aria-labelledby="atlas-prerequisites-heading">
+			<h2 id="atlas-prerequisites-heading">What to know first</h2>
+			<p>These competencies support the outcome taught here. Check the linked lesson or confirm you can demonstrate the skill before continuing.</p>
+			<ul>{prerequisites.map((c) => <li><a href={`/roadmap/#${c.id}`}>{c.data.title}</a></li>)}</ul>
+		</aside>
+	)
+}
 {
 	(references.length > 0 || competencies.length > 0) && (
 		<footer class="atlas-sources">
@@ -51,6 +65,21 @@ issue.searchParams.set('page', pageUrl);
 							</li>
 						))}
 					</ul>
+				</section>
+			)}
+			{competencies.length > 0 && (
+				<section aria-labelledby="atlas-paths-heading">
+					<h2 id="atlas-paths-heading">Learning paths</h2>
+				<p>Mark this outcome demonstrated only when you can do it yourself. Continue in:
+					{' '}<a href="/paths/">all role paths</a>
+					{relatedPaths.length > 0 && <> · {relatedPaths.map((path, i) => <>{i > 0 && ', '}{path === 'beginner' ? <a href="/foundations/">beginner foundations</a> : <a href={`/paths/#${path}`}>{path} path</a>}</>)}</>}
+				</p>
+				{(relatedLessons.length > 0 || relatedLabs.length > 0) && (
+					<ul>
+						{relatedLessons.map((lesson) => <li><a href={`/${lesson}/`}>Related lesson: {lesson.split('/').at(-1)?.replaceAll('-', ' ')}</a></li>)}
+						{relatedLabs.map((lab) => <li><a href={`/${lab}/`}>Related lab: {lab.split('/').at(-1)?.replaceAll('-', ' ')}</a></li>)}
+					</ul>
+				)}
 				</section>
 			)}
 		</footer>

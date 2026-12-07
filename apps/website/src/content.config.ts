@@ -24,6 +24,8 @@ export const ROLES = [
 ] as const;
 export const DOMAINS = [
 	'foundations',
+	'docker',
+	'kubernetes',
 	'ecs',
 	'eks',
 	'fargate',
@@ -205,6 +207,11 @@ export const collections = {
 			level: z.enum(LEVELS),
 			roles: z.array(z.enum(ROLES)).min(1),
 			requires: z.array(reference('competencies')).default([]),
+			/** Canonical lessons and learning outcomes connected to this competency. */
+			related_lessons: z.array(z.string()).default([]),
+			related_paths: z.array(z.string()).default([]),
+			related_labs: z.array(z.string()).default([]),
+			assessment_criteria: z.array(z.string()).default([]),
 		}),
 	}),
 };

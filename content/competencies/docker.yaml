@@ -1,0 +1,97 @@
+- id: docker.architecture.cli
+  title: Operate Docker's client and engine
+  outcome: Explain the client/daemon relationship and use Docker commands to run, inspect, stop and remove a container while distinguishing image state from container state.
+  domain: docker
+  level: beginner
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.container.explain, foundations.linux.cli]
+  related_lessons: [docker/architecture-and-cli]
+  related_paths: [beginner, developer, devops, platform]
+  related_labs: []
+  assessment_criteria:
+    - Inspect a running container and map its ID to its image and process.
+    - Explain which Docker component accepts a CLI request and creates a container.
+
+- id: docker.build.images
+  title: Build and version Docker images
+  outcome: Build an image from a Dockerfile, explain context, layers and cache invalidation, use multi-stage builds, and choose a traceable image tag.
+  domain: docker
+  level: beginner
+  roles: [developer, devops, platform, security]
+  requires: [docker.architecture.cli, foundations.application.architecture]
+  related_lessons: [docker/build-and-image-design]
+  related_paths: [beginner, developer, devops, platform]
+  related_labs: []
+  assessment_criteria:
+    - Build an image and describe the build context and cache behavior for one changed file.
+    - Produce a runtime stage that excludes build tooling and does not rely on latest for release identity.
+
+- id: docker.run.diagnose
+  title: Run and diagnose a Docker container
+  outcome: Configure environment, health checks and resource constraints, and use status, logs and inspection data to diagnose a failed container.
+  domain: docker
+  level: beginner
+  roles: [developer, devops, sre, platform]
+  requires: [docker.architecture.cli, foundations.exit-codes.interpret, foundations.health.checks]
+  related_lessons: [docker/run-and-diagnose]
+  related_paths: [beginner, developer, devops, sre, platform]
+  related_labs: []
+  assessment_criteria:
+    - Use docker logs and inspect to distinguish process exit from health-check failure.
+    - Run with explicit CPU or memory constraints and explain their effect.
+
+- id: docker.networking.connect
+  title: Connect Docker containers over a network
+  outcome: Explain bridge networking and port publishing, connect two Compose services by service name, and diagnose name, route and listening-port failures separately.
+  domain: docker
+  level: beginner
+  roles: [developer, devops, sre, platform]
+  requires: [docker.architecture.cli, foundations.networking.model, foundations.networking.dns-http-tls]
+  related_lessons: [docker/networking-and-service-discovery]
+  related_paths: [beginner, developer, devops, sre, platform]
+  related_labs: []
+  assessment_criteria:
+    - Explain why publishing a port and joining a network are different operations.
+    - Diagnose a two-container connection failure using name, port and listening evidence.
+
+- id: docker.storage.compose
+  title: Persist data and run a multi-container application
+  outcome: Choose a named volume or bind mount for a stated need, and use Docker Compose to start, inspect and clean up a small multi-service application safely.
+  domain: docker
+  level: beginner
+  roles: [developer, devops, platform]
+  requires: [docker.architecture.cli, docker.networking.connect]
+  related_lessons: [docker/storage-and-compose]
+  related_paths: [beginner, developer, devops, platform]
+  related_labs: []
+  assessment_criteria:
+    - Demonstrate that a named volume persists after container recreation.
+    - Start and stop a Compose stack and explain which cleanup command removes data.
+
+- id: docker.security.optimize
+  title: Harden and optimise a container image
+  outcome: Reduce unnecessary image contents, build for an intended CPU platform, run as a non-root user where supported, and identify secrets and excessive privileges as image risks.
+  domain: docker
+  level: intermediate
+  roles: [developer, devops, platform, security, finops]
+  requires: [docker.build.images, docker.run.diagnose]
+  related_lessons: [docker/security-and-optimisation]
+  related_paths: [developer, devops, platform, security, finops]
+  related_labs: []
+  assessment_criteria:
+    - Compare image size and package surface before and after a multi-stage build.
+    - Build or inspect an image for the target architecture and identify an embedded-secret risk.
+
+- id: docker.oci.runtimes
+  title: Explain OCI images and container runtimes
+  outcome: Describe the OCI image and runtime specifications, and explain how Docker Engine, containerd and CRI-O relate to an orchestrator without treating them as interchangeable products.
+  domain: docker
+  level: intermediate
+  roles: [devops, sre, platform, architect]
+  requires: [docker.build.images, docker.run.diagnose]
+  related_lessons: [docker/oci-and-runtimes]
+  related_paths: [devops, sre, platform, architect]
+  related_labs: []
+  assessment_criteria:
+    - Name the distinct purposes of OCI image, runtime and distribution specifications.
+    - Trace at a high level how Kubernetes asks a CRI-compatible runtime to start a container.
