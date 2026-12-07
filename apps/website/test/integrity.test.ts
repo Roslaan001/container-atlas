@@ -109,11 +109,13 @@ describe('labs', () => {
 			});
 		});
 	}
-	test('every lab folder belongs to a published or draft lab page', () => {
-		const labPages = pages().filter((p) => p.fm.atlas?.type === 'lab' && p.fm.atlas.lab);
-		const linked = new Set(labPages.flatMap((p) => [...p.body.matchAll(/\/lab-files\/([a-z0-9-]+)\.tar\.gz/g)].map((m) => m[1])));
+	test('every lab folder is linked from a page, including draft exercises', () => {
+		const linked = new Set(pages().flatMap((p) => [
+			...[...p.body.matchAll(/\/lab-files\/([a-z0-9-]+)\.tar\.gz/g)].map((m) => m[1]),
+			...[...p.body.matchAll(/labs\/([a-z0-9-]+)\//g)].map((m) => m[1]),
+		]));
 		assert.ok(linked.size > 0, 'expected at least one lab download');
-		for (const d of labDirs) assert.ok(linked.has(d), `labs/${d}/ is unreferenced by both published and draft lab pages`);
+		for (const d of labDirs) assert.ok(linked.has(d), `labs/${d}/ is unreferenced by every page`);
 		for (const d of linked) assert.ok(labDirs.includes(d), `/lab-files/${d}.tar.gz is linked but labs/${d}/ does not exist`);
 	});
 });

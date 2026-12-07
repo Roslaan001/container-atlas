@@ -1,0 +1,317 @@
+2026-12-05T20:42:39Z   <nil>   demo   Deployment   web   ScalingReplicaSet   Scaled up replica set web-764cb6cb8d from 0 to 1
+2026-12-05T20:42:39Z   <nil>   demo   ReplicaSet   web-764cb6cb8d   SuccessfulCreate    Created pod: web-764cb6cb8d-kmhbw
+2026-12-05T20:42:39Z   <nil>   demo   Pod          web-764cb6cb8d-kmhbw   Scheduled           Successfully assigned demo/web-764cb6cb8d-kmhbw to i-095ac476fae3995a9
+2026-12-05T20:42:41Z   <nil>   demo   Pod          web-764cb6cb8d-kmhbw   Pulled              Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:42:41Z   <nil>   demo   Pod          web-764cb6cb8d-kmhbw   Created             Container created
+2026-12-05T20:42:41Z   <nil>   demo   Pod          web-764cb6cb8d-kmhbw   Started             Container started
+2026-12-05T20:42:41Z   <nil>   demo   Pod          web-764cb6cb8d-kmhbw   Unhealthy           Readiness probe failed: Get "http://10.96.2.209:8080/": dial tcp 10.96.2.209:8080: connect: connection refused
+2026-12-05T20:42:42Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:42:42Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        Scaled down replica set web-86d74cb564 from 2 to 1
+2026-12-05T20:42:42Z   <nil>   demo   Pod                  web-86d74cb564-lzph7      Killing                  Stopping container web
+2026-12-05T20:42:42Z   <nil>   demo   ReplicaSet           web-86d74cb564            SuccessfulDelete         Deleted pod: web-86d74cb564-lzph7
+2026-12-05T20:42:42Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        Scaled up replica set web-764cb6cb8d from 1 to 2
+2026-12-05T20:42:42Z   <nil>   demo   ReplicaSet           web-764cb6cb8d            SuccessfulCreate         Created pod: web-764cb6cb8d-x9tjt
+2026-12-05T20:42:42Z   <nil>   demo   Pod                  web-764cb6cb8d-x9tjt      Scheduled                Successfully assigned demo/web-764cb6cb8d-x9tjt to i-08d2d40f6eef7b98d
+2026-12-05T20:42:43Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:42:43Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:42:44Z   <nil>   demo   Pod                  web-764cb6cb8d-x9tjt      Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:42:44Z   <nil>   demo   Pod                  web-764cb6cb8d-x9tjt      Created                  Container created
+2026-12-05T20:42:44Z   <nil>   demo   Pod                  web-764cb6cb8d-x9tjt      Started                  Container started
+2026-12-05T20:42:44Z   <nil>   demo   Pod                  web-764cb6cb8d-x9tjt      Unhealthy                Readiness probe failed: Get "http://10.96.2.17:8080/": dial tcp 10.96.2.17:8080: connect: connection refused
+2026-12-05T20:42:44Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:42:44Z   <nil>   demo   Pod                  web-764cb6cb8d-x9tjt      Unhealthy                Readiness probe failed: Get "http://10.96.2.17:8080/": dial tcp 10.96.2.17:8080: connect: connection refused
+2026-12-05T20:42:49Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        Scaled down replica set web-86d74cb564 from 1 to 0
+2026-12-05T20:42:49Z   <nil>   demo   Pod                  web-86d74cb564-btgnb      Killing                  Stopping container web
+2026-12-05T20:42:49Z   <nil>   demo   ReplicaSet           web-86d74cb564            SuccessfulDelete         Deleted pod: web-86d74cb564-btgnb
+2026-12-05T20:42:50Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:42:50Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:43:31Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        Scaled up replica set web-b8496f8d5 from 0 to 1
+2026-12-05T20:43:31Z   <nil>   demo   ReplicaSet           web-b8496f8d5             SuccessfulCreate         Created pod: web-b8496f8d5-b2kqb
+2026-12-05T20:43:31Z   <nil>   demo   Pod                  web-b8496f8d5-b2kqb       Scheduled                Successfully assigned demo/web-b8496f8d5-b2kqb to i-095ac476fae3995a9
+2026-12-05T20:43:33Z   <nil>   demo   Pod                  web-b8496f8d5-b2kqb       Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:43:33Z   <nil>   demo   Pod                  web-b8496f8d5-b2kqb       Created                  Container created
+2026-12-05T20:43:33Z   <nil>   demo   Pod                  web-b8496f8d5-b2kqb       Started                  Container started
+2026-12-05T20:43:33Z   <nil>   demo   Pod                  web-b8496f8d5-b2kqb       Unhealthy                Readiness probe failed: Get "http://10.96.2.208:8080/": dial tcp 10.96.2.208:8080: connect: connection refused
+2026-12-05T20:43:33Z   <nil>   demo   Pod                  web-b8496f8d5-b2kqb       Unhealthy                Readiness probe failed: Get "http://10.96.2.208:8080/": dial tcp 10.96.2.208:8080: connect: connection refused
+2026-12-05T20:43:33Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:43:38Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        Scaled down replica set web-764cb6cb8d from 2 to 1
+2026-12-05T20:43:38Z   <nil>   demo   Pod                  web-764cb6cb8d-kmhbw      Killing                  Stopping container web
+2026-12-05T20:43:38Z   <nil>   demo   ReplicaSet           web-764cb6cb8d            SuccessfulDelete         Deleted pod: web-764cb6cb8d-kmhbw
+2026-12-05T20:43:38Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        Scaled up replica set web-b8496f8d5 from 1 to 2
+2026-12-05T20:43:38Z   <nil>   demo   Pod                  web-b8496f8d5-pj78r       Scheduled                Successfully assigned demo/web-b8496f8d5-pj78r to i-08d2d40f6eef7b98d
+2026-12-05T20:43:38Z   <nil>   demo   ReplicaSet           web-b8496f8d5             SuccessfulCreate         Created pod: web-b8496f8d5-pj78r
+2026-12-05T20:43:38Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:43:39Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:43:40Z   <nil>   demo   Pod                  web-b8496f8d5-pj78r       Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:43:40Z   <nil>   demo   Pod                  web-b8496f8d5-pj78r       Created                  Container created
+2026-12-05T20:43:40Z   <nil>   demo   Pod                  web-b8496f8d5-pj78r       Started                  Container started
+2026-12-05T20:43:40Z   <nil>   demo   Pod                  web-b8496f8d5-pj78r       Unhealthy                Readiness probe failed: Get "http://10.96.2.16:8080/": dial tcp 10.96.2.16:8080: connect: connection refused
+2026-12-05T20:43:40Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:43:40Z   <nil>   demo   Pod                  web-b8496f8d5-pj78r       Unhealthy                Readiness probe failed: Get "http://10.96.2.16:8080/": dial tcp 10.96.2.16:8080: connect: connection refused
+2026-12-05T20:43:45Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        Scaled down replica set web-764cb6cb8d from 1 to 0
+2026-12-05T20:43:45Z   <nil>   demo   Pod                  web-764cb6cb8d-x9tjt      Killing                  Stopping container web
+2026-12-05T20:43:45Z   <nil>   demo   ReplicaSet           web-764cb6cb8d            SuccessfulDelete         Deleted pod: web-764cb6cb8d-x9tjt
+2026-12-05T20:43:46Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:43:46Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:44:22Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        Scaled up replica set web-55d755fb78 from 0 to 1
+2026-12-05T20:44:22Z   <nil>   demo   ReplicaSet           web-55d755fb78            SuccessfulCreate         Created pod: web-55d755fb78-5mktb
+2026-12-05T20:44:22Z   <nil>   demo   Pod                  web-55d755fb78-5mktb      Scheduled                Successfully assigned demo/web-55d755fb78-5mktb to i-095ac476fae3995a9
+2026-12-05T20:44:24Z   <nil>   demo   Pod                  web-55d755fb78-5mktb      Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:44:24Z   <nil>   demo   Pod                  web-55d755fb78-5mktb      Created                  Container created
+2026-12-05T20:44:24Z   <nil>   demo   Pod                  web-55d755fb78-5mktb      Started                  Container started
+2026-12-05T20:44:24Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:44:29Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled down replica set web-b8496f8d5 from 2 to 1
+2026-12-05T20:44:29Z   <nil>   demo   Pod                  web-b8496f8d5-b2kqb       Killing                  Stopping container web
+2026-12-05T20:44:29Z   <nil>   demo   ReplicaSet           web-b8496f8d5             SuccessfulDelete         Deleted pod: web-b8496f8d5-b2kqb
+2026-12-05T20:44:29Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled up replica set web-55d755fb78 from 1 to 2
+2026-12-05T20:44:29Z   <nil>   demo   ReplicaSet           web-55d755fb78            SuccessfulCreate         Created pod: web-55d755fb78-fhz5x
+2026-12-05T20:44:29Z   <nil>   demo   Pod                  web-55d755fb78-fhz5x      Scheduled                Successfully assigned demo/web-55d755fb78-fhz5x to i-08d2d40f6eef7b98d
+2026-12-05T20:44:30Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:44:30Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:44:31Z   <nil>   demo   Pod                  web-55d755fb78-fhz5x      Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:44:31Z   <nil>   demo   Pod                  web-55d755fb78-fhz5x      Created                  Container created
+2026-12-05T20:44:31Z   <nil>   demo   Pod                  web-55d755fb78-fhz5x      Started                  Container started
+2026-12-05T20:44:31Z   <nil>   demo   Pod                  web-55d755fb78-fhz5x      Unhealthy                Readiness probe failed: Get "http://10.96.2.17:8080/": dial tcp 10.96.2.17:8080: connect: connection refused
+2026-12-05T20:44:31Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:44:31Z   <nil>   demo   Pod                  web-55d755fb78-fhz5x      Unhealthy                Readiness probe failed: Get "http://10.96.2.17:8080/": dial tcp 10.96.2.17:8080: connect: connection refused
+2026-12-05T20:44:36Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled down replica set web-b8496f8d5 from 1 to 0
+2026-12-05T20:44:36Z   <nil>   demo   Pod                  web-b8496f8d5-pj78r       Killing                  Stopping container web
+2026-12-05T20:44:37Z   <nil>   demo   ReplicaSet           web-b8496f8d5             SuccessfulDelete         Deleted pod: web-b8496f8d5-pj78r
+2026-12-05T20:44:37Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:44:37Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:44:37Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:45:13Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled up replica set web-7cf5b4d54d from 0 to 1
+2026-12-05T20:45:13Z   <nil>   demo   ReplicaSet           web-7cf5b4d54d            SuccessfulCreate         Created pod: web-7cf5b4d54d-zjnln
+2026-12-05T20:45:13Z   <nil>   demo   Pod                  web-7cf5b4d54d-zjnln      Scheduled                Successfully assigned demo/web-7cf5b4d54d-zjnln to i-095ac476fae3995a9
+2026-12-05T20:45:15Z   <nil>   demo   Pod                  web-7cf5b4d54d-zjnln      Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:45:15Z   <nil>   demo   Pod                  web-7cf5b4d54d-zjnln      Created                  Container created
+2026-12-05T20:45:15Z   <nil>   demo   Pod                  web-7cf5b4d54d-zjnln      Started                  Container started
+2026-12-05T20:45:15Z   <nil>   demo   Pod                  web-7cf5b4d54d-zjnln      Unhealthy                Readiness probe failed: Get "http://10.96.2.208:8080/": dial tcp 10.96.2.208:8080: connect: connection refused
+2026-12-05T20:45:15Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:45:15Z   <nil>   demo   Pod                  web-7cf5b4d54d-zjnln      Unhealthy                Readiness probe failed: Get "http://10.96.2.208:8080/": dial tcp 10.96.2.208:8080: connect: connection refused
+2026-12-05T20:45:20Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled down replica set web-55d755fb78 from 2 to 1
+2026-12-05T20:45:20Z   <nil>   demo   ReplicaSet           web-55d755fb78            SuccessfulDelete         Deleted pod: web-55d755fb78-5mktb
+2026-12-05T20:45:20Z   <nil>   demo   Pod                  web-55d755fb78-5mktb      Killing                  Stopping container web
+2026-12-05T20:45:20Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled up replica set web-7cf5b4d54d from 1 to 2
+2026-12-05T20:45:20Z   <nil>   demo   ReplicaSet           web-7cf5b4d54d            SuccessfulCreate         Created pod: web-7cf5b4d54d-v5f2g
+2026-12-05T20:45:20Z   <nil>   demo   Pod                  web-7cf5b4d54d-v5f2g      Scheduled                Successfully assigned demo/web-7cf5b4d54d-v5f2g to i-08d2d40f6eef7b98d
+2026-12-05T20:45:21Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:45:21Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:45:22Z   <nil>   demo   Pod                  web-7cf5b4d54d-v5f2g      Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:45:22Z   <nil>   demo   Pod                  web-7cf5b4d54d-v5f2g      Created                  Container created
+2026-12-05T20:45:22Z   <nil>   demo   Pod                  web-7cf5b4d54d-v5f2g      Started                  Container started
+2026-12-05T20:45:22Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:45:27Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled down replica set web-55d755fb78 from 1 to 0
+2026-12-05T20:45:27Z   <nil>   demo   Pod                  web-55d755fb78-fhz5x      Killing                  Stopping container web
+2026-12-05T20:45:27Z   <nil>   demo   ReplicaSet           web-55d755fb78            SuccessfulDelete         Deleted pod: web-55d755fb78-fhz5x
+2026-12-05T20:45:28Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:45:28Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:46:09Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled up replica set web-568fb5bff8 from 0 to 1
+2026-12-05T20:46:09Z   <nil>   demo   Pod                  web-568fb5bff8-zhvd6      Scheduled                Successfully assigned demo/web-568fb5bff8-zhvd6 to i-08d2d40f6eef7b98d
+2026-12-05T20:46:09Z   <nil>   demo   ReplicaSet           web-568fb5bff8            SuccessfulCreate         Created pod: web-568fb5bff8-zhvd6
+2026-12-05T20:46:10Z   <nil>   demo   Pod                  web-568fb5bff8-zhvd6      Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:46:10Z   <nil>   demo   Pod                  web-568fb5bff8-zhvd6      Created                  Container created
+2026-12-05T20:46:10Z   <nil>   demo   Pod                  web-568fb5bff8-zhvd6      Started                  Container started
+2026-12-05T20:46:10Z   <nil>   demo   Pod                  web-568fb5bff8-zhvd6      Unhealthy                Readiness probe failed: Get "http://10.96.2.17:8080/": dial tcp 10.96.2.17:8080: connect: connection refused
+2026-12-05T20:46:11Z   <nil>   demo   Pod                  web-568fb5bff8-zhvd6      Unhealthy                Readiness probe failed: Get "http://10.96.2.17:8080/": dial tcp 10.96.2.17:8080: connect: connection refused
+2026-12-05T20:46:16Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled down replica set web-7cf5b4d54d from 2 to 1
+2026-12-05T20:46:16Z   <nil>   demo   Pod                  web-7cf5b4d54d-v5f2g      Killing                  Stopping container web
+2026-12-05T20:46:16Z   <nil>   demo   ReplicaSet           web-7cf5b4d54d            SuccessfulDelete         Deleted pod: web-7cf5b4d54d-v5f2g
+2026-12-05T20:46:16Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled up replica set web-568fb5bff8 from 1 to 2
+2026-12-05T20:46:16Z   <nil>   demo   ReplicaSet           web-568fb5bff8            SuccessfulCreate         Created pod: web-568fb5bff8-w9wn4
+2026-12-05T20:46:16Z   <nil>   demo   Pod                  web-568fb5bff8-w9wn4      Scheduled                Successfully assigned demo/web-568fb5bff8-w9wn4 to i-095ac476fae3995a9
+2026-12-05T20:46:18Z   <nil>   demo   Pod                  web-568fb5bff8-w9wn4      Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:46:18Z   <nil>   demo   Pod                  web-568fb5bff8-w9wn4      Created                  Container created
+2026-12-05T20:46:18Z   <nil>   demo   Pod                  web-568fb5bff8-w9wn4      Started                  Container started
+2026-12-05T20:46:18Z   <nil>   demo   Pod                  web-568fb5bff8-w9wn4      Unhealthy                Readiness probe failed: Get "http://10.96.2.209:8080/": dial tcp 10.96.2.209:8080: connect: connection refused
+2026-12-05T20:46:18Z   <nil>   demo   Pod                  web-7cf5b4d54d-zjnln      Killing                  Stopping container web
+2026-12-05T20:46:18Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled down replica set web-7cf5b4d54d from 1 to 0
+2026-12-05T20:46:18Z   <nil>   demo   ReplicaSet           web-7cf5b4d54d            SuccessfulDelete         Deleted pod: web-7cf5b4d54d-zjnln
+2026-12-05T20:47:00Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled up replica set web-95776468 from 0 to 1
+2026-12-05T20:47:00Z   <nil>   demo   ReplicaSet           web-95776468              SuccessfulCreate         Created pod: web-95776468-l9594
+2026-12-05T20:47:00Z   <nil>   demo   Pod                  web-95776468-l9594        Scheduled                Successfully assigned demo/web-95776468-l9594 to i-095ac476fae3995a9
+2026-12-05T20:47:01Z   <nil>   demo   Pod                  web-95776468-l9594        Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:47:01Z   <nil>   demo   Pod                  web-95776468-l9594        Created                  Container created
+2026-12-05T20:47:01Z   <nil>   demo   Pod                  web-95776468-l9594        Started                  Container started
+2026-12-05T20:47:01Z   <nil>   demo   Pod                  web-95776468-l9594        Unhealthy                Readiness probe failed: Get "http://10.96.2.210:8080/": dial tcp 10.96.2.210:8080: connect: connection refused
+2026-12-05T20:47:02Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled down replica set web-568fb5bff8 from 2 to 1
+2026-12-05T20:47:02Z   <nil>   demo   Pod                  web-568fb5bff8-w9wn4      Killing                  Stopping container web
+2026-12-05T20:47:02Z   <nil>   demo   ReplicaSet           web-568fb5bff8            SuccessfulDelete         Deleted pod: web-568fb5bff8-w9wn4
+2026-12-05T20:47:02Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled up replica set web-95776468 from 1 to 2
+2026-12-05T20:47:03Z   <nil>   demo   ReplicaSet           web-95776468              SuccessfulCreate         Created pod: web-95776468-gr77s
+2026-12-05T20:47:03Z   <nil>   demo   Pod                  web-95776468-gr77s        Scheduled                Successfully assigned demo/web-95776468-gr77s to i-08d2d40f6eef7b98d
+2026-12-05T20:47:04Z   <nil>   demo   Pod                  web-95776468-gr77s        Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:47:04Z   <nil>   demo   Pod                  web-95776468-gr77s        Created                  Container created
+2026-12-05T20:47:04Z   <nil>   demo   Pod                  web-95776468-gr77s        Started                  Container started
+2026-12-05T20:47:04Z   <nil>   demo   Pod                  web-95776468-gr77s        Unhealthy                Readiness probe failed: Get "http://10.96.2.16:8080/": dial tcp 10.96.2.16:8080: connect: connection refused
+2026-12-05T20:47:05Z   <nil>   demo   Pod                  web-95776468-gr77s        Unhealthy                Readiness probe failed: Get "http://10.96.2.16:8080/": dial tcp 10.96.2.16:8080: connect: connection refused
+2026-12-05T20:47:10Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled down replica set web-568fb5bff8 from 1 to 0
+2026-12-05T20:47:10Z   <nil>   demo   ReplicaSet           web-568fb5bff8            SuccessfulDelete         Deleted pod: web-568fb5bff8-zhvd6
+2026-12-05T20:47:10Z   <nil>   demo   Pod                  web-568fb5bff8-zhvd6      Killing                  Stopping container web
+2026-12-05T20:47:51Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled up replica set web-5778645f8 from 0 to 1
+2026-12-05T20:47:51Z   <nil>   demo   ReplicaSet           web-5778645f8             SuccessfulCreate         Created pod: web-5778645f8-24gtl
+2026-12-05T20:47:51Z   <nil>   demo   Pod                  web-5778645f8-24gtl       Scheduled                Successfully assigned demo/web-5778645f8-24gtl to i-095ac476fae3995a9
+2026-12-05T20:47:52Z   <nil>   demo   Pod                  web-5778645f8-24gtl       Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:47:52Z   <nil>   demo   Pod                  web-5778645f8-24gtl       Created                  Container created
+2026-12-05T20:47:52Z   <nil>   demo   Pod                  web-5778645f8-24gtl       Started                  Container started
+2026-12-05T20:47:52Z   <nil>   demo   Pod                  web-5778645f8-24gtl       Unhealthy                Readiness probe failed: Get "http://10.96.2.208:8080/": dial tcp 10.96.2.208:8080: connect: connection refused
+2026-12-05T20:47:53Z   <nil>   demo   TargetGroupBinding   k8s-demo-web-1c5183e319   SuccessfullyReconciled   Successfully reconciled
+2026-12-05T20:47:54Z   <nil>   demo   Deployment           web                       ScalingReplicaSet        (combined from similar events): Scaled down replica set web-95776468 from 2 to 1
+2026-12-05T20:47:54Z   <nil>   demo   Pod                  web-95776468-l9594        Killing                  Stopping container web
+2026-12-05T20:47:54Z   <nil>   demo   ReplicaSet           web-95776468              SuccessfulDelete         Deleted pod: web-95776468-l9594
+2026-12-05T20:47:54Z   <nil>   demo   ReplicaSet           web-5778645f8             SuccessfulCreate         Created pod: web-5778645f8-t796d
+2026-12-05T20:47:54Z   <nil>   demo   Pod                  web-5778645f8-t796d       Scheduled                Successfully assigned demo/web-5778645f8-t796d to i-08d2d40f6eef7b98d
+2026-12-05T20:47:55Z   <nil>   demo   Pod                  web-5778645f8-t796d       Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:47:55Z   <nil>   demo   Pod                  web-5778645f8-t796d       Created                  Container created
+2026-12-05T20:47:56Z   <nil>   demo   Pod                  web-5778645f8-t796d       Started                  Container started
+2026-12-05T20:47:56Z   <nil>   demo   Pod                  web-5778645f8-t796d       Unhealthy                Readiness probe failed: Get "http://10.96.2.18:8080/": dial tcp 10.96.2.18:8080: connect: connection refused
+2026-12-05T20:47:56Z   <nil>   demo   Pod                  web-5778645f8-t796d       Unhealthy                Readiness probe failed: Get "http://10.96.2.18:8080/": dial tcp 10.96.2.18:8080: connect: connection refused
+2026-12-05T20:48:01Z   <nil>   demo   Pod                  web-95776468-gr77s        Killing                  Stopping container web
+2026-12-05T20:48:01Z   <nil>   demo   ReplicaSet           web-95776468              SuccessfulDelete         Deleted pod: web-95776468-gr77s
+2026-12-05T20:48:42Z   <nil>   demo   ReplicaSet           web-77df97f94d            SuccessfulCreate         Created pod: web-77df97f94d-2xklj
+2026-12-05T20:48:42Z   <nil>   demo   Pod                  web-77df97f94d-2xklj      Scheduled                Successfully assigned demo/web-77df97f94d-2xklj to i-095ac476fae3995a9
+2026-12-05T20:48:44Z   <nil>   demo   Pod                  web-77df97f94d-2xklj      Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:48:44Z   <nil>   demo   Pod                  web-77df97f94d-2xklj      Created                  Container created
+2026-12-05T20:48:44Z   <nil>   demo   Pod                  web-77df97f94d-2xklj      Started                  Container started
+2026-12-05T20:48:44Z   <nil>   demo   Pod                  web-77df97f94d-2xklj      Unhealthy                Readiness probe failed: Get "http://10.96.2.210:8080/": dial tcp 10.96.2.210:8080: connect: connection refused
+2026-12-05T20:48:45Z   <nil>   demo   Pod                  web-5778645f8-24gtl       Killing                  Stopping container web
+2026-12-05T20:48:45Z   <nil>   demo   ReplicaSet           web-5778645f8             SuccessfulDelete         Deleted pod: web-5778645f8-24gtl
+2026-12-05T20:48:45Z   <nil>   demo   ReplicaSet           web-77df97f94d            SuccessfulCreate         Created pod: web-77df97f94d-qkhn8
+2026-12-05T20:48:45Z   <nil>   demo   Pod                  web-77df97f94d-qkhn8      Scheduled                Successfully assigned demo/web-77df97f94d-qkhn8 to i-08d2d40f6eef7b98d
+2026-12-05T20:48:47Z   <nil>   demo   Pod                  web-77df97f94d-qkhn8      Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:48:47Z   <nil>   demo   Pod                  web-77df97f94d-qkhn8      Created                  Container created
+2026-12-05T20:48:47Z   <nil>   demo   Pod                  web-77df97f94d-qkhn8      Started                  Container started
+2026-12-05T20:48:47Z   <nil>   demo   Pod                  web-77df97f94d-qkhn8      Unhealthy                Readiness probe failed: Get "http://10.96.2.17:8080/": dial tcp 10.96.2.17:8080: connect: connection refused
+2026-12-05T20:48:47Z   <nil>   demo   Pod                  web-77df97f94d-qkhn8      Unhealthy                Readiness probe failed: Get "http://10.96.2.17:8080/": dial tcp 10.96.2.17:8080: connect: connection refused
+2026-12-05T20:48:52Z   <nil>   demo   ReplicaSet           web-5778645f8             SuccessfulDelete         Deleted pod: web-5778645f8-t796d
+2026-12-05T20:48:52Z   <nil>   demo   Pod                  web-5778645f8-t796d       Killing                  Stopping container web
+2026-12-05T20:49:50Z   <nil>   demo          Deployment           filler                    ScalingReplicaSet        Scaled up replica set filler-7d986f5cc8 from 0 to 2
+2026-12-05T20:49:50Z   <nil>   <none>        Node                 i-08d2d40f6eef7b98d       RegisteredNode           Node i-08d2d40f6eef7b98d event: Registered Node i-08d2d40f6eef7b98d in Controller
+2026-12-05T20:49:50Z   <nil>   <none>        Node                 i-095ac476fae3995a9       RegisteredNode           Node i-095ac476fae3995a9 event: Registered Node i-095ac476fae3995a9 in Controller
+2026-12-05T20:49:50Z   <nil>   demo          ReplicaSet           filler-7d986f5cc8         SuccessfulCreate         Created pod: filler-7d986f5cc8-xgpkz
+2026-12-05T20:49:50Z   <nil>   demo          Pod                  filler-7d986f5cc8-xgpkz   Scheduled                Successfully assigned demo/filler-7d986f5cc8-xgpkz to i-095ac476fae3995a9
+2026-12-05T20:49:50Z   <nil>   demo          ReplicaSet           filler-7d986f5cc8         SuccessfulCreate         Created pod: filler-7d986f5cc8-2pdb2
+2026-12-05T20:49:50Z   <nil>   demo          Pod                  filler-7d986f5cc8-2pdb2   Scheduled                Successfully assigned demo/filler-7d986f5cc8-2pdb2 to i-08d2d40f6eef7b98d
+2026-12-05T20:49:52Z   <nil>   demo          Pod                  filler-7d986f5cc8-xgpkz   Pulling                  Pulling image "public.ecr.aws/eks-distro/kubernetes/pause:3.9"
+2026-12-05T20:49:52Z   <nil>   demo          Pod                  filler-7d986f5cc8-2pdb2   Pulling                  Pulling image "public.ecr.aws/eks-distro/kubernetes/pause:3.9"
+2026-12-05T20:49:53Z   <nil>   demo          Pod                  filler-7d986f5cc8-xgpkz   Pulled                   Successfully pulled image "public.ecr.aws/eks-distro/kubernetes/pause:3.9" in 1.458s (1.458s including waiting). Image size: 318767 bytes.
+2026-12-05T20:49:53Z   <nil>   demo          Pod                  filler-7d986f5cc8-xgpkz   Created                  Container created
+2026-12-05T20:49:53Z   <nil>   demo          Pod                  filler-7d986f5cc8-2pdb2   Pulled                   Successfully pulled image "public.ecr.aws/eks-distro/kubernetes/pause:3.9" in 1.441s (1.441s including waiting). Image size: 318767 bytes.
+2026-12-05T20:49:54Z   <nil>   demo          Pod                  filler-7d986f5cc8-2pdb2   Created                  Container created
+2026-12-05T20:49:54Z   <nil>   demo          Pod                  filler-7d986f5cc8-xgpkz   Started                  Container started
+2026-12-05T20:49:54Z   <nil>   demo          Pod                  filler-7d986f5cc8-2pdb2   Started                  Container started
+2026-12-05T20:49:56Z   <nil>   demo          Deployment           web                       ScalingReplicaSet        Scaled up replica set web-785f9fbc56 from 0 to 1
+2026-12-05T20:49:56Z   <nil>   demo          ReplicaSet           web-785f9fbc56            SuccessfulCreate         Created pod: web-785f9fbc56-5d9m7
+2026-12-05T20:49:56Z   <nil>   demo          Pod                  web-785f9fbc56-5d9m7      Scheduled                Successfully assigned demo/web-785f9fbc56-5d9m7 to i-08d2d40f6eef7b98d
+2026-12-05T20:49:58Z   <nil>   demo          Pod                  web-785f9fbc56-5d9m7      Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:49:58Z   <nil>   demo          Pod                  web-785f9fbc56-5d9m7      Created                  Container created
+2026-12-05T20:49:58Z   <nil>   demo          Pod                  web-785f9fbc56-5d9m7      Started                  Container started
+2026-12-05T20:49:58Z   <nil>   demo          Pod                  web-785f9fbc56-5d9m7      Unhealthy                Readiness probe failed: Get "http://10.96.2.18:8080/": dial tcp 10.96.2.18:8080: connect: connection refused
+2026-12-05T20:49:59Z   <nil>   demo          Deployment           web                       ScalingReplicaSet        Scaled down replica set web-77df97f94d from 2 to 1
+2026-12-05T20:49:59Z   <nil>   demo          Pod                  web-77df97f94d-qkhn8      Killing                  Stopping container web
+2026-12-05T20:49:59Z   <nil>   demo          ReplicaSet           web-77df97f94d            SuccessfulDelete         Deleted pod: web-77df97f94d-qkhn8
+2026-12-05T20:49:59Z   <nil>   demo          Deployment           web                       ScalingReplicaSet        Scaled up replica set web-785f9fbc56 from 1 to 2
+2026-12-05T20:49:59Z   <nil>   demo          Pod                  web-785f9fbc56-vcgq6      Scheduled                Successfully assigned demo/web-785f9fbc56-vcgq6 to i-095ac476fae3995a9
+2026-12-05T20:49:59Z   <nil>   demo          ReplicaSet           web-785f9fbc56            SuccessfulCreate         Created pod: web-785f9fbc56-vcgq6
+2026-12-05T20:50:01Z   <nil>   demo          Pod                  web-785f9fbc56-vcgq6      Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T20:50:01Z   <nil>   demo          Pod                  web-785f9fbc56-vcgq6      Created                  Container created
+2026-12-05T20:50:01Z   <nil>   demo          Pod                  web-785f9fbc56-vcgq6      Started                  Container started
+2026-12-05T20:50:01Z   <nil>   demo          Pod                  web-785f9fbc56-vcgq6      Unhealthy                Readiness probe failed: Get "http://10.96.2.209:8080/": dial tcp 10.96.2.209:8080: connect: connection refused
+2026-12-05T20:50:02Z   <nil>   demo          Deployment           web                       ScalingReplicaSet        Scaled down replica set web-77df97f94d from 1 to 0
+2026-12-05T20:50:02Z   <nil>   demo          Pod                  web-77df97f94d-2xklj      Killing                  Stopping container web
+2026-12-05T20:50:02Z   <nil>   demo          ReplicaSet           web-77df97f94d            SuccessfulDelete         Deleted pod: web-77df97f94d-2xklj
+2026-12-05T20:51:13Z   <nil>   demo          Pod                  filler-7d986f5cc8-2pdb2                                 Killing                  Stopping container pause
+2026-12-05T20:51:13Z   <nil>   demo          Pod                  filler-7d986f5cc8-xgpkz                                 Killing                  Stopping container pause
+2026-12-05T20:51:46Z   <nil>   <none>        Node                 i-095ac476fae3995a9                                     Unconsolidatable         Can't replace with a cheaper node
+2026-12-05T20:51:46Z   <nil>   <none>        NodeClaim            general-purpose-z2x8w                                   Unconsolidatable         Can't replace with a cheaper node
+2026-12-05T20:51:46Z   <nil>   <none>        Node                 i-08d2d40f6eef7b98d                                     Unconsolidatable         Can't replace with a cheaper node
+2026-12-05T20:51:46Z   <nil>   <none>        NodeClaim            general-purpose-z5xbz                                   Unconsolidatable         Can't replace with a cheaper node
+2026-12-05T20:54:31Z   <nil>   <none>        NodeClass            default                                                 Finalized                Finalized eks.amazonaws.com/termination
+2026-12-05T20:54:31Z   <nil>   <none>        NodeClass            default                                                 Finalized                Finalized eks.amazonaws.com/termination
+2026-12-05T20:55:00Z   <nil>   <none>        Node                 i-08d2d40f6eef7b98d                                     Unconsolidatable         Can't replace with a cheaper node
+2026-12-05T20:55:00Z   <nil>   <none>        NodeClaim            general-purpose-z5xbz                                   Unconsolidatable         Can't replace with a cheaper node
+2026-12-05T20:55:00Z   <nil>   <none>        Node                 i-095ac476fae3995a9                                     Unconsolidatable         Can't replace with a cheaper node
+2026-12-05T20:55:00Z   <nil>   <none>        NodeClaim            general-purpose-z2x8w                                   Unconsolidatable         Can't replace with a cheaper node
+2026-12-05T20:55:02Z   <nil>   <none>        NodeClass            default                                                 Finalized                Finalized eks.amazonaws.com/termination
+2026-12-05T21:01:32Z   <nil>   demo          Deployment           filler                                                  ScalingReplicaSet        Scaled up replica set filler-7d986f5cc8 from 0 to 2
+2026-12-05T21:01:32Z   <nil>   demo          ReplicaSet           filler-7d986f5cc8                                       SuccessfulCreate         Created pod: filler-7d986f5cc8-vjl25
+2026-12-05T21:01:32Z   <nil>   demo          Pod                  filler-7d986f5cc8-vjl25                                 Scheduled                Successfully assigned demo/filler-7d986f5cc8-vjl25 to i-095ac476fae3995a9
+2026-12-05T21:01:32Z   <nil>   demo          ReplicaSet           filler-7d986f5cc8                                       SuccessfulCreate         Created pod: filler-7d986f5cc8-966gh
+2026-12-05T21:01:32Z   <nil>   demo          Pod                  filler-7d986f5cc8-966gh                                 Scheduled                Successfully assigned demo/filler-7d986f5cc8-966gh to i-08d2d40f6eef7b98d
+2026-12-05T21:01:33Z   <nil>   demo          Pod                  filler-7d986f5cc8-vjl25                                 Pulled                   Container image "public.ecr.aws/eks-distro/kubernetes/pause:3.9" already present on machine and can be accessed by the pod
+2026-12-05T21:01:34Z   <nil>   demo          Pod                  filler-7d986f5cc8-vjl25                                 Created                  Container created
+2026-12-05T21:01:34Z   <nil>   demo          Pod                  filler-7d986f5cc8-966gh                                 Pulled                   Container image "public.ecr.aws/eks-distro/kubernetes/pause:3.9" already present on machine and can be accessed by the pod
+2026-12-05T21:01:34Z   <nil>   demo          Pod                  filler-7d986f5cc8-966gh                                 Created                  Container created
+2026-12-05T21:01:34Z   <nil>   demo          Pod                  filler-7d986f5cc8-vjl25                                 Started                  Container started
+2026-12-05T21:01:34Z   <nil>   demo          Pod                  filler-7d986f5cc8-966gh                                 Started                  Container started
+2026-12-05T21:01:36Z   <nil>   demo          Deployment           web                                                     ScalingReplicaSet        Scaled up replica set web-5c679b6bcf from 0 to 1
+2026-12-05T21:01:36Z   <nil>   demo          ReplicaSet           web-5c679b6bcf                                          SuccessfulCreate         Created pod: web-5c679b6bcf-ls2hp
+2026-12-05T21:01:36Z   <nil>   demo          Pod                  web-5c679b6bcf-ls2hp                                    Scheduled                Successfully assigned demo/web-5c679b6bcf-ls2hp to i-095ac476fae3995a9
+2026-12-05T21:01:38Z   <nil>   demo          Pod                  web-5c679b6bcf-ls2hp                                    Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T21:01:38Z   <nil>   demo          Pod                  web-5c679b6bcf-ls2hp                                    Created                  Container created
+2026-12-05T21:01:38Z   <nil>   demo          Pod                  web-5c679b6bcf-ls2hp                                    Started                  Container started
+2026-12-05T21:01:38Z   <nil>   demo          Pod                  web-5c679b6bcf-ls2hp                                    Unhealthy                Readiness probe failed: Get "http://10.96.2.210:8080/": dial tcp 10.96.2.210:8080: connect: connection refused
+2026-12-05T21:01:38Z   <nil>   demo          TargetGroupBinding   k8s-demo-web-1c5183e319                                 SuccessfullyReconciled   Successfully reconciled
+2026-12-05T21:01:39Z   <nil>   demo          Deployment           web                                                     ScalingReplicaSet        Scaled down replica set web-785f9fbc56 from 2 to 1
+2026-12-05T21:01:39Z   <nil>   demo          Pod                  web-785f9fbc56-vcgq6                                    Killing                  Stopping container web
+2026-12-05T21:01:39Z   <nil>   demo          ReplicaSet           web-785f9fbc56                                          SuccessfulDelete         Deleted pod: web-785f9fbc56-vcgq6
+2026-12-05T21:01:39Z   <nil>   demo          Deployment           web                                                     ScalingReplicaSet        Scaled up replica set web-5c679b6bcf from 1 to 2
+2026-12-05T21:01:39Z   <nil>   demo          ReplicaSet           web-5c679b6bcf                                          SuccessfulCreate         Created pod: web-5c679b6bcf-zzkrp
+2026-12-05T21:01:39Z   <nil>   demo          Pod                  web-5c679b6bcf-zzkrp                                    Scheduled                Successfully assigned demo/web-5c679b6bcf-zzkrp to i-08d2d40f6eef7b98d
+2026-12-05T21:01:39Z   <nil>   demo          TargetGroupBinding   k8s-demo-web-1c5183e319                                 SuccessfullyReconciled   Successfully reconciled
+2026-12-05T21:01:41Z   <nil>   demo          Pod                  web-5c679b6bcf-zzkrp                                    Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T21:01:41Z   <nil>   demo          Pod                  web-5c679b6bcf-zzkrp                                    Created                  Container created
+2026-12-05T21:01:41Z   <nil>   demo          Pod                  web-5c679b6bcf-zzkrp                                    Started                  Container started
+2026-12-05T21:01:41Z   <nil>   demo          Pod                  web-5c679b6bcf-zzkrp                                    Unhealthy                Readiness probe failed: Get "http://10.96.2.17:8080/": dial tcp 10.96.2.17:8080: connect: connection refused
+2026-12-05T21:01:41Z   <nil>   demo          Pod                  web-5c679b6bcf-zzkrp                                    Unhealthy                Readiness probe failed: Get "http://10.96.2.17:8080/": dial tcp 10.96.2.17:8080: connect: connection refused
+2026-12-05T21:01:46Z   <nil>   demo          Deployment           web                                                     ScalingReplicaSet        Scaled down replica set web-785f9fbc56 from 1 to 0
+2026-12-05T21:01:46Z   <nil>   demo          ReplicaSet           web-785f9fbc56                                          SuccessfulDelete         Deleted pod: web-785f9fbc56-5d9m7
+2026-12-05T21:01:46Z   <nil>   demo          Pod                  web-785f9fbc56-5d9m7                                    Killing                  Stopping container web
+2026-12-05T21:03:02Z   <nil>   demo          Pod                  filler-7d986f5cc8-vjl25                                 Killing                  Stopping container pause
+2026-12-05T21:03:02Z   <nil>   demo          Pod                  filler-7d986f5cc8-966gh                                 Killing                  Stopping container pause
+2026-12-05T21:09:18Z   <nil>   demo          TargetGroupBinding   k8s-demo-web-1c5183e319                                 SuccessfullyReconciled   Successfully reconciled
+2026-12-05T21:09:18Z   <nil>   demo          Ingress              web                                                     SuccessfullyReconciled   Successfully reconciled
+2026-12-05T21:13:06Z   <nil>   <none>        Node                 i-095ac476fae3995a9                                     Unconsolidatable         Can't replace with a cheaper node
+2026-12-05T21:13:06Z   <nil>   <none>        NodeClaim            general-purpose-z2x8w                                   Unconsolidatable         Can't replace with a cheaper node
+2026-12-05T21:13:06Z   <nil>   <none>        Node                 i-08d2d40f6eef7b98d                                     Unconsolidatable         Can't replace with a cheaper node
+2026-12-05T21:13:06Z   <nil>   <none>        NodeClaim            general-purpose-z5xbz                                   Unconsolidatable         Can't replace with a cheaper node
+2026-12-05T21:13:16Z   <nil>   demo          Deployment           filler                                                  ScalingReplicaSet        Scaled up replica set filler-7d986f5cc8 from 0 to 2
+2026-12-05T21:13:16Z   <nil>   demo          ReplicaSet           filler-7d986f5cc8                                       SuccessfulCreate         Created pod: filler-7d986f5cc8-dqzfx
+2026-12-05T21:13:16Z   <nil>   demo          Pod                  filler-7d986f5cc8-dqzfx                                 Scheduled                Successfully assigned demo/filler-7d986f5cc8-dqzfx to i-095ac476fae3995a9
+2026-12-05T21:13:16Z   <nil>   demo          ReplicaSet           filler-7d986f5cc8                                       SuccessfulCreate         Created pod: filler-7d986f5cc8-jghz2
+2026-12-05T21:13:16Z   <nil>   demo          Pod                  filler-7d986f5cc8-jghz2                                 Scheduled                Successfully assigned demo/filler-7d986f5cc8-jghz2 to i-08d2d40f6eef7b98d
+2026-12-05T21:13:17Z   <nil>   demo          Pod                  filler-7d986f5cc8-jghz2                                 Pulled                   Container image "public.ecr.aws/eks-distro/kubernetes/pause:3.9" already present on machine and can be accessed by the pod
+2026-12-05T21:13:18Z   <nil>   demo          Pod                  filler-7d986f5cc8-jghz2                                 Created                  Container created
+2026-12-05T21:13:18Z   <nil>   demo          Pod                  filler-7d986f5cc8-dqzfx                                 Pulled                   Container image "public.ecr.aws/eks-distro/kubernetes/pause:3.9" already present on machine and can be accessed by the pod
+2026-12-05T21:13:18Z   <nil>   demo          Pod                  filler-7d986f5cc8-dqzfx                                 Created                  Container created
+2026-12-05T21:13:18Z   <nil>   demo          Pod                  filler-7d986f5cc8-jghz2                                 Started                  Container started
+2026-12-05T21:13:18Z   <nil>   demo          Pod                  filler-7d986f5cc8-dqzfx                                 Started                  Container started
+2026-12-05T21:13:19Z   <nil>   demo          Deployment           web                                                     ScalingReplicaSet        Scaled up replica set web-5d49dd77d5 from 0 to 1
+2026-12-05T21:13:19Z   <nil>   demo          ReplicaSet           web-5d49dd77d5                                          SuccessfulCreate         Created pod: web-5d49dd77d5-jtq7m
+2026-12-05T21:13:19Z   <nil>   demo          Pod                  web-5d49dd77d5-jtq7m                                    Scheduled                Successfully assigned demo/web-5d49dd77d5-jtq7m to i-095ac476fae3995a9
+2026-12-05T21:13:21Z   <nil>   demo          Pod                  web-5d49dd77d5-jtq7m                                    Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T21:13:21Z   <nil>   demo          Pod                  web-5d49dd77d5-jtq7m                                    Created                  Container created
+2026-12-05T21:13:21Z   <nil>   demo          Pod                  web-5d49dd77d5-jtq7m                                    Started                  Container started
+2026-12-05T21:13:21Z   <nil>   demo          Pod                  web-5d49dd77d5-jtq7m                                    Unhealthy                Readiness probe failed: Get "http://10.96.2.209:8080/": dial tcp 10.96.2.209:8080: connect: connection refused
+2026-12-05T21:13:21Z   <nil>   demo          TargetGroupBinding   k8s-demo-web-1c5183e319                                 SuccessfullyReconciled   Successfully reconciled
+2026-12-05T21:13:22Z   <nil>   demo          Deployment           web                                                     ScalingReplicaSet        Scaled down replica set web-5c679b6bcf from 2 to 1
+2026-12-05T21:13:22Z   <nil>   demo          Pod                  web-5c679b6bcf-ls2hp                                    Killing                  Stopping container web
+2026-12-05T21:13:22Z   <nil>   demo          ReplicaSet           web-5c679b6bcf                                          SuccessfulDelete         Deleted pod: web-5c679b6bcf-ls2hp
+2026-12-05T21:13:22Z   <nil>   demo          Deployment           web                                                     ScalingReplicaSet        Scaled up replica set web-5d49dd77d5 from 1 to 2
+2026-12-05T21:13:22Z   <nil>   demo          ReplicaSet           web-5d49dd77d5                                          SuccessfulCreate         Created pod: web-5d49dd77d5-hx4zs
+2026-12-05T21:13:22Z   <nil>   demo          Pod                  web-5d49dd77d5-hx4zs                                    Scheduled                Successfully assigned demo/web-5d49dd77d5-hx4zs to i-08d2d40f6eef7b98d
+2026-12-05T21:13:23Z   <nil>   demo          TargetGroupBinding   k8s-demo-web-1c5183e319                                 SuccessfullyReconciled   Successfully reconciled
+2026-12-05T21:13:23Z   <nil>   demo          TargetGroupBinding   k8s-demo-web-1c5183e319                                 SuccessfullyReconciled   Successfully reconciled
+2026-12-05T21:13:24Z   <nil>   demo          Pod                  web-5d49dd77d5-hx4zs                                    Pulled                   Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-05T21:13:24Z   <nil>   demo          Pod                  web-5d49dd77d5-hx4zs                                    Created                  Container created
+2026-12-05T21:13:24Z   <nil>   demo          Pod                  web-5d49dd77d5-hx4zs                                    Started                  Container started
+2026-12-05T21:13:24Z   <nil>   demo          Pod                  web-5d49dd77d5-hx4zs                                    Unhealthy                Readiness probe failed: Get "http://10.96.2.18:8080/": dial tcp 10.96.2.18:8080: connect: connection refused
+2026-12-05T21:13:24Z   <nil>   demo          TargetGroupBinding   k8s-demo-web-1c5183e319                                 SuccessfullyReconciled   Successfully reconciled
+2026-12-05T21:13:24Z   <nil>   demo          Pod                  web-5d49dd77d5-hx4zs                                    Unhealthy                Readiness probe failed: Get "http://10.96.2.18:8080/": dial tcp 10.96.2.18:8080: connect: connection refused
+2026-12-05T21:13:29Z   <nil>   demo          Deployment           web                                                     ScalingReplicaSet        Scaled down replica set web-5c679b6bcf from 1 to 0
+2026-12-05T21:13:29Z   <nil>   demo          ReplicaSet           web-5c679b6bcf                                          SuccessfulDelete         Deleted pod: web-5c679b6bcf-zzkrp
+2026-12-05T21:13:29Z   <nil>   demo          Pod                  web-5c679b6bcf-zzkrp                                    Killing                  Stopping container web
+2026-12-05T21:13:30Z   <nil>   demo          TargetGroupBinding   k8s-demo-web-1c5183e319                                 SuccessfullyReconciled   Successfully reconciled
+2026-12-05T21:13:30Z   <nil>   demo          TargetGroupBinding   k8s-demo-web-1c5183e319                                 SuccessfullyReconciled   Successfully reconciled
+2026-12-05T21:14:43Z   <nil>   demo          Pod                  filler-7d986f5cc8-dqzfx                                 Killing                  Stopping container pause
+2026-12-05T21:14:43Z   <nil>   demo          Pod                  filler-7d986f5cc8-jghz2                                 Killing                  Stopping container pause
