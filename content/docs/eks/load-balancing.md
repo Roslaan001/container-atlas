@@ -29,7 +29,7 @@ atlas:
     - title: Kubernetes Gateway API Specification
       url: https://gateway-api.sigs.k8s.io/
     - title: Amazon EKS User Guide — Configure the Kubernetes Gateway API in EKS Auto Mode
-      url: https://docs.aws.amazon.com/eks/latest/userguide/gateway-api.html
+      url: https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-gateway-api.html
   known_limitations:
     - Demonstrates ALB (via Ingress and Gateway API) and NLB (via Service type LoadBalancer and Gateway API TCPRoute) configurations using the AWS Load Balancer Controller and EKS Auto Mode. In standard EKS, the controller must be installed and granted IAM permissions via Pod Identity or IRSA; in EKS Auto Mode, the controller is built into the managed control plane.
     - Application Load Balancers terminate TLS and do not support TLS passthrough. For end-to-end encryption or in-cluster ingress controllers (e.g. Istio, Envoy, or Traefik), use Network Load Balancers with Layer 4 TCP listeners via Gateway API TCPRoute or Service annotations.

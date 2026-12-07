@@ -20,7 +20,7 @@ atlas:
     - ecs.deploy.graceful-shutdown
   references:
     - title: Amazon ECS deployment types
-      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-types.html
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service_definition_parameters.html
     - title: Amazon ECS deployment circuit breaker
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html
     - title: Blue/green deployments with CodeDeploy

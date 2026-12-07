@@ -23,7 +23,7 @@ atlas:
     - title: Amazon EKS User Guide — Amazon EFS CSI driver
       url: https://docs.aws.amazon.com/eks/latest/userguide/efs-csi.html
     - title: Amazon EKS Best Practices Guide — Storage
-      url: https://docs.aws.amazon.com/eks/latest/best-practices/storage.html
+      url: https://docs.aws.amazon.com/eks/latest/best-practices/cost-opt-storage.html
   known_limitations:
     - Demonstrates StatefulSet orchestration with EBS PersistentVolumeClaims and Amazon EFS shared storage. While Amazon EBS is restricted to a single Availability Zone, Amazon EFS supports concurrent ReadWriteMany (RWX) access across multiple Availability Zones in the VPC.
     - Single-instance databases mounting a single EBS volume will face downtime if that specific Availability Zone fails. For zero-downtime multi-AZ resilience, use application-level clustered replication across AZs (e.g. Postgres streaming replication, Kafka Raft) or AWS managed engines (Amazon Aurora).

@@ -20,7 +20,7 @@ atlas:
     - lambda.performance.provisioned-concurrency
   references:
     - title: AWS Lambda announces SnapStart for container images
-      url: https://aws.amazon.com/about-aws/whats-new/2026/09/aws-lambda-snapstart-container-images/
+      url: https://aws.amazon.com/about-aws/whats-new/2026/07/aws-lambda-snapstart-container/
     - title: Operating Lambda - Performance optimization
       url: https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html
     - title: Configuring provisioned concurrency

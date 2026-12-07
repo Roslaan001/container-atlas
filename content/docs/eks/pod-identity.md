@@ -21,7 +21,7 @@ atlas:
     - title: Amazon EKS User Guide — EKS Pod Identity
       url: https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html
     - title: Amazon EKS Best Practices Guide — Workload IAM
-      url: https://docs.aws.amazon.com/eks/latest/best-practices/workloads-iam.html
+      url: https://docs.aws.amazon.com/eks/latest/userguide/identity-and-access-management.html
     - title: IAM Roles for Service Accounts (IRSA) comparison
       url: https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html
   known_limitations:
