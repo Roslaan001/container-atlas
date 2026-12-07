@@ -139,21 +139,60 @@ const SERVICES = [
 <StarlightPage
 	frontmatter={{
 		title: 'Learning paths',
-		description: 'An ordered route through Container Atlas for each role and service, built from the competency graph so prerequisites always come first.',
+		description: 'Start with a local container path, then follow ordered role and service routes through Container Atlas.',
 		tableOfContents: false,
 	}}
 >
 	<p>
-		Container Atlas provides two complementary learning structures: <strong>Role-Based Paths</strong>, which navigate the global competency graph from foundational prerequisites through advanced operations for your job role; and <strong>Service Engineering Roadmaps</strong>, which guide you through a 7-stage container engineering framework (Understand → Build → Operate → Break → Investigate → Secure & Optimize → Production Readiness) for each AWS container service.
+		Start with the local path if you don't have AWS access yet. Then use <strong>Role-Based Paths</strong> to work through the competency graph for your job, or follow a <strong>Service Engineering Roadmap</strong> through seven stages for an AWS container service.
 	</p>
 	<aside class="atlas-beginner-note">
 		<strong>Starting from zero?</strong> Follow the ordered <a href="/foundations/">Foundations route</a>, then <a href="/docker/">Docker</a> and <a href="/kubernetes/">independent Kubernetes</a> before EKS. You can also review <a href="/foundations/first-aws-container-lab/">AWS lab safety</a> before creating any cloud resources. These public lessons do not require an AWS account.
 	</aside>
 
 	<div class="atlas-track-selector">
+		<a href="#no-aws-path" class="track-btn">Start without an AWS account</a>
 		<a href="#role-paths" class="track-btn">Role-Based Paths</a>
 		<a href="#service-roadmaps" class="track-btn">Service Roadmaps (7-Stage Framework)</a>
 	</div>
+
+	<section class="atlas-local-path" id="no-aws-path">
+		<h2>Start without an AWS account</h2>
+		<p>
+			Learn the container skills that transfer to ECS, EKS and the other AWS services using a container runtime on your own machine.
+			This route creates no AWS resources and has no AWS charges. The examples were run with Podman on Linux; Docker commands are similar,
+			though command names and output can differ. Check each page's testing notes for its exact scope.
+		</p>
+		<ol class="atlas-local-steps">
+			<li>
+				<span class="step-number">1</span>
+				<div><a href="/foundations/what-is-a-container/">See what a container really is</a><p>Run a container and inspect its process, namespaces and resource limits.</p></div>
+			</li>
+			<li>
+				<span class="step-number">2</span>
+				<div><a href="/foundations/images-layers-platforms/">Understand images and CPU platforms</a><p>Inspect image layers and learn why an image built for one CPU may fail on another.</p></div>
+			</li>
+			<li>
+				<span class="step-number">3</span>
+				<div><a href="/foundations/dockerfile-optimisation/">Build a smaller, safer image</a><p>Improve a Dockerfile and compare the image size and rebuild time.</p></div>
+			</li>
+			<li>
+				<span class="step-number">4</span>
+				<div><a href="/foundations/exit-codes-lifecycle/">Read exit codes and container lifecycle</a><p>Tell an application failure from a process that was stopped by a signal.</p></div>
+			</li>
+			<li>
+				<span class="step-number">5</span>
+				<div><a href="/practices/handle-sigterm/">Handle SIGTERM cleanly</a><p>Make a process shut down gracefully when its container is stopped.</p></div>
+			</li>
+			<li>
+				<span class="step-number">6</span>
+				<div><a href="/incidents/exit-code-137/">Investigate exit code 137</a><p>Use local evidence to decide which container ran out of memory and which one was stopped.</p></div>
+			</li>
+		</ol>
+		<aside class="atlas-beginner-note">
+			<strong>Ready to use AWS?</strong> Continue with <a href="/foundations/first-aws-container-lab/">Before your first AWS container lab</a> when you have an approved account and understand the lab's costs and cleanup steps.
+		</aside>
+	</section>
 
 	<section class="atlas-service-section" id="service-roadmaps">
 		<h2>Service Engineering Roadmaps</h2>
@@ -422,6 +461,56 @@ const SERVICES = [
 		border: 1px solid var(--sl-color-gray-5);
 		border-radius: 0.75rem;
 		background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+	}
+	.atlas-local-path {
+		margin-block: 2rem;
+		padding: 1.25rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+		background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+		scroll-margin-top: 1rem;
+	}
+	.atlas-local-path h2 {
+		margin-top: 0;
+	}
+	.atlas-local-steps {
+		list-style: none;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+		gap: 0.75rem;
+		margin-block: 1rem;
+	}
+	.atlas-local-steps li {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.75rem;
+		padding: 0.9rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		background: var(--sl-color-bg-nav, var(--sl-color-black));
+	}
+	.atlas-local-steps li > div {
+		min-width: 0;
+	}
+	.atlas-local-steps a {
+		font-weight: 650;
+	}
+	.atlas-local-steps p {
+		margin: 0.3rem 0 0;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
+	}
+	.step-number {
+		flex: 0 0 1.5rem;
+		height: 1.5rem;
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		background: var(--sl-color-accent-low);
+		color: var(--sl-color-white);
+		font-size: var(--sl-text-xs);
+		font-weight: 700;
 	}
 	.atlas-service-grid {
 		display: grid;

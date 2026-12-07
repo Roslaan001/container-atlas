@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import mermaid from 'astro-mermaid';
 import { parse } from 'yaml';
 
 // Content lives in the repository's top-level content/docs, not in src/content/docs, so
@@ -57,6 +58,8 @@ export default defineConfig({
 	// Change when a custom domain is set up.
 	site: 'https://container-atlas.abdulsomad005.workers.dev',
 	integrations: [
+		// Register before Starlight so Mermaid fences become diagrams instead of highlighted code.
+		mermaid({ theme: 'neutral', autoTheme: true }),
 		starlight({
 			title: 'Container Atlas',
 			description: 'The open-source field guide to container engineering on AWS.',
@@ -67,7 +70,10 @@ export default defineConfig({
 			customCss: ['./src/styles/atlas.css'],
 			// Starlight's Markdown features (asides such as :::caution, heading anchor links) only apply to
 			// its default docs folder unless other folders are listed here. Our content lives outside it.
-			markdown: { processedDirs: ['../../content/docs'] },
+			markdown: {
+				processedDirs: ['../../content/docs'],
+				syntaxHighlight: { type: 'shiki', excludeLangs: ['mermaid'] },
+			},
 			// Link previews (Slack, LinkedIn, X). Regenerate with scripts/make-og-image.py.
 			head: [
 				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://container-atlas.abdulsomad005.workers.dev/og.png' } },

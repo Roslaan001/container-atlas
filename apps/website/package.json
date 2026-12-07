@@ -15,10 +15,12 @@
   "dependencies": {
     "@astrojs/starlight": "^0.43.1",
     "astro": "^7.3.6",
+    "astro-mermaid": "^2.2.1",
+    "mermaid": "^12.4.1",
     "sharp": "^0.35.3",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "wrangler": "^4.165.0"
+    "wrangler": "^4.171.0"
   }
 }

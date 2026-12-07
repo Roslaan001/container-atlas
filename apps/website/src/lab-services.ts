@@ -6,6 +6,7 @@ import { SERVICE_ORDER, type Service } from './chooser.ts';
 /** Docs section (first path segment) → section name. Order is the Labs page order. */
 export const SECTION: Record<string, string> = {
 	foundations: 'Foundations',
+	sandbox: 'Hosted sandbox',
 	ecs: 'Amazon ECS',
 	eks: 'Amazon EKS',
 	lambda: 'Lambda',

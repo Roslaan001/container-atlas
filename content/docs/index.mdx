@@ -20,18 +20,22 @@ atlas:
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 import RecentlyUpdated from '../../apps/website/src/components/RecentlyUpdated.astro';
 
-Container Atlas covers containers on AWS from first principles to production: **Amazon ECS, Amazon EKS, AWS Fargate, Lambda container images, AWS Batch, Elastic Beanstalk, ROSA and Amazon ECR**. Every command, log and error on this site comes from something we actually ran, and every page shows its [status](/about/content-status/) (draft, locally tested or AWS verified) and when it was last reviewed.
+Container Atlas covers containers on AWS from first principles to production: **Amazon ECS, Amazon EKS, AWS Fargate, Lambda container images, AWS Batch, Elastic Beanstalk, ROSA and Amazon ECR**. Each page shows its [status](/about/content-status/) and last review date. Check its environment and status to see whether its guidance is conceptual, locally tested or AWS verified. Incident pages also identify whether their evidence was reproduced locally, reproduced in AWS or taken from documentation; an example on one platform may not behave the same way on another.
 
 ## Where to start
 
 <CardGrid>
 	<LinkCard title="Learning paths" description="An ordered route through the site for your role: developer, DevOps, SRE, platform, architect, security or FinOps. New to AWS? Start with the AWS setup guide." href="/paths/" />
+	<LinkCard title="Beginner route across AWS containers" description="Go from local container basics to a first AWS deployment, compare service options, and choose a path to deepen." href="/foundations/aws-container-learning-path/" />
+	<LinkCard title="Start without an AWS account" description="Follow a local, no-AWS route through container basics, image building, graceful shutdown and an evidence-based incident." href="/paths/#no-aws-path" />
 	<LinkCard title="Before your first AWS lab" description="Set up safe AWS access, confirm your account and Region, understand cost alerts, and choose a first low-cost lab." href="/foundations/first-aws-container-lab/" />
+	<LinkCard title="AWS concepts behind the labs" description="Understand the IAM identities, VPC paths, CloudFormation stacks and cost signals the labs assume." href="/foundations/aws-concepts-for-container-labs/" />
 	<LinkCard title="Foundations" description="What a container is, how images work, and how to diagnose crashes, memory kills, architecture mismatches, and shutdowns." href="/foundations/what-is-a-container/" />
 	<LinkCard title="Diagnose container failures" description="Follow process exits, memory events, image architecture, and graceful shutdown signals across local containers, ECS, and EKS." href="/foundations/diagnose-container-failures/" />
 	<LinkCard title="Labs" description="Build in your own AWS account, each lab with a cost estimate, a resource list and a cleanup check that proves nothing is left." href="/labs/" />
 	<LinkCard title="Incident Library" description="Real failures with the evidence first and the answer last. Got an error message? Search for it, or find it in the table of symptoms." href="/incidents/" />
 	<LinkCard title="Choosing a service" description="Every rule the comparison uses, the measured costs behind them, and what would change its answer." href="/architecture/choosing-a-service/" />
+	<LinkCard title="How services fit together" description="Trace images, compute, VPC networking, IAM, load balancing, and CloudWatch across AWS container services." href="/architecture/container-platform-flow/" />
 	<LinkCard title="Best practices" description="Based on AWS documentation, with evidence from Container Atlas tests and a way to check your environment." href="/practices/" />
 </CardGrid>
 

@@ -15,13 +15,60 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html
     - title: Amazon ECR pricing
       url: https://aws.amazon.com/ecr/pricing/
+    - title: Sync an upstream registry with an Amazon ECR private registry
+      url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/pull-through-cache.html
+    - title: Create a Lambda function using a container image
+      url: https://docs.aws.amazon.com/lambda/latest/dg/images-create.html
 ---
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
-Amazon Elastic Container Registry (ECR) is the central container artifact repository for AWS. Amazon ECS, Amazon EKS, AWS Lambda, AWS Batch, and AWS Elastic Beanstalk all pull container images directly from ECR. Operational problems that manifest as orchestrator launch failures frequently originate here: unauthenticated pulls, missing KMS key grants, VPC routing blocks, or tags prematurely deleted by aggressive lifecycle policies.
+Amazon Elastic Container Registry (ECR) is the central container artifact repository for AWS. Amazon ECS, Amazon EKS, AWS Lambda, AWS Batch, and AWS Elastic Beanstalk all use container images in ECR. Lambda requires the image to be in a regular private ECR repository; it cannot pull an image through an ECR pull-through cache rule. Copy or publish that image to a standard ECR repository before configuring the function. Operational problems that manifest as orchestrator launch failures frequently originate here: unauthenticated pulls, missing KMS key grants, VPC routing blocks, or tags prematurely deleted by aggressive lifecycle policies.
 
 The [roadmap](/roadmap/#ecr) lists every ECR competency and where each is taught.
+
+---
+
+## ECR components at a glance
+
+ECR stores and distributes container images. A registry belongs to an AWS account and Region; repositories organize images; tags and digests identify image versions. Permissions, encryption, and lifecycle rules govern who can pull images and how long they remain available.
+
+```mermaid
+flowchart LR
+  Build[Build or CI] --> Auth[Registry login]
+  Auth --> Repo[ECR repository]
+  Repo --> Image[Manifest and layers]
+  Image --> Runtime[ECS, EKS, or Batch]
+  Image --> Lambda[Lambda function]
+  Upstream[Upstream registry] --> Cache[Pull-through cache rule]
+  Cache --> CachedRepo[Cached ECR repository]
+  CachedRepo --> CachedImage[Cached manifest and layers]
+  CachedImage --> Runtime
+  Repo --> Replica[Replicated repository]
+```
+
+| Component | What it does | Change or inspect it when… |
+|---|---|---|
+| **Registry and repository** | A private registry is scoped to an AWS account and Region. A repository is a named collection of images inside that registry, with its own settings and policy. | A workload cannot find an image, or you need to scope access and repository configuration. |
+| **Image manifest and layers** | The manifest describes an image's configuration and the content layers that make up its filesystem. ECR stores the manifest and layers so container services can pull the image. | A pull fails on a manifest or layer, or you need to understand what is actually stored. |
+| **Tag and digest** | A tag is a readable name that can point to an image; a digest is a content-derived identifier for that exact image. Tags can be mutable unless immutability is enabled. | You need reproducible deployments or to investigate a tag that points to unexpected content. |
+| **Login token and authorization** | `GetAuthorizationToken` supplies Docker-compatible credentials for registry login. IAM and repository policies separately decide which actions that identity may perform. | Pushes or runtime pulls fail with authentication or authorization errors. See [image pull failures](/incidents/image-pull-failures/). |
+| **Lifecycle policies and tag immutability** | Lifecycle policies select images for expiration; tag immutability prevents a published tag from being overwritten. | You need to control storage growth or protect deployed and rollback images. See [lifecycle policies](/ecr/lifecycle-policies/). |
+| **Encryption and vulnerability scanning** | Encryption protects images at rest with an AWS-managed or customer-managed KMS key. Scanning checks image contents for known vulnerabilities and reports findings. | You need to meet encryption requirements or investigate vulnerable packages. See [encryption](/ecr/encryption-and-security/) and [scanning](/ecr/image-scanning-and-compliance/). |
+| **Replication and pull-through cache** | Replication copies images to configured accounts or Regions. Pull-through cache creates or refreshes a private ECR repository for images fetched from supported upstream registries; ECS, EKS, and Batch can pull through that path. Lambda does not support image pulls through a pull-through cache rule, so copy or publish the image to a standard private ECR repository first. | You need images near workloads in other Regions or want to reduce direct dependence on an upstream registry. For Lambda, make sure the function points to a normal private ECR repository, not a cache-rule URI. See [replication](/ecr/cross-region-replication/), [pull-through cache](/ecr/pull-through-cache/), and [Lambda container images](https://docs.aws.amazon.com/lambda/latest/dg/images-create.html). |
+
+### Ownership and operations
+
+| Concern | ECR guidance |
+|---|---|
+| **Who operates it** | AWS operates the registry service; you configure repositories, policies, retention, and distribution rules. |
+| **Identity** | A caller uses IAM credentials to get a registry login token; IAM and repository policies authorize push, pull, and management actions. Workload execution identities authorize runtime pulls. |
+| **Cost drivers** | Stored image data, cross-Region or internet data transfer, and enabled security or scanning features. |
+| **First failure check** | Separate login authentication from repository authorization, then verify the image tag or digest, KMS access, and network path. |
+
+When a container service cannot start an image, trace the path from the image reference to repository permissions, encryption, and network access. The [pull failure guide](/incidents/image-pull-failures/) walks through those checks.
+
+For how ECR connects to container runtimes and shared AWS identity and network controls, see [the shared container platform flow](/architecture/container-platform-flow/).
 
 ---
 
@@ -53,7 +100,7 @@ Follow this progressive engineering progression to master container registry ope
 - **Documentation to read**:
   - [Understand and diagnose container image pulls on AWS](/ecr/image-pull-failures/) — Follow the registry, runtime identity, network, encryption, and platform checks when an image won't start.
   - [Cache public container registries with ECR Pull Through Cache](/ecr/pull-through-cache/) — Upstream rate limit protection, upstream failover, and private VPC pulling via VPC endpoints.
-- **Practical activity**: Complete [the lab: push an immutable image to Amazon ECR](/ecr/immutable-image-lab/) to create a private repository, reject a mutable-tag overwrite, and pull by digest. Then configure an ECR Pull Through Cache rule for Docker Hub.
+- **Practical activity**: Complete [the lab: push an immutable image to Amazon ECR](/ecr/immutable-image-lab/) to create a private repository, reject a mutable-tag overwrite, and pull by digest. Then follow [the ECR-to-ECS release practice](/ecs/ecr-to-express-release/) to deploy the private image by digest. Configure an ECR Pull Through Cache rule for Docker Hub as a separate exercise.
 - **Evidence of completion**: The immutable tag still points at its original digest, the second version can be pulled by digest, and the repository is removed by the cleanup check.
 - **Observable capability**: You can automate Docker authentication in CI/CD pipelines, push container images, and protect your build and runtime systems against external registry outages and rate limits.
 - **What comes next**: Managing image lifecycles and global distribution in [Stage 3: Operate](#stage-3-operate--lifecycle-hygiene-and-cross-region-replication).

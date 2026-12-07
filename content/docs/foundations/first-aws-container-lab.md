@@ -27,6 +27,8 @@ This guide is for learners who are new to AWS. It gets you ready to run a contai
 
 If containers are new to you too, start with [What a container is](/foundations/what-is-a-container/) and [Images, layers and platforms](/foundations/images-layers-platforms/). Those lessons run locally and do not create AWS resources.
 
+Don't have an AWS account yet? Follow the complete [local container path](/paths/#no-aws-path) first. It uses no AWS resources or AWS account.
+
 ## 1. Use an account meant for learning
 
 - Use a dedicated sandbox account when you can. Do not run labs in a production account.
