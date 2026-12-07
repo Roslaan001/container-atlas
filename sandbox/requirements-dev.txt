@@ -2,4 +2,4 @@
 boto3==1.35.74
 moto[all]>=5.0.21
 pytest==9.0.3
-cfn-lint==1.21.0
+cfn-lint==1.61.0
