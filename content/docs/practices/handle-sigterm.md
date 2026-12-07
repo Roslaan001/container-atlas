@@ -33,7 +33,7 @@ atlas:
     - title: signal(7), Linux manual page
       url: https://man7.org/linux/man-pages/man7/signal.7.html
   known_limitations:
-    - 'Reproduced locally with Podman, on ECS Fargate and on EKS Auto Mode (eu-west-2, 2026-11-19). The rollout request counts were measured with an external client loop over the public internet to an internet-facing ALB. Load balancer 502 responses were verified directly from ALB headers (Server: awselb/2.0), while client timeouts reflect external connection latency. A script to re-measure rollouts strictly from inside the VPC using a Fargate probe is in evidence/eks-consolidation/reproduce.sh (pending execution).'
+    - 'Reproduced locally with Podman, on ECS Fargate and on EKS Auto Mode. An in-VPC Fargate probe run in eu-west-2 on 2026-12-05 recorded 5 failures in 140 requests across three rollouts without a preStop hook (one ALB 502 and four probe timeouts), and 0 in 156 requests across three rollouts with a 15-second preStop sleep. During three 10-minute consolidation windows it recorded 0 failures in 1,807 requests, but Auto Mode did not consolidate either c6a.large node; events said it could not replace them with a cheaper node. See evidence/eks-consolidation/captures-2026-12-05/.'
 ---
 
 ## AWS guidance
@@ -98,6 +98,8 @@ We measured this on EKS Auto Mode with nginx behind an Application Load Balancer
 | `preStop` sleep of 15 seconds, three runs | 299 | 0 | 0 errors |
 
 The `502` responses came directly from the load balancer (`Server: awselb/2.0`), confirming that the ALB forwarded requests to target IP addresses where the pod had already stopped listening. The connection timeout represents an external client-to-ALB drop. With the 15-second `preStop` sleep, the load balancer had time to deregister old targets before the process exited, eliminating failures across all three rollouts.
+
+An in-VPC follow-up used a Python HTTP server behind an internal ALB and a Fargate probe at one request per second. Across three rollouts without a `preStop` hook, 5 of 140 requests failed: one ALB 502 and four probe timeouts. With a 15-second `preStop` sleep, none of 156 requests failed. In three 10-minute consolidation windows, none of 1,807 requests failed, but Auto Mode did not consolidate the two `c6a.large` nodes, so those windows do not measure the effect of an actual consolidation. The full run, including Kubernetes events and request logs, is in `evidence/eks-consolidation/captures-2026-12-05/` in the repository.
 
 The fix is to keep serving for a short time after the stop begins, while the load balancer deregisters the target:
 
