@@ -105,6 +105,17 @@ const labMeta = z
 		}
 	});
 
+/** A small, typed practical assessment embedded in an existing practice page. */
+const assessmentMeta = z.object({
+	mode: z.enum(['knowledge-check', 'scenario', 'practical']),
+	objective: z.string().min(1),
+	task: z.string().min(1),
+	acceptance_criteria: z.array(z.string().min(1)).min(1),
+	evidence: z.enum(['answer', 'command-output', 'configuration', 'explanation']),
+	// Expand only when an automated or human-review workflow exists in the product.
+	evaluation: z.literal('self-assessed'),
+});
+
 const atlasMeta = z
 	.object({
 		type: z.enum(CONTENT_TYPES),
@@ -137,6 +148,8 @@ const atlasMeta = z
 		services: z.array(z.string()).default([]),
 		symptoms: z.array(z.string()).default([]),
 		lab: labMeta.optional(),
+		/** Structured assessment contract; public content is not a secure examination. */
+		assessment: assessmentMeta.optional(),
 	})
 	.superRefine((m, ctx) => {
 		if (m.type === 'lab' && !m.lab) {
@@ -165,6 +178,9 @@ const atlasMeta = z
 		}
 		if (m.type === 'incident' && (m.services.length === 0 || m.symptoms.length === 0)) {
 			ctx.addIssue({ code: 'custom', message: 'incidents must list services and symptoms (they build the Incident Library)' });
+		}
+		if (m.assessment && m.type !== 'practice') {
+			ctx.addIssue({ code: 'custom', message: 'atlas.assessment is currently supported on practice pages only' });
 		}
 		if (['incident', 'lab', 'lesson', 'practice'].includes(m.type) && m.references.length === 0 && m.status !== 'draft') {
 			ctx.addIssue({ code: 'custom', message: `${m.type} pages beyond draft need at least one reference` });
@@ -212,6 +228,32 @@ export const collections = {
 			related_paths: z.array(z.string()).default([]),
 			related_labs: z.array(z.string()).default([]),
 			assessment_criteria: z.array(z.string()).default([]),
+		}),
+	}),
+	learningPaths: defineCollection({
+		loader: glob({ base: new URL('learning-paths/', CONTENT), pattern: '*.yaml' }),
+		schema: z.object({
+			title: z.string().min(1),
+			description: z.string().min(1),
+			objective: z.string().min(1),
+			audience: z.string().min(1),
+			level: z.enum(LEVELS),
+			/** Domains represented by this route; unrelated competencies on shared lessons are not route outcomes. */
+			competency_domains: z.array(z.enum(DOMAINS)).min(1),
+			draft: z.boolean().default(false),
+			status: z.enum(['draft', 'reviewed']).default('draft'),
+			prerequisites: z.array(reference('competencies')).default([]),
+			milestones: z.array(z.object({
+				id: z.string().regex(/^[a-z0-9-]+$/),
+				title: z.string().min(1),
+				outcome: z.string().min(1),
+				steps: z.array(z.object({
+					page: reference('docs'),
+					why: z.string().min(1),
+					success_criteria: z.array(z.string().min(1)).min(1),
+				})).min(1),
+			})).min(1),
+			references: z.array(z.object({ title: z.string().min(1), url: z.url() })).default([]),
 		}),
 	}),
 };

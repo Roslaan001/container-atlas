@@ -20,6 +20,19 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html
     - title: Security Hub CSPM controls for Amazon ECR (ECR.2)
       url: https://docs.aws.amazon.com/securityhub/latest/userguide/ecr-controls.html
+  assessment:
+    mode: scenario
+    objective: Choose an ECR release policy that prevents an already approved image from changing underneath a deployment.
+    task: |
+      Your team deploys production from the tag `orders:1.4.2`. A rebuild is pushed with that same tag, and a later task starts with different image contents. Explain how repository tag mutability and digest-based deployment change this risk, and identify what you would verify before rollout.
+    acceptance_criteria:
+      - Explain that a tag is a mutable reference unless the repository policy prevents overwriting it.
+      - Choose immutable tags for release artifacts, accounting for any documented exclusions and pull-through-cache requirements.
+      - Recommend recording and deploying the image digest when repeatable image identity matters.
+      - Describe how to verify the digest in ECR and in the deployment configuration.
+      - State that this written response is self-assessed and does not prove a deployment occurred.
+    evidence: answer
+    evaluation: self-assessed
   known_limitations:
     - The moving-tag example is from Amazon ECR Public, which private repository settings don't control. The immutability setting itself was tested on private repositories in eu-west-2 on 2026-11-21 (evidence/ecr-immutable-tags in the repository).
     - The AWS guidance was checked against the AWS page on the date above.
