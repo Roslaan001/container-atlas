@@ -137,6 +137,16 @@ describe('learning paths', () => {
 			assert.equal(inner.includes('planned'), !href, `${id}: "planned" should mark exactly the steps without content`);
 		}
 	});
+	test('curated AWS-container journey is visible, ordered, and carries its acceptance criteria', () => {
+		assert.ok(html.includes('Curated Learning Journeys'));
+		assert.ok(html.includes('id="curated-aws-container-foundations"'));
+		for (const url of ['/foundations/linux-cli/', '/foundations/aws-vpc-basics/', '/docker/build-and-image-design/', '/ecr/push-and-pull/', '/practices/ecs-task-definition-design/', '/ecs/ecr-to-fargate-first-service/']) {
+			assert.ok(html.includes(`href="${url}"`), `curated path does not link ${url}`);
+		}
+		assert.ok(html.includes('Success criteria'));
+		assert.ok(html.includes('Editorial status: draft'));
+		assert.ok(html.includes('restore v1 by updating the stack'));
+	});
 });
 
 describe('beginner curriculum navigation and competency guidance', () => {
@@ -156,6 +166,16 @@ describe('beginner curriculum navigation and competency guidance', () => {
 		assert.ok(lesson.includes('What to know first'));
 		assert.ok(lesson.includes('href="/roadmap/#docker.architecture.cli"'));
 		assert.ok(lesson.includes('href="/paths/"'));
+	});
+	test('practice page renders its scenario assessment without claiming independent verification', () => {
+		const practice = built('/practices/ecr-immutable-tags/');
+		assert.ok(practice.includes('Practice assessment'));
+		assert.ok(practice.includes('Scenario:'));
+		assert.ok(practice.includes('self-assessment'));
+		assert.ok(practice.includes('does not verify an AWS deployment'));
+		const taskDefinition = built('/practices/ecs-task-definition-design/');
+		assert.ok(taskDefinition.includes('Draft an ECS Fargate task definition'));
+		assert.ok(taskDefinition.includes('does not register a task definition'));
 	});
 	test('roadmap shows the milestone domains and competency assessment criteria', () => {
 		const roadmap = built('/roadmap/');
