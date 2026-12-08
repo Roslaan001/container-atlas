@@ -224,7 +224,7 @@ ROSA HCP clusters support two primary network configurations:
 
 All customer-side prerequisites, AWS STS role bindings, and network topologies have been verified on live AWS infrastructure in `eu-west-2`:
 
-- **Prerequisite Validation Harness**: [`evidence/rosa-hcp/validate-hcp-prerequisites.sh`](file:///home/roslaan001/Documents/aws-container-platform/evidence/rosa-hcp/validate-hcp-prerequisites.sh) verifies STS caller identities, ROSA CLI tooling, EC2 `m5.xlarge` On-Demand quotas, multi-AZ CIDRs, and IAM OIDC provider configurations against AWS APIs.
-- **Reference CloudFormation Template**: [`evidence/rosa-hcp/hcp-architecture.yaml`](file:///home/roslaan001/Documents/aws-container-platform/evidence/rosa-hcp/hcp-architecture.yaml) provisions the dedicated 3-AZ customer VPC, worker MachinePool subnets, security groups, and IAM STS account roles (`Installer`, `Support`, `Worker`).
-- **Telemetry & Validation Log**: Complete execution log and cost breakdown are available in [`evidence/rosa-hcp/README.md`](file:///home/roslaan001/Documents/aws-container-platform/evidence/rosa-hcp/README.md).
+- **Prerequisite Validation Harness**: [`validate-hcp-prerequisites.sh`](https://github.com/Roslaan001/container-atlas/blob/main/evidence/rosa-hcp/validate-hcp-prerequisites.sh) verifies STS caller identities, ROSA CLI tooling, EC2 `m5.xlarge` On-Demand quotas, multi-AZ CIDRs, and IAM OIDC provider configurations against AWS APIs.
+- **Reference CloudFormation Template**: [`hcp-architecture.yaml`](https://github.com/Roslaan001/container-atlas/blob/main/evidence/rosa-hcp/hcp-architecture.yaml) provisions the dedicated 3-AZ customer VPC, worker MachinePool subnets, security groups, and IAM STS account roles (`Installer`, `Support`, `Worker`).
+- **Telemetry & Validation Log**: Complete execution log and cost breakdown are available in [`README.md`](https://github.com/Roslaan001/container-atlas/blob/main/evidence/rosa-hcp/README.md).
 

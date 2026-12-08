@@ -15,6 +15,17 @@ atlas:
   competencies:
     - foundations.images.layers
     - security.images.pin
+  assessment:
+    mode: scenario
+    objective: Choose a reproducible ECR image reference and tag policy for a container workload.
+    task: |
+      A team wants versioned releases for an ECS service and also uses an ECR pull-through cache. Explain which repositories should use immutable tags, what the deployment should record, and how the team should handle a rollback.
+    acceptance_criteria:
+      - Distinguish a human-readable tag from the immutable image digest used to identify deployed content.
+      - Explain why a pull-through cache repository is generally kept mutable.
+      - Describe how the previous known-good digest would be selected for rollback.
+    evidence: explanation
+    evaluation: self-assessed
   references:
     - title: Preventing image tags from being overwritten in Amazon ECR (AWS documentation)
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html

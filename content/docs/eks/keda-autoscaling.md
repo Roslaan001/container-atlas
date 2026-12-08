@@ -23,9 +23,9 @@ atlas:
     - title: KEDA AWS SQS Scaler Documentation
       url: https://keda.sh/docs/scalers/aws-sqs/
     - title: Amazon EKS Best Practices Guide — Horizontal Pod Autoscaler
-      url: https://docs.aws.amazon.com/eks/latest/best-practices/hpa.html
+      url: https://docs.aws.amazon.com/eks/latest/best-practices/application.html
     - title: Amazon SQS Documentation — Queue Metrics
-      url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-monitoring-using-cloudwatch.html
+      url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-access-metrics.html
   known_limitations:
     - Demonstrates queue-driven autoscaling using KEDA and Amazon SQS. AWS permissions are granted through EKS Pod Identity or IRSA using KEDA TriggerAuthentication. KEDA integrates with Kubernetes HPA by exposing external metric APIs.
 ---

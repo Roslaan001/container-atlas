@@ -44,6 +44,21 @@ You'll run a small web server on Fargate that nothing on the internet can reach,
 
 Everything happens in a [sandbox session](/sandbox/). Start one, then open **CloudShell** from your session page.
 
+## Before you create resources: check the session
+
+Run this in each terminal you'll use for AWS CLI commands: CloudShell, or your own machine after exporting the session's temporary credentials. It only asks AWS who the current credentials belong to. Continue only when the ARN is the sandbox learner role; if it isn't, stop and reopen the terminal from your active sandbox session.
+
+```bash
+export AWS_REGION=eu-west-2 AWS_DEFAULT_REGION=eu-west-2
+ARN=$(aws sts get-caller-identity --query Arn --output text) || exit 1
+case "$ARN" in
+  arn:aws:sts::*:assumed-role/AtlasLearner/gh-*) printf 'Sandbox role confirmed: %s\n' "$ARN" ;;
+  *) printf 'STOP: these are not Container Atlas sandbox credentials: %s\n' "$ARN" >&2; exit 1 ;;
+esac
+```
+
+This check helps catch a personal AWS profile or a different account before the lab creates anything. It does not replace the sandbox's service limits or cost controls.
+
 ## 1. Look up what's already in the account
 
 The sandbox account comes with a VPC, security groups and roles. Save their IDs in variables:
