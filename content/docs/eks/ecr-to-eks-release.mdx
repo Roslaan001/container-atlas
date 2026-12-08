@@ -40,8 +40,8 @@ atlas:
       - A sandbox AWS account and the lab safety standard.
     duration_minutes: 35
     cost:
-      estimate: The ECR repository adds a small storage charge. The prerequisite EKS cluster remains billable at about US$0.27 per hour while it is running; this lab does not create that cluster.
-      hourly_if_left_running_usd: 0.27
+      estimate: The ECR repository adds a small storage charge. The prerequisite EKS cluster and ALB remain billable; use up to US$0.40 per hour if the first lab's second node is still running. This lab does not create that cluster.
+      hourly_if_left_running_usd: 0.40
       region: eu-west-2
       priced_on: 2026-11-19
       drivers:
@@ -67,6 +67,14 @@ It creates one private ECR repository and a Kubernetes namespace with a Deployme
 
 - Complete the [EKS Auto Mode first deployment lab](/eks/auto-mode-first-deployment/) and leave its `atlas-lab-eks` cluster running. This lab uses that lab's Auto Mode node role, which includes `AmazonEC2ContainerRegistryPullOnly`.
 - Use the same AWS account and Region for the cluster and ECR repository. The commands below use `eu-west-2`.
+- Set the context alias used by the cleanup helpers. Without `--alias`, AWS CLI names the context with the cluster ARN.
+- Run this before using `kubectl` in the lab:
+
+  ```bash
+  export AWS_REGION=eu-west-2
+  aws eks update-kubeconfig --region "$AWS_REGION" --name atlas-lab-eks --alias atlas-lab-eks
+  ```
+
 - Install AWS CLI v2, `kubectl`, and Docker or Podman. Use a sandbox AWS account and read the [lab safety standard](/about/lab-safety/).
 - Download [eks-ecr-release.tar.gz](/lab-files/eks-ecr-release.tar.gz), or work from `labs/eks-ecr-release/` in the repository. Keep the scripts and `app/` directory together.
 

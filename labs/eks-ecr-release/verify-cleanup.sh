@@ -12,7 +12,7 @@ if ! context=$(kubectl config current-context 2>&1); then
   exit 1
 fi
 if [[ "$context" != "$EXPECTED_CONTEXT" ]]; then
-  echo "Cannot verify the namespace: current kubectl context is '$context', expected '$EXPECTED_CONTEXT'." >&2
+  echo "Cannot verify the namespace: current kubectl context is '$context', expected '$EXPECTED_CONTEXT'. Run: aws eks update-kubeconfig --region '$AWS_REGION' --name atlas-lab-eks --alias atlas-lab-eks" >&2
   exit 1
 fi
 
