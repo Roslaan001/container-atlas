@@ -228,13 +228,14 @@ describe('regression: hand-written lab availability (the stale chooser bug)', ()
 	});
 	test('"Lambda, AWS Batch and Elastic Beanstalk have no labs yet" fails, naming all three', () => {
 		const r = check((d) => append(d, 'Lambda, AWS Batch and Elastic Beanstalk have no labs yet.'));
-		assert.equal(r.status, 1);
-		for (const s of ['AWS Lambda', 'AWS Batch', 'Elastic Beanstalk']) assert.match(`${r.stderr}\n${r.stdout}`, new RegExp(`says ${s} has no lab`));
+		assert.equal(r.status, 1, `unexpected check status ${r.status}; stdout=${r.stdout}; stderr=${r.stderr}`);
+		for (const s of ['AWS Lambda', 'AWS Batch', 'Elastic Beanstalk'])
+			assert.match(`${r.stderr}\n${r.stdout}`, new RegExp(`says ${s} has no lab`), `status=${r.status} signal=${r.signal} error=${r.error?.message} stdout=${r.stdout} stderr=${r.stderr}`);
 	});
 	test('saying ROSA has no lab fails, because the existing-cluster lab is published', () => {
 		const r = check((d) => append(d, 'ROSA has no lab yet.'));
-		assert.equal(r.status, 1);
-		assert.match(`${r.stderr}\n${r.stdout}`, /says ROSA has no lab, but it has rosa\/first-application-lab\.mdx/);
+		assert.equal(r.status, 1, `unexpected check status ${r.status}; stdout=${r.stdout}; stderr=${r.stderr}`);
+		assert.match(`${r.stderr}\n${r.stdout}`, /says ROSA has no lab, but it has rosa\/first-application-lab\.mdx/, `status=${r.status} signal=${r.signal} error=${r.error?.message} stdout=${r.stdout} stderr=${r.stderr}`);
 	});
 });
 
