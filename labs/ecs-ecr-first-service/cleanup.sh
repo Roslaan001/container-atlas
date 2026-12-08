@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Draft instructional helper. Deletes the CloudFormation service/network stack, then ECR images.
+# Lab helper. Deletes the CloudFormation service/network stack, then ECR images.
 set -euo pipefail
 export AWS_REGION=${AWS_REGION:-eu-west-2}
 LAB_SUFFIX=${LAB_SUFFIX:-first}

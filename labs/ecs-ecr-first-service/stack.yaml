@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  Draft Container Atlas lab: a standard ECS-on-Fargate service using the learner's ECR image,
-  task definition, IAM roles, and an Application Load Balancer. Not yet AWS-verified.
+  Container Atlas lab: a standard ECS-on-Fargate service using the learner's ECR image,
+  task definition, IAM roles, and an Application Load Balancer. AWS deployment flow verified in eu-west-2.
 Parameters:
   ImageUri:
     Type: String

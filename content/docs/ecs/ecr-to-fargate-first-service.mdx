@@ -7,10 +7,15 @@ sidebar:
 atlas:
   type: lab
   services: [ECR, ECS, Fargate, Application Load Balancer]
-  status: draft
-  last_reviewed: 2026-12-07
+  status: aws-verified
+  last_reviewed: 2026-12-08
   level: beginner
   environment: aws
+  tested_with:
+    - Finch 1.19.0 on Amazon Linux 2023 (linux/amd64 image build and ECR push)
+    - AWS CLI 2.41.2
+    - Amazon ECS Fargate Linux platform version 1.4.0
+  verified_by: [Roslaan001]
   aws_region: eu-west-2
   competencies:
     - ecr.basics.push-pull
@@ -41,8 +46,8 @@ atlas:
     - title: Amazon VPC pricing
       url: https://aws.amazon.com/vpc/pricing/
   known_limitations:
-    - This repository-backed lab is a draft and has not been run in AWS; commands, template behavior, cost, and cleanup require independent AWS verification before promotion.
-    - The cost figure is a planning estimate, not a quote or billing cap. Recalculate in the AWS Pricing Calculator for your Region and account before running.
+    - The setup and cleanup shell helpers were not executed as single scripts during verification; equivalent image build, ECR push, stack deployment/update/rollback/deletion, repository deletion, and cleanup checks were performed with Finch and AWS CLI.
+    - The cost figure remains a planning estimate, not a quote or billing cap. It was not validated with a live pricing calculation; recalculate in the AWS Pricing Calculator for your Region and account before running.
     - The sample service listens on public HTTP to keep this introductory exercise small. Do not send secrets or sensitive data through it; production services should use HTTPS and additional controls.
   lab:
     tier: aws
@@ -83,9 +88,9 @@ atlas:
 
 import { Aside } from '@astrojs/starlight/components';
 
-This draft lab connects the local image workflow to a **standard ECS service**. You build two versions, push them to private Amazon ECR, and use the first image digest in an explicit Fargate task definition. ECS runs one task in public subnets behind an Application Load Balancer. You then inspect health and logs, update to the second digest, roll back to the first digest, and delete the stack and repository.
+This lab connects the local image workflow to a **standard ECS service**. You build two versions, push them to private Amazon ECR, and use the first image digest in an explicit Fargate task definition. ECS runs one task in public subnets behind an Application Load Balancer. You then inspect health and logs, update to the second digest, roll back to the first digest, and delete the stack and repository.
 
-The included files have **not been executed in AWS**. Review them before use, use a disposable account, and do not treat a successful local script or page view as proof of an AWS deployment.
+The AWS deployment flow was executed in `eu-west-2` on 2026-12-08 using Finch 1.19.0 to build and push both images. The test verified the v1 endpoint and health check, updated the service to v2, rolled it back to v1, and removed the CloudFormation stack and ECR repository. The helper shell scripts were not run as one-shot scripts; their equivalent AWS operations were executed and checked individually. Learners must still verify their own deployment and cleanup in their account.
 
 ## Outcomes and acceptance criteria
 

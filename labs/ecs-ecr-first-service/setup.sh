@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Draft instructional helper. It creates a private ECR repository and pushes two images.
+# Lab helper. It creates a private ECR repository and pushes two images.
 set -euo pipefail
 cd "$(dirname "$0")"
 export AWS_REGION=${AWS_REGION:-eu-west-2}
