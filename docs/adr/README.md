@@ -8,3 +8,4 @@ Short records of decisions that shape Container Atlas, so contributors can see *
 | [0002](0002-no-hosted-account-connection.md) | Never connect to learners' AWS accounts from a hosted service | Accepted |
 | [0003](0003-competency-graph.md) | Competencies are the core data model | Accepted |
 | [0004](0004-hosted-sandbox.md) | A hosted AWS sandbox for 60-minute labs (amends 0001) | Accepted |
+| [0005](0005-curated-learning-paths-and-assessments.md) | Curated paths reference canonical content; assessments state their evaluation mode | Accepted |

@@ -1,0 +1,212 @@
+title: AWS container engineering foundations
+description: Build the Linux, network, AWS and Docker knowledge needed to publish a sample image to ECR, design an ECS task definition, and deploy and operate a first Fargate service.
+objective: Build and publish a local sample image, design ECS task definition and IAM settings, then deploy, inspect, update, troubleshoot, and clean up a separate verified Fargate sample service.
+audience: Learners new to AWS container engineering who can use a computer but may be new to Linux, networking, Docker, or AWS.
+level: beginner
+competency_domains: [foundations, docker, ecr, ecs, fargate, security, finops, observability, networking]
+draft: false
+status: draft
+prerequisites: []
+milestones:
+  - id: command-line-and-networking
+    title: Use the command line and reason about network traffic
+    outcome: Navigate a Linux shell and explain how an application request reaches a service.
+    steps:
+      - page: foundations/linux-cli
+        why: Container tools are operated from a command line, and logs and filesystem paths are central to debugging.
+        success_criteria:
+          - Navigate directories and inspect files with shell commands.
+          - Explain the difference between a command's standard output and standard error.
+      - page: foundations/networking-model
+        why: Container connectivity depends on clients, addresses, ports, DNS, and transport protocols.
+        success_criteria:
+          - Trace a basic request from a client to an application listening on a port.
+          - Distinguish DNS lookup from a TCP connection.
+      - page: foundations/ip-addresses-and-subnets
+        why: AWS VPC and container networking use IP addresses and subnets to determine reachability.
+        success_criteria:
+          - Identify whether an example IPv4 address is in a stated CIDR range.
+          - Explain why two addresses in different subnets may need a route to communicate.
+  - id: aws-environment
+    title: Understand the AWS environment
+    outcome: Describe the account identity, permissions, network, and shared services surrounding a container workload.
+    steps:
+      - page: foundations/cloud-computing
+        why: This establishes the cloud service model and AWS Region and Availability Zone vocabulary used by later lessons.
+        success_criteria:
+          - Explain the difference between a Region and an Availability Zone.
+          - Describe shared responsibility for a managed cloud service.
+      - page: foundations/aws-accounts-and-cli
+        why: AWS CLI identity checks help learners avoid acting in the wrong account or Region.
+        success_criteria:
+          - Describe how the AWS account and Region affect a CLI request.
+          - Identify the safe identity check to run before a cloud lab.
+      - page: foundations/aws-iam-basics
+        why: ECS tasks and deployment tooling use IAM roles to receive narrowly scoped permissions.
+        success_criteria:
+          - Distinguish an IAM role from an IAM policy.
+          - Explain why workload permissions should not be stored as long-lived access keys in an image.
+      - page: foundations/aws-vpc-basics
+        why: ECS tasks, load balancers, and ECR access depend on VPC routing and security controls.
+        success_criteria:
+          - Trace a basic request through a subnet route and security group.
+          - Explain the role of a route table and security group in connectivity.
+  - id: application-and-image
+    title: Prepare an application image
+    outcome: Explain the configuration an application needs and build an image suited to later AWS deployment.
+    steps:
+      - page: foundations/configuration-formats
+        why: Container images should not contain environment-specific configuration or secrets.
+        success_criteria:
+          - Distinguish configuration from an image artifact.
+          - Identify why secrets should not be committed to source or baked into an image.
+      - page: foundations/applications-and-rest-apis
+        why: A container runs an application process; understanding its port and startup behavior makes health and network checks meaningful.
+        success_criteria:
+          - Explain what process starts when a container launches.
+          - Identify the port an HTTP service listens on and the endpoint a health check can request.
+      - page: foundations/what-is-a-container
+        why: This introduces the process isolation and image concepts before using Docker or AWS container services.
+        success_criteria:
+          - Explain how a container differs from a virtual machine.
+          - Describe the relationship between an image and a running container.
+      - page: foundations/networking-basics
+        why: ECS task ENIs and load balancers depend on routes, ports, and security rules that learners can reason about.
+        success_criteria:
+          - Distinguish a routing failure from an application port or firewall failure.
+          - Use a basic connectivity check to narrow a container network problem.
+      - page: foundations/linux-processes
+        why: ECS starts a container's main process and reports its exit status when that process ends.
+        success_criteria:
+          - Explain why a container stops when its main process exits.
+          - Describe what SIGTERM asks a process to do.
+      - page: foundations/exit-codes-lifecycle
+        why: Exit status and signals are key evidence when an ECS task stops.
+        success_criteria:
+          - Explain what exit status 0 says and what it does not say about a service.
+          - Distinguish a process exit status from an orchestrator stop reason.
+      - page: foundations/health-checks
+        why: ECS service health combines application behavior with container and load balancer checks.
+        success_criteria:
+          - Explain what a health check proves and what it cannot prove.
+          - Identify why a wrong health-check path can keep an ECS service from stabilizing.
+      - page: foundations/images-layers-platforms
+        why: CPU architecture and image manifest selection can stop an ECS task before its process starts.
+        success_criteria:
+          - Explain how a multi-platform image index relates to platform-specific manifests.
+          - Identify which image platform must match the Fargate task architecture.
+      - page: foundations/diagnose-container-failures
+        why: Memory pressure and shutdown failures can stop a task even when its image and IAM roles are correct.
+        success_criteria:
+          - Distinguish evidence for an out-of-memory termination from an application error.
+          - Explain why a container should handle SIGTERM during service replacement.
+      - page: practices/handle-sigterm
+        why: ECS deployments stop old tasks; a graceful application shutdown protects in-flight work.
+        success_criteria:
+          - Describe the expected response of a containerized application to SIGTERM.
+          - Identify the relationship between task stop timeout and application shutdown.
+      - page: docker/architecture-and-cli
+        why: The Docker client and engine provide the local workflow used to build and inspect images.
+        success_criteria:
+          - Describe the roles of the Docker CLI and engine.
+          - Run and inspect a container using the documented workflow.
+      - page: docker/build-and-image-design
+        why: A well-structured build is the basis for a smaller, repeatable artifact sent to ECR.
+        success_criteria:
+          - Build an image from a Dockerfile and explain its build context.
+          - Identify at least one change that reduces unnecessary image contents.
+      - page: practices/ecr-immutable-tags
+        why: Image identity and tag behavior affect the safety of the future ECR-to-ECS deployment workflow.
+        success_criteria:
+          - Explain when ECR tag immutability is appropriate and why pull-through caches are an exception.
+          - Describe how a deployment can refer to an image by digest.
+  - id: publish-to-ecr
+    title: Publish and identify a container image in ECR
+    outcome: Build and publish an image to a private ECR repository, inspect its digest, and explain the registry access checks ECS will need.
+    steps:
+      - page: ecr/push-and-pull
+        why: This explains the local build-to-ECR flow and separates workstation push access from ECS runtime pull access.
+        success_criteria:
+          - Describe the local build, registry login, tag, push, and digest lookup sequence.
+          - Identify the developer or CI identity and the ECS task execution role as separate identities.
+      - page: ecr/encryption-and-security
+        why: ECR encryption and repository access policy are part of understanding what a registry allows before pushing or pulling.
+        success_criteria:
+          - Explain the distinction between repository access and image encryption.
+          - Identify the permissions and account context needed for an image pull.
+  - id: configure-ecs-task
+    title: Configure an ECS task and its identities
+    outcome: Design a Fargate task definition and keep image/log permissions separate from application permissions.
+    steps:
+      - page: ecs/concepts
+        why: Task definitions are versioned blueprints, while tasks and services are the running and reconciled resources.
+        success_criteria:
+          - Identify which task definition fields select an image, task size, network mode, and IAM roles.
+          - Explain why registering a new revision does not itself update a running service.
+      - page: security/secrets
+        why: This ECS-specific example shows that the platform role and the application's role have different consumers and permissions.
+        success_criteria:
+          - Identify which role ECS uses to pull an image and fetch a referenced secret.
+          - Identify which role application code uses for its own AWS API calls.
+      - page: practices/ecs-task-definition-design
+        why: Drafting the configuration makes the ECS resource and identity choices explicit before deployment.
+        success_criteria:
+          - Produce a task definition JSON draft for a Fargate web container.
+          - Explain which permissions belong in the execution role and which belong in the task role.
+      - page: ecs/security-iam
+        why: This canonical lesson explains ECS task execution roles, application task roles, and how ECS delivers credentials.
+        success_criteria:
+          - Diagnose whether an image-pull failure points to the execution role or the task role.
+          - Keep runtime application permissions separate from image-pull and log-delivery permissions.
+  - id: deploy-and-operate
+    title: Deploy, observe, update, and clean up a first ECS service
+    outcome: Run a small Fargate-backed web service, follow its health and logs, update its image, and prove cleanup.
+    steps:
+      - page: ecs/express-mode-primer
+        why: Comparing Express Mode with a standard service clarifies which load-balancing and scaling resources ECS can manage versus which the operator configures directly.
+        success_criteria:
+          - Identify resources Express Mode manages on the learner's behalf.
+          - Explain one trade-off between a managed deployment path and a standard ECS service.
+      - page: ecs/networking
+        why: Fargate tasks receive VPC networking, and the load balancer and task security groups control separate traffic paths.
+        success_criteria:
+          - Explain how a target group reaches a task ENI and container port.
+          - Identify how subnet routes and security groups affect image pulls and inbound requests.
+      - page: ecs/task-memory
+        why: Fargate task size affects whether the application fits and what the compute portion of the bill costs.
+        success_criteria:
+          - Distinguish task-level memory from a per-container hard limit.
+          - Explain why a valid Fargate CPU and memory pair must be selected before registration.
+      - page: ecs/ecr-to-fargate-first-service
+        why: This end-to-end standard ECS lab deploys the learner's own ECR image by digest using an explicit Fargate task definition, separate IAM roles, a load balancer, CloudWatch Logs, and repeatable cleanup.
+        success_criteria:
+          - Build and publish two image versions to a private ECR repository and record both digests.
+          - Inspect the task definition image, Fargate size, execution role, application task role, networking, and logging settings.
+          - Verify the v1 response and target health, update to v2 by digest, then deliberately restore v1 by updating the stack.
+          - Inspect ECS service events and CloudWatch logs when investigating a failed or unhealthy task.
+          - Delete the stack and ECR repository, then run the cleanup verifier.
+      - page: ecs/deployments
+        why: Safe releases depend on task health, rollout settings, deployment circuit breakers, and rollback targets.
+        success_criteria:
+          - Explain how a failed deployment can return a service to its last completed revision.
+          - Identify which health signals must pass before a deployment is considered safe.
+      - page: ecs/troubleshooting
+        why: Operators need a repeatable evidence-based workflow for tasks that stop or never become healthy.
+        success_criteria:
+          - Use service events, task stop reasons, container logs, and target health as separate evidence sources.
+          - Distinguish an image or IAM launch failure from an application crash or load balancer health-check failure.
+      - page: incidents/ecs-circuit-breaker-rollback
+        why: This incident lets learners investigate a failed ECS rollout and follow the available evidence to its cause and recovery.
+        success_criteria:
+          - Identify the event or health evidence that explains why the deployment failed.
+          - Explain how the service returned to the last completed deployment and what to monitor next.
+      - page: cost/idle-costs
+        why: Compute, load balancers, public IPv4 addresses, logs, and retained images can continue to incur charges after a first deployment.
+        success_criteria:
+          - Name the AWS resources in the lab that can continue charging while left running.
+          - Verify cleanup rather than relying only on a successful delete command.
+references:
+  - title: AWS Well-Architected Framework
+    url: https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html
+  - title: Docker documentation
+    url: https://docs.docker.com/
