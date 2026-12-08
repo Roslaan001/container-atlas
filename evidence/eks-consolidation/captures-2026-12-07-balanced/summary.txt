@@ -1,0 +1,9 @@
+phase                      from     to       requests not 200  details
+rollout-no-prestop-1       22:07:13 22:08:02       42       2  TimeoutError: 2
+rollout-no-prestop-2       22:08:02 22:08:46       41       1  TimeoutError: 1
+rollout-no-prestop-3       22:08:46 22:09:22       33       1  TimeoutError: 1
+rollout-prestop-1          22:10:12 22:11:05       54       0
+rollout-prestop-2          22:11:05 22:11:43       39       0
+rollout-prestop-3          22:11:43 22:12:34       52       0
+consolidation-1            22:14:53 22:24:55      603       0
+whole run: 1121 requests, 6 not HTTP 200

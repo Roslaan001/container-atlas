@@ -18,7 +18,7 @@ set -uo pipefail
 cd "$(dirname "$0")"
 export AWS_REGION=${AWS_REGION:-eu-west-2}
 STACK=atlas-auto-evidence; CLUSTER=atlas-auto-evidence; TEMPLATE=../eks-auto-mode/stack.yaml
-P=atlas-consolidation-probe; CYCLES=${CYCLES:-3}
+P=atlas-consolidation-probe; CYCLES=${CYCLES:-3}; ROLLOUTS=${ROLLOUTS:-1}
 OUT=captures-$(date -u +%F); mkdir -p $OUT
 KUBECONFIG=$(mktemp); export KUBECONFIG
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
@@ -84,6 +84,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
+if [ "${CLEANUP_ONLY:-0}" = 1 ]; then
+  trap - EXIT
+  cleanup
+  exit 0
+fi
+
 probe_start() {  # probe_start <url>: a Fargate task in the cluster's subnet that requests <url> every second
   aws iam create-role --role-name $P --tags Key=project,Value=container-atlas --assume-role-policy-document \
     '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ecs-tasks.amazonaws.com"},"Action":"sts:AssumeRole"}]}' >/dev/null
@@ -134,6 +140,29 @@ aws eks update-kubeconfig --name $CLUSTER >/dev/null
 echo "cluster: $(aws eks describe-cluster --name $CLUSTER --query 'cluster.[version,platformVersion]' --output text)"
 kubectl get nodepool general-purpose -o jsonpath='{"general-purpose disruption: "}{.spec.disruption}{"\n"}'
 
+# EKS 1.37 changed the immutable built-in pools to Balanced. Use a dedicated pool so this
+# probe can explicitly exercise underutilized-node consolidation across supported versions.
+kubectl apply -f - <<'YAML'
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata: { name: atlas-consolidation }
+spec:
+  template:
+    metadata: { labels: { atlas.container-atlas.io/pool: consolidation } }
+    spec:
+      nodeClassRef: { group: eks.amazonaws.com, kind: NodeClass, name: default }
+      requirements:
+        - { key: karpenter.sh/capacity-type, operator: In, values: [on-demand] }
+        - { key: kubernetes.io/arch, operator: In, values: [amd64] }
+        - { key: eks.amazonaws.com/instance-category, operator: In, values: [c, m, r] }
+        - { key: eks.amazonaws.com/instance-cpu, operator: In, values: ["2", "4"] }
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 30s
+    budgets: [{ nodes: "10%" }]
+YAML
+kubectl get nodepool atlas-consolidation -o jsonpath='{"probe nodepool disruption: "}{.spec.disruption}{"\n"}'
+
 el "the app: two replicas that stop at once on SIGTERM, a PodDisruptionBudget, and an internal ALB"
 kubectl apply -f - <<'YAML'
 apiVersion: eks.amazonaws.com/v1
@@ -161,6 +190,7 @@ spec:
   template:
     metadata: { labels: { app: web } }
     spec:
+      nodeSelector: { atlas.container-atlas.io/pool: consolidation }
       topologySpreadConstraints:
         - { maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: web } } }
       containers:
@@ -199,7 +229,20 @@ echo "ALB: ${ALB%%.*}…"
 LB_ARN=$(lbs); TG=$(aws elbv2 describe-target-groups --load-balancer-arn "$LB_ARN" --query 'TargetGroups[0].TargetGroupArn' --output text)
 aws elbv2 describe-target-group-attributes --target-group-arn "$TG" --query "Attributes[?Key=='deregistration_delay.timeout_seconds']" --output text
 aws elbv2 describe-target-groups --target-group-arns "$TG" --query 'TargetGroups[0].[HealthCheckIntervalSeconds,HealthyThresholdCount,UnhealthyThresholdCount]' --output text | sed 's/^/health check interval, healthy, unhealthy: /'
-waitfor 600 sh -c "aws elbv2 describe-target-health --target-group-arn $TG --query 'TargetHealthDescriptions[?TargetHealth.State==\`healthy\`]' --output text | grep -c . | grep -q 2" || echo "targets not both healthy after 10 minutes"
+healthy_targets() {
+  local healthy
+  healthy=$(aws elbv2 describe-target-health --target-group-arn "$TG" \
+    --query 'length(TargetHealthDescriptions[?TargetHealth.State==`healthy`])' --output text) || return 1
+  [ "${healthy:-0}" -ge 2 ]
+}
+if waitfor 600 healthy_targets; then
+  echo "target-health check: at least two targets healthy"
+else
+  aws elbv2 describe-target-health --target-group-arn "$TG" \
+    --query 'TargetHealthDescriptions[].{id:Target.Id,state:TargetHealth.State,reason:TargetHealth.Reason,description:TargetHealth.Description}' \
+    --output table
+  echo "target-health check: fewer than two targets healthy after 10 minutes"
+fi
 
 el "recording Kubernetes events (pods in demo, nodes, node claims) to $OUT/events.log"
 kubectl get events -A --watch-only -o custom-columns='LAST:.lastTimestamp,EVENTTIME:.eventTime,NS:.involvedObject.namespace,KIND:.involvedObject.kind,NAME:.involvedObject.name,REASON:.reason,MESSAGE:.message' --no-headers 2>&1 |
@@ -219,19 +262,23 @@ rollout() {  # rollout <phase>: one rolling restart of web, measured from its st
   sleep 30; mark end "$1"
 }
 : > $OUT/phases.txt
-el "rolling restarts of web without a preStop hook (the app exits at once on SIGTERM), three times"
-for i in 1 2 3; do rollout "rollout-no-prestop-$i"; done
-el "adding a 15-second preStop sleep (this rollout replaces hook-less pods, so it isn't counted)"
-kubectl -n demo patch deploy web --type=json -p '[{"op":"add","path":"/spec/template/spec/containers/0/lifecycle","value":{"preStop":{"sleep":{"seconds":15}}}}]' >/dev/null
-waitfor 600 kubectl -n demo rollout status deploy/web --timeout=5s; sleep 30
-el "rolling restarts of web with the preStop hook, three times"
-for i in 1 2 3; do rollout "rollout-prestop-$i"; done
-el "removing the hook again for the consolidation cycles (the incident's app had none; not counted)"
-kubectl -n demo patch deploy web --type=json -p '[{"op":"remove","path":"/spec/template/spec/containers/0/lifecycle"}]' >/dev/null
-waitfor 600 kubectl -n demo rollout status deploy/web --timeout=5s; sleep 30
+if [ "$ROLLOUTS" = 1 ]; then
+  el "rolling restarts of web without a preStop hook (the app exits at once on SIGTERM), three times"
+  for i in 1 2 3; do rollout "rollout-no-prestop-$i"; done
+  el "adding a 15-second preStop sleep (this rollout replaces hook-less pods, so it isn't counted)"
+  kubectl -n demo patch deploy web --type=json -p '[{"op":"add","path":"/spec/template/spec/containers/0/lifecycle","value":{"preStop":{"sleep":{"seconds":15}}}}]' >/dev/null
+  waitfor 600 kubectl -n demo rollout status deploy/web --timeout=5s; sleep 30
+  el "rolling restarts of web with the preStop hook, three times"
+  for i in 1 2 3; do rollout "rollout-prestop-$i"; done
+  el "removing the hook again for the consolidation cycles (the incident's app had none; not counted)"
+  kubectl -n demo patch deploy web --type=json -p '[{"op":"remove","path":"/spec/template/spec/containers/0/lifecycle"}]' >/dev/null
+  waitfor 600 kubectl -n demo rollout status deploy/web --timeout=5s; sleep 30
+else
+  el "skipping rollout measurements (ROLLOUTS=0); the fresh app has no preStop hook"
+fi
 
 for c in $(seq 1 $CYCLES); do
-  el "cycle $c: add a filler that reserves 2 vCPU, then spread the web pods again"
+  el "cycle $c: add a 3.2 vCPU filler, then spread the web pods again"
   kubectl apply -f - >/dev/null <<'YAML'
 apiVersion: apps/v1
 kind: Deployment
@@ -242,7 +289,8 @@ spec:
   template:
     metadata: { labels: { app: filler } }
     spec:
-      containers: [{ name: pause, image: public.ecr.aws/eks-distro/kubernetes/pause:3.9, resources: { requests: { cpu: "1", memory: 64Mi } } }]
+      nodeSelector: { atlas.container-atlas.io/pool: consolidation }
+      containers: [{ name: pause, image: public.ecr.aws/eks-distro/kubernetes/pause:3.9, resources: { requests: { cpu: "1600m", memory: 64Mi } } }]
 YAML
   waitfor 900 kubectl -n demo rollout status deploy/filler --timeout=5s || echo "  filler not running after 15 minutes"
   echo "  [$(date -u +%T)] rollout restart of web to spread it again (not counted as consolidation)"

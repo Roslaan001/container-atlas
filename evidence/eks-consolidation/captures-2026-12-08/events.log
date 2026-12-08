@@ -1,0 +1,144 @@
+2026-12-08T06:08:15Z   <nil>   <none>   NodeClass   default   Finalized   Finalized eks.amazonaws.com/termination
+2026-12-08T06:08:15Z   <nil>   <none>   Node        i-05bbfc510647a689e   Unconsolidatable   Can't replace with a cheaper node
+2026-12-08T06:08:15Z   <nil>   <none>   NodeClaim   atlas-consolidation-7l8wc   Unconsolidatable   Can't replace with a cheaper node
+2026-12-08T06:08:15Z   <nil>   <none>   Node        i-0899b1052f3cf8ea1         Unconsolidatable   Can't replace with a cheaper node
+2026-12-08T06:08:15Z   <nil>   <none>   NodeClaim   atlas-consolidation-qdb7b   Unconsolidatable   Can't replace with a cheaper node
+2026-12-08T06:08:16Z   <nil>   <none>   NodeClass   default                     Finalized          Finalized eks.amazonaws.com/termination
+2026-12-08T06:10:14Z   <nil>   demo     Deployment   filler                      ScalingReplicaSet   Scaled up replica set filler-6fcb888447 from 0 to 2
+2026-12-08T06:10:14Z   <nil>   demo     ReplicaSet   filler-6fcb888447           SuccessfulCreate    Created pod: filler-6fcb888447-2lg4x
+2026-12-08T06:10:14Z   <nil>   demo     Pod          filler-6fcb888447-2lg4x     FailedScheduling    0/2 nodes are available: 2 Insufficient cpu. preemption: 0/2 nodes are available: 2 No preemption victims found for incoming pod.
+2026-12-08T06:10:14Z   <nil>   demo     ReplicaSet   filler-6fcb888447           SuccessfulCreate    Created pod: filler-6fcb888447-f5ltp
+2026-12-08T06:10:14Z   <nil>   demo     Pod          filler-6fcb888447-f5ltp     FailedScheduling    0/2 nodes are available: 2 Insufficient cpu. preemption: 0/2 nodes are available: 2 No preemption victims found for incoming pod.
+2026-12-08T06:10:15Z   <nil>   demo     Pod          filler-6fcb888447-2lg4x     Nominated           Pod should schedule on: nodeclaim/atlas-consolidation-hdzgh
+2026-12-08T06:10:15Z   <nil>   demo     Pod          filler-6fcb888447-f5ltp     Nominated           Pod should schedule on: nodeclaim/atlas-consolidation-hdzgh
+2026-12-08T06:10:18Z   <nil>   <none>   NodeClaim    atlas-consolidation-hdzgh   Launched            Status condition transitioned, Type: Launched, Status: Unknown -> True, Reason: Launched
+2026-12-08T06:10:19Z   <nil>   <none>   NodeClaim    atlas-consolidation-hdzgh   DisruptionBlocked   Nodeclaim does not have an associated node
+2026-12-08T06:10:27Z   <nil>   <none>   Node         i-06db7fe717bc5368e         Starting            Starting kubelet.
+2026-12-08T06:10:27Z   <nil>   <none>   Node         i-06db7fe717bc5368e         InvalidDiskCapacity   invalid capacity 0 on image filesystem
+2026-12-08T06:10:27Z   <nil>   <none>   Node         i-06db7fe717bc5368e         NodeHasSufficientMemory   Node i-06db7fe717bc5368e status is now: NodeHasSufficientMemory
+2026-12-08T06:10:27Z   <nil>   <none>   Node         i-06db7fe717bc5368e         NodeHasNoDiskPressure     Node i-06db7fe717bc5368e status is now: NodeHasNoDiskPressure
+2026-12-08T06:10:27Z   <nil>   <none>   Node         i-06db7fe717bc5368e         NodeHasSufficientPID      Node i-06db7fe717bc5368e status is now: NodeHasSufficientPID
+2026-12-08T06:10:27Z   <nil>   <none>   Node         i-06db7fe717bc5368e         NodeHasSufficientMemory   Node i-06db7fe717bc5368e status is now: NodeHasSufficientMemory
+2026-12-08T06:10:27Z   <nil>   <none>   Node         i-06db7fe717bc5368e         NodeHasNoDiskPressure     Node i-06db7fe717bc5368e status is now: NodeHasNoDiskPressure
+2026-12-08T06:10:27Z   <nil>   <none>   Node         i-06db7fe717bc5368e         NodeHasSufficientPID      Node i-06db7fe717bc5368e status is now: NodeHasSufficientPID
+2026-12-08T06:10:27Z   <nil>   <none>   Node         i-06db7fe717bc5368e         NodeAllocatableEnforced   Updated Node Allocatable limit across pods
+2026-12-08T06:10:27Z   <nil>   <none>   Node         i-06db7fe717bc5368e         NodeHasSufficientMemory   Node i-06db7fe717bc5368e status is now: NodeHasSufficientMemory
+2026-12-08T06:10:27Z   <nil>   <none>   Node         i-06db7fe717bc5368e         NodeHasNoDiskPressure     Node i-06db7fe717bc5368e status is now: NodeHasNoDiskPressure
+2026-12-08T06:10:27Z   <nil>   <none>   Node         i-06db7fe717bc5368e         NodeHasSufficientPID      Node i-06db7fe717bc5368e status is now: NodeHasSufficientPID
+2026-12-08T06:10:29Z   <nil>   demo     Pod          filler-6fcb888447-2lg4x     FailedScheduling          0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient cpu. preemption: 0/3 nodes are available: 1 Preemption is not helpful for scheduling, 2 No preemption victims found for incoming pod.
+2026-12-08T06:10:29Z   <nil>   demo     Pod          filler-6fcb888447-f5ltp     FailedScheduling          0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient cpu. preemption: 0/3 nodes are available: 1 Preemption is not helpful for scheduling, 2 No preemption victims found for incoming pod.
+2026-12-08T06:10:29Z   <nil>   <none>   NodeClaim    atlas-consolidation-hdzgh   Registered                Status condition transitioned, Type: Registered, Status: Unknown -> True, Reason: Registered
+2026-12-08T06:10:29Z   <nil>   <none>   Node         i-06db7fe717bc5368e         DisruptionBlocked         Node isn't initialized
+2026-12-08T06:10:29Z   <nil>   <none>   Node         i-06db7fe717bc5368e         Synced                    Node synced successfully
+<nil>                  2026-12-08T06:10:28.320092Z   <none>   Node         i-06db7fe717bc5368e         Starting                  <none>
+2026-12-08T06:10:29Z   <nil>                         <none>   Node         i-06db7fe717bc5368e         NodeReady                 Node i-06db7fe717bc5368e status is now: NodeReady
+2026-12-08T06:10:31Z   <nil>                         <none>   Node         i-06db7fe717bc5368e         Ready                     Status condition transitioned, Type: Ready, Status: False -> True, Reason: KubeletReady, Message: kubelet is posting ready status
+2026-12-08T06:10:31Z   <nil>                         demo     Pod          filler-6fcb888447-2lg4x     Scheduled                 Successfully assigned demo/filler-6fcb888447-2lg4x to i-06db7fe717bc5368e
+2026-12-08T06:10:31Z   <nil>                         demo     Pod          filler-6fcb888447-f5ltp     Scheduled                 Successfully assigned demo/filler-6fcb888447-f5ltp to i-06db7fe717bc5368e
+2026-12-08T06:10:32Z   <nil>                         <none>   NodeClaim    atlas-consolidation-hdzgh   Initialized               Status condition transitioned, Type: Initialized, Status: Unknown -> True, Reason: Initialized
+2026-12-08T06:10:32Z   <nil>                         <none>   NodeClaim    atlas-consolidation-hdzgh   Ready                     Status condition transitioned, Type: Ready, Status: Unknown -> True, Reason: Ready
+2026-12-08T06:10:32Z   <nil>                         <none>   Node         i-06db7fe717bc5368e         RegisteredNode            Node i-06db7fe717bc5368e event: Registered Node i-06db7fe717bc5368e in Controller
+2026-12-08T06:10:34Z   <nil>                         demo     Pod          filler-6fcb888447-f5ltp     FailedCreatePodSandBox    Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "a7c48545738188e04d3094ecb28a28f14edfed11c4416499fcd1bfcab6c0f3c7": plugin type="aws-cni" name="aws-cni" failed (add): add cmd: failed to setup network policy
+2026-12-08T06:10:34Z   <nil>                         demo     Pod          filler-6fcb888447-2lg4x     FailedCreatePodSandBox    Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "2fe2855b6c8c61fa2f0660af8d54bb2d91a5493848b1bf54652fbdabcce913ef": plugin type="aws-cni" name="aws-cni" failed (add): add cmd: failed to setup network policy
+2026-12-08T06:10:47Z   <nil>                         demo     Pod          filler-6fcb888447-2lg4x     Pulling                   Pulling image "public.ecr.aws/eks-distro/kubernetes/pause:3.9"
+2026-12-08T06:10:47Z   <nil>                         demo     Pod          filler-6fcb888447-f5ltp     Pulling                   Pulling image "public.ecr.aws/eks-distro/kubernetes/pause:3.9"
+2026-12-08T06:10:49Z   <nil>                         demo     Pod          filler-6fcb888447-f5ltp     Pulled                    Successfully pulled image "public.ecr.aws/eks-distro/kubernetes/pause:3.9" in 1.407s (1.407s including waiting). Image size: 318767 bytes.
+2026-12-08T06:10:49Z   <nil>                         demo     Pod          filler-6fcb888447-2lg4x     Pulled                    Successfully pulled image "public.ecr.aws/eks-distro/kubernetes/pause:3.9" in 1.407s (1.407s including waiting). Image size: 318767 bytes.
+2026-12-08T06:10:49Z   <nil>                         demo     Pod          filler-6fcb888447-f5ltp     Created                   Container created
+2026-12-08T06:10:49Z   <nil>                         demo     Pod          filler-6fcb888447-2lg4x     Created                   Container created
+2026-12-08T06:10:49Z   <nil>                         demo     Pod          filler-6fcb888447-f5ltp     Started                   Container started
+2026-12-08T06:10:49Z   <nil>                         demo     Pod          filler-6fcb888447-2lg4x     Started                   Container started
+2026-12-08T06:11:00Z   <nil>                         demo     Deployment   web                         ScalingReplicaSet         Scaled up replica set web-5887766bc9 from 0 to 1
+2026-12-08T06:11:00Z   <nil>                         demo     Pod          web-5887766bc9-vcvvg        Scheduled                 Successfully assigned demo/web-5887766bc9-vcvvg to i-06db7fe717bc5368e
+2026-12-08T06:11:00Z   <nil>                         demo     ReplicaSet   web-5887766bc9              SuccessfulCreate          Created pod: web-5887766bc9-vcvvg
+2026-12-08T06:11:02Z   <nil>                         demo     Pod          web-5887766bc9-vcvvg        Pulling                   Pulling image "public.ecr.aws/docker/library/python:3.13-alpine"
+2026-12-08T06:11:04Z   <nil>                         demo     Pod          web-5887766bc9-vcvvg        Pulled                    Successfully pulled image "public.ecr.aws/docker/library/python:3.13-alpine" in 2.2s (2.2s including waiting). Image size: 16987736 bytes.
+2026-12-08T06:11:04Z   <nil>                         demo     Pod          web-5887766bc9-vcvvg        Created                   Container created
+2026-12-08T06:11:04Z   <nil>                         demo     Pod          web-5887766bc9-vcvvg        Started                   Container started
+2026-12-08T06:11:04Z   <nil>                         demo     Pod          web-5887766bc9-vcvvg        Unhealthy                 Readiness probe failed: Get "http://10.96.1.20:8080/": dial tcp 10.96.1.20:8080: connect: connection refused
+2026-12-08T06:11:04Z   <nil>                         demo     TargetGroupBinding   k8s-demo-web-d92a085ee5     SuccessfullyReconciled    Successfully reconciled
+2026-12-08T06:11:05Z   <nil>                         demo     Deployment           web                         ScalingReplicaSet         Scaled down replica set web-7fb658f5bd from 2 to 1
+2026-12-08T06:11:05Z   <nil>                         demo     Pod                  web-7fb658f5bd-gbgfl        Killing                   Stopping container web
+2026-12-08T06:11:05Z   <nil>                         demo     ReplicaSet           web-7fb658f5bd              SuccessfulDelete          Deleted pod: web-7fb658f5bd-gbgfl
+2026-12-08T06:11:05Z   <nil>                         demo     Deployment           web                         ScalingReplicaSet         Scaled up replica set web-5887766bc9 from 1 to 2
+2026-12-08T06:11:05Z   <nil>                         demo     ReplicaSet           web-5887766bc9              SuccessfulCreate          Created pod: web-5887766bc9-djbr7
+2026-12-08T06:11:05Z   <nil>                         demo     Pod                  web-5887766bc9-djbr7        Scheduled                 Successfully assigned demo/web-5887766bc9-djbr7 to i-05bbfc510647a689e
+2026-12-08T06:11:05Z   <nil>                         demo     TargetGroupBinding   k8s-demo-web-d92a085ee5     SuccessfullyReconciled    Successfully reconciled
+2026-12-08T06:11:05Z   <nil>                         demo     TargetGroupBinding   k8s-demo-web-d92a085ee5     SuccessfullyReconciled    Successfully reconciled
+2026-12-08T06:11:06Z   <nil>                         demo     Pod                  web-5887766bc9-djbr7        Pulled                    Container image "public.ecr.aws/docker/library/python:3.13-alpine" already present on machine and can be accessed by the pod
+2026-12-08T06:11:06Z   <nil>                         demo     Pod                  web-5887766bc9-djbr7        Created                   Container created
+2026-12-08T06:11:07Z   <nil>                         demo     Pod                  web-5887766bc9-djbr7        Started                   Container started
+2026-12-08T06:11:07Z   <nil>                         demo     TargetGroupBinding   k8s-demo-web-d92a085ee5     SuccessfullyReconciled    Successfully reconciled
+2026-12-08T06:11:12Z   <nil>                         demo     Deployment           web                         ScalingReplicaSet         Scaled down replica set web-7fb658f5bd from 1 to 0
+2026-12-08T06:11:12Z   <nil>                         demo     Pod                  web-7fb658f5bd-n2tff        Killing                   Stopping container web
+2026-12-08T06:11:12Z   <nil>                         demo     ReplicaSet           web-7fb658f5bd              SuccessfulDelete          Deleted pod: web-7fb658f5bd-n2tff
+2026-12-08T06:11:12Z   <nil>                         demo     TargetGroupBinding   k8s-demo-web-d92a085ee5     SuccessfullyReconciled    Successfully reconciled
+2026-12-08T06:11:12Z   <nil>                         demo     TargetGroupBinding   k8s-demo-web-d92a085ee5     SuccessfullyReconciled    Successfully reconciled
+2026-12-08T06:11:30Z   <nil>                         <none>   Node                 i-06db7fe717bc5368e         Unconsolidatable          Can't replace with a cheaper node
+2026-12-08T06:11:30Z   <nil>                         <none>   NodeClaim            atlas-consolidation-hdzgh   Unconsolidatable          Can't replace with a cheaper node
+2026-12-08T06:12:05Z   <nil>                         <none>   Node                 i-0899b1052f3cf8ea1         DisruptionTerminating     Disrupting Node: Empty
+2026-12-08T06:12:05Z   <nil>                         <none>   NodeClaim            atlas-consolidation-qdb7b   DisruptionTerminating     Disrupting NodeClaim: Empty
+2026-12-08T06:12:05Z   <nil>                         <none>   Node                 i-0899b1052f3cf8ea1         DisruptionBlocked         Node is deleting or marked for deletion
+2026-12-08T06:12:05Z   <nil>                         <none>   NodeClaim            atlas-consolidation-qdb7b   DisruptionBlocked         Node is deleting or marked for deletion
+2026-12-08T06:12:05Z   <nil>                         <none>   NodeClaim            atlas-consolidation-qdb7b   TerminationGracePeriodExpiring   All pods will be deleted by 2026-12-09T06:12:05Z
+2026-12-08T06:12:05Z   <nil>                         <none>   Node                 i-0899b1052f3cf8ea1         TerminationGracePeriodExpiring   All pods will be deleted by 2026-12-09T06:12:05Z
+2026-12-08T06:12:11Z   <nil>                         <none>   NodeClaim            atlas-consolidation-qdb7b   Drained                          Status condition transitioned, Type: Drained, Status: Unknown -> True, Reason: Drained
+2026-12-08T06:12:25Z   <nil>                         demo     Pod                  filler-6fcb888447-2lg4x     Killing                          Stopping container pause
+2026-12-08T06:12:25Z   <nil>                         demo     Pod                  filler-6fcb888447-f5ltp     Killing                          Stopping container pause
+2026-12-08T06:12:32Z   <nil>                         <none>   Node                 <none>                      Finalized                        Finalized karpenter.sh/termination
+2026-12-08T06:12:32Z   <nil>                         <none>   NodeClaim            <none>                      Finalized                        Finalized karpenter.sh/termination
+2026-12-08T06:12:32Z   <nil>                         <none>   Node                 i-0899b1052f3cf8ea1         RemovingNode                     Node i-0899b1052f3cf8ea1 event: Removing Node i-0899b1052f3cf8ea1 from Controller
+2026-12-08T06:17:39Z   <nil>                         <none>   Node                 i-06db7fe717bc5368e         ConsolidationCandidate           Consolidation candidate: replace: [i-06db7fe717bc5368e] -> [1 replacement] (savings: $0.09)
+2026-12-08T06:17:39Z   <nil>                         <none>   NodeClaim            atlas-consolidation-hdzgh   ConsolidationCandidate           Consolidation candidate: replace: [i-06db7fe717bc5368e] -> [1 replacement] (savings: $0.09)
+2026-12-08T06:17:55Z   <nil>                         <none>   NodeClaim            atlas-consolidation-l9rds   DisruptionLaunching              Launching NodeClaim: Underutilized
+2026-12-08T06:17:55Z   <nil>                         <none>   NodeClaim            atlas-consolidation-l9rds   DisruptionWaitingReadiness       Waiting on readiness to continue disruption
+2026-12-08T06:17:57Z   <nil>                         <none>   NodeClaim            atlas-consolidation-l9rds   Launched                         Status condition transitioned, Type: Launched, Status: Unknown -> True, Reason: Launched
+2026-12-08T06:17:57Z   <nil>                         <none>   NodeClaim            atlas-consolidation-l9rds   DisruptionBlocked                Nodeclaim does not have an associated node
+2026-12-08T06:18:05Z   <nil>                         demo     Pod                  web-5887766bc9-vcvvg        Nominated                        Pod should schedule on: nodeclaim/atlas-consolidation-l9rds
+2026-12-08T06:18:06Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         Starting                         Starting kubelet.
+2026-12-08T06:18:07Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         InvalidDiskCapacity              invalid capacity 0 on image filesystem
+2026-12-08T06:18:07Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         NodeHasSufficientMemory          Node i-02a6e14cbfb26e604 status is now: NodeHasSufficientMemory
+2026-12-08T06:18:07Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         NodeHasNoDiskPressure            Node i-02a6e14cbfb26e604 status is now: NodeHasNoDiskPressure
+2026-12-08T06:18:07Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         NodeHasSufficientPID             Node i-02a6e14cbfb26e604 status is now: NodeHasSufficientPID
+2026-12-08T06:18:07Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         NodeHasSufficientMemory          Node i-02a6e14cbfb26e604 status is now: NodeHasSufficientMemory
+2026-12-08T06:18:07Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         NodeHasNoDiskPressure            Node i-02a6e14cbfb26e604 status is now: NodeHasNoDiskPressure
+2026-12-08T06:18:07Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         NodeHasSufficientPID             Node i-02a6e14cbfb26e604 status is now: NodeHasSufficientPID
+2026-12-08T06:18:07Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         NodeAllocatableEnforced          Updated Node Allocatable limit across pods
+2026-12-08T06:18:07Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         NodeHasSufficientMemory          Node i-02a6e14cbfb26e604 status is now: NodeHasSufficientMemory
+2026-12-08T06:18:07Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         NodeHasNoDiskPressure            Node i-02a6e14cbfb26e604 status is now: NodeHasNoDiskPressure
+2026-12-08T06:18:07Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         NodeHasSufficientPID             Node i-02a6e14cbfb26e604 status is now: NodeHasSufficientPID
+2026-12-08T06:18:08Z   <nil>                         <none>   NodeClaim            atlas-consolidation-l9rds   Registered                       Status condition transitioned, Type: Registered, Status: Unknown -> True, Reason: Registered
+2026-12-08T06:18:09Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         Synced                           Node synced successfully
+<nil>                  2026-12-08T06:18:07.749068Z   <none>   Node                 i-02a6e14cbfb26e604         Starting                         <none>
+2026-12-08T06:18:08Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         NodeReady                        Node i-02a6e14cbfb26e604 status is now: NodeReady
+2026-12-08T06:18:10Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         Ready                            Status condition transitioned, Type: Ready, Status: False -> True, Reason: KubeletReady, Message: kubelet is posting ready status
+2026-12-08T06:18:11Z   <nil>                         <none>   NodeClaim            atlas-consolidation-l9rds   Initialized                      Status condition transitioned, Type: Initialized, Status: Unknown -> True, Reason: Initialized
+2026-12-08T06:18:11Z   <nil>                         <none>   NodeClaim            atlas-consolidation-l9rds   Ready                            Status condition transitioned, Type: Ready, Status: Unknown -> True, Reason: Ready
+2026-12-08T06:18:11Z   <nil>                         <none>   Node                 i-06db7fe717bc5368e         DisruptionTerminating            Disrupting Node: Underutilized
+2026-12-08T06:18:11Z   <nil>                         <none>   NodeClaim            atlas-consolidation-hdzgh   DisruptionTerminating            Disrupting NodeClaim: Underutilized
+2026-12-08T06:18:11Z   <nil>                         <none>   NodeClaim            atlas-consolidation-hdzgh   TerminationGracePeriodExpiring   All pods will be deleted by 2026-12-09T06:18:11Z
+2026-12-08T06:18:11Z   <nil>                         <none>   Node                 i-06db7fe717bc5368e         TerminationGracePeriodExpiring   All pods will be deleted by 2026-12-09T06:18:11Z
+2026-12-08T06:18:11Z   <nil>                         <none>   Node                 i-06db7fe717bc5368e         FailedDraining                   Failed to drain node, 1 pods are waiting to be evicted
+2026-12-08T06:18:12Z   <nil>                         demo     Pod                  web-5887766bc9-vcvvg        Killing                          Stopping container web
+2026-12-08T06:18:12Z   <nil>                         demo     Pod                  web-5887766bc9-vcvvg        Evicted                          Evicted pod: Underutilized
+2026-12-08T06:18:12Z   <nil>                         demo     ReplicaSet           web-5887766bc9              SuccessfulCreate                 Created pod: web-5887766bc9-zjjks
+2026-12-08T06:18:12Z   <nil>                         demo     Pod                  web-5887766bc9-zjjks        Scheduled                        Successfully assigned demo/web-5887766bc9-zjjks to i-02a6e14cbfb26e604
+2026-12-08T06:18:12Z   <nil>                         demo     TargetGroupBinding   k8s-demo-web-d92a085ee5     SuccessfullyReconciled           Successfully reconciled
+2026-12-08T06:18:12Z   <nil>                         demo     TargetGroupBinding   k8s-demo-web-d92a085ee5     SuccessfullyReconciled           Successfully reconciled
+2026-12-08T06:18:12Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         RegisteredNode                   Node i-02a6e14cbfb26e604 event: Registered Node i-02a6e14cbfb26e604 in Controller
+2026-12-08T06:18:14Z   <nil>                         demo     Pod                  web-5887766bc9-zjjks        Pulling                          Pulling image "public.ecr.aws/docker/library/python:3.13-alpine"
+2026-12-08T06:18:16Z   <nil>                         demo     Pod                  web-5887766bc9-zjjks        Pulled                           Successfully pulled image "public.ecr.aws/docker/library/python:3.13-alpine" in 2.313s (2.313s including waiting). Image size: 16987736 bytes.
+2026-12-08T06:18:16Z   <nil>                         demo     Pod                  web-5887766bc9-zjjks        Created                          Container created
+2026-12-08T06:18:16Z   <nil>                         demo     Pod                  web-5887766bc9-zjjks        Started                          Container started
+2026-12-08T06:18:16Z   <nil>                         demo     Pod                  web-5887766bc9-zjjks        Unhealthy                        Readiness probe failed: Get "http://10.96.1.144:8080/": dial tcp 10.96.1.144:8080: connect: connection refused
+2026-12-08T06:18:17Z   <nil>                         demo     TargetGroupBinding   k8s-demo-web-d92a085ee5     SuccessfullyReconciled           Successfully reconciled
+2026-12-08T06:18:17Z   <nil>                         <none>   NodeClaim            atlas-consolidation-hdzgh   Drained                          Status condition transitioned, Type: Drained, Status: Unknown -> True, Reason: Drained
+2026-12-08T06:18:17Z   <nil>                         <none>   Node                 i-02a6e14cbfb26e604         DisruptionBlocked                Node is nominated for a pending pod
+2026-12-08T06:18:17Z   <nil>                         <none>   Node                 i-06db7fe717bc5368e         DisruptionBlocked                Node is deleting or marked for deletion
+2026-12-08T06:18:17Z   <nil>                         <none>   NodeClaim            atlas-consolidation-hdzgh   DisruptionBlocked                Node is deleting or marked for deletion
+2026-12-08T06:18:18Z   <nil>                         demo     TargetGroupBinding   k8s-demo-web-d92a085ee5     SuccessfullyReconciled           Successfully reconciled
+2026-12-08T06:18:33Z   <nil>                         <none>   Node                 <none>                      Finalized                        Finalized karpenter.sh/termination
+2026-12-08T06:18:33Z   <nil>                         <none>   NodeClaim            <none>                      Finalized                        Finalized karpenter.sh/termination
+2026-12-08T06:18:37Z   <nil>                         <none>   Node                 i-06db7fe717bc5368e         RemovingNode                     Node i-06db7fe717bc5368e event: Removing Node i-06db7fe717bc5368e from Controller
+2026-12-08T06:19:56Z   <nil>                         <none>        Node                 i-02a6e14cbfb26e604                      RegisteredNode                   Node i-02a6e14cbfb26e604 event: Registered Node i-02a6e14cbfb26e604 in Controller
+2026-12-08T06:19:56Z   <nil>                         <none>        Node                 i-05bbfc510647a689e                      RegisteredNode                   Node i-05bbfc510647a689e event: Registered Node i-05bbfc510647a689e in Controller

@@ -29,6 +29,8 @@ describe('lab availability per service', () => {
 			assert.ok(listed.includes(url), `ECS chooser is missing ${url}`);
 		}
 	});
+	test('EKS lists the Auto Mode and ECR release labs', () =>
+		assert.deepEqual(urls('eks').sort(), ['/eks/auto-mode-first-deployment/', '/eks/ecr-to-eks-release/']));
 	test('Lambda has the container image lab', () => assert.deepEqual(urls('lambda'), ['/lambda/container-first-function/']));
 	test('AWS Batch has its lab', () => assert.deepEqual(urls('batch'), ['/batch/first-job/']));
 	test('Elastic Beanstalk lists both the Standard and the Cluster lab', () =>
