@@ -107,6 +107,7 @@ Follow this progressive engineering progression from fundamental architecture th
   - [Deployments & Circuit Breakers](/ecs/deployments/) — Rolling updates, minimum/maximum healthy percent calculations, deployment circuit breaker with automated rollback, and CodeDeploy blue/green integrations.
   - [Service Autoscaling](/ecs/autoscaling/) — Application Auto Scaling, target tracking policies (CPU, memory, ALB request count per target), step scaling, and cooldown periods.
   - [EC2 Capacity & Placement](/ecs/capacity-providers/) — Capacity Providers, Auto Scaling Groups, `CapacityProviderReservation` metric dynamics, instance draining, and task placement strategies (`binpack`, `spread`).
+- **Hands-on lab**: [Scale ECS capacity with an EC2 capacity provider](/ecs/ec2-capacity-provider-lab/) — Force a second task onto a second host, observe managed scale-out, and verify cleanup.
 - **Practical activity**: Configure an ECS service with `minimumHealthyPercent=100` and `maximumPercent=200`, enable the deployment circuit breaker with rollback, and configure a target tracking scaling policy.
 - **Evidence of completion**: CloudWatch deployment event history showing zero-downtime task replacement and automated rollback on simulated health check failure.
 - **Observable capability**: You can calculate exact task capacity requirements during deployments, prevent IP exhaustion with ENI trunking, and scale compute fleets dynamically based on traffic demand.

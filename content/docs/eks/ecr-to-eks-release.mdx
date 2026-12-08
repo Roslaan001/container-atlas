@@ -1,17 +1,22 @@
 ---
-title: "Practice: release a private ECR image to EKS"
+title: "Lab: release a private ECR image to EKS"
 description: Build two immutable image releases, deploy them by digest to EKS Auto Mode, verify the traffic, roll back, and clean up.
 sidebar:
   order: 12
-  label: "Practice: ECR to EKS release"
+  label: "Lab: ECR to EKS release"
 atlas:
-  type: practice
-  status: draft
-  last_reviewed: 2026-12-03
+  type: lab
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-07
   level: intermediate
   environment: aws
   aws_region: eu-west-2
   services: [ECR, EKS]
+  tested_with:
+    - Amazon EKS 1.37 with EKS Auto Mode (general-purpose NodePool)
+    - AWS CLI 2.41.2 and kubectl 1.37.0
+    - Podman 6.2.1, linux/amd64 images built from the pinned nginx 1.29.8 base
   competencies:
     - ecr.basics.push-pull
     - security.images.pin
@@ -25,20 +30,53 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html
   known_limitations:
     - Reuses the EKS Auto Mode cluster from the first deployment lab. That cluster must be in the same AWS account and Region as the private ECR repository.
-    - This is a manual release practice, not a CI/CD pipeline. The EKS node role must have AmazonEC2ContainerRegistryPullOnly or equivalent permissions.
-    - The page and scripts are draft and have not been run end to end in AWS.
+    - This is a manual release exercise, not a CI/CD pipeline. The EKS node role must have AmazonEC2ContainerRegistryPullOnly or equivalent permissions.
+    - The EKS Auto Mode cluster is a prerequisite and is not created or removed by this lab. Run its cleanup after this lab to stop its ongoing charges.
+  lab:
+    tier: aws
+    prerequisites:
+      - Complete the EKS Auto Mode first deployment lab and leave atlas-lab-eks running in the same account and Region.
+      - AWS CLI v2, kubectl, Docker or Podman, and permission to manage ECR repositories and Kubernetes resources in the lab namespace.
+      - A sandbox AWS account and the lab safety standard.
+    duration_minutes: 35
+    cost:
+      estimate: The ECR repository adds a small storage charge. The prerequisite EKS cluster and ALB remain billable; use up to US$0.40 per hour if the first lab's second node is still running. This lab does not create that cluster.
+      hourly_if_left_running_usd: 0.40
+      region: eu-west-2
+      priced_on: 2026-11-19
+      drivers:
+        - The prerequisite EKS Auto Mode cluster and its ALB continue to incur their existing hourly charges until the first deployment lab is cleaned up.
+        - The private ECR repository stores two small nginx-derived images; storage and request charges depend on image size and retention time.
+    permissions:
+      - ECR, to create, inspect, push to, and delete the dedicated repository
+      - EKS, to update kubeconfig for the existing cluster
+      - Kubernetes access, to create and delete the lab namespace and its Deployment and Service
+    resources:
+      - One private, immutable ECR repository with two release images
+      - One namespace, Deployment, and ClusterIP Service on the existing EKS cluster
+    cleanup:
+      automated: true
+      verify_command: ./verify-cleanup.sh
 ---
 
-This practice connects private Amazon ECR to an existing EKS Auto Mode cluster. You will build two small releases, push them to a private repository with immutable tags, deploy each exact image digest, verify the version served by a Kubernetes Service, and roll back to the first digest.
+This lab connects private Amazon ECR to an existing EKS Auto Mode cluster. You will build two small releases, push them to a private repository with immutable tags, deploy each exact image digest, verify the version served by a Kubernetes Service, and roll back to the first digest.
 
 It creates one private ECR repository and a Kubernetes namespace with a Deployment and ClusterIP Service. It creates **no new cluster, load balancer, or public endpoint**. The EKS cluster from the [first deployment lab](/eks/auto-mode-first-deployment/) remains billable until you clean it up.
 
 ## Before you start
 
-- Complete the [EKS Auto Mode first deployment lab](/eks/auto-mode-first-deployment/) and leave its `atlas-lab-eks` cluster running. This practice uses that lab's Auto Mode node role, which includes `AmazonEC2ContainerRegistryPullOnly`.
+- Complete the [EKS Auto Mode first deployment lab](/eks/auto-mode-first-deployment/) and leave its `atlas-lab-eks` cluster running. This lab uses that lab's Auto Mode node role, which includes `AmazonEC2ContainerRegistryPullOnly`.
 - Use the same AWS account and Region for the cluster and ECR repository. The commands below use `eu-west-2`.
-- Install AWS CLI v2, `kubectl`, Docker or Podman, and `curl`. Use a sandbox AWS account and read the [lab safety standard](/about/lab-safety/).
-- Work from the `labs/eks-ecr-release/` folder in the repository. The files are small and can also be copied to a local directory.
+- Set the context alias used by the cleanup helpers. Without `--alias`, AWS CLI names the context with the cluster ARN.
+- Run this before using `kubectl` in the lab:
+
+  ```bash
+  export AWS_REGION=eu-west-2
+  aws eks update-kubeconfig --region "$AWS_REGION" --name atlas-lab-eks --alias atlas-lab-eks
+  ```
+
+- Install AWS CLI v2, `kubectl`, and Docker or Podman. Use a sandbox AWS account and read the [lab safety standard](/about/lab-safety/).
+- Download [eks-ecr-release.tar.gz](/lab-files/eks-ecr-release.tar.gz), or work from `labs/eks-ecr-release/` in the repository. Keep the scripts and `app/` directory together.
 
 ## 1. Create a private, immutable ECR repository
 
@@ -145,19 +183,19 @@ kubectl get deployment hello --namespace atlas-eks-ecr-release \
   -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
 ```
 
-The last command should print the `release-1` digest reference. To verify what the Service returns, run this in a second terminal and leave it running:
+The last command should print the `release-1` digest reference. Verify what the Service returns from inside the cluster with a short-lived BusyBox Pod:
 
 ```bash
-kubectl port-forward --namespace atlas-eks-ecr-release service/hello 8080:80
+kubectl run release-check --namespace atlas-eks-ecr-release \
+  --image=public.ecr.aws/docker/library/busybox:1.36.1 --restart=Never \
+  --command -- sh -c 'wget -qO- http://hello.atlas-eks-ecr-release.svc.cluster.local/'
+kubectl wait --namespace atlas-eks-ecr-release --for=jsonpath='{.status.phase}'=Succeeded \
+  pod/release-check --timeout=3m
+kubectl logs --namespace atlas-eks-ecr-release pod/release-check
+kubectl delete pod release-check --namespace atlas-eks-ecr-release --wait=true
 ```
 
-In another terminal, request the local forwarded port:
-
-```bash
-curl -fsS http://127.0.0.1:8080/
-```
-
-The page should say `Container Atlas EKS release 1`.
+The output should say `Container Atlas EKS release 1`.
 
 ## 4. Update to release 2, then roll back
 
@@ -168,7 +206,12 @@ kubectl set image deployment/hello --namespace atlas-eks-ecr-release web="$V2_IM
 kubectl rollout status deployment/hello --namespace atlas-eks-ecr-release --timeout=5m
 kubectl get deployment hello --namespace atlas-eks-ecr-release \
   -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
-curl -fsS http://127.0.0.1:8080/
+kubectl run release-check --namespace atlas-eks-ecr-release \
+  --image=public.ecr.aws/docker/library/busybox:1.36.1 --restart=Never \
+  --command -- sh -c 'wget -qO- http://hello.atlas-eks-ecr-release.svc.cluster.local/'
+kubectl wait --namespace atlas-eks-ecr-release --for=jsonpath='{.status.phase}'=Succeeded pod/release-check --timeout=3m
+kubectl logs --namespace atlas-eks-ecr-release pod/release-check
+kubectl delete pod release-check --namespace atlas-eks-ecr-release --wait=true
 ```
 
 The Deployment should show the `release-2` digest and the page should say `Container Atlas EKS release 2`. Roll back the Kubernetes Deployment revision:
@@ -178,18 +221,23 @@ kubectl rollout undo deployment/hello --namespace atlas-eks-ecr-release
 kubectl rollout status deployment/hello --namespace atlas-eks-ecr-release --timeout=5m
 kubectl get deployment hello --namespace atlas-eks-ecr-release \
   -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
-curl -fsS http://127.0.0.1:8080/
+kubectl run release-check --namespace atlas-eks-ecr-release \
+  --image=public.ecr.aws/docker/library/busybox:1.36.1 --restart=Never \
+  --command -- sh -c 'wget -qO- http://hello.atlas-eks-ecr-release.svc.cluster.local/'
+kubectl wait --namespace atlas-eks-ecr-release --for=jsonpath='{.status.phase}'=Succeeded pod/release-check --timeout=3m
+kubectl logs --namespace atlas-eks-ecr-release pod/release-check
+kubectl delete pod release-check --namespace atlas-eks-ecr-release --wait=true
 ```
 
 The Deployment should return to the `release-1` digest and the page should again say `Container Atlas EKS release 1`. The registry still holds both immutable images; Kubernetes rollback changes the Deployment revision, it does not delete an image.
 
 ## 5. Clean up and verify
 
-Stop the `kubectl port-forward` command with Ctrl+C. From `labs/eks-ecr-release/`, delete the namespace first so no Pod can still use either image, then delete the repository:
+From `labs/eks-ecr-release/`, delete the namespace first so no Pod can still use either image, then delete the repository:
 
 ```bash
 ./cleanup.sh
 ./verify-cleanup.sh
 ```
 
-After the practice is clean, return to `labs/eks-auto-first-deployment/` and run that lab's `cleanup.sh` and `verify-cleanup.sh` to remove the EKS cluster and its AWS-created resources. Do not delete the cluster before this practice's namespace is gone.
+After this lab is clean, return to `labs/eks-auto-first-deployment/` and run that lab's `cleanup.sh` and `verify-cleanup.sh` to remove the EKS cluster and its AWS-created resources. Do not delete the cluster before this lab's namespace is gone.

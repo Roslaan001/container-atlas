@@ -20,10 +20,26 @@ aws cloudformation deploy --stack-name atlas-lab-ecs-ec2 --template-file stack.y
   --tags project=container-atlas lab=ecs-ec2-capacity-provider >/dev/null
 CLUSTER=$(out ClusterName)
 CAPACITY_PROVIDER=$(out CapacityProviderName)
+ASG=$(out AutoScalingGroupName)
 el "associating the managed capacity provider"
 aws ecs put-cluster-capacity-providers --cluster "$CLUSTER" \
   --capacity-providers "$CAPACITY_PROVIDER" \
   --default-capacity-provider-strategy "capacityProvider=$CAPACITY_PROVIDER,weight=1" >/dev/null
+
+el "waiting for the initial EC2 host to register with ECS"
+for _ in $(seq 1 36); do
+  CONTAINER_INSTANCE=$(aws ecs list-container-instances --cluster "$CLUSTER" --status ACTIVE \
+    --query 'containerInstanceArns[0]' --output text)
+  [ "$CONTAINER_INSTANCE" != None ] && break
+  sleep 10
+done
+if [ "$CONTAINER_INSTANCE" = None ]; then
+  INSTANCE_ID=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
+    --query 'AutoScalingGroups[0].Instances[0].InstanceId' --output text)
+  echo "No ECS container instance registered after six minutes. EC2 console output for $INSTANCE_ID:" >&2
+  aws ec2 get-console-output --instance-id "$INSTANCE_ID" --latest --query Output --output text >&2 || true
+  exit 1
+fi
 
 el "registering a small, non-networked worker task"
 TASK_DEFINITION=$(aws ecs register-task-definition --family atlas-lab-ecs-ec2-worker \

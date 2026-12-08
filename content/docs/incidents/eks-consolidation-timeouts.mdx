@@ -33,6 +33,7 @@ atlas:
   known_limitations:
     - Captured during the second run of the Beanstalk Cluster lab on 2026-11-20. The same eviction happened three times across two runs and caused errors only once.
     - Demonstrates real-world EKS Auto Mode node consolidation and the critical requirement for SIGTERM graceful shutdown handling.
+    - In-VPC follow-ups on 2026-12-05 and 2026-12-08 measured SIGTERM rollouts and Auto Mode consolidation. The 2026-12-08 run used a custom `WhenEmptyOrUnderutilized` pool and observed a serving pod eviction, a cheaper replacement, and one request timeout; it corroborates the mechanism but does not reproduce the original 28-second event or test the 1.37 built-in `Balanced` pool. See evidence/eks-consolidation/README.md.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -152,6 +153,8 @@ When a pod is evicted, Kubernetes stops it, and the load balancer is told to der
 **The bad release had nothing to do with it.** It just happened at the same time, which made it the obvious suspect.
 
 In two runs of the same lab, Auto Mode evicted a serving pod three times. Twice there were no errors at all, and once there were these 28 seconds. Timing decides whether you notice.
+
+A 2026-12-05 in-VPC follow-up measured 5 failures in 140 requests across three rollouts without a `preStop` hook, and none in 156 requests with a 15-second hook. A focused 2026-12-08 run then observed Auto Mode replace an underutilized node in a custom pool; one of 599 requests timed out during the replacement. This independently corroborates the eviction and request-loss mechanism, while the original captures remain the evidence for the specific 28-second incident.
 
 </details>
 

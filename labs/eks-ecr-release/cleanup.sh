@@ -8,7 +8,7 @@ REPOSITORY_NAME=atlas-lab-eks-ecr-release
 
 context=$(kubectl config current-context)
 if [[ "$context" != "$EXPECTED_CONTEXT" ]]; then
-  echo "Current kubectl context is '$context', expected '$EXPECTED_CONTEXT'. Run aws eks update-kubeconfig for atlas-lab-eks first." >&2
+  echo "Current kubectl context is '$context', expected '$EXPECTED_CONTEXT'. Run: aws eks update-kubeconfig --region '$AWS_REGION' --name atlas-lab-eks --alias atlas-lab-eks" >&2
   exit 1
 fi
 
