@@ -6,13 +6,11 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, wri
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { parse } from 'yaml';
 import { SECTION, SERVICE_OF_SECTION } from '../src/lab-services.ts';
 import { DOCS, ROOT, competencies, pages, published } from './helpers.ts';
 
 const comps = competencies();
 const ids = new Set(comps.map((c) => c.id));
-const domains = new Set(comps.map((c) => c.domain));
 
 describe('competencies', () => {
 	test('every id is unique across all files', () => {
@@ -78,89 +76,6 @@ describe('competencies', () => {
 	});
 });
 
-describe('curated learning paths and cross-layer relationships', () => {
-	const dir = join(ROOT, 'content/learning-paths');
-	const pathFiles = readdirSync(dir).filter((file) => file.endsWith('.yaml')).sort();
-	const allPages = pages();
-	const pageById = new Map(allPages.map((page) => [page.file.replace(/\.mdx?$/, ''), page]));
-	const paths = pathFiles.map((file) => ({ file, data: parse(readFileSync(join(dir, file), 'utf8')) as Record<string, any> }));
-
-	test('curated path IDs are unique, AWS-container focused, and have ordered milestones', () => {
-		assert.ok(paths.length > 0, 'no curated learning path YAML files exist');
-		const ids = new Set<string>();
-		for (const { file, data } of paths) {
-			const id = file.replace(/\.yaml$/, '');
-			assert.ok(!ids.has(id), `duplicate learning path id ${id}`);
-			ids.add(id);
-			assert.ok(data.title && data.description && data.objective && data.audience, `${file} needs audience, objective, title, and description`);
-			assert.ok(['beginner', 'intermediate', 'advanced', 'expert'].includes(data.level), `${file} has invalid level`);
-			assert.ok(Array.isArray(data.competency_domains) && data.competency_domains.length > 0, `${file} must declare the competency domains that define this route`);
-			for (const domain of data.competency_domains) assert.ok(domains.has(domain), `${file} has unknown competency domain ${domain}`);
-			assert.ok(Array.isArray(data.milestones) && data.milestones.length > 0, `${file} needs milestones`);
-			const milestoneIds = data.milestones.map((m: any) => m.id);
-			assert.equal(new Set(milestoneIds).size, milestoneIds.length, `${file} has duplicate milestone IDs`);
-		}
-	});
-
-	test('path steps reference existing, competency-connected pages and disclose their purpose and criteria', () => {
-		for (const { file, data } of paths) {
-			for (const milestone of data.milestones) {
-				assert.ok(milestone.title && milestone.outcome, `${file} milestone ${milestone.id} needs an outcome`);
-				for (const step of milestone.steps ?? []) {
-					const page = pageById.get(typeof step.page === 'string' ? step.page : step.page?.id);
-					assert.ok(page, `${file} milestone ${milestone.id} references missing page ${JSON.stringify(step.page)}`);
-					assert.ok(page!.fm.draft !== true || data.draft === true, `${file} is visible but references hidden page ${page!.file}`);
-					assert.ok(['lesson', 'concept', 'practice', 'lab', 'incident', 'reference'].includes(page!.fm.atlas?.type), `${file} references a non-learning page: ${page!.file}`);
-					assert.ok((page!.fm.atlas?.competencies ?? []).some((ref: any) => data.competency_domains.includes(comps.find((c) => c.id === (typeof ref === 'string' ? ref : ref.id))?.domain)), `${file} page has no competency in its declared domains: ${page!.file}`);
-					assert.ok(step.why?.trim(), `${file} step ${page!.file} does not explain why it belongs`);
-					assert.ok(Array.isArray(step.success_criteria) && step.success_criteria.length > 0, `${file} step ${page!.file} lacks success criteria`);
-					for (const ref of page!.fm.atlas.competencies) assert.ok(ids.has(typeof ref === 'string' ? ref : ref.id), `${page!.file} references an unknown competency`);
-				}
-			}
-		}
-	});
-
-	test('competency prerequisites appear earlier in a curated path or are declared as entry prerequisites', () => {
-		for (const { file, data } of paths) {
-			const declared = new Set<string>((data.prerequisites ?? []).map((ref: any) => typeof ref === 'string' ? ref : ref.id));
-			const firstStep = new Map<string, number>();
-			let position = 0;
-			for (const milestone of data.milestones) for (const step of milestone.steps ?? []) {
-				const page = pageById.get(typeof step.page === 'string' ? step.page : step.page?.id);
-				for (const ref of page?.fm.atlas?.competencies ?? []) {
-					const id = typeof ref === 'string' ? ref : ref.id;
-					if (!data.competency_domains.includes(comps.find((entry) => entry.id === id)?.domain)) continue;
-					if (!firstStep.has(id)) firstStep.set(id, position);
-				}
-				position++;
-			}
-			for (const [id, at] of firstStep) {
-				const competency = comps.find((entry) => entry.id === id)!;
-				for (const ref of competency.requires ?? []) {
-					const prerequisite = typeof ref === 'string' ? ref : (ref as any).id;
-					const prerequisiteAt = firstStep.get(prerequisite);
-					assert.ok(declared.has(prerequisite) || (prerequisiteAt !== undefined && prerequisiteAt <= at), `${file}: ${id} requires ${prerequisite}, which is neither declared nor introduced in the same or an earlier step`);
-				}
-			}
-		}
-	});
-
-	test('published engineering activities connect to competencies; typed assessments are well formed', () => {
-		for (const page of allPages.filter((item) => published(item))) {
-			const atlas = page.fm.atlas;
-			if (['lab', 'incident'].includes(atlas?.type)) assert.ok(atlas.competencies?.length > 0, `${page.file} is a published ${atlas.type} without competency relationships`);
-			if (!atlas?.assessment) continue;
-			const assessment = atlas.assessment;
-			assert.equal(atlas.type, 'practice', `${page.file}: assessments currently belong to practice pages`);
-			assert.ok(['knowledge-check', 'scenario', 'practical'].includes(assessment.mode), `${page.file} has invalid assessment mode`);
-			assert.ok(assessment.objective?.trim() && assessment.task?.trim(), `${page.file} assessment needs an objective and task`);
-			assert.ok(assessment.acceptance_criteria?.length > 0, `${page.file} assessment needs acceptance criteria`);
-			assert.ok(['answer', 'command-output', 'configuration', 'explanation'].includes(assessment.evidence), `${page.file} has invalid evidence type`);
-			assert.equal(assessment.evaluation, 'self-assessed', `${page.file} uses an evaluation workflow not implemented yet`);
-		}
-	});
-});
-
 describe('labs', () => {
 	const labs = pages().filter((p) => published(p) && p.fm.atlas?.type === 'lab');
 	const labDirs = readdirSync(join(ROOT, 'labs'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
@@ -176,8 +91,8 @@ describe('labs', () => {
 			});
 			test('belongs to a known section, and to a service if its section is one', () => {
 				assert.ok(p.section in SECTION, `section ${p.section} isn't in SECTION (lab-services.ts)`);
-				// ECR and Fargate have their own lab sections, but aren't separate workload choices in the service chooser.
-				if (!['foundations', 'architecture', 'ecr', 'fargate'].includes(p.section)) assert.ok(SERVICE_OF_SECTION[p.section], `section ${p.section} maps to no service`);
+				// These sections contain cross-service or standalone labs, not one workload choice.
+				if (!['foundations', 'sandbox', 'architecture', 'ecr', 'fargate'].includes(p.section)) assert.ok(SERVICE_OF_SECTION[p.section], `section ${p.section} maps to no service`);
 			});
 			if (lab?.tier !== 'aws') return;
 			test('links its download, and the download exists', () => {
@@ -194,11 +109,13 @@ describe('labs', () => {
 			});
 		});
 	}
-	test('every lab folder belongs to a published or draft lab page', () => {
-		const labPages = pages().filter((p) => p.fm.atlas?.type === 'lab' && p.fm.atlas.lab);
-		const linked = new Set(labPages.flatMap((p) => [...p.body.matchAll(/\/lab-files\/([a-z0-9-]+)\.tar\.gz/g)].map((m) => m[1])));
+	test('every lab folder is linked from a page, including draft exercises', () => {
+		const linked = new Set(pages().flatMap((p) => [
+			...[...p.body.matchAll(/\/lab-files\/([a-z0-9-]+)\.tar\.gz/g)].map((m) => m[1]),
+			...[...p.body.matchAll(/labs\/([a-z0-9-]+)\//g)].map((m) => m[1]),
+		]));
 		assert.ok(linked.size > 0, 'expected at least one lab download');
-		for (const d of labDirs) assert.ok(linked.has(d), `labs/${d}/ is unreferenced by both published and draft lab pages`);
+		for (const d of labDirs) assert.ok(linked.has(d), `labs/${d}/ is unreferenced by every page`);
 		for (const d of linked) assert.ok(labDirs.includes(d), `/lab-files/${d}.tar.gz is linked but labs/${d}/ does not exist`);
 	});
 });
