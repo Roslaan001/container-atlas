@@ -30,8 +30,14 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html
     - title: Amazon ECS task IAM role
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html
+    - title: Using service-linked roles for Amazon ECS
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/using-service-linked-roles-for-clusters.html
     - title: Amazon ECS service load balancing
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-load-balancing.html
+    - title: Elastic Load Balancing service-linked role
+      url: https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/elb-service-linked-roles.html
+    - title: IAM service-linked role permissions
+      url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create-service-linked-role.html
     - title: Amazon ECR pricing
       url: https://aws.amazon.com/ecr/pricing/
     - title: AWS Fargate pricing
@@ -65,6 +71,7 @@ atlas:
       - CloudFormation create, describe, update, and delete stack operations
       - EC2 VPC, subnet, route, internet gateway, security group, and load balancer operations
       - IAM role creation and iam:PassRole for the ECS task execution role and task role
+      - If the roles do not already exist, iam:CreateServiceLinkedRole restricted by iam:AWSServiceName to ecs.amazonaws.com and elasticloadbalancing.amazonaws.com
       - ECS cluster, task definition, service, and describe operations
       - Elastic Load Balancing listener, target group, and load balancer operations
       - CloudWatch Logs group and stream operations
@@ -86,6 +93,19 @@ import { Aside } from '@astrojs/starlight/components';
 This draft lab connects the local image workflow to a **standard ECS service**. You build two versions, push them to private Amazon ECR, and use the first image digest in an explicit Fargate task definition. ECS runs one task in public subnets behind an Application Load Balancer. You then inspect health and logs, update to the second digest, roll back to the first digest, and delete the stack and repository.
 
 The included files have **not been executed in AWS**. Review them before use, use a disposable account, and do not treat a successful local script or page view as proof of an AWS deployment.
+
+<Aside type="note" title="Service-linked roles in a fresh account">
+
+The first ECS service use can create `AWSServiceRoleForECS`, and creating the load balancer or target group can create `AWSServiceRoleForElasticLoadBalancing`. If either role is missing, allow `iam:CreateServiceLinkedRole` only for the `ecs.amazonaws.com` and `elasticloadbalancing.amazonaws.com` service names using the `iam:AWSServiceName` condition. Alternatively, an account administrator can create the roles before the lab with:
+
+```bash
+aws iam create-service-linked-role --aws-service-name ecs.amazonaws.com
+aws iam create-service-linked-role --aws-service-name elasticloadbalancing.amazonaws.com
+```
+
+If both roles already exist, the lab runner does not need `iam:CreateServiceLinkedRole`.
+
+</Aside>
 
 ## Outcomes and acceptance criteria
 
