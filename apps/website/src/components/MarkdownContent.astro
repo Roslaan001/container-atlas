@@ -3,7 +3,8 @@
 // competencies declared in each page's `atlas` frontmatter. The build requires these fields, so
 // readers should be able to see them.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
-import { getEntries } from 'astro:content';
+import { getCollection, getEntries } from 'astro:content';
+import { published } from '../published';
 import { creditsFor, profileUrl, type Person } from '../credits';
 
 const atlas = Astro.locals.starlightRoute?.entry.data.atlas;
@@ -12,9 +13,19 @@ const references = show ? atlas.references : [];
 const competencies = show && atlas.competencies.length > 0 ? await getEntries(atlas.competencies) : [];
 const prerequisiteRefs = competencies.flatMap((c) => c.data.requires);
 const prerequisites = [...new Map((await getEntries(prerequisiteRefs)).map((c) => [c.id, c])).values()];
-const relatedLessons = [...new Set(competencies.flatMap((c) => c.data.related_lessons))];
-const relatedLabs = [...new Set(competencies.flatMap((c) => c.data.related_labs))];
-const relatedPaths = [...new Set(competencies.flatMap((c) => c.data.related_paths))];
+const pageCompetencies = new Set(competencies.map((c) => c.id));
+const allDocs = await getCollection('docs', published);
+const relatedActivities = allDocs
+	.filter((entry) => entry.id !== Astro.locals.starlightRoute?.entry.id)
+	.filter((entry) => ['lesson', 'practice', 'lab', 'incident'].includes(entry.data.atlas?.type ?? ''))
+	.filter((entry) => (entry.data.atlas?.competencies ?? []).some((ref) => pageCompetencies.has(typeof ref === 'string' ? ref : ref.id)))
+	.slice(0, 8);
+const learningPaths = await getCollection('learningPaths');
+const relatedPaths = learningPaths.filter((path) => !path.data.draft && path.data.milestones.some((milestone) =>
+	milestone.steps.some((step) => step.page.id === Astro.locals.starlightRoute?.entry.id ||
+		((allDocs.find((entry) => entry.id === step.page.id)?.data.atlas?.competencies ?? [])
+			.some((ref) => pageCompetencies.has(typeof ref === 'string' ? ref : ref.id))))));
+const assessment = show ? atlas.assessment : undefined;
 const route = Astro.locals.starlightRoute;
 // Credits: Git authors, plus reviewers and verifiers from frontmatter. Not on generated pages or the 404.
 const credits = atlas && route && route.entry.id !== '404' ? await creditsFor(route.entry) : null;
@@ -29,6 +40,18 @@ issue.searchParams.set('page', pageUrl);
 ---
 
 <Default><slot /></Default>
+{
+	assessment && (
+		<section class="atlas-assessment" aria-labelledby="atlas-assessment-heading">
+			<h2 id="atlas-assessment-heading">Practice assessment</h2>
+			<p><strong>Goal:</strong> {assessment.objective}</p>
+			<p><strong>Scenario:</strong> {assessment.task}</p>
+			<p>Use these criteria to check your response:</p>
+			<ul>{assessment.acceptance_criteria.map((criterion) => <li>{criterion}</li>)}</ul>
+			<p>This is a self-assessment; completing it here does not verify an AWS deployment or independently certify the competency.</p>
+		</section>
+	)
+}
 {
 	prerequisites.length > 0 && (
 		<aside class="atlas-prerequisites" aria-labelledby="atlas-prerequisites-heading">
@@ -72,12 +95,11 @@ issue.searchParams.set('page', pageUrl);
 					<h2 id="atlas-paths-heading">Learning paths</h2>
 				<p>Mark this outcome demonstrated only when you can do it yourself. Continue in:
 					{' '}<a href="/paths/">all role paths</a>
-					{relatedPaths.length > 0 && <> · {relatedPaths.map((path, i) => <>{i > 0 && ', '}{path === 'beginner' ? <a href="/foundations/">beginner foundations</a> : <a href={`/paths/#${path}`}>{path} path</a>}</>)}</>}
+					{relatedPaths.length > 0 && <> · {relatedPaths.map((path, i) => <>{i > 0 && ', '}{<a href={`/paths/#curated-${path.id}`}>{path.data.title}</a>}</>)}</>}
 				</p>
-				{(relatedLessons.length > 0 || relatedLabs.length > 0) && (
+				{relatedActivities.length > 0 && (
 					<ul>
-						{relatedLessons.map((lesson) => <li><a href={`/${lesson}/`}>Related lesson: {lesson.split('/').at(-1)?.replaceAll('-', ' ')}</a></li>)}
-						{relatedLabs.map((lab) => <li><a href={`/${lab}/`}>Related lab: {lab.split('/').at(-1)?.replaceAll('-', ' ')}</a></li>)}
+						{relatedActivities.map((activity) => <li><a href={`/${activity.id}/`}>Related {activity.data.atlas?.type}: {activity.data.title}</a></li>)}
 					</ul>
 				)}
 				</section>

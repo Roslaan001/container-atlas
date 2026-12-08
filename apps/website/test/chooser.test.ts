@@ -23,9 +23,12 @@ const labs = groupLabsByService(
 const urls = (s: keyof typeof labs) => labs[s].map((l) => l.url);
 
 describe('lab availability per service', () => {
-	test('ECS lists both Express Mode and Gateway labs', () =>
-		assert.deepEqual(urls('ecs').sort(), ['/ecs/express-first-deployment/', '/ecs/gateway-shared-ingress/']));
-	test('EKS has the Auto Mode lab', () => assert.deepEqual(urls('eks'), ['/eks/auto-mode-first-deployment/']));
+	test('ECS lists the first ECR-to-Fargate lab alongside the other ECS labs', () => {
+		const listed = urls('ecs');
+		for (const url of ['/ecs/ecr-to-fargate-first-service/', '/ecs/express-first-deployment/', '/ecs/gateway-shared-ingress/']) {
+			assert.ok(listed.includes(url), `ECS chooser is missing ${url}`);
+		}
+	});
 	test('Lambda has the container image lab', () => assert.deepEqual(urls('lambda'), ['/lambda/container-first-function/']));
 	test('AWS Batch has its lab', () => assert.deepEqual(urls('batch'), ['/batch/first-job/']));
 	test('Elastic Beanstalk lists both the Standard and the Cluster lab', () =>

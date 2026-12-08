@@ -9,6 +9,8 @@ import { classifyCompetency, type CompetencyStatus } from '../competency-coverag
 
 const competencies = await getCollection('competencies');
 const docs = await getCollection('docs', published);
+const curatedPaths = await getCollection('learningPaths', (path) => !path.data.draft);
+const docsById = new Map(docs.map((doc) => [doc.id, doc]));
 const byId = new Map(competencies.map((c) => [c.id, c]));
 
 const ROLE_LABEL: Record<string, string> = {
@@ -151,9 +153,39 @@ const SERVICES = [
 	</aside>
 
 	<div class="atlas-track-selector">
+		<a href="#curated-paths" class="track-btn">Curated Learning Journeys</a>
 		<a href="#role-paths" class="track-btn">Role-Based Paths</a>
 		<a href="#service-roadmaps" class="track-btn">Service Roadmaps (7-Stage Framework)</a>
 	</div>
+
+	<section class="atlas-curated-paths" id="curated-paths">
+		<h2>Curated Learning Journeys</h2>
+		<p>These ordered routes connect canonical lessons to observable outcomes. Editorial status describes review state; it does not mean learner completion or verified competence.</p>
+		{curatedPaths.map((path) => (
+			<article class="atlas-path" id={`curated-${path.id}`}>
+				<h3>{path.data.title}</h3>
+				<p>{path.data.description}</p>
+				<p><strong>Outcome:</strong> {path.data.objective}</p>
+				<p><strong>For:</strong> {path.data.audience} · {LEVEL_LABEL[path.data.level]} · Editorial status: {path.data.status}</p>
+				{path.data.milestones.map((milestone, index) => (
+					<section class="atlas-stage">
+						<h4>Milestone {index + 1}: {milestone.title}</h4>
+						<p>{milestone.outcome}</p>
+						<ol>
+							{milestone.steps.map((step) => {
+								const doc = docsById.get(step.page.id);
+								return <li>
+									{doc ? <a href={`/${doc.id}/`}>{doc.data.title}</a> : step.page.id}
+									<p>{step.why}</p>
+									<details><summary>Success criteria</summary><ul>{step.success_criteria.map((criterion) => <li>{criterion}</li>)}</ul></details>
+								</li>;
+							})}
+						</ol>
+					</section>
+				))}
+			</article>
+		))}
+	</section>
 
 	<section class="atlas-service-section" id="service-roadmaps">
 		<h2>Service Engineering Roadmaps</h2>

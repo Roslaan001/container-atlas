@@ -1,0 +1,257 @@
+---
+title: "Lab: deploy your ECR image to an ECS Fargate service"
+description: Build and publish an immutable image, define ECS task and IAM roles, deploy a standard Fargate service behind an Application Load Balancer, inspect it, roll forward and back, then verify cleanup.
+sidebar:
+  order: 12
+  label: "Lab: ECR to Fargate service"
+atlas:
+  type: lab
+  services: [ECR, ECS, Fargate, Application Load Balancer]
+  status: draft
+  last_reviewed: 2026-12-07
+  level: beginner
+  environment: aws
+  aws_region: eu-west-2
+  competencies:
+    - ecr.basics.push-pull
+    - ecr.access.pull-permissions
+    - ecs.concepts.task-definition
+    - ecs.security.iam-roles
+    - ecs.networking.modes
+    - ecs.deploy.rolling-circuit-breaker
+    - ecs.diagnose.stopped-task
+    - ecs.diagnose.health-checks
+    - finops.costs.cleanup
+    - security.iam.workload-roles
+  references:
+    - title: ECS task definition parameters
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html
+    - title: Amazon ECS task execution IAM role
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html
+    - title: Amazon ECS task IAM role
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html
+    - title: Amazon ECS service load balancing
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-load-balancing.html
+    - title: Amazon ECR pricing
+      url: https://aws.amazon.com/ecr/pricing/
+    - title: AWS Fargate pricing
+      url: https://aws.amazon.com/fargate/pricing/
+    - title: Elastic Load Balancing pricing
+      url: https://aws.amazon.com/elasticloadbalancing/pricing/
+    - title: Amazon VPC pricing
+      url: https://aws.amazon.com/vpc/pricing/
+  known_limitations:
+    - This repository-backed lab is a draft and has not been run in AWS; commands, template behavior, cost, and cleanup require independent AWS verification before promotion.
+    - The cost figure is a planning estimate, not a quote or billing cap. Recalculate in the AWS Pricing Calculator for your Region and account before running.
+    - The sample service listens on public HTTP to keep this introductory exercise small. Do not send secrets or sensitive data through it; production services should use HTTPS and additional controls.
+  lab:
+    tier: aws
+    prerequisites:
+      - A disposable AWS sandbox account with a budget alert and permission to create the listed resources
+      - AWS CLI v2, Docker, curl, and a shell compatible with bash
+      - Completion of the linked Docker, ECR, ECS task definition, IAM, and VPC lessons
+    duration_minutes: 75
+    cost:
+      estimate: Plan for approximately US$0.10 for one hour in eu-west-2; actual cost varies by Region, load balancer capacity, data transfer, ECR storage, and account pricing. This estimate has not been validated by running the lab or a live calculator quote.
+      hourly_if_left_running_usd: 0.10
+      region: eu-west-2
+      priced_on: 2026-12-07
+      drivers:
+        - An Application Load Balancer and its capacity units
+        - One 0.25-vCPU, 0.5-GB Fargate task
+        - Public IPv4 addresses for the load balancer and task networking
+        - ECR image storage, CloudWatch Logs, and data transfer
+    permissions:
+      - CloudFormation create, describe, update, and delete stack operations
+      - EC2 VPC, subnet, route, internet gateway, security group, and load balancer operations
+      - IAM role creation and iam:PassRole for the ECS task execution role and task role
+      - ECS cluster, task definition, service, and describe operations
+      - Elastic Load Balancing listener, target group, and load balancer operations
+      - CloudWatch Logs group and stream operations
+      - ECR repository, authentication, image push, image describe, and repository deletion operations
+      - AWS STS GetCallerIdentity
+    resources:
+      - A private ECR repository and two small sample images
+      - A VPC, two public subnets, an internet gateway, routes, and security groups
+      - An ECS cluster, one Fargate task definition, one service, and a task execution role plus an empty application task role
+      - An Application Load Balancer, listener, target group, and short-retention CloudWatch log group
+      - Public IPv4 addresses; no NAT gateway
+    cleanup:
+      automated: true
+      verify_command: ./verify-cleanup.sh
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+This draft lab connects the local image workflow to a **standard ECS service**. You build two versions, push them to private Amazon ECR, and use the first image digest in an explicit Fargate task definition. ECS runs one task in public subnets behind an Application Load Balancer. You then inspect health and logs, update to the second digest, roll back to the first digest, and delete the stack and repository.
+
+The included files have **not been executed in AWS**. Review them before use, use a disposable account, and do not treat a successful local script or page view as proof of an AWS deployment.
+
+## Outcomes and acceptance criteria
+
+By the end, you should be able to:
+
+- Build and run the same sample image locally, then push tagged versions to a private ECR repository and record their immutable digests.
+- Explain why the task execution role pulls from ECR and writes logs, while the application task role has no permissions in this sample.
+- Inspect the Fargate task definition, subnet placement, security groups, target group health, ECS service events, and CloudWatch logs.
+- Show the service returning version `1.0.0`, update it to the v2 image digest, and restore v1 by updating the stack back to the recorded v1 digest.
+- Delete the CloudFormation stack and ECR repository, then run the cleanup verifier and see both absent.
+
+**Evidence is learner-recorded and self-assessed.** The files and instructions do not automatically validate an AWS account, task, rollout, or cleanup.
+
+## Cost and safety
+
+The planning estimate is about US$0.10 per hour in `eu-west-2`, not a quote or spending limit. The load balancer, Fargate task, public IPv4 addresses, ECR storage, logs, and data transfer can all contribute. Use the linked AWS pricing pages or Pricing Calculator for your Region before starting. Delete the stack and repository immediately after the exercise. There is no NAT gateway, but the load balancer and public addresses still cost money while present.
+
+The example exposes an ordinary HTTP endpoint to the internet and returns only a sample version string. Do not put secrets or personal data in it. A production service needs a deliberate TLS, authentication, egress, and network design.
+
+## Before you start
+
+- Read the [lab safety standard](/about/lab-safety/) and the [ECS task definition](/ecs/concepts/) and [ECS IAM roles](/ecs/security-iam/) lessons.
+- Complete [Build and design a container image](/docker/build-and-image-design/) and [Push and pull an image with ECR](/ecr/push-and-pull/).
+- Install AWS CLI v2, Docker, and `curl`; configure a sandbox profile in `eu-west-2`.
+- Confirm the identity before creating resources:
+
+  ```bash
+  aws sts get-caller-identity
+  aws configure get region
+  ```
+
+- Download [`ecs-ecr-first-service.tar.gz`](/lab-files/ecs-ecr-first-service.tar.gz), or use `labs/ecs-ecr-first-service/` from the repository.
+- Choose a unique short suffix and retain it for all commands:
+
+  ```bash
+  export AWS_REGION=eu-west-2
+  export LAB_SUFFIX=first
+  cd labs/ecs-ecr-first-service
+  ```
+
+  If another run already uses that suffix, choose another (letters, digits, and hyphens; maximum 12 characters).
+
+## Architecture
+
+```text
+Developer workstation                     AWS account (eu-west-2)
+Docker build → private ECR ── task execution role pulls digest ──┐
+                                                                 ▼
+Internet → HTTP ALB → target group → task ENI → Fargate task (Node :8080)
+                                          │                     │
+                                          └── health check       └── CloudWatch Logs
+```
+
+The task has a public IP so it can reach ECR through the internet gateway without a NAT gateway. Its security group accepts application traffic only from the load balancer's security group. The load balancer is internet-facing on HTTP port 80. This keeps the exercise small and cost-visible; it is not a production security pattern.
+
+## Step 1: build and publish two images
+
+The helper creates a uniquely named immutable ECR repository and pushes `1.0.0` and `2.0.0`. It prints each image URI pinned by digest. It requires a second confirmation after displaying your AWS account identity:
+
+```bash
+CONFIRM_AWS_CHARGES='I UNDERSTAND AWS CHARGES' ./setup.sh
+```
+
+Copy the two `export V1=...` and `export V2=...` lines printed by the helper into the same shell. They contain the full `repository@sha256:...` references. The helper requires Docker build support for `linux/amd64`, matching the task definition's runtime platform. Tags are immutable labels; the digest is the artifact identity used by ECS.
+
+Run the first image locally before deploying it:
+
+```bash
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+V1_TAG="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/atlas-lab-ecs-ecr-${LAB_SUFFIX}:1.0.0"
+docker run --rm -d --name atlas-ecs-local -p 8080:8080 "$V1_TAG"
+curl --fail --show-error http://localhost:8080/
+docker stop atlas-ecs-local
+```
+
+The app's version string is baked into the image during the build. The ECS task definition does not override it with an environment variable, so seeing `2.0.0` after an update checks the image selected by the new digest.
+
+## Step 2: deploy the first service and inspect its task definition
+
+Review `stack.yaml` before deployment. It declares the task definition, roles, VPC, security groups, log group, ALB, target group, listener, and ECS service. Deploy v1:
+
+```bash
+aws cloudformation deploy \
+  --stack-name "atlas-lab-ecs-ecr-${LAB_SUFFIX}" \
+  --template-file stack.yaml \
+  --parameter-overrides "ImageUri=${V1}" "LabSuffix=${LAB_SUFFIX}" \
+  --capabilities CAPABILITY_IAM \
+  --tags project=container-atlas lab=ecs-ecr-first-service
+```
+
+Inspect the resulting resources and compare the task's `executionRoleArn` and `taskRoleArn`:
+
+```bash
+CLUSTER="atlas-ecs-ecr-${LAB_SUFFIX}"
+SERVICE="$CLUSTER"
+aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
+  --query 'services[0].{status:status,desired:desiredCount,running:runningCount,events:events[0:5].message}'
+TASK_DEF=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
+  --query 'services[0].taskDefinition' --output text)
+aws ecs describe-task-definition --task-definition "$TASK_DEF" \
+  --query 'taskDefinition.{image:containerDefinitions[0].image,cpu:taskDefinition.cpu,memory:taskDefinition.memory,executionRoleArn:taskDefinition.executionRoleArn,taskRoleArn:taskDefinition.taskRoleArn,networkMode:taskDefinition.networkMode}'
+```
+
+The execution role has the AWS-managed ECS task execution policy for ECR pulls and log delivery. The empty task role is assumed by application code and has no application permissions. If app code later calls AWS APIs, grant only the permissions it needs to that role.
+
+## Step 3: validate network, health, and logs
+
+Wait for the service and inspect the load balancer endpoint:
+
+```bash
+aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+ENDPOINT=$(aws cloudformation describe-stacks --stack-name "atlas-lab-ecs-ecr-${LAB_SUFFIX}" \
+  --query "Stacks[0].Outputs[?OutputKey=='LoadBalancerDns'].OutputValue" --output text)
+curl --fail --show-error "http://${ENDPOINT}/health"
+curl --fail --show-error "http://${ENDPOINT}/"
+```
+
+Expected body includes `ok` for `/health` and `Container Atlas sample 1.0.0` for `/`. Verify target health and task placement separately:
+
+```bash
+TG_ARN=$(aws cloudformation describe-stack-resources --stack-name "atlas-lab-ecs-ecr-${LAB_SUFFIX}" \
+  --query "StackResources[?LogicalResourceId=='TargetGroup'].PhysicalResourceId" --output text)
+aws elbv2 describe-target-health --target-group-arn "$TG_ARN"
+aws ecs list-tasks --cluster "$CLUSTER" --service-name "$SERVICE"
+aws logs tail "/atlas/ecs-ecr-first-service/${LAB_SUFFIX}" --since 10m
+```
+
+Compare service events, task stopped reason, target health, and application logs when a check fails. A 200 response alone does not prove least privilege, production readiness, or resilience.
+
+## Step 4: update by digest, then roll back
+
+Update the stack to v2. A changed image digest creates a new task definition revision, and CloudFormation updates the ECS service. The deployment circuit breaker is enabled; it only rolls back a deployment that ECS identifies as failed.
+
+```bash
+aws cloudformation deploy \
+  --stack-name "atlas-lab-ecs-ecr-${LAB_SUFFIX}" --template-file stack.yaml \
+  --parameter-overrides "ImageUri=${V2}" "LabSuffix=${LAB_SUFFIX}" \
+  --capabilities CAPABILITY_IAM --tags project=container-atlas lab=ecs-ecr-first-service
+aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+curl --fail --show-error "http://${ENDPOINT}/"
+```
+
+Confirm the body names `2.0.0`. To demonstrate rollback, repeat the deploy with `ImageUri=${V1}`, then wait and check the response. This is an operator-requested rollback to a known digest; do not describe it as an automatically triggered circuit-breaker rollback.
+
+## Troubleshooting prompts
+
+- If tasks stop before starting, inspect `stoppedReason` and container `reason`; check the ECR digest, execution role, image architecture, and task subnet egress.
+- If the service runs but the target is unhealthy, compare container port `8080`, target-group health path `/health`, task security-group ingress from the load balancer, and application logs.
+- If the service cannot stabilize, inspect service events and the current deployment before changing settings. Preserve the last known-good digest.
+- If the image pulls but the application returns an error, distinguish image retrieval from application startup, health check, and load balancer routing.
+
+## Cleanup and cost verification
+
+The stack must be deleted before the ECR images. Cleanup asks for account confirmation and explicit delete confirmation:
+
+```bash
+CONFIRM_AWS_CHARGES='I UNDERSTAND AWS CHARGES' ./cleanup.sh
+./verify-cleanup.sh
+```
+
+The verifier checks for the CloudFormation stack and ECR repository. The cleanup helper also logs Docker out of the ECR registry and attempts to remove the two locally built image tags; a running local container may prevent image removal. Review stack events if deletion fails. Also verify that no resources tagged `lab=ecs-ecr-first-service` remain. Three-day log retention is only a fallback; verify cleanup. A failed cleanup can leave the load balancer, public IPv4 addresses, compute, logs, or stored images billable.
+
+## Further reading
+
+- [ECS task definition parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html)
+- [Task execution role](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html)
+- [Task role](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html)
+- [ECS service load balancing](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-load-balancing.html)
+- [AWS Pricing Calculator](https://calculator.aws/)

@@ -47,7 +47,8 @@ Follow this progressive engineering progression from fundamental architecture th
 - **What you'll understand**: Rapid service provisioning, container health check integration, Application Load Balancer target group registration, and AWS CLI deployment patterns.
 - **What you must already know**: Stage 1 architecture, AWS CLI configuration, Docker image registry URLs.
 - **Practical lab**:
-  - [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) — Launch a real AWS deployment running on Fargate with active ALB routing and verified public HTTP 200 responses (~US$0.10, ~15 minutes).
+  - [Deploy your ECR image to an ECS Fargate service](/ecs/ecr-to-fargate-first-service/) — Draft, not yet AWS-verified. Build and push an image, deploy it through an explicit task definition and standard Fargate service, inspect its health and logs, update by digest, roll back, and verify cleanup.
+  - [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) — A separately AWS-verified comparison that shows the resources Express Mode manages for you; it uses pinned public nginx images rather than the learner's ECR image.
   - [Shared Ingress with Amazon ECS Gateway](/ecs/gateway-shared-ingress/) — Share a single Application Load Balancer across multiple independent microservices using Amazon ECS Gateway and host-based routing (~US$0.15, ~20 minutes).
 - **Evidence of completion**: Verified HTTP 200 response from a live Application Load Balancer endpoint backed by healthy ECS tasks.
 - **Observable capability**: You can provision an ECS cluster, register a task definition, and configure a public-facing service behind an ALB using either the AWS CLI or CloudFormation.
