@@ -7,11 +7,15 @@ sidebar:
 atlas:
   type: lab
   services: [ECS]
-  status: draft
-  last_reviewed: 2026-12-03
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-07
   level: intermediate
   environment: aws
   aws_region: eu-west-2
+  tested_with:
+    - Amazon ECS on Amazon Linux 2023 ECS-optimized AMI in eu-west-2
+    - AWS CLI 2.41.2 and t3.medium EC2 instances
   references:
     - title: Amazon ECS capacity providers
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/cluster-capacity-providers.html
@@ -24,7 +28,7 @@ atlas:
     - title: Amazon VPC public IPv4 pricing
       url: https://aws.amazon.com/vpc/pricing/
   known_limitations:
-    - This lab has not been run in AWS. The cost is an estimate from the repository's eu-west-2 price snapshot dated 2026-11-21 and can change; check AWS prices before deployment.
+    - The cost is an estimate from the repository's eu-west-2 price snapshot dated 2026-11-21 and can change; check AWS prices before deployment.
     - The instance needs outbound HTTPS access to ECS, Systems Manager Parameter Store, and public ECR. The lab uses one existing public subnet and does not create or change its VPC, route table, or internet gateway.
     - The scale-out demonstration depends on ECS managed scaling and EC2 launch time; allow several minutes for the second instance to register.
     - The sample uses an idle BusyBox process to teach task placement and capacity scaling. It does not expose a web endpoint or demonstrate production application availability.
@@ -93,7 +97,7 @@ This lab creates one or two EC2 instances and public IPv4 addresses. The maximum
   export SUBNET_ID=subnet-0123456789abcdef0
   ~~~
 
-- Download [ecs-ec2-capacity-provider.tar.gz](/lab-files/ecs-ec2-capacity-provider.tar.gz), or from the repository use <code>labs/ecs-ec2-capacity-provider/</code>. The folder contains <code>stack.yaml</code>, <code>cleanup.sh</code>, and <code>verify-cleanup.sh</code>.
+- Download [ecs-ec2-capacity-provider.tar.gz](/lab-files/ecs-ec2-capacity-provider.tar.gz), or from the repository use <code>labs/ecs-ec2-capacity-provider/</code>. The folder contains <code>stack.yaml</code>, <code>cleanup.sh</code>, <code>verify-cleanup.sh</code>, and <code>lab-test.sh</code> (the maintainer end-to-end run).
 - Confirm the subnet belongs to the VPC and has a default route to an internet gateway:
 
   ~~~bash
@@ -225,6 +229,4 @@ If the second task stays pending, inspect the service events, <code>describe-cap
 
 Cleanup deletes the ECS service and waits for it to become inactive, removes the lab capacity provider from the dedicated cluster, deregisters the task definition, then deletes the CloudFormation stack. The verifier checks the stack, cluster, provider, Auto Scaling group, tagged EC2 instances, and task definitions. Cleanup does not delete or change the VPC, subnet, route table, or internet gateway you supplied.
 
-<Aside type="note" title="No AWS run claimed">
-This lab is marked **Draft** because it has not been run end to end in AWS yet. The scripts and estimate need a real AWS run, including cleanup verification, before the status can be raised.
-</Aside>
+The AWS run used the maintainer script with a public subnet in `eu-west-2`. It confirmed two running tasks on two distinct EC2 hosts, then deleted and verified the lab resources. The test added `systemctl --no-block` when starting the ECS agent so cloud-init could finish its startup work before the host registered.

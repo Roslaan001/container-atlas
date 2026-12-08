@@ -91,9 +91,12 @@ Resources:
           Fn::Base64:
             Fn::Sub: |
               #!/bin/bash
-              set -eu
+              exec > >(tee /var/log/user-data.log | logger -t user-data -s 2>/dev/console) 2>&1
+              set -euxo pipefail
               printf '\nECS_CLUSTER=%s\nECS_CONTAINER_STOP_TIMEOUT=30s\n' '${Cluster}' >> /etc/ecs/ecs.config
-              systemctl enable --now ecs
+              systemctl enable --now --no-block ecs.service
+              systemctl --no-pager --full status ecs
+              curl --silent --show-error --output /dev/null --write-out 'ECS endpoint HTTP %{http_code}\n' --max-time 10 'https://ecs.${AWS::Region}.amazonaws.com/' || true
         TagSpecifications:
           - ResourceType: instance
             Tags:
