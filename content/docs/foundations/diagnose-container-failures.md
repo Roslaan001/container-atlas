@@ -28,7 +28,7 @@ atlas:
     - title: Amazon ECS stopped task errors
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/stopped-task-errors.html
     - title: Amazon EKS workload best practices
-      url: https://docs.aws.amazon.com/eks/latest/best-practices/workloads.html
+      url: https://docs.aws.amazon.com/eks/latest/best-practices/scale-workloads.html
 ---
 
 When a container stops, the status is a clue, not a diagnosis. Start with what the platform recorded, then compare it with the process exit, recent logs, resource events, and the image's target architecture. This sequence avoids changing memory limits or restarting workloads before you know what failed.

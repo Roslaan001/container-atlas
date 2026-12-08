@@ -35,13 +35,12 @@ When evidence on a practice page differs from AWS documentation, the page says s
 |---|---|
 | [Handle SIGTERM in every container](/practices/handle-sigterm/) | Every service |
 | [Make image tags immutable, and deploy by digest](/practices/ecr-immutable-tags/) | Amazon ECR |
+| [Design an ECS task definition and separate its IAM roles](/practices/ecs-task-definition-design/) | Amazon ECS and Fargate |
 | [Scan language packages, not just the OS](/practices/ecr-scan-language-packages/) | Amazon ECR |
 | [Tune load balancer health checks and draining for ECS](/practices/ecs-load-balancer-tuning/) | Amazon ECS |
 | [Configure EKS probes for how your application behaves](/practices/eks-probes/) | Amazon EKS |
 | [Set CPU requests and limits deliberately on EKS](/practices/eks-requests-limits/) | Amazon EKS |
 | [Keep Lambda initialisation lean](/practices/lambda-lean-init/) | AWS Lambda |
-| [Practice the AWS container service choices](/practices/service-practice-workbook/) | Cross-service |
-| [Capstone: plan, release and operate a container workload on AWS](/practices/container-atlas-capstone/) | Cross-service |
 
 ## Where the guidance comes from
 

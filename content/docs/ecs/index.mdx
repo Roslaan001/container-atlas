@@ -22,46 +22,6 @@ The [roadmap](/roadmap/#ecs) tracks every ECS competency, prerequisites, and lea
 
 ---
 
-## ECS components at a glance
-
-These objects fit together as a deployment chain: a task definition describes a workload, tasks run it, a service keeps long-running tasks healthy, and a cluster groups services and their compute capacity.
-
-```mermaid
-flowchart LR
-  ECR[Image in ECR] --> TD[Task definition]
-  TD --> Service[ECS service]
-  Service --> Scheduler[ECS scheduler]
-  Scheduler --> Task[Task: one or more containers]
-  Capacity[EC2 Auto Scaling group or Fargate] --> Task
-  Client[Client] --> LB[Load balancer]
-  LB --> Task
-```
-
-| Component | What it does | Change or inspect it when… |
-|---|---|---|
-| **Task definition** | A versioned recipe that describes one or more containers to run together, including their images, CPU and memory, networking, logs, and roles. | You need to change the image, resources, container settings, or task identity. |
-| **Task** | A running copy of a task definition. Its containers start and stop as a unit; a task can run once as a job or be kept running by a service. | You need to inspect container status, stop reasons, or exit codes. |
-| **Service** | A controller that keeps the requested number of tasks running, replaces stopped tasks, coordinates deployments, and can register tasks with a load balancer. | You need to change replica count, rollout behavior, health checks, or scaling. |
-| **Cluster and capacity provider** | A cluster is a logical place to group ECS services and tasks; it is not itself a server. Capacity providers connect a cluster to compute: an EC2 provider scales an associated Auto Scaling group, while Fargate providers supply AWS-managed compute per task. | Tasks cannot be placed, or you need to choose whether you manage EC2 hosts or let Fargate manage them. |
-| **ECS scheduler and agent** | The ECS service scheduler places tasks to meet a service's desired count. On EC2, the ECS agent runs on each container instance, starts and monitors tasks, and reports status; AWS manages the host-side runtime on Fargate. | Tasks cannot be placed, an EC2 instance fails to register, or ECS and container status do not agree. |
-| **Task role and execution role** | The task role gives application code permission to call AWS APIs. The execution role lets the ECS agent pull images, write logs, and retrieve configured secrets while starting a task. | App calls fail with access denied, or a task fails before the app starts. |
-| **Task networking, service discovery, and load balancer** | In `awsvpc` mode, each task gets a VPC network interface and private IP. AWS Cloud Map can give services discoverable DNS names; a load balancer target group routes external traffic to healthy service tasks. | A task cannot reach a dependency, another service cannot find it, or users cannot reach it. See [networking](/ecs/networking/). |
-
-### Ownership and operations
-
-| Concern | ECS guidance |
-|---|---|
-| **Who operates it** | AWS operates the ECS control plane. With EC2 capacity, you manage the Auto Scaling group and instance configuration; with Fargate, AWS manages the worker hosts. |
-| **Identity** | The task role is for application calls; the execution role is for image pulls, logs, and startup secrets. EC2 container instances also need an instance role. |
-| **Cost drivers** | EC2 instance-hours and attached storage, or Fargate CPU, memory, and storage duration; add load balancer and data-transfer costs where used. |
-| **First failure check** | Read ECS service events and task stop reasons, then check container logs and whether the selected capacity has room. |
-
-For the relationships, task lifecycle, and role distinction, see [the ECS building blocks guide](/ecs/concepts/). For failures, start with [the troubleshooting playbook](/ecs/troubleshooting/).
-
-For how ECS connects to shared AWS networking, image storage, identity, and logs, see [the shared container platform flow](/architecture/container-platform-flow/).
-
----
-
 ## The 7-Stage ECS Engineering Roadmap
 
 Follow this progressive engineering progression from fundamental architecture through production operations, simulated failure modes, and security hardening.
@@ -87,10 +47,9 @@ Follow this progressive engineering progression from fundamental architecture th
 - **What you'll understand**: Rapid service provisioning, container health check integration, Application Load Balancer target group registration, and AWS CLI deployment patterns.
 - **What you must already know**: Stage 1 architecture, AWS CLI configuration, Docker image registry URLs.
 - **Practical lab**:
-  - [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) — Launch a real AWS deployment running on Fargate with active ALB routing and verified public HTTP 200 responses (~US$0.10, ~15 minutes).
-  - [Standard ECS service on Fargate](/ecs/standard-fargate-service/) — Write and inspect task definitions, roles, networking and ALB health checks, then roll out a new revision (~US$0.10, ~45 minutes).
+  - [Deploy your ECR image to an ECS Fargate service](/ecs/ecr-to-fargate-first-service/) — Draft, not yet AWS-verified. Build and push an image, deploy it through an explicit task definition and standard Fargate service, inspect its health and logs, update by digest, roll back, and verify cleanup.
+  - [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) — A separately AWS-verified comparison that shows the resources Express Mode manages for you; it uses pinned public nginx images rather than the learner's ECR image.
   - [Shared Ingress with Amazon ECS Gateway](/ecs/gateway-shared-ingress/) — Share a single Application Load Balancer across multiple independent microservices using Amazon ECS Gateway and host-based routing (~US$0.15, ~20 minutes).
-  - [Practice: release an ECR image to ECS Express Mode](/ecs/ecr-to-express-release/) — Connect image build, private ECR publishing, digest-based deployment, rollout verification, rollback, and cleanup.
 - **Evidence of completion**: Verified HTTP 200 response from a live Application Load Balancer endpoint backed by healthy ECS tasks.
 - **Observable capability**: You can provision an ECS cluster, register a task definition, and configure a public-facing service behind an ALB using either the AWS CLI or CloudFormation.
 - **What comes next**: Configuring production networking, rolling deployments, and capacity scaling in [Stage 3: Operate](#stage-3-operate--networking-deployments-and-capacity).
@@ -177,8 +136,6 @@ Follow this progressive engineering progression from fundamental architecture th
 | [Architecture & internals](/ecs/architecture/) | Stage 1 (Understand) | Control plane vs data plane, Service Scheduler loop, launch types |
 | [Understand a first service with ECS Express Mode](/ecs/express-mode-primer/) | Stage 2 (Understand) | Request path, managed resources, health, rollout, and cleanup |
 | [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) | Stage 2 (Build) | Hands-on lab: real AWS deployment, ALB routing, public verification |
-| [Standard ECS service on Fargate](/ecs/standard-fargate-service/) | Stage 2 (Build) | Hands-on lab: explicit task definitions, task roles, ALB health and rolling update |
-| [Practice: release an ECR image to ECS Express Mode](/ecs/ecr-to-express-release/) | Stage 2 (Build) | End-to-end private image release, canary rollout, rollback, and cleanup |
 | [Shared Ingress with Amazon ECS Gateway](/ecs/gateway-shared-ingress/) | Stage 2 (Build) | Hands-on lab: share one ALB across multiple microservices with ECS Gateway |
 | [Networking & Service Discovery](/ecs/networking/) | Stage 3 (Operate) | `awsvpc`, ENI trunking, AWS Cloud Map private DNS, ALB/NLB target groups |
 | [Deployments & Circuit Breakers](/ecs/deployments/) | Stage 3 (Operate) | Rolling updates, minimum healthy percent math, automated circuit breaker rollback |
