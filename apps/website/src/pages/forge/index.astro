@@ -1,0 +1,154 @@
+---
+import '../../styles/forge.css';
+---
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#0b1118" />
+		<title>Container Atlas Forge</title>
+		<meta name="description" content="Investigate simulated container incidents in Container Atlas Forge." />
+	</head>
+	<body class="forge-body">
+		<div id="forge-app" aria-live="polite"></div>
+		<script>
+			import { scenarios, freshRun, runCommand, evaluate, type Scenario, type ScenarioId, type Run } from '../../forge/scenarios';
+
+			type Progress = Record<string, { completed: boolean; score: number; attempts: number }>;
+			const KEY = 'container-atlas-forge-v1';
+			const app = document.querySelector<HTMLDivElement>('#forge-app')!;
+			let progress: Progress = {};
+			try { progress = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { progress = {}; }
+			let active: Scenario | null = null;
+			let run: Run = freshRun();
+			let view: 'home' | 'workspace' | 'report' = 'home';
+			let category = 'All domains';
+			let difficulty = 'All levels';
+			let evidenceTab = 'Evidence';
+			let submitted: { diagnosis: string; evidence: string[]; remediation: string; explanation: string } | null = null;
+			const esc = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+			const persist = () => localStorage.setItem(KEY, JSON.stringify(progress));
+			const icon = (name: string) => ({
+				mark: '<span class="brand-mark">A</span>',
+				terminal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 6 6-6 6M12 18h8"/></svg>',
+				check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>',
+				arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>',
+				reset: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>',
+				search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>',
+			})[name] || '';
+
+			function shell(content: string, workspace = false) {
+				return `<header class="topbar"><a class="wordmark" href="/forge/" data-action="home">${icon('mark')}<span>CONTAINER ATLAS <b>FORGE</b></span></a><div class="topbar-right"><span class="sim-label"><i></i> SIMULATED ENVIRONMENT</span><a class="atlas-link" href="/">Container Atlas ↗</a></div></header>${content}`;
+			}
+			function home() {
+				view = 'home'; active = null;
+				const done = Object.values(progress).filter(p => p.completed).length;
+				const cats = ['All domains', 'Kubernetes', 'Amazon ECS', 'Container security', 'Networking', 'Observability', 'Reliability engineering', 'Infrastructure automation'];
+				const levels = ['All levels', 'Beginner', 'Intermediate', 'Advanced', 'Expert'];
+				const filtered = scenarios.filter(s => (category === 'All domains' || s.category === category || (category === 'Kubernetes' && s.platform.includes('Kubernetes'))) && (difficulty === 'All levels' || s.level === difficulty));
+				app.innerHTML = shell(`<main class="home-shell">
+					<section class="hero"><div class="hero-copy"><div class="eyebrow"><span class="pulse"></span> CONTAINER ATLAS / ENGINEERING LAB</div><h1>Break it.<br><em>Understand it.</em><br>Bring it back.</h1><p>Realistic container incidents, simulated safely. Investigate the evidence, make the call, and prove your fix.</p><div class="hero-actions"><a class="button primary" href="#scenarios">Explore challenges ${icon('arrow')}</a><span class="hero-meta">No cloud account required · Progress saved locally</span></div></div><div class="hero-console"><div class="console-head"><span><i></i><i></i><i></i></span><span>incident / production-api</span><span>SIM</span></div><div class="console-body"><div class="console-line muted">$ kubectl get pods -n production</div><div class="console-line">NAME&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; READY&nbsp; STATUS&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; RESTARTS</div><div class="console-line danger">api-7d8f9c&nbsp;&nbsp; 0/1&nbsp;&nbsp;&nbsp; CrashLoopBackOff&nbsp; 6</div><div class="console-gap"></div><div class="console-line muted">$ kubectl logs deploy/api --previous</div><div class="console-line">INFO&nbsp; loading application configuration</div><div class="console-line danger">ERROR invalid APP_MODE "prodution"</div><div class="console-line muted">process exited with code 1 <b>▌</b></div><div class="console-footer"><span class="dot-red"></span> INCIDENT ACTIVE <span>·</span> 3 EVIDENCE SOURCES</div></div></div></section>
+					<section class="home-stats" aria-label="Your progress"><div><span class="stat-label">CHALLENGES COMPLETED</span><strong>${done}<small> / ${scenarios.length}</small></strong></div><div><span class="stat-label">BEST SCORE</span><strong>${Math.max(0, ...Object.values(progress).map(p => p.score))}<small> / 100</small></strong></div><div><span class="stat-label">RECENT ACTIVITY</span><strong>${done ? 'Assessment saved' : 'Ready when you are'}<small> ${done ? '· this browser' : '· no attempts yet'}</small></strong></div><div class="stat-cta"><span>Start with a live incident</span><a href="#scenarios">View scenarios ${icon('arrow')}</a></div></section>
+					<section class="catalogue" id="scenarios"><div class="section-head"><div><div class="eyebrow">INCIDENT CATALOGUE</div><h2>Choose your investigation</h2><p>Each environment is deterministic and isolated in your browser.</p></div><div class="filters"><label><span class="sr-only">Filter by domain</span><select id="category-filter">${cats.map(x => `<option ${x === category ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label><span class="sr-only">Filter by difficulty</span><select id="difficulty-filter">${levels.map(x => `<option ${x === difficulty ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div></div>
+					<div class="scenario-grid">${filtered.length ? filtered.map(s => { const p = progress[s.id]; return `<article class="scenario-card"><div class="card-top"><span class="domain-icon ${s.id}">${s.id === 'k8s-crashloop' ? 'K8' : s.id === 'ecs-health-check' ? 'EC' : '↗'}</span><span class="level ${s.level.toLowerCase()}">${s.level}</span></div><div class="card-domain">${s.category.toUpperCase()} <span>·</span> ${s.platform}</div><h3>${s.title}</h3><p class="card-description">${s.description}</p><div class="card-competencies">${s.competencies.map(c => `<span>${c}</span>`).join('')}</div><div class="card-bottom"><span>${s.minutes} min</span><span class="completion ${p?.completed ? 'is-done' : ''}">${p?.completed ? `${icon('check')} Completed · ${p.score}/100` : 'Not started'}</span><button class="button card-button" data-start="${s.id}">${p?.completed ? 'Retry challenge' : 'Start challenge'} ${icon('arrow')}</button></div></article>`; }).join('') : '<p class="empty-state">No incidents match these filters.</p>'}</div>
+					</section><footer class="home-footer">FORGE IS A SIMULATED TRAINING ENVIRONMENT <span>·</span> No AWS resources are created or changed.</footer></main>`);
+				app.querySelector('#category-filter')?.addEventListener('change', e => { category = (e.target as HTMLSelectElement).value; home(); });
+				app.querySelector('#difficulty-filter')?.addEventListener('change', e => { difficulty = (e.target as HTMLSelectElement).value; home(); });
+				app.querySelectorAll<HTMLElement>('[data-start]').forEach(b => b.onclick = () => start(b.dataset.start as ScenarioId));
+			}
+			function start(id: ScenarioId) {
+				active = scenarios.find(s => s.id === id)!;
+				run = freshRun(); submitted = null; evidenceTab = 'Evidence';
+				view = 'workspace'; workspace();
+			}
+			function workspace() {
+				if (!active) return home();
+				const s = active;
+				const history = run.commands.length ? run.commands.map((c, i) => `<div class="history-item"><span>${String(i + 1).padStart(2, '0')}</span><code>${esc(c)}</code></div>`).join('') : '<div class="history-empty">Commands you run appear here.</div>';
+				const tabs = ['Evidence', 'Logs', 'Events', 'Metrics', 'Configuration'];
+				const priorOutput = (pattern: RegExp) => {
+					const index = run.commands.findLastIndex(command => pattern.test(command));
+					return index >= 0 ? run.outputs[index] : '';
+				};
+				let panel = '';
+				if (evidenceTab === 'Evidence') panel = `<div class="evidence-note"><b>Incident brief</b><p>${s.description}</p><div class="signal-row"><span class="signal red"></span><span>${s.id === 'k8s-crashloop' ? 'Application availability' : s.id === 'ecs-health-check' ? 'Deployment health' : 'Container restarts'}<b>${run.fixed ? 'RECOVERED' : 'FAILING'}</b></span></div></div><div class="evidence-note"><b>Environment</b><div class="kv"><span>Environment</span><strong>production</strong><span>Region</span><strong>us-east-1</strong><span>Simulation</span><strong class="green-text">Browser local</strong></div></div><div class="evidence-note"><b>Investigation trail</b><p>${run.commands.length ? `${run.commands.length} command${run.commands.length === 1 ? '' : 's'} executed` : 'No evidence collected yet.'}</p></div>`;
+				if (evidenceTab === 'Logs') panel = `<pre class="evidence-pre">${esc(priorOutput(/logs/i) || 'Run a logs command in the terminal to inspect application output.')}</pre>`;
+				if (evidenceTab === 'Events') panel = `<pre class="evidence-pre">${esc(priorOutput(/events|describe-deployment|describe-services/i) || 'Run an events or deployment command to inspect the incident timeline.')}</pre>`;
+				if (evidenceTab === 'Metrics') {
+					if (s.id === 'resource-exhaustion') {
+						const values = run.fixed ? [612, 744, 801, 680] : [402, 486, 508, 512];
+						const limit = run.fixed ? 1024 : 512;
+						panel = `<div class="metric-summary"><div class="metric-title">Memory working set <span>SIMULATED SERIES</span></div><div class="metric-number">${Math.max(...values)}<small>Mi peak · ${limit}Mi limit</small></div><div class="metric-values">${values.map((value, i) => `<div class="metric-point"><span>10:${31 + i}</span><div class="metric-track"><i class="${value >= limit * .95 ? 'is-hot' : ''}" style="width:${Math.min(100, value / limit * 100)}%"></i></div><b>${value}Mi</b></div>`).join('')}</div><p>${run.fixed ? 'Burst replay stays below the updated 1Gi limit.' : 'Working set reaches the 512Mi limit at 10:34, followed by a restart.'}</p></div>`;
+					} else {
+						const healthy = run.fixed ? (s.id === 'ecs-health-check' ? '2 / 2' : '3 / 3') : (s.id === 'ecs-health-check' ? '0 / 2' : '0 / 3');
+						panel = `<div class="metric-summary"><div class="metric-title">${s.id === 'ecs-health-check' ? 'Healthy ECS tasks' : 'Available API pods'}<span>SIMULATED STATE</span></div><div class="metric-number">${healthy}<small>healthy / desired</small></div><p>${run.fixed ? 'All desired tasks are healthy after the simulated rollout.' : 'No healthy replicas are currently serving requests.'}</p><button class="text-button" data-command="${esc(s.id === 'ecs-health-check' ? 'aws ecs describe-services' : 'kubectl get deployments')}">Inspect service status ↗</button></div>`;
+					}
+				}
+				if (evidenceTab === 'Configuration') panel = `<div class="config-lines"><div><span>01</span><code>service: ${s.id === 'ecs-health-check' ? 'orders-api' : s.id === 'resource-exhaustion' ? 'order-worker' : 'api'}</code></div><div><span>02</span><code>${s.id === 'k8s-crashloop' ? `APP_MODE: ${run.fixed ? 'production' : 'prodution'}` : s.id === 'ecs-health-check' ? `healthCheckPath: ${run.fixed ? '/healthz' : '/health'}` : `memory: ${run.fixed ? '768Mi / 1Gi' : '256Mi / 512Mi'}`}</code></div><div><span>03</span><code>lastUpdated: ${run.fixed ? 'now (simulated)' : '2026-12-12T18:42:16Z'}</code></div></div><p class="panel-caption">Read-only view · Simulated configuration</p>`;
+				app.innerHTML = shell(`<main class="workspace"><div class="workspace-heading"><button class="back-link" data-action="home">← Catalogue</button><div class="crumb">${s.category} <span>/</span> ${s.title}</div><div class="workspace-status"><i class="${run.fixed ? 'green' : ''}"></i>${run.fixed ? 'RECOVERED' : 'INCIDENT ACTIVE'}</div></div><div class="work-grid"><aside class="mission-panel"><div class="panel-label">CHALLENGE 0${scenarios.indexOf(s) + 1}</div><h1>${s.title}</h1><p class="mission-desc">${s.description}</p><div class="mission-rule"></div><h2>Mission objectives</h2><ol>${s.mission.map((m, i) => `<li class="${i === 2 && run.verified ? 'objective-done' : ''}"><span>${i + 1}</span>${m}</li>`).join('')}</ol><div class="mission-rule"></div><h2>Competencies</h2><div class="competency-tags">${s.competencies.map(c => `<span>${c}</span>`).join('')}</div><div class="hint-box"><div><b>Need a nudge?</b><span>${run.hints} of ${s.hint.length} used</span></div>${run.hints ? `<p>${s.hint[Math.min(run.hints - 1, s.hint.length - 1)]}</p>` : ''}<button class="text-button" data-action="hint" ${run.hints >= s.hint.length ? 'disabled' : ''}>Reveal ${run.hints ? 'next ' : ''}hint <span>↗</span></button></div><div class="sim-disclaimer"><span>◎</span> Simulated environment<br><small>Commands run against deterministic sample data. No cloud resources are touched.</small></div></aside>
+				<section class="terminal-column"><div class="terminal-panel"><div class="terminal-top"><div><span class="terminal-icon">${icon('terminal')}</span><b>Terminal</b><span class="terminal-context">${s.platform} / production</span></div><button class="icon-button" data-action="clear" title="Clear terminal">Clear</button></div><div class="terminal-screen" id="terminal-screen"><div class="terminal-welcome"><span class="terminal-prompt">●</span> Forge simulated shell <span class="version-tag">v0.1</span><p>Environment ready. Type <code>help</code> or choose a suggested command to begin.</p></div>${run.commands.length ? run.commands.map((c, i) => `<div class="terminal-entry"><div class="command-line"><span>$</span> ${esc(c)}</div><pre>${esc(run.outputs[i] || '')}</pre></div>`).join('') : ''}<div id="terminal-end"></div></div><form class="command-form" id="command-form"><span class="prompt-mark">$</span><input id="command-input" autocomplete="off" spellcheck="false" placeholder="Enter a simulated command…" aria-label="Simulated terminal command" /><button type="submit" aria-label="Run command">Run ↵</button></form><div class="suggestions"><span>TRY</span>${s.commands.slice(0, 4).map(c => `<button data-command="${esc(c)}">${esc(c)}</button>`).join('')}</div></div><div class="command-history"><div class="history-head"><b>Command history</b><span>${run.commands.length} EXECUTED</span></div>${history}</div><div class="remediation-panel"><div class="remed-head"><div><span class="eyebrow">CHANGE CONTROL</span><h2>Diagnosis &amp; remediation</h2></div><span class="step-badge">${run.fixed ? '02 / 02' : '01 / 02'}</span></div><form id="investigation-form"><label class="field-label" for="diagnosis">Suspected root cause</label><select id="diagnosis" required><option value="">Choose the most likely cause…</option>${s.diagnosisOptions.map(v => `<option ${submitted?.diagnosis === v ? 'selected' : ''}>${v}</option>`).join('')}</select><label class="field-label">Supporting evidence <span>Select at least two observations</span></label><div class="check-options">${s.evidenceOptions.map((v, i) => `<label><input type="checkbox" name="evidence" value="${esc(v)}" ${submitted?.evidence.includes(v) ? 'checked' : ''}><span>${v}</span></label>`).join('')}</div><label class="field-label" for="remediation">Proposed remediation</label><select id="remediation" required><option value="">Choose a corrective action…</option>${s.remediationOptions.map(v => `<option ${submitted?.remediation === v ? 'selected' : ''}>${v}</option>`).join('')}</select><label class="field-label" for="explanation">Technical explanation <span>What connects the evidence to the failure?</span></label><textarea id="explanation" rows="3" placeholder="Describe the failure mechanism and why this fix addresses it…" required>${esc(submitted?.explanation || '')}</textarea><div class="form-actions"><button class="button primary" type="submit">${run.fixed ? 'Update submission' : 'Submit diagnosis'} ${icon('arrow')}</button><span id="form-feedback" aria-live="polite"></span></div></form>${run.fixed ? `<div class="fix-banner"><span class="fix-check">${icon('check')}</span><div><b>Simulated fix applied</b><p>${s.fix}</p></div></div>` : ''}<button class="reset-link" data-action="reset">${icon('reset')} Reset environment</button></div></section>
+				<aside class="evidence-panel"><div class="evidence-head"><div><span class="eyebrow">INVESTIGATION</span><h2>Evidence</h2></div><span class="evidence-count">${run.commands.length} <small>signals</small></span></div><div class="evidence-tabs" role="tablist">${tabs.map(t => `<button role="tab" aria-selected="${evidenceTab === t}" class="${evidenceTab === t ? 'active' : ''}" data-tab="${t}">${t}</button>`).join('')}</div><div class="evidence-content">${panel}</div><div class="evidence-objectives"><span class="eyebrow">RECOVERY CHECK</span><div class="recovery-status ${run.verified ? 'passed' : ''}"><i></i>${run.verified ? 'Recovery verified' : 'Awaiting verification'}</div><p>${run.verified ? 'The simulated workload is healthy. Submit your final assessment when ready.' : 'Apply a supported fix, then run a health command to prove the service recovered.'}</p><button class="button finish-button" ${run.verified ? '' : 'disabled'} data-action="report">Complete assessment ${icon('arrow')}</button></div></aside></div></main>`);
+				app.querySelectorAll<HTMLElement>('[data-action="home"]').forEach(el => el.onclick = e => { e.preventDefault(); home(); });
+				app.querySelectorAll<HTMLElement>('[data-tab]').forEach(el => el.onclick = () => { evidenceTab = el.dataset.tab!; workspace(); });
+				app.querySelectorAll<HTMLElement>('[data-command]').forEach(el => el.onclick = () => { command(el.dataset.command!); });
+				app.querySelector('#command-form')?.addEventListener('submit', e => { e.preventDefault(); const input = app.querySelector<HTMLInputElement>('#command-input')!; command(input.value); });
+				app.querySelector<HTMLFormElement>('#investigation-form')?.addEventListener('input', e => {
+					const form = e.currentTarget as HTMLFormElement;
+					submitted = {
+						diagnosis: form.querySelector<HTMLSelectElement>('#diagnosis')?.value || '',
+						evidence: [...form.querySelectorAll<HTMLInputElement>('input[name="evidence"]:checked')].map(x => x.value),
+						remediation: form.querySelector<HTMLSelectElement>('#remediation')?.value || '',
+						explanation: form.querySelector<HTMLTextAreaElement>('#explanation')?.value || '',
+					};
+				});
+				app.querySelector('[data-action="clear"]')?.addEventListener('click', () => { run.commands = []; run.output = ''; workspace(); });
+				app.querySelector('[data-action="hint"]')?.addEventListener('click', () => { if (run.hints < s.hint.length) run.hints++; workspace(); });
+				app.querySelector('[data-action="reset"]')?.addEventListener('click', () => { run = freshRun(); submitted = null; evidenceTab = 'Evidence'; workspace(); });
+				app.querySelector('[data-action="report"]')?.addEventListener('click', () => report());
+				app.querySelector('#investigation-form')?.addEventListener('submit', e => {
+					e.preventDefault(); const form = e.currentTarget as HTMLFormElement;
+					const diagnosis = (form.querySelector('#diagnosis') as HTMLSelectElement).value;
+					const remediation = (form.querySelector('#remediation') as HTMLSelectElement).value;
+					const evidence = [...form.querySelectorAll<HTMLInputElement>('input[name="evidence"]:checked')].map(x => x.value);
+					const explanation = (form.querySelector('#explanation') as HTMLTextAreaElement).value;
+					const feedback = app.querySelector<HTMLElement>('#form-feedback')!;
+					if (evidence.length < 2) { feedback.textContent = 'Select at least two evidence points.'; feedback.className = 'feedback-error'; return; }
+					if (explanation.trim().length < 35) { feedback.textContent = 'Add a technical explanation (at least 35 characters).'; feedback.className = 'feedback-error'; return; }
+					submitted = { diagnosis, evidence, remediation, explanation };
+					const scored = evaluate(s, run, { diagnosis, evidence, remediation, explanation });
+					if (!scored.diagnosis || !scored.remediation) { feedback.textContent = 'Diagnosis or remediation does not match the incident. Review your evidence and try again.'; feedback.className = 'feedback-error'; return; }
+					if (!run.fixed) { run.fixed = true; workspace(); const msg = app.querySelector<HTMLElement>('#form-feedback'); if (msg) { msg.textContent = 'Diagnosis accepted. Fix applied to the simulated environment.'; msg.className = 'feedback-success'; } }
+				});
+			}
+			function command(raw: string) {
+				if (!active) return;
+				if (raw.trim().toLowerCase() === 'clear') { run.commands = []; run.outputs = []; run.output = ''; workspace(); return; }
+				if (raw.trim().toLowerCase() === 'hint') { if (run.hints < active.hint.length) run.hints++; workspace(); return; }
+				run.output = runCommand(active, run, raw);
+				run.outputs.push(run.output);
+				if (run.fixed && /kubectl get pods|aws ecs describe-services|aws elbv2 describe-target-health|atlas metrics memory/i.test(raw) && (active.id !== 'resource-exhaustion' || /atlas metrics memory/i.test(raw))) run.verified = true;
+				workspace();
+			}
+			function report() {
+				if (!active || !run.verified) return;
+				const form = app.querySelector<HTMLFormElement>('#investigation-form');
+				const diagnosis = form?.querySelector<HTMLSelectElement>('#diagnosis')?.value || '';
+				const remediation = form?.querySelector<HTMLSelectElement>('#remediation')?.value || '';
+				const evidence = [...(form?.querySelectorAll<HTMLInputElement>('input[name="evidence"]:checked') || [])].map(x => x.value);
+				const explanation = form?.querySelector<HTMLTextAreaElement>('#explanation')?.value || '';
+				const result = evaluate(active, run, { diagnosis, evidence, remediation, explanation });
+				run.completed = true; run.score = result.score;
+				const old = progress[active.id] || { completed: false, score: 0, attempts: 0 };
+				progress[active.id] = { completed: true, score: Math.max(old.score, result.score), attempts: old.attempts + 1 }; persist();
+				view = 'report';
+				app.innerHTML = shell(`<main class="report-shell"><button class="back-link" data-action="home">← Back to Forge</button><div class="report-card"><div class="report-kicker"><span class="green-dot"></span> SIMULATED ASSESSMENT REPORT <span>·</span> ${active.category}</div><div class="report-title"><div><h1>Incident resolved.</h1><p>${active.title}</p></div><div class="score-ring"><strong>${result.score}</strong><span>/ 100</span></div></div><div class="report-callout"><span>${icon('check')}</span><div><b>${result.score >= 80 ? 'Strong incident response' : result.score >= 60 ? 'Recovery verified' : 'Incident recovered with gaps'}</b><p>${active.rootCause} ${active.fix}</p></div></div><div class="assessment-grid"><div class="assessment-checks"><h2>Assessment breakdown</h2>${[['Diagnosis accuracy', result.diagnosis, 'Correct root cause selected'], ['Evidence quality', result.evidenceScore >= 50, `${result.evidenceCount} relevant evidence point${result.evidenceCount === 1 ? '' : 's'} selected`], ['Remediation quality', result.remediation, 'Appropriate corrective action'], ['Recovery verification', result.verification, 'Healthy state confirmed in terminal'], ['Technical explanation', result.explanation, result.explanation ? 'Clear causal explanation provided' : 'Explanation needs more detail']].map(([name, ok, detail]) => `<div class="assessment-row"><span class="assessment-icon ${ok ? 'ok' : ''}">${ok ? icon('check') : '!'}</span><div><b>${name}</b><small>${detail}</small></div><strong>${ok ? 'PASS' : 'REVIEW'}</strong></div>`).join('')}<div class="assessment-row"><span class="assessment-icon">↘</span><div><b>Hints used</b><small>${run.hints} hint${run.hints === 1 ? '' : 's'} · 5 points deducted per hint</small></div><strong>${run.hints}</strong></div></div><aside class="report-aside"><h2>What you demonstrated</h2><ul>${active.competencies.map(c => `<li>${icon('check')} ${c}</li>`).join('')}</ul><div class="improvement"><b>Keep building</b><p>${result.score === 100 ? 'Excellent evidence discipline. Try another incident to broaden your operational experience.' : 'Collect two or more directly relevant signals and explain how the failure mechanism leads to the observed symptoms.'}</p></div><div class="report-facts"><span>Attempt</span><b>${progress[active.id].attempts}</b><span>Environment</span><b>Deterministic simulation</b></div></aside></div><div class="report-actions"><button class="button primary" data-action="retry">Retry scenario ${icon('reset')}</button><button class="button secondary" data-action="home">Explore other challenges ${icon('arrow')}</button></div><p class="report-disclaimer">This is a simulated learning assessment. It is not a professional certification or assessment of real production experience.</p></div></main>`);
+				app.querySelectorAll<HTMLElement>('[data-action="home"]').forEach(el => el.onclick = () => home());
+				app.querySelector('[data-action="retry"]')?.addEventListener('click', () => start(active!.id));
+			}
+			home();
+			const initialScenario = new URLSearchParams(location.search).get('scenario') as ScenarioId | null;
+			if (initialScenario && scenarios.some(s => s.id === initialScenario)) start(initialScenario);
+		</script>
+	</body>
+</html>

@@ -1,0 +1,110 @@
+export type ScenarioId = 'k8s-crashloop' | 'ecs-health-check' | 'resource-exhaustion';
+export type Scenario = {
+	id: ScenarioId;
+	title: string;
+	category: string;
+	platform: string;
+	level: string;
+	minutes: number;
+	description: string;
+	competencies: string[];
+	mission: string[];
+	hint: string[];
+	rootCause: string;
+	fix: string;
+	diagnosisOptions: string[];
+	evidenceOptions: string[];
+	remediationOptions: string[];
+	commands: string[];
+};
+
+export const scenarios: Scenario[] = [
+	{
+		id: 'k8s-crashloop', title: 'The service that keeps restarting', category: 'Kubernetes', platform: 'Amazon EKS', level: 'Intermediate', minutes: 20,
+		description: 'A production API is returning errors. Its pods enter CrashLoopBackOff shortly after each restart.',
+		competencies: ['Pod lifecycle', 'Configuration debugging', 'Deployment recovery'],
+		mission: ['Find why the api pod exits after startup', 'Use evidence to support your diagnosis', 'Correct the workload and verify service recovery'],
+		hint: ['Start with kubectl describe pod to inspect container state and injected environment.', 'The process exits before it can bind its port. Compare the required environment variable with the deployment configuration.'],
+		rootCause: 'The deployment injects APP_MODE=prodution. The application rejects this invalid value and exits with code 1.',
+		fix: 'Correct APP_MODE to production and roll out the deployment.',
+		diagnosisOptions: ['Invalid application configuration (APP_MODE typo)', 'Container image cannot be pulled', 'Node is out of disk space', 'Service selector does not match the pods'],
+		evidenceOptions: ['Container exits with code 1 after startup validation', 'APP_MODE is set to prodution in the pod environment', 'Image pull succeeds and the container starts', 'Pod is scheduled on a Ready node', 'Service selector targets the api pods'],
+		remediationOptions: ['Correct APP_MODE to production and restart the rollout', 'Increase node disk capacity', 'Change the service selector to app=web', 'Use imagePullPolicy: Always'],
+		commands: ['kubectl get pods', 'kubectl describe pod', 'kubectl logs', 'kubectl get events', 'kubectl get deployments', 'kubectl get services', 'kubectl get nodes'],
+	},
+	{
+		id: 'ecs-health-check', title: 'A deployment that never turns green', category: 'Amazon ECS', platform: 'Amazon ECS · Fargate', level: 'Advanced', minutes: 25,
+		description: 'A release is stuck in deployment. New tasks start, then stop before the service can reach its healthy count.',
+		competencies: ['ECS service operations', 'Container health checks', 'Deployment diagnosis'],
+		mission: ['Inspect service deployment events and stopped tasks', 'Find why healthy tasks fail the target health check', 'Update the check and confirm steady state'],
+		hint: ['Compare the target group health check path with the route exposed by the container.', 'The application listens on port 8080 and serves /healthz. The configured path is different.'],
+		rootCause: 'The task definition health check probes /health on port 8080, but the application serves /healthz. Tasks are marked unhealthy and replaced.',
+		fix: 'Set the container health check path to /healthz and deploy the new task definition.',
+		diagnosisOptions: ['Health check probes the wrong path (/health instead of /healthz)', 'Tasks have insufficient CPU', 'Execution role cannot pull the image', 'Service has no subnets'],
+		evidenceOptions: ['Target health reports 404 for GET /health', 'Container logs show the app listening on :8080', 'Stopped reason is essential container failed health checks', 'Image pull completed successfully', 'Tasks entered RUNNING before being replaced'],
+		remediationOptions: ['Change the health check path to /healthz and deploy', 'Double task CPU units', 'Attach a public IP to every task', 'Raise desired count from 2 to 4'],
+		commands: ['aws ecs describe-services', 'aws ecs describe-tasks', 'aws logs tail', 'aws ecs describe-deployment', 'aws elbv2 describe-target-health'],
+	},
+	{
+		id: 'resource-exhaustion', title: 'The memory ceiling', category: 'Reliability engineering', platform: 'Containers · Kubernetes', level: 'Advanced', minutes: 30,
+		description: 'An order processor fails intermittently during traffic spikes. Restarts cluster around the same time as queue growth.',
+		competencies: ['Resource sizing', 'Metrics interpretation', 'Reliability remediation'],
+		mission: ['Correlate memory, restarts, and application logs', 'Identify the resource limit causing the failure', 'Adjust resources and verify stability under replay'],
+		hint: ['Compare working set with the configured memory limit at the time of each restart.', 'The working set reaches 512Mi. The container limit is also 512Mi, and the kernel kills it.'],
+		rootCause: 'The container reaches its 512Mi memory limit during queue bursts and is OOMKilled. Its request and limit are undersized for observed working set.',
+		fix: 'Raise the memory request to 768Mi and limit to 1Gi, then replay the burst.',
+		diagnosisOptions: ['Memory limit is reached during queue bursts (OOMKilled)', 'CPU request is too high', 'Readiness probe causes restarts', 'Network packet loss exhausts file descriptors'],
+		evidenceOptions: ['Working set peaks at 508–512Mi before each restart', 'Last termination reason is OOMKilled (137)', 'Configured memory limit is 512Mi', 'CPU remains below 60% during the incident', 'Queue depth rises before the restart window'],
+		remediationOptions: ['Raise memory request to 768Mi and limit to 1Gi', 'Increase CPU limit to 4 cores', 'Disable the readiness probe', 'Double the replica count without changing memory'],
+		commands: ['atlas metrics cpu', 'atlas metrics memory', 'kubectl describe pod', 'kubectl logs', 'kubectl get events', 'kubectl get deployments'],
+	},
+];
+
+export type Run = { fixed: boolean; verified: boolean; commands: string[]; outputs: string[]; output: string; hints: number; completed: boolean; score?: number };
+export function freshRun(): Run { return { fixed: false, verified: false, commands: [], outputs: [], output: '', hints: 0, completed: false }; }
+
+export function runCommand(s: Scenario, run: Run, raw: string): string {
+	const cmd = raw.trim().toLowerCase().replace(/\s+/g, ' ');
+	if (!cmd) return 'Enter a command to inspect the simulated environment.';
+	const fixed = run.fixed;
+	const out = (value: string) => { run.commands.push(raw.trim()); return value; };
+	if (s.id === 'k8s-crashloop') {
+		if (/^kubectl get pods/.test(cmd)) return out(fixed ? `NAME                  READY   STATUS    RESTARTS   AGE\napi-7d8f9c6b4-x2p4k   1/1     Running   0          4m` : `NAME                  READY   STATUS             RESTARTS   AGE\napi-7d8f9c6b4-x2p4k   0/1     CrashLoopBackOff   6          12m`);
+		if (/^kubectl describe pod/.test(cmd)) return out(`Name:             api-7d8f9c6b4-x2p4k\nNamespace:        production\nNode:             ip-10-0-18-42/10.0.18.42\nStatus:           ${fixed ? 'Running' : 'Running (container restarting)'}\nContainers:\n  api:\n    Image:          123456789012.dkr.ecr.us-east-1.amazonaws.com/orders-api:v2.8.1\n    State:          ${fixed ? 'Running' : 'Waiting: CrashLoopBackOff'}\n    Last State:     ${fixed ? 'Terminated: Completed' : 'Terminated: Error (exit code 1)'}\n    Restart Count:  ${fixed ? 0 : 6}\n    Environment:\n      APP_MODE:     ${fixed ? 'production' : 'prodution'}\nEvents:           ${fixed ? 'Started container api; readiness probe succeeded' : 'Back-off restarting failed container api'}`);
+		if (/^kubectl logs/.test(cmd)) return out(fixed ? `2026-12-13T10:42:02Z INFO  configuration validated mode=production\n2026-12-13T10:42:02Z INFO  listening addr=:8080\n2026-12-13T10:42:08Z INFO  readiness check passed` : `2026-12-13T10:34:11Z INFO  loading application configuration\n2026-12-13T10:34:11Z ERROR invalid APP_MODE "prodution": expected development, staging, production\n2026-12-13T10:34:11Z FATAL startup validation failed\nprocess exited with code 1`);
+		if (/^kubectl get events/.test(cmd)) return out(fixed ? `LAST SEEN   TYPE     REASON      OBJECT                 MESSAGE\n2m         Normal   Started     pod/api-7d8f9c6b4-x2p4k   Started container api\n90s        Normal   Ready       pod/api-7d8f9c6b4-x2p4k   Readiness probe succeeded` : `LAST SEEN   TYPE      REASON     OBJECT                  MESSAGE\n34s        Warning   BackOff    pod/api-7d8f9c6b4-x2p4k   Back-off restarting failed container api\n3m         Normal    Pulled     pod/api-7d8f9c6b4-x2p4k   Successfully pulled image`);
+		if (/^kubectl get deployments/.test(cmd)) return out(`NAME   READY   UP-TO-DATE   AVAILABLE   AGE\napi    ${fixed ? '3/3' : '0/3'}     3            ${fixed ? '3' : '0'}           18d`);
+		if (/^kubectl get services/.test(cmd)) return out(`NAME         TYPE        CLUSTER-IP     PORT(S)    SELECTOR\norders-api   ClusterIP   10.100.32.14   8080/TCP   app=api`);
+		if (/^kubectl get nodes/.test(cmd)) return out(`NAME           STATUS   ROLES    AGE   VERSION\nip-10-0-18-42  Ready    <none>   8d    v1.31.4\nip-10-0-22-17  Ready    <none>   8d    v1.31.4`);
+	}
+	if (s.id === 'ecs-health-check') {
+		if (/^aws ecs describe-services/.test(cmd)) return out(fixed ? `SERVICE: orders-api  STATUS: ACTIVE  DESIRED: 2  RUNNING: 2  PENDING: 0\nDEPLOYMENT: PRIMARY  rolloutState=COMPLETED  taskDefinition=orders-api:43` : `SERVICE: orders-api  STATUS: ACTIVE  DESIRED: 2  RUNNING: 1  PENDING: 0\nDEPLOYMENT: PRIMARY  rolloutState=IN_PROGRESS  taskDefinition=orders-api:42\nEVENT: service reached steady state\nEVENT: (service orders-api) (task 9c21...) failed ELB health checks; stopping`);
+		if (/^aws ecs describe-tasks/.test(cmd)) return out(fixed ? `TASK 3f81...  lastStatus=RUNNING  healthStatus=HEALTHY\ncontainer orders-api  exitCode=-  health=HEALTHY` : `TASK 9c21...  lastStatus=STOPPED  stoppedReason="Essential container in task exited"\ncontainer orders-api  exitCode=0  health=UNHEALTHY\nhealth check: curl -f http://localhost:8080/health`);
+		if (/^aws logs tail/.test(cmd)) return out(`2026-12-13T10:16:04Z INFO  server listening on :8080\n2026-12-13T10:16:05Z INFO  GET /healthz 200 1ms\n2026-12-13T10:16:10Z INFO  GET /healthz 200 1ms`);
+		if (/^aws ecs describe-deployment/.test(cmd)) return out(fixed ? `deploymentId=ecs-svc/9134  rolloutState=COMPLETED\n2/2 tasks healthy; circuit breaker reset` : `deploymentId=ecs-svc/9134  rolloutState=IN_PROGRESS\nfailedTasks=7  circuitBreaker=ENABLED  rollback=ARMED`);
+		if (/^aws elbv2 describe-target-health/.test(cmd)) return out(fixed ? `i-0d91:8080  healthy  "Health checks passed"\ni-0c43:8080  healthy  "Health checks passed"` : `10.0.12.41:8080  unhealthy  "Health checks failed with these codes: [404]"\n10.0.22.18:8080  unhealthy  "Health checks failed with these codes: [404]"\nConfigured: GET /health:8080 (matcher 200)`);
+	}
+	if (s.id === 'resource-exhaustion') {
+		if (/^atlas metrics cpu/.test(cmd)) return out(`TIME       CPU USAGE   CPU LIMIT\n10:31      31%         1000m\n10:32      48%         1000m\n10:33      57%         1000m\n10:34      42%         1000m`);
+		if (/^atlas metrics memory/.test(cmd)) return out(fixed ? `TIME       WORKING SET   REQUEST   LIMIT\n10:31      612Mi         768Mi     1Gi\n10:32      744Mi         768Mi     1Gi\n10:33      801Mi         768Mi     1Gi\n10:34      680Mi         768Mi     1Gi\nREPLAY: no limit breach` : `TIME       WORKING SET   REQUEST   LIMIT\n10:31      402Mi         256Mi     512Mi\n10:32      486Mi         256Mi     512Mi\n10:33      508Mi         256Mi     512Mi\n10:34      512Mi         256Mi     512Mi  ← limit reached\n10:34:12   container restart detected`);
+		if (/^kubectl describe pod/.test(cmd)) return out(`Name: order-worker-6c7b9f8d9f-k4m2q\nNamespace: production\nContainers:\n  order-worker:\n    Requests:  cpu=250m  memory=${fixed ? '768Mi' : '256Mi'}\n    Limits:    cpu=1  memory=${fixed ? '1Gi' : '512Mi'}\n    Last State: ${fixed ? 'Running' : 'Terminated: OOMKilled (exit code 137)'}\n    Restart Count: ${fixed ? 0 : 12}`);
+		if (/^kubectl logs/.test(cmd)) return out(`2026-12-13T10:34:09Z INFO  processing batch size=500 queue_depth=4821\n2026-12-13T10:34:11Z WARN  heap usage 96%\n${fixed ? '2026-12-13T10:34:13Z INFO  batch completed; memory returned to 680Mi' : '2026-12-13T10:34:12Z FATAL process killed by kernel (OOM)'}`);
+		if (/^kubectl get events/.test(cmd)) return out(fixed ? `LAST SEEN   TYPE     REASON   OBJECT            MESSAGE\n2m         Normal   Started  pod/order-worker   Started container order-worker` : `LAST SEEN   TYPE      REASON     OBJECT            MESSAGE\n18s        Warning   OOMKilling pod/order-worker   Container order-worker exceeded memory limit\n18s        Normal    Killing    pod/order-worker   Stopping container order-worker`);
+		if (/^kubectl get deployments/.test(cmd)) return out(`NAME           READY   UP-TO-DATE   AVAILABLE\norder-worker   ${fixed ? '3/3' : '2/3'}     3            ${fixed ? '3' : '2'}`);
+	}
+	if (cmd === 'help' || cmd === 'atlas help') return out(`Available commands for ${s.platform}:\n${s.commands.map(c => `  ${c}`).join('\n')}\nhelp  clear  hint`);
+	return out(`Command not available in this simulated environment. Try "help" to see supported commands.\nNo host commands are executed.`);
+}
+
+export type Submission = { diagnosis: string; evidence: string[]; remediation: string; explanation: string };
+export function evaluate(s: Scenario, run: Run, submission: Submission) {
+	const diagnosis = submission.diagnosis === s.diagnosisOptions[0];
+	const evidence = submission.evidence.filter(x => s.evidenceOptions.slice(0, 3).includes(x)).length;
+	const evidenceScore = Math.min(100, Math.round(evidence / 2 * 100));
+	const remediation = submission.remediation === s.remediationOptions[0];
+	const explanation = submission.explanation.trim().length >= 35;
+	const verification = run.verified;
+	const raw = Math.round((diagnosis ? 25 : 0) + evidenceScore * 0.2 + (remediation ? 25 : 0) + (verification ? 20 : 0) + (explanation ? 10 : 0));
+	const score = Math.max(0, raw - run.hints * 5);
+	return { diagnosis, evidenceScore, remediation, explanation, verification, score, evidenceCount: evidence };
+}
