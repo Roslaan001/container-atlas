@@ -11,9 +11,9 @@
 
 Container Atlas is a static-first Astro/Starlight engineering reference with a substantial AWS container knowledge base. It already has a 141-node competency graph, generated role paths, one curated AWS-container path, local progress storage with import/export, 13 published labs, 17 incident investigations, two self-assessed practice prompts, content trust metadata, a service chooser, pricing tools, and a separate hosted AWS sandbox broker.
 
-It is not yet an evidence-based academy. “Demonstrated” is currently a learner-selected progress state. Assessment prompts are authored criteria displayed for self-review, not evaluated submissions. Progress has no attempt history, evidence records, review workflow, or distinction between self-reported and independently checked results. Competencies link to lessons and engineering pages through page metadata, while the older competency-level `related_labs` arrays are empty. There is no Forge scenario runtime or capstone model.
+It is not yet an evidence-based academy. “Demonstrated” remains a learner-selected progress state. Assessment prompts on practice pages are authored criteria displayed for self-review, not evaluated submissions. A first low-stakes knowledge check now has typed questions, scoring, local versioned attempt summaries, and feedback, but there is no practical evaluator, human review workflow, or learner evidence record. Competencies link to lessons and engineering pages through page metadata, while the older competency-level `related_labs` arrays are empty. There is no supported Forge scenario runtime or capstone model in the audited baseline.
 
-The current architecture can support a credible first step without a database: make self-reported progress unmistakable, then add versioned local assessment attempts and deterministic checks that report their narrow scope. Practical verification of cloud state must remain learner-side (CLI/CloudShell); the accepted architecture explicitly forbids the hosted site from assuming learner AWS credentials.
+The current architecture can support the next steps without a database: keep self-reported progress unmistakable, extend the low-stakes knowledge-check foundation, and add deterministic local practical validators that report their narrow scope. Practical verification of cloud state must remain learner-side (CLI/CloudShell); the accepted architecture explicitly forbids the hosted site from assuming learner AWS credentials.
 
 ## 1. Current architecture
 
@@ -38,7 +38,7 @@ Counts below were read from the current checkout, not inferred from older audit 
 - 141 competencies across 16 domains.
 - One curated learning path; generated role paths remain separate discovery views.
 - 13 published lab pages and 17 incident pages.
-- Two typed assessment blocks, both `evaluation: self-assessed`.
+- Two typed practice assessment blocks, both `evaluation: self-assessed`, plus one five-question ECS IAM knowledge assessment mapped to two existing competencies.
 - Zero competency YAML entries with nonempty `related_labs`; content pages instead carry canonical competency references.
 - Four local progress states (`not-started`, `learning`, `practised`, `demonstrated`); the last state is not machine-verified.
 - Search, service selection, cost estimation, browser-local progress, progress import/export, content freshness checks, link checks, and download archives are implemented.
@@ -52,7 +52,7 @@ Counts below were read from the current checkout, not inferred from older audit 
 | Competency graph | Implemented | IDs, outcomes, prerequisites, 16 domains, lesson references and graph tests exist. Cross-layer relationships are partial; competency `related_labs` metadata is empty and should not be duplicated if page metadata remains canonical. |
 | Learning paths | Partial | One explicit curated path plus generated role/service views. No complete set of role-specific, multi-level curated routes. |
 | Progress | Implemented, self-reported | LocalStorage and portable backup preserve existing states. “Demonstrated” is not evidence-backed and must not be represented as verified. |
-| Assessments | Partial | Two structured prompts and criteria render on practice pages. There is no question engine, scoring, attempt history, assessment version record, feedback model, or practical evaluator. |
+| Assessments | Partial | Practice prompts remain self-assessed. The ECS IAM knowledge check now supports multiple-choice/multiple-select scoring, a pass threshold, versioned local attempt summaries, answer explanations and remediation links. Short answers, scenario investigation, practical execution and human review are not evaluated. |
 | Labs | Implemented, AWS-heavy | Safety schema captures duration, costs, permissions, resources and cleanup. Local Docker/Kubernetes progression and systematic competency-to-lab links are missing. No lab is launched automatically. |
 | Incident investigations | Implemented, bounded interaction | Evidence reveals and a choice can be interacted with; no general unfamiliar-scenario environment, persisted evidence, multi-path evaluation, or resettable scenario runtime. |
 | Capstones / Forge | Missing | No capstone entity or scenario simulation runtime. Begin with deterministic local exercises and schema-backed static scenarios. |
@@ -67,9 +67,9 @@ The current schema is a sound base and should be extended additively:
 - Competency YAML already stores `id`, `outcome`, domain, level, roles and `requires`, with optional lesson/path/lab/criteria fields.
 - Document frontmatter `atlas.competencies` is the canonical content-to-competency link. Derive associated lessons, labs, practices and incidents from it; avoid maintaining parallel lists unless a real use case requires them.
 - Curated path YAML already has audience, objective, domain scope, prerequisites, ordered milestones, page references and success criteria.
-- Practice assessment metadata supports `knowledge-check`, `scenario`, and `practical` modes, but currently records only objective, task, acceptance criteria, evidence kind and a self-assessed evaluation label.
+- Practice assessment metadata supports `knowledge-check`, `scenario`, and `practical` prompts, but those page-embedded rubrics remain self-assessed. The separate knowledge assessment collection adds an integer version, prerequisites, competency references, questions, options, correct-option IDs, explanations and remediation pages.
 - Progress storage uses `atlas.progress.v1` with one state per competency. Any additional activity/attempt record must migrate compatibly and retain v1 exports/imports.
-- No learner evidence model exists. If added locally, define private-by-default records, size/type limits, redaction guidance, versioned assessment IDs, attempt timestamps, result scope, and explicit deletion/export. Do not upload evidence or make profiles public by default.
+- Knowledge attempt summaries use the separate `atlas.assessment-attempts.v1` local key, retain assessment ID/version, time, score and pass result, and are capped at 100 records. They do not retain answers and never modify competency progress. No practical learner evidence model exists. If added locally, define private-by-default records, size/type limits, redaction guidance, versioned activity IDs, attempt timestamps, result scope, and explicit deletion/export. Do not upload evidence or make profiles public by default.
 
 ## 5. Security and privacy assessment
 
@@ -97,16 +97,16 @@ The sandbox broker test suite passed 19/19. These checks do not prove AWS lab ex
 
 | Model | Proposed fields | Compatibility / boundary |
 |---|---|---|
-| Assessment definition | Stable ID/version, mode, difficulty, prerequisites, competency IDs, task/question material, scoring rubric, pass threshold, feedback/remediation, evidence requirements. | Reuse existing practice content first; add a separate collection only when real structured questions require it. Keep authored rubric separate from a learner result. |
-| Attempt result | Assessment ID/version, attempt time, answers or evidence references, score, evaluated criteria, feedback, evaluation method and result scope. | Store locally in a new versioned key; migrate existing competency-state map without changing IDs. Local results remain editable and are not externally verified. |
+| Assessment definition | Stable ID/version, mode, difficulty, prerequisites, competency IDs, task/question material, scoring rubric, pass threshold, feedback/remediation, evidence requirements. | A YAML knowledge collection now covers multiple-choice and multiple-select questions. Extend only when real scenario/practical workflows are ready; keep authored rubric separate from a learner result. |
+| Attempt result | Assessment ID/version, attempt time, score, pass result and result scope; richer practical evaluations may add criterion results and evidence references. | The first knowledge result stores a bounded local summary in a separate versioned key. Local results remain editable and are not externally verified. |
 | Competency evidence | Evidence type, safe reference/summary, linked activity and criterion, self-reported vs machine-checked vs human-reviewed provenance. | No upload or public sharing in first phase. Never label local self-report or local score as independent verification. |
 | Activity relationships | Derive competency links from canonical `atlas.competencies`; validate published path/lab/incident links and assessment references. | Preserve old `related_*` fields during migration; do not erase authored progress or create duplicate competency IDs. |
 
 ## 8. Dependencies and implementation order
 
-1. Clarify self-reported progress language while preserving the four stored states and v1 import/export.
-2. Add a versioned local attempt store and one bounded knowledge assessment with randomized question ordering and feedback. It must affect assessment history only, not practical competency verification.
-3. Define practical assessment contracts and evidence handling; start with local files/configuration and read-only validators, never hosted code execution.
+1. **Completed:** clarify self-reported progress while preserving the four stored states and v1 import/export.
+2. **Completed foundation:** add a versioned local attempt store and a bounded ECS IAM knowledge assessment. It changes assessment history only, not practical competency progress.
+3. **Next:** define practical assessment contracts and evidence handling; start with local files/configuration and read-only validators, never hosted code execution.
 4. Add competency-to-activity graph checks using document frontmatter as canonical links; do not require every competency to have a lab before content coverage exists.
 5. Build one local Docker exercise and one integrated capstone/scenario using existing lessons and competency IDs.
 6. Expand curated paths only after their steps have actual content and activities. Defer Forge orchestration, public portfolios, accounts, and cloud sandbox expansion.
@@ -117,7 +117,7 @@ The sandbox broker test suite passed 19/19. These checks do not prove AWS lab ex
 | Priority | Work | Complexity | Key trade-off / risk |
 |---|---|---|---|
 | P0 | Self-reported vs independently checked progress labels; preserve old data | Small | Labels alone are not an assessment system; keep that limit explicit. |
-| P0 | Versioned assessment attempts and feedback for a narrow knowledge check | Medium | Client data is inspectable/editable; label as learning feedback, not certification. |
+| P0 | Extend the initial knowledge assessment to more concepts and question variants | Medium | Client data is inspectable/editable; label as learning feedback, not certification. |
 | P0/P1 | Practical evidence contract and a local validator for a real exercise | Medium | Local validation cannot prove AWS deployment or identity of the submitter. |
 | P1 | Connect a local Docker exercise and one capstone to existing competencies | Medium/Large | Require reproducibility, reset/cleanup and version context before publication. |
 | P1 | Expand curated ECS/EKS pathways and cross-layer graph validation | Large | Authoring/review load; avoid duplicating explanations and current role paths. |
@@ -133,6 +133,10 @@ The sandbox broker test suite passed 19/19. These checks do not prove AWS lab ex
 - The existing 141 competencies are numerous enough; curriculum work should fill verified gaps and reuse IDs rather than proliferate near-duplicates.
 - AWS content and pricing drift quickly. Existing stale-page checks help prioritize review but do not establish a page's correctness.
 - Deployment URL availability was confirmed, but live UI and accessibility checks remain outstanding because browser access was unavailable.
+
+## Follow-up implementation
+
+The first P0 follow-up adds an ECS task/execution-role knowledge check at `/assessments/`. It has five questions, including a multiple-select scenario, an 80% pass threshold, versioned browser-local attempt history, immediate explanations and links back to lessons. A pass is explicitly a knowledge result: it does not change the competency state or verify practical ability. See [the assessment model and limits](../assessments/knowledge-assessments.md).
 
 ## Audit conclusion
 

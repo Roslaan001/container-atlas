@@ -1,0 +1,93 @@
+version: 1
+title: ECS task and execution roles
+description: Check how ECS uses task execution roles and application task roles when pulling images, writing logs, and calling AWS APIs.
+category: knowledge
+difficulty: beginner
+duration_minutes: 8
+passing_score: 80
+prerequisites:
+  - ecs/security-iam
+  - ecs/concepts
+competencies:
+  - ecs.security.iam-roles
+  - ecs.concepts.task-definition
+questions:
+  - id: image-pull-role
+    type: multiple-choice
+    prompt: An ECS task starts from an image in private ECR. Which identity does ECS use to authenticate and pull that image before the application container starts?
+    options:
+      - id: task-role
+        text: The task role, because every AWS API call uses the application identity.
+      - id: execution-role
+        text: The task execution role, assumed by the ECS/Fargate agent for startup operations.
+      - id: instance-profile
+        text: The EC2 instance profile in every launch type, including Fargate.
+      - id: user
+        text: The IAM identity that registered the task definition.
+    correct_options: [execution-role]
+    explanation: The task execution role grants the ECS/Fargate agent permissions needed before and during startup, including private ECR image pulls. The application receives task-role credentials separately.
+    remediation: [ecs/security-iam]
+
+  - id: application-s3-role
+    type: multiple-choice
+    prompt: A running application must read objects from one S3 bucket. Which role should carry that application permission?
+    options:
+      - id: task-role
+        text: The task role, scoped to the required bucket actions and resources.
+      - id: execution-role
+        text: The execution role, because it starts the container.
+      - id: deployer
+        text: The IAM identity used by CI/CD to register the task definition.
+      - id: service-linked-role
+        text: The ECS service-linked role for all application permissions.
+    correct_options: [task-role]
+    explanation: The task role is the application workload identity. Grant it only the S3 actions and resources the application needs; keep deployment and startup permissions separate.
+    remediation: [ecs/security-iam]
+
+  - id: startup-failure-evidence
+    type: multiple-select
+    prompt: A new Fargate task cannot pull its private ECR image. Which two checks best target the identity used for that startup operation?
+    options:
+      - id: execution-role-trust
+        text: Confirm the execution role trust policy allows the ECS tasks service to assume it.
+      - id: ecr-permissions
+        text: Confirm the execution role has the required ECR authorization and image-pull permissions.
+      - id: task-role-s3
+        text: Add broad S3 access to the application task role.
+      - id: container-port
+        text: Change the application container port.
+    correct_options: [execution-role-trust, ecr-permissions]
+    explanation: The ECS agent assumes the execution role to pull the image. Check both its trust relationship and the required ECR actions. An application task role or container port does not fix image-pull authorization.
+    remediation: [ecs/security-iam]
+
+  - id: cloudwatch-logs-role
+    type: multiple-choice
+    prompt: ECS starts the task, but the container cannot create its CloudWatch Logs stream. The log group exists. Which role should you inspect first?
+    options:
+      - id: execution-role
+        text: The task execution role and its CloudWatch Logs permissions.
+      - id: task-role
+        text: The application task role, even if the application never calls CloudWatch Logs itself.
+      - id: ec2-instance-role
+        text: The EC2 instance role, even though this service uses Fargate.
+      - id: developer-user
+        text: The IAM user who last deployed the service.
+    correct_options: [execution-role]
+    explanation: The ECS/Fargate agent delivers container logs using the task execution role. The application task role is for AWS API calls made by the application code.
+    remediation: [ecs/security-iam]
+
+  - id: no-application-aws-calls
+    type: multiple-choice
+    prompt: A containerized HTTP service reads configuration supplied at runtime and makes no AWS API calls. What is the least-privilege task-role choice?
+    options:
+      - id: broad-task-role
+        text: Attach AdministratorAccess so future features work without another deployment.
+      - id: no-app-permissions
+        text: Give the task role no application permissions; omit it if the task definition and workload design do not require one.
+      - id: execution-as-app
+        text: Put the application permissions on the execution role instead.
+      - id: deployer-role
+        text: Reuse the CI deployment role as the task role.
+    correct_options: [no-app-permissions]
+    explanation: A workload should receive only the permissions it needs. If it makes no AWS API calls, it needs no application AWS permissions. Keep any required startup permissions on the separate execution role.
+    remediation: [ecs/security-iam, ecs/concepts]

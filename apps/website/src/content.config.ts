@@ -105,6 +105,56 @@ const labMeta = z
 		}
 	});
 
+/** Low-stakes knowledge checks are separate from self-assessed practice rubrics and competency progress. */
+const knowledgeQuestion = z
+	.object({
+		id: z.string().regex(/^[a-z0-9-]+$/),
+		type: z.enum(['multiple-choice', 'multiple-select']),
+		prompt: z.string().min(1),
+		options: z.array(z.object({ id: z.string().regex(/^[a-z0-9-]+$/), text: z.string().min(1) })).min(2),
+		correct_options: z.array(z.string().min(1)).min(1),
+		explanation: z.string().min(1),
+		remediation: z.array(reference('docs')).default([]),
+	})
+	.superRefine((q, ctx) => {
+		const optionIds = q.options.map((option) => option.id);
+		if (new Set(optionIds).size !== optionIds.length) {
+			ctx.addIssue({ code: 'custom', message: 'question option IDs must be unique' });
+		}
+		if (new Set(q.correct_options).size !== q.correct_options.length) {
+			ctx.addIssue({ code: 'custom', message: 'correct_options must not contain duplicates' });
+		}
+		if (q.correct_options.some((id) => !optionIds.includes(id))) {
+			ctx.addIssue({ code: 'custom', message: 'correct_options must reference an option in this question' });
+		}
+		if (q.type === 'multiple-choice' && q.correct_options.length !== 1) {
+			ctx.addIssue({ code: 'custom', message: 'multiple-choice questions must have exactly one correct option' });
+		}
+		if (q.type === 'multiple-select' && q.correct_options.length < 2) {
+			ctx.addIssue({ code: 'custom', message: 'multiple-select questions must have at least two correct options' });
+		}
+	});
+
+const knowledgeAssessment = z
+	.object({
+		version: z.number().int().positive(),
+		title: z.string().min(1),
+		description: z.string().min(1),
+		category: z.literal('knowledge'),
+		difficulty: z.enum(LEVELS),
+		duration_minutes: z.number().int().positive(),
+		passing_score: z.number().int().min(0).max(100),
+		prerequisites: z.array(reference('docs')).default([]),
+		competencies: z.array(reference('competencies')).min(1),
+		questions: z.array(knowledgeQuestion).min(1),
+	})
+	.superRefine((assessment, ctx) => {
+		const ids = assessment.questions.map((question) => question.id);
+		if (new Set(ids).size !== ids.length) {
+			ctx.addIssue({ code: 'custom', message: 'question IDs must be unique within an assessment' });
+		}
+	});
+
 const atlasMeta = z
 	.object({
 		type: z.enum(CONTENT_TYPES),
@@ -195,6 +245,10 @@ export const collections = {
 			/** Opt out: never shown on the site. */
 			hidden: z.boolean().default(false),
 		}),
+	}),
+	assessments: defineCollection({
+		loader: glob({ base: new URL('assessments/', CONTENT), pattern: '*.yaml' }),
+		schema: knowledgeAssessment,
 	}),
 	competencies: defineCollection({
 		loader: competencyLoader(new URL('competencies/', CONTENT)),
