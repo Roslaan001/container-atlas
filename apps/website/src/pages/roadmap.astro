@@ -111,7 +111,7 @@ const groups = DOMAINS.map((domain) => ({
 		<summary>Track your progress <span class="progress-total" aria-live="polite"></span></summary>
 		<p>
 			Mark each competency as you go. Opening a page doesn't count: a competency is about what you can <em>do</em>,
-			so you decide where you are against its outcome. Progress stays in this browser. Export a backup to carry it to
+			so you decide where you are against its outcome. These states are your self-reported progress; none is an independent assessment or verified credential. Progress stays in this browser. Export a backup to carry it to
 			another device or browser; importing merges it and keeps the more advanced state when both have the same competency.
 		</p>
 		<dl>
@@ -210,7 +210,7 @@ const groups = DOMAINS.map((domain) => ({
 		});
 		const done = Object.values(all).filter((v) => v === 'demonstrated').length;
 		const started = Object.keys(all).length;
-		if (total) total.textContent = started ? `(${done} of ${selects.length} demonstrated, ${started} started)` : '';
+		if (total) total.textContent = started ? `(${done} of ${selects.length} self-reported as demonstrated, ${started} started)` : '';
 	});
 	selects.forEach((s) =>
 		s.addEventListener('change', () => {

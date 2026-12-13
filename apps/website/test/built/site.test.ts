@@ -162,5 +162,7 @@ describe('beginner curriculum navigation and competency guidance', () => {
 		assert.ok(roadmap.includes('Docker and container fundamentals'));
 		assert.ok(roadmap.includes('Kubernetes fundamentals'));
 		assert.ok(roadmap.includes('How to demonstrate this'));
+		assert.ok(roadmap.includes('Demonstrated (self-reported)'));
+		assert.ok(roadmap.includes('none is an independent assessment or verified credential'));
 	});
 });

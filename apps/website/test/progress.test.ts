@@ -53,7 +53,8 @@ beforeEach(() => {
 describe('states', () => {
 	test('there are exactly four, in order, each with a label and a meaning', () => {
 		assert.deepEqual([...STATES], ['not-started', 'learning', 'practised', 'demonstrated']);
-		assert.deepEqual(Object.values(STATE_LABEL), ['Not started', 'Learning', 'Practised', 'Demonstrated']);
+		assert.deepEqual(Object.values(STATE_LABEL), ['Not started', 'Learning', 'Practised', 'Demonstrated (self-reported)']);
+		assert.match(STATE_MEANING.demonstrated, /not independently assessed or verified/i);
 		for (const s of STATES) assert.ok(STATE_MEANING[s].length > 10, s);
 	});
 	test('a competency nobody has touched is Not started', () => {
