@@ -16,6 +16,7 @@ export const SECTION: Record<string, string> = {
 	ecr: 'Amazon ECR',
 	fargate: 'AWS Fargate',
 	architecture: 'Architecture',
+	docker: 'Docker',
 };
 
 /** Docs section → the chooser service a lab in that section teaches. Sections not listed teach none. */

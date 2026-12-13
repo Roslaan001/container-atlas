@@ -138,6 +138,8 @@ The sandbox broker test suite passed 19/19. These checks do not prove AWS lab ex
 
 The first P0 follow-up adds an ECS task/execution-role knowledge check at `/assessments/`. It has five questions, including a multiple-select scenario, an 80% pass threshold, versioned browser-local attempt history, immediate explanations and links back to lessons. A pass is explicitly a knowledge result: it does not change the competency state or verify practical ability. See [the assessment model and limits](../assessments/knowledge-assessments.md).
 
+The next P1 increment adds a downloadable local Docker health-check investigation linked to the existing image-build and container-diagnosis competencies. It records the evidence learners should collect, keeps cleanup local, and includes label-checked cleanup and verification scripts. Content validation, unit tests, static build, internal-link checks and built-site checks pass. The local Docker daemon was unavailable during this change, so the exercise remains marked Draft and has not been represented as container-tested. An integrated capstone and practical evidence submission are still outstanding.
+
 ## Audit conclusion
 
 Keep Astro/Starlight, Markdown/MDX, YAML competencies, static hosting, browser-local progress, and the optional isolated sandbox. The next product work should close the credibility gap between learner-declared progress and demonstrated capability through clearly labelled self-report, versioned assessments, and evidence-aware practical activities. Avoid accounts, a database, public evidence uploads, and arbitrary execution until a specific learning outcome requires them and their security/operational costs are justified.
