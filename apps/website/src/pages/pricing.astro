@@ -228,7 +228,8 @@ const regionCount = regionList.length;
 	<p>
 		Prices are refreshed with <code>scripts/update-prices.mjs</code> in the repository, which reads the AWS Price List. ROSA's service
 		fees aren't in the Price List; they come from the <a href={prices.rosa.source} rel="external">ROSA pricing page</a>, checked on{' '}
-		{prices.rosa.checked_on}.
+		{prices.rosa.checked_on}. Supported ROSA Regions come from the{' '}
+		<a href={prices.rosa.regions_source} rel="external">AWS General Reference for ROSA</a>, checked on {prices.rosa.regions_checked_on}.
 	</p>
 
 	<script type="application/json" id="est-prices" set:html={JSON.stringify(prices)} />

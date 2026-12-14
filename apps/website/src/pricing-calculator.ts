@@ -36,7 +36,16 @@ export interface Region {
 
 export interface Prices {
 	priced_on: string;
-	rosa: { cluster_per_hour: number; worker_per_4_vcpu_hour: number; min_workers: number; source?: string; checked_on?: string };
+	rosa: {
+		cluster_per_hour: number;
+		worker_per_4_vcpu_hour: number;
+		min_workers: number;
+		source?: string;
+		checked_on?: string;
+		regions?: string[];
+		regions_source?: string;
+		regions_checked_on?: string;
+	};
 	regions: Record<string, Region>;
 }
 
@@ -177,6 +186,9 @@ export function estimate(platform: string, regionId: string, w: Workload, P: Pri
 			}
 			if (w.tiers.length) notes.push('Lambda bills per request and per GB-second, so its cost follows traffic: change the requests per month to see where it crosses the always-on platforms. Copies and vCPU are ignored; Lambda allocates CPU in proportion to memory.');
 		} else {
+			if (platform === 'rosa' && P.rosa.regions && !P.rosa.regions.includes(regionId)) {
+				throw new Unavailable('ROSA with hosted control planes isn’t offered in this Region.');
+			}
 			const i = r.instances[w.itype];
 			if (!i) throw new Unavailable(`${w.itype} isn’t offered in this Region. Pick another instance type.`);
 			const disk = NODE_DISK[platform];
@@ -212,7 +224,6 @@ export function estimate(platform: string, regionId: string, w: Workload, P: Pri
 				if (platform === 'rosa') {
 					add('Platform fees', 'ROSA cluster fee', `${fmt(H)} h × ${rate(P.rosa.cluster_per_hour)}/h`, H * P.rosa.cluster_per_hour);
 					add('Platform fees', 'ROSA worker fee', `${plural(n, 'node')} × ${i.vcpu / 4} × ${fmt(H)} h × ${rate(P.rosa.worker_per_4_vcpu_hour)} per 4 vCPU-h`, n * (i.vcpu / 4) * H * P.rosa.worker_per_4_vcpu_hour);
-					notes.push('ROSA isn’t offered in every AWS Region, and its fees aren’t in the AWS Price List, so this estimate can’t tell you whether it’s available here. Check the ROSA documentation for supported Regions.');
 					notes.push(`ROSA needs at least ${P.rosa.min_workers} worker nodes, and OpenShift's own components use more of each node than the 10% assumed here: check the node count.`);
 				}
 				if (platform === 'ecs-ec2') notes.push('There is no extra charge for ECS itself.');

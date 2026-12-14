@@ -129,6 +129,13 @@ describe('Platform-specific pricing calculations in us-east-1', () => {
 		assert.ok(res.lines.some((l) => l.item === 'ROSA cluster fee'));
 		assert.ok(res.lines.some((l) => l.item === 'ROSA worker fee'));
 		assert.ok(res.notes.some((n) => n.includes('ROSA needs at least 2 worker nodes')));
+		assert.equal(res.notes.some((n) => n.includes('ROSA isn’t offered in every AWS Region')), false);
+	});
+
+	test('ROSA is marked unavailable in Regions that do not offer ROSA with hosted control planes', () => {
+		const res = estimate('rosa', 'us-west-1', defaultWorkload, prices);
+		assert.ok(res.unavailable?.includes('isn’t offered in this Region'));
+		assert.equal(res.lines.length, 0);
 	});
 
 	test('AWS Lambda charges for request volume and GB-seconds compute', () => {
