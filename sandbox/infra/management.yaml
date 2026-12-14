@@ -16,6 +16,11 @@ Parameters:
   SandboxRegion:
     Type: String
     Default: eu-west-2
+  SandboxAccountIds:
+    Type: String
+    Default: ''
+    AllowedPattern: '^(|[0-9]{12}(,[0-9]{12})*)$'
+    Description: Comma-separated member account IDs in the Sandbox OU; empty until the first sandbox account is added.
   MonthlyBudgetUsd:
     Type: Number
     Default: 20
@@ -32,6 +37,9 @@ Parameters:
     NoEcho: true
     MinLength: 32
     Description: Shared secret the cleanup function uses to report results to the broker.
+
+Conditions:
+  HasSandboxAccounts: !Not [!Equals [!Ref SandboxAccountIds, '']]
 
 Resources:
   SandboxOU:
@@ -146,6 +154,7 @@ Resources:
             Condition: { ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] } }
 
   Budget:
+    Condition: HasSandboxAccounts
     Type: AWS::Budgets::Budget
     Properties:
       Budget:
@@ -153,6 +162,8 @@ Resources:
         BudgetType: COST
         TimeUnit: MONTHLY
         BudgetLimit: { Amount: !Ref MonthlyBudgetUsd, Unit: USD }
+        CostFilters:
+          LinkedAccount: !Split [',', !Ref SandboxAccountIds]
       NotificationsWithSubscribers:
         - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 80, ThresholdType: PERCENTAGE }
           Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
@@ -160,6 +171,7 @@ Resources:
           Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
 
   BudgetActionRole:
+    Condition: HasSandboxAccounts
     Type: AWS::IAM::Role
     Properties:
       AssumeRolePolicyDocument:
@@ -182,6 +194,7 @@ Resources:
                 Resource: '*'
 
   BudgetStopAction:
+    Condition: HasSandboxAccounts
     Type: AWS::Budgets::BudgetsAction
     Properties:
       BudgetName: !Ref Budget
@@ -282,7 +295,11 @@ Resources:
               - Effect: Allow
                 Action: sts:AssumeRole
                 Resource: ['arn:aws:iam::*:role/AtlasLearner', 'arn:aws:iam::*:role/AtlasBroker']
-                Condition: { StringEquals: { 'aws:ResourceOrgID': !Ref OrganizationId } }
+                Condition:
+                  StringEquals:
+                    'aws:ResourceOrgID': !Ref OrganizationId
+                  ForAnyValue:StringLike:
+                    'aws:ResourceOrgPaths': !Sub '${OrganizationId}/${OrganizationRootId}/${SandboxOU}/*'
               - Effect: Allow
                 Action: lambda:InvokeFunction
                 Resource: !GetAtt CleanupFunction.Arn

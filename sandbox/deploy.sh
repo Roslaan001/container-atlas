@@ -21,6 +21,34 @@ account_id() { aws sts get-caller-identity --query Account --output text; }
 root_id() { aws organizations list-roots --query 'Roots[0].Id' --output text; }
 ou_id() { aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Outputs[?OutputKey=='SandboxOuId'].OutputValue" --output text; }
 
+sync_budget() {
+	local ids current
+	ids="$(aws organizations list-accounts-for-parent --parent-id "$(ou_id)" \
+		--query 'Accounts[?Status==`ACTIVE`].Id' --output text | tr '\t' '\n' | sort -u | paste -sd, -)"
+	if [[ -z "$ids" ]]; then
+		echo "No active sandbox accounts yet; budget action remains disabled."
+		return 0
+	fi
+	current="$(aws cloudformation describe-stacks --stack-name "$STACK" \
+		--query "Stacks[0].Parameters[?ParameterKey=='SandboxAccountIds'].ParameterValue | [0]" --output text)"
+	if [[ "$current" == "$ids" ]]; then
+		echo "Sandbox budget already covers account IDs: $ids"
+		return 0
+	fi
+	echo "== Scoping the sandbox monthly budget to account IDs: $ids"
+	aws cloudformation update-stack --stack-name "$STACK" --use-previous-template \
+		--capabilities CAPABILITY_NAMED_IAM --parameters \
+		"ParameterKey=OrganizationRootId,UsePreviousValue=true" \
+		"ParameterKey=OrganizationId,UsePreviousValue=true" \
+		"ParameterKey=SandboxRegion,UsePreviousValue=true" \
+		"ParameterKey=MonthlyBudgetUsd,UsePreviousValue=true" \
+		"ParameterKey=BudgetEmail,UsePreviousValue=true" \
+		"ParameterKey=BrokerUrl,UsePreviousValue=true" \
+		"ParameterKey=CallbackSecret,UsePreviousValue=true" \
+		"ParameterKey=SandboxAccountIds,ParameterValue=$ids" >/dev/null
+	aws cloudformation wait stack-update-complete --stack-name "$STACK"
+}
+
 guard() {
 	local mgmt
 	mgmt="$(aws organizations describe-organization --query Organization.MasterAccountId --output text 2>/dev/null || true)"
@@ -54,7 +82,7 @@ infra() {
 	aws cloudformation deploy --stack-name "$STACK" --template-file "$HERE/infra/management.yaml" \
 		--capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset \
 		--parameter-overrides OrganizationRootId="$root" OrganizationId="$org" SandboxRegion="$REGION" \
-		BudgetEmail="$BUDGET_EMAIL" BrokerUrl="$BROKER_URL" CallbackSecret="$CALLBACK_SECRET"
+		BudgetEmail="$BUDGET_EMAIL" BrokerUrl="$BROKER_URL" CallbackSecret="$CALLBACK_SECRET" SandboxAccountIds=""
 
 	code
 
@@ -108,6 +136,7 @@ add_account() {
 	fi
 	acct="$(aws organizations describe-create-account-status --create-account-request-id "$req" --query CreateAccountStatus.AccountId --output text)"
 	aws organizations move-account --account-id "$acct" --source-parent-id "$(root_id)" --destination-parent-id "$(ou_id)"
+	sync_budget
 	cat <<EOF
 Account $acct is in the Sandbox OU. The StackSet deploys its baseline within a few minutes:
   aws cloudformation list-stack-instances --stack-set-name $STACKSET --query 'Summaries[].[Account,StackInstanceStatus.DetailedStatus]' --output table
@@ -128,5 +157,6 @@ case "${1:-}" in
 	code) guard; code ;;
 	add-account) shift; add_account "$@" ;;
 	status) status ;;
+	sync-budget) guard; sync_budget ;;
 	*) sed -n '2,12p' "$0"; exit 1 ;;
 esac

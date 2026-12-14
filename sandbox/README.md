@@ -24,11 +24,11 @@ To leave beta, raise the budget (`MonthlyBudgetUsd` in `infra/management.yaml`) 
 
 ## Set up (once)
 
-Only the project owner can do steps 1 to 3: they need an email address, a payment card and GitHub and Cloudflare logins.
+Use an AWS Organizations management account you control. The safest option is a dedicated AWS Organization. You can also use an existing Organization by creating a new `Sandbox` OU and new member accounts there; the policies, account baseline, cleanup, broker role assumptions, and monthly budget must stay scoped to that OU and its accounts. Leave existing member accounts where they are. This shares the management account and consolidated billing with the rest of the Organization.
 
-1. **Create a new AWS account** to be the sandbox's management account. Don't use an account that runs anything else: everything in its organization is in reach of the sandbox automation.
-   - Turn on MFA for the root user, then create an administrator you sign in with (IAM Identity Center or an IAM user) and a CLI profile for it, for example `atlas-sandbox-admin`.
-   - Create the organization: `AWS_PROFILE=atlas-sandbox-admin aws organizations create-organization --feature-set ALL`
+The owner needs a budget notification email, a unique email address for each new sandbox account, and GitHub and Cloudflare access. AWS account creation is not free infrastructure: learner ECS sessions and the watchdog can incur charges.
+
+1. **Prepare AWS Organizations.** Sign in to its management account (the current account can be used if you accept shared billing and management). Turn on MFA for the root user and use an administrator CLI profile, for example `atlas-sandbox-admin`. The deployment creates a `Sandbox` OU. It does not move or alter existing member accounts.
 2. **Create a GitHub OAuth app** (GitHub → Settings → Developer settings → OAuth Apps → New):
    - Homepage URL: `https://container-atlas.abdulsomad005.workers.dev`
    - Authorization callback URL: `https://container-atlas-sandbox.abdulsomad005.workers.dev/callback`
@@ -37,7 +37,7 @@ Only the project owner can do steps 1 to 3: they need an email address, a paymen
    ```console
    npx wrangler d1 execute atlas-sandbox --remote --file schema.sql
    ```
-4. **Deploy the AWS side**, with the new account's credentials:
+4. **Deploy the AWS side** with the management account credentials. The management stack creates the OU, guardrails, cleanup function, and broker identity. The $20 budget and its automatic stop action are created only after the first sandbox member account exists, and are filtered to the member account IDs in the Sandbox OU:
    ```console
    export AWS_PROFILE=atlas-sandbox-admin
    export CALLBACK_SECRET=$(openssl rand -hex 32)   # keep it for step 6
@@ -45,12 +45,12 @@ Only the project owner can do steps 1 to 3: they need an email address, a paymen
    aws iam create-access-key --user-name atlas-sandbox-broker   # for step 6; don't save it anywhere else
    ```
    Confirm the budget subscription email that AWS sends.
-5. **Add sandbox accounts.** Each needs its own email address; plus-addressing works with most providers. Start with two:
+5. **Add sandbox accounts.** Each needs its own unique email address; plus-addressing works with most providers. Start with one if that is all you can provision; only one learner can use that account at a time. Each new account is added to the monthly budget filter automatically:
    ```console
    ./sandbox/deploy.sh add-account you+atlas-sbx-1@example.com atlas-sbx-1
    ./sandbox/deploy.sh add-account you+atlas-sbx-2@example.com atlas-sbx-2
    ```
-   When `./sandbox/deploy.sh status` shows the baseline `SUCCEEDED` for an account, add it to the pool with the `INSERT` command the script printed.
+   When `./sandbox/deploy.sh status` shows the baseline `SUCCEEDED` for an account, add it to the pool with the `INSERT` command the script printed. If the budget filter needs to be refreshed, run `./sandbox/deploy.sh sync-budget`.
 6. **Deploy the broker**:
    ```console
    cd apps/sandbox-broker
