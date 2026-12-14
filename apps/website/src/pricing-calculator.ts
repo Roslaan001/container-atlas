@@ -128,6 +128,7 @@ export interface Workload {
 	nat: boolean;
 	natGb: number;
 	outGb: number;
+	freeOutGb?: boolean;
 	azGb: number;
 	logIn: number;
 	logStore: number;
@@ -283,18 +284,30 @@ export function estimate(platform: string, regionId: string, w: Workload, P: Pri
 		const ips = effectiveAlbs * w.azs + (w.nat ? w.azs : 0);
 		if (ips > 0) add('Networking', 'Public IPv4 addresses', `${plural(ips, 'address')} × ${fmt(H)} h × ${rate(r.ipv4_hour)}/h`, ips * H * r.ipv4_hour);
 		if (w.outGb > 0) {
-			let left = w.outGb;
+			const freeGb = w.freeOutGb ? Math.min(w.outGb, 100) : 0;
+			let left = w.outGb - freeGb;
 			let cost = 0;
 			const t = r.data_transfer.out_tiers;
 			const parts: string[] = [];
 			for (let k = 0; k < t.length && left > 0; k++) {
 				const size = k + 1 < t.length ? t[k + 1][0] - t[k][0] : Infinity;
-				const gb = Math.min(left, size);
-				cost += gb * t[k][1];
-				parts.push(`${fmt(gb)} GB × ${rate(t[k][1])}/GB`);
-				left -= gb;
+				const tierSize = k === 0 ? Math.max(0, size - freeGb) : size;
+				const gb = Math.min(left, tierSize);
+				if (gb > 0) {
+					cost += gb * t[k][1];
+					parts.push(`${fmt(gb)} GB × ${rate(t[k][1])}/GB`);
+					left -= gb;
+				}
 			}
-			add('Networking', 'Data out to the internet', parts.join(' + '), cost);
+			if (freeGb > 0) {
+				add('Networking', 'Free data transfer out (up to 100 GB/month)', `${fmt(freeGb)} GB × $0/GB`, 0);
+			}
+			add(
+				'Networking',
+				'Data out to the internet',
+				parts.length ? parts.join(' + ') : `0 GB (covered by the ${fmt(freeGb)} GB free allowance)`,
+				cost,
+			);
 		}
 		if (w.azGb > 0) add('Networking', 'Traffic between Availability Zones', `${fmt(w.azGb)} GB × 2 directions × ${rate(r.data_transfer.inter_az_gb)}/GB`, w.azGb * 2 * r.data_transfer.inter_az_gb);
 

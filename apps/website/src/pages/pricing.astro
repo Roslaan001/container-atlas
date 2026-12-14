@@ -173,6 +173,7 @@ const regionCount = regionList.length;
 			<label class="check"><input name="nat" type="checkbox" checked /> Private subnets with a NAT gateway in each AZ</label>
 			<label data-needs="nat">Data through NAT gateways (GB per month) <input name="natGb" type="number" min="0" step="10" value="50" /></label>
 			<label>Data out to the internet (GB per month) <input name="outGb" type="number" min="0" step="10" value="100" /></label>
+			<label class="check wide"><input name="freeOutGb" type="checkbox" /> Subtract the 100 GB of free data transfer out (shared across your whole account)</label>
 			<label>Traffic between AZs (GB per month) <input name="azGb" type="number" min="0" step="10" value="50" /></label>
 		</fieldset>
 
@@ -220,7 +221,7 @@ const regionCount = regionList.length;
 
 	<h2 id="not-included">Not included</h2>
 	<ul>
-		<li>The AWS Free Tier, Savings Plans, Reserved Instances and Spot, all of which lower the bill. The 100 GB of free data out to the internet each month isn't subtracted.</li>
+		<li>The AWS Free Tier, Savings Plans, Reserved Instances and Spot, all of which lower the bill. The 100 GB of free data out to the internet each month is only subtracted if you tick the option under Networking.</li>
 		<li>Database backups beyond the free amount (equal to your storage), snapshots, and provisioned IOPS above gp3's baseline.</li>
 		<li>VPC endpoints, Route 53, CloudFront, WAF, Secrets Manager, CloudWatch metrics and alarms, and support plans.</li>
 		<li>Kubernetes and OpenShift versions in extended support, which raise the cluster fee.</li>
@@ -297,6 +298,7 @@ const regionCount = regionList.length;
 			nat: checked('nat'),
 			natGb: num('natGb'),
 			outGb: num('outGb'),
+			freeOutGb: checked('freeOutGb'),
 			azGb: num('azGb'),
 			logIn: num('logIn'),
 			logStore: num('logStore'),
