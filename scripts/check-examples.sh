@@ -7,12 +7,15 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 CONTAINER_ENGINE="${CONTAINER_ENGINE:-docker}"
-if ! command -v "$CONTAINER_ENGINE" >/dev/null 2>&1; then
-	echo "Set CONTAINER_ENGINE to Docker or Finch, or install the pinned linters natively." >&2
-	exit 2
-fi
+require_container_engine() {
+	if ! command -v "$CONTAINER_ENGINE" >/dev/null 2>&1; then
+		echo "Set CONTAINER_ENGINE to Docker or Finch, or install the pinned linters natively." >&2
+		exit 2
+	fi
+}
 
 run_in_image() {
+	require_container_engine
 	local image="$1"
 	shift
 	"$CONTAINER_ENGINE" run --rm -v "$ROOT:/workspace:ro" -w /workspace "$image" "$@"
@@ -55,6 +58,7 @@ fi
 
 mapfile -t compose_files < <(rg --files labs -g compose.yaml -g compose.yml | sort)
 if ((${#compose_files[@]})); then
+	require_container_engine
 	"$CONTAINER_ENGINE" compose version >/dev/null
 	for file in "${compose_files[@]}"; do "$CONTAINER_ENGINE" compose -f "$file" config --quiet; done
 fi
