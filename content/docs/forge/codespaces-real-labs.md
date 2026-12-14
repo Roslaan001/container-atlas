@@ -11,6 +11,8 @@ Forge's **real lab** option runs in your own GitHub Codespace. Docker and Miniku
 
 Open the [Container Atlas repository in Codespaces](https://github.com/codespaces/new?repo=Roslaan001/container-atlas&devcontainer_path=.devcontainer/devcontainer.json). The devcontainer includes Docker, kubectl, Minikube, Helm and the AWS CLI. It uses your Codespaces allowance. Forge itself creates no AWS resources.
 
+If you are not signed in, GitHub will prompt you while opening the Codespace. Forge does not need a separate GitHub sign-in and never receives your GitHub credentials.
+
 The real lab manifests and Compose files are in `labs/forge-codespaces/`:
 
 - **Kubernetes CrashLoopBackOff:** deploy a real Minikube workload with an invalid ConfigMap value, investigate with kubectl, correct the value and verify rollout recovery.
