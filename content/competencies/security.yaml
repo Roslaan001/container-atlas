@@ -16,6 +16,22 @@
   roles: [developer, devops, platform, security]
   requires: [foundations.images.layers]
 
+- id: security.supply-chain.verify
+  title: Verify a container release's inventory and signature
+  outcome: Generate and review an SBOM for the exact image artifact, bind its runtime-reported identifier and SBOM digest into a release statement, verify the statement's signature against an explicitly trusted key or identity, and explain what this evidence does not prove.
+  domain: security
+  level: intermediate
+  roles: [devops, platform, security, architect]
+  requires: [security.images.scan, security.images.pin, docker.build.images]
+  related_lessons: [security/supply-chain-integrity]
+  related_paths: [devops, platform, security, architect]
+  related_labs: []
+  assessment_criteria:
+    - Generate an SBOM from the exported image archive and record the input image identifier and tool version.
+    - Review the inventory for expected and unexpected components and state why an SBOM is not a vulnerability scan or proof of completeness.
+    - Verify a signature over a release statement that binds the image identifier to the SBOM's cryptographic digest.
+    - Explain how trust in the signing identity, build provenance and deployment enforcement must be established separately.
+
 - id: security.iam.workload-roles
   title: Separate what a workload can do from what starts it
   outcome: Give a container a role with only the permissions its code needs, kept apart from the role the platform uses to pull images and write logs, and diagnose a failure caused by either.
