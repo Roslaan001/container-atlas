@@ -376,6 +376,9 @@ def police(s, account_id):
                  and bool(fn_subnets) and fn_subnets <= expected_subnets)
         tags = lam.list_tags(Resource=fn["FunctionArn"]).get("Tags", {})
         approved = tags.get(LAMBDA_APPROVED_TAG) == "true"
+        if (name == LAMBDA_FUNCTION_NAME and not approved
+                and (current.get("State") == "Pending" or current.get("LastUpdateStatus") == "InProgress")):
+            continue
         if valid:
             # Clamp concurrency before the approval tag permits invocation.
             lam.put_function_concurrency(FunctionName=name, ReservedConcurrentExecutions=1)

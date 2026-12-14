@@ -265,6 +265,7 @@ Resources:
                   - 'ec2:Describe*'
                   - 'ec2:CreateVpcEndpoint'
                   - 'ec2:DeleteVpcEndpoints'
+                  - 'ec2:CreateTags'
                   - 'ec2:DeleteNetworkInterface'
                   - 'ec2:RevokeSecurityGroupIngress'
                 Resource: '*'

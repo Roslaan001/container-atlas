@@ -198,6 +198,44 @@ def test_watchdog_task_limit_is_account_wide_not_per_cluster():
     assert len(session.ecs.stopped) == 2
 
 
+def test_watchdog_skips_pending_unapproved_lab_function():
+    class Paginator:
+        def __init__(self, op): self.op = op
+        def paginate(self, **kwargs):
+            if self.op == "list_clusters": return [{"clusterArns": []}]
+            if self.op == "list_functions":
+                return [{"Functions": [{"FunctionName": handler.LAMBDA_FUNCTION_NAME,
+                                        "FunctionArn": f"arn:aws:lambda:eu-west-1:{ACCOUNT}:function:{handler.LAMBDA_FUNCTION_NAME}"}]}]
+            return []
+
+    class Ecs:
+        def get_paginator(self, op): return Paginator(op)
+
+    class Lambda:
+        def __init__(self): self.concurrency_calls = 0; self.tag_calls = 0
+        def get_paginator(self, op): return Paginator(op)
+        def get_function_configuration(self, FunctionName):
+            return {"FunctionName": FunctionName, "MemorySize": 256, "Timeout": 10, "State": "Pending",
+                    "LastUpdateStatus": "InProgress", "VpcConfig": {}}
+        def list_tags(self, Resource): return {"Tags": {}}
+        def put_function_concurrency(self, **kwargs): self.concurrency_calls += 1
+        def tag_resource(self, **kwargs): self.tag_calls += 1
+
+    class Ec2:
+        def describe_vpcs(self, **_): return {"Vpcs": []}
+
+    class Session:
+        def __init__(self): self.lam = Lambda()
+        def client(self, name): return {"ecs": Ecs(), "lambda": self.lam, "ec2": Ec2()}[name]
+
+    session = Session()
+    actions = handler.police(session, ACCOUNT)
+
+    assert actions == []
+    assert session.lam.concurrency_calls == 0
+    assert session.lam.tag_calls == 0
+
+
 def test_provision_reports_ready_only_after_endpoint_setup(monkeypatch):
     calls = []
     monkeypatch.setattr(handler, "session_for", lambda _: object())
