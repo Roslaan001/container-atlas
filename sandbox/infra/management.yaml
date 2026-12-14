@@ -266,8 +266,8 @@ Resources:
   WatchdogSchedule:
     Type: AWS::Events::Rule
     Properties:
-      Description: Every 5 minutes, stop oversized ECS tasks and throttle oversized Lambda functions.
-      ScheduleExpression: rate(5 minutes)
+      Description: Every minute, stop oversized ECS tasks and approve only bounded VPC Lambda functions.
+      ScheduleExpression: rate(1 minute)
       Targets:
         - Id: watchdog
           Arn: !GetAtt CleanupFunction.Arn

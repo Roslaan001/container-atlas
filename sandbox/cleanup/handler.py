@@ -5,8 +5,10 @@ Invoked two ways (see docs/adr/0004-hosted-sandbox.md):
 - {"mode": "clean", "account_id": "...", "lease_id": "..."} by the broker when a session ends.
   Revokes the learner's sessions, deletes everything a learner can create, checks the account is
   empty, and reports "available" or "quarantined" back to the broker.
-- {"mode": "watch"} every 5 minutes. In every sandbox account, stops ECS tasks above the size
-  limits and throttles Lambda functions above them, so a session can't be used for heavy compute.
+- {"mode": "provision", ...} opens private AWS service endpoints for a new lease and reports when
+  the environment is ready.
+- {"mode": "watch"} every minute. In every sandbox account, stops oversized ECS tasks, and only
+  approves one tightly bounded Lambda function after checking its network and resource limits.
 
 Learners can only use what the Sandbox OU's service control policies allow, so this list of
 resource types is complete for what they can create.
@@ -31,6 +33,10 @@ MAX_TASK_MEMORY = 4096  # MiB
 MAX_RUNNING_TASKS = 4
 MAX_FUNCTION_MEMORY = 1024  # MB
 MAX_FUNCTION_TIMEOUT = 60  # seconds
+LAMBDA_FUNCTION_NAME = "atlas-sandbox-lab"
+LAMBDA_APPROVED_TAG = "AtlasSandboxApproved"
+ENDPOINT_TAG = "AtlasManaged"
+ENDPOINT_SERVICES = ("ecr.api", "ecr.dkr", "logs", "ssmmessages")
 
 PUBLIC_ALB_GROUP = "atlas-alb-public"
 LEARNER_ROLE = "AtlasLearner"
@@ -183,6 +189,108 @@ def delete_loose_network_interfaces(s):
         ignore_missing(ec2.delete_network_interface, NetworkInterfaceId=eni["NetworkInterfaceId"])
 
 
+def delete_private_endpoints(s):
+    ec2 = s.client("ec2")
+    endpoints = list(paginate(ec2, "describe_vpc_endpoints", "VpcEndpoints",
+                              Filters=[{"Name": f"tag:{ENDPOINT_TAG}", "Values": ["true"]}]))
+    ids = [e["VpcEndpointId"] for e in endpoints]
+    if ids:
+        ignore_missing(ec2.delete_vpc_endpoints, VpcEndpointIds=ids)
+        deadline = time.monotonic() + 180
+        while True:
+            remaining = list(paginate(ec2, "describe_vpc_endpoints", "VpcEndpoints",
+                                      Filters=[{"Name": f"tag:{ENDPOINT_TAG}", "Values": ["true"]}]))
+            if not remaining:
+                return
+            if time.monotonic() >= deadline:
+                raise TimeoutError("private AWS endpoints were still deleting after three minutes")
+            time.sleep(5)
+
+
+def private_endpoint_ids(s, vpc_id):
+    ec2 = s.client("ec2")
+    endpoints = paginate(ec2, "describe_vpc_endpoints", "VpcEndpoints",
+                         Filters=[{"Name": "vpc-id", "Values": [vpc_id]},
+                                  {"Name": f"tag:{ENDPOINT_TAG}", "Values": ["true"]}])
+    prefix = f"com.amazonaws.{REGION}."
+    return {e["ServiceName"].removeprefix(prefix): e for e in endpoints if e["ServiceName"].startswith(prefix)}
+
+
+def provision_private_endpoints(s, lease_id):
+    """Open only private ECR, logs, and ECS Exec routes for the active lease."""
+    ec2 = s.client("ec2")
+    vpcs = ec2.describe_vpcs(Filters=[{"Name": "tag:Name", "Values": ["atlas-sandbox"]}])["Vpcs"]
+    if len(vpcs) != 1:
+        raise RuntimeError(f"expected one atlas-sandbox VPC, found {len(vpcs)}")
+    vpc_id = vpcs[0]["VpcId"]
+    subnets = ec2.describe_subnets(Filters=[{"Name": "vpc-id", "Values": [vpc_id]},
+                                            {"Name": "tag:Name", "Values": ["atlas-sandbox-a"]}])["Subnets"]
+    groups = ec2.describe_security_groups(Filters=[{"Name": "vpc-id", "Values": [vpc_id]},
+                                                    {"Name": "group-name", "Values": ["atlas-vpc-endpoints"]}])["SecurityGroups"]
+    if len(subnets) != 1 or len(groups) != 1:
+        raise RuntimeError("sandbox endpoint subnet or security group is missing")
+    subnet_id, group_id = subnets[0]["SubnetId"], groups[0]["GroupId"]
+    found = private_endpoint_ids(s, vpc_id)
+    waiting = []
+    for short_name in ENDPOINT_SERVICES:
+        service = f"com.amazonaws.{REGION}.{short_name}"
+        endpoint = found.get(short_name)
+        if endpoint and endpoint.get("State") == "available":
+            continue
+        if endpoint and endpoint.get("State") in ("pending", "pendingAcceptance"):
+            waiting.append(endpoint["VpcEndpointId"])
+            continue
+        if endpoint:
+            delete_private_endpoints(s)
+            raise RuntimeError(f"private endpoint {short_name} is in state {endpoint.get('State')}")
+        created = ec2.create_vpc_endpoint(
+            VpcId=vpc_id,
+            ServiceName=service,
+            VpcEndpointType="Interface",
+            SubnetIds=[subnet_id],
+            SecurityGroupIds=[group_id],
+            PrivateDnsEnabled=True,
+            TagSpecifications=[{"ResourceType": "vpc-endpoint", "Tags": [
+                {"Key": ENDPOINT_TAG, "Value": "true"},
+                {"Key": "LeaseId", "Value": lease_id},
+                {"Key": "Name", "Value": f"atlas-ephemeral-{short_name.replace('.', '-')}"},
+            ]}],
+        )["VpcEndpoint"]
+        waiting.append(created["VpcEndpointId"])
+
+    deadline = time.monotonic() + 240
+    while waiting:
+        current = ec2.describe_vpc_endpoints(VpcEndpointIds=waiting)["VpcEndpoints"]
+        failed = [e for e in current if e.get("State") == "failed"]
+        if failed:
+            delete_private_endpoints(s)
+            raise RuntimeError("private endpoint failed: " + ", ".join(e.get("ServiceName", "unknown") for e in failed))
+        waiting = [e["VpcEndpointId"] for e in current if e.get("State") != "available"]
+        if waiting and time.monotonic() >= deadline:
+            raise TimeoutError("private AWS endpoints did not become available within four minutes")
+        if waiting:
+            time.sleep(5)
+    return {"vpc_id": vpc_id, "services": list(ENDPOINT_SERVICES)}
+
+
+def provision(account_id, lease_id):
+    s = session_for(account_id)
+    try:
+        detail = json.dumps(provision_private_endpoints(s, lease_id))
+    except Exception as e:
+        try:
+            delete_private_endpoints(s)
+        except Exception as cleanup_error:
+            e = RuntimeError(f"{e}; endpoint rollback failed: {cleanup_error}")
+        detail = str(e)[:2000]
+        print(json.dumps({"account_id": account_id, "lease_id": lease_id, "status": "quarantined", "detail": detail}))
+        report(account_id, lease_id, "quarantined", detail)
+        return {"status": "quarantined", "detail": detail}
+    print(json.dumps({"account_id": account_id, "lease_id": lease_id, "status": "leased", "detail": detail}))
+    report(account_id, lease_id, "leased", detail)
+    return {"status": "leased", "detail": detail}
+
+
 def retry(fn, what, attempts=None, delay=None):
     attempts = attempts or int(os.environ.get("RETRY_ATTEMPTS", "20"))
     delay = delay if delay is not None else float(os.environ.get("RETRY_DELAY", "15"))
@@ -213,6 +321,9 @@ def leftovers(s):
     found += [f"repository {r['repositoryName']}" for r in paginate(ecr, "describe_repositories", "repositories")]
     found += [f"log group {g['logGroupName']}" for g in paginate(logs, "describe_log_groups", "logGroups")]
     ec2 = s.client("ec2")
+    found += [f"private endpoint {e['ServiceName']}" for e in paginate(
+        ec2, "describe_vpc_endpoints", "VpcEndpoints",
+        Filters=[{"Name": f"tag:{ENDPOINT_TAG}", "Values": ["true"]}])]
     for g in ec2.describe_security_groups(Filters=[{"Name": "group-name", "Values": [PUBLIC_ALB_GROUP]}])["SecurityGroups"]:
         if g["IpPermissions"]:
             found.append("an inbound rule on atlas-alb-public")
@@ -224,28 +335,61 @@ def leftovers(s):
 def police(s, account_id):
     actions = []
     ecs = s.client("ecs")
+    running = []
     for cluster in paginate(ecs, "list_clusters", "clusterArns"):
         arns = list(paginate(ecs, "list_tasks", "taskArns", cluster=cluster, desiredStatus="RUNNING"))
-        tasks = []
         for i in range(0, len(arns), 100):
-            tasks += ecs.describe_tasks(cluster=cluster, tasks=arns[i:i + 100])["tasks"]
-        tasks.sort(key=lambda t: t.get("createdAt") or 0)
-        for n, t in enumerate(tasks):
-            cpu, mem = int(t.get("cpu") or 0), int(t.get("memory") or 0)
-            reason = None
-            if cpu > MAX_TASK_CPU or mem > MAX_TASK_MEMORY:
-                reason = f"Sandbox limit: tasks may use at most 1 vCPU and 4 GB (this one asked for {cpu} CPU units, {mem} MiB)"
-            elif n >= MAX_RUNNING_TASKS:
-                reason = f"Sandbox limit: at most {MAX_RUNNING_TASKS} running tasks per session"
-            if reason:
-                ecs.stop_task(cluster=cluster, task=t["taskArn"], reason=reason[:1024])
-                actions.append(f"{account_id}: stopped {t['taskArn']} ({reason})")
+            tasks = ecs.describe_tasks(cluster=cluster, tasks=arns[i:i + 100])["tasks"]
+            running.extend((cluster, task) for task in tasks)
+    running.sort(key=lambda pair: pair[1].get("createdAt") or 0)
+    for n, (cluster, t) in enumerate(running):
+        cpu, mem = int(t.get("cpu") or 0), int(t.get("memory") or 0)
+        reason = None
+        if cpu > MAX_TASK_CPU or mem > MAX_TASK_MEMORY:
+            reason = f"Sandbox limit: tasks may use at most 1 vCPU and 4 GB (this one asked for {cpu} CPU units, {mem} MiB)"
+        elif n >= MAX_RUNNING_TASKS:
+            reason = f"Sandbox limit: at most {MAX_RUNNING_TASKS} running tasks per account"
+        if reason:
+            ecs.stop_task(cluster=cluster, task=t["taskArn"], reason=reason[:1024])
+            actions.append(f"{account_id}: stopped {t['taskArn']} ({reason})")
     lam = s.client("lambda")
+    ec2 = s.client("ec2")
+    vpcs = ec2.describe_vpcs(Filters=[{"Name": "tag:Name", "Values": ["atlas-sandbox"]}])["Vpcs"]
+    expected_vpc = vpcs[0]["VpcId"] if len(vpcs) == 1 else None
+    groups = ec2.describe_security_groups(Filters=[{"Name": "vpc-id", "Values": [expected_vpc]},
+                                                   {"Name": "group-name", "Values": ["atlas-tasks"]}])["SecurityGroups"] if expected_vpc else []
+    expected_groups = {groups[0]["GroupId"]} if len(groups) == 1 else set()
+    subnets = ec2.describe_subnets(Filters=[{"Name": "vpc-id", "Values": [expected_vpc]},
+                                            {"Name": "tag:Name", "Values": ["atlas-sandbox-a", "atlas-sandbox-b"]}])["Subnets"] if expected_vpc else []
+    expected_subnets = {subnet["SubnetId"] for subnet in subnets}
     for fn in paginate(lam, "list_functions", "Functions"):
-        if fn.get("MemorySize", 0) > MAX_FUNCTION_MEMORY or fn.get("Timeout", 0) > MAX_FUNCTION_TIMEOUT:
-            lam.put_function_concurrency(FunctionName=fn["FunctionName"], ReservedConcurrentExecutions=0)
-            actions.append(f"{account_id}: throttled {fn['FunctionName']} "
-                           f"({fn.get('MemorySize')} MB, {fn.get('Timeout')} s; limits {MAX_FUNCTION_MEMORY} MB, {MAX_FUNCTION_TIMEOUT} s)")
+        name = fn["FunctionName"]
+        current = lam.get_function_configuration(FunctionName=name)
+        config = current.get("VpcConfig", {})
+        fn_subnets = set(config.get("SubnetIds", []))
+        valid = (name == LAMBDA_FUNCTION_NAME
+                 and current.get("MemorySize", 0) <= MAX_FUNCTION_MEMORY
+                 and current.get("Timeout", 0) <= MAX_FUNCTION_TIMEOUT
+                 and current.get("State") == "Active"
+                 and current.get("LastUpdateStatus") == "Successful"
+                 and set(config.get("SecurityGroupIds", [])) == expected_groups
+                 and bool(fn_subnets) and fn_subnets <= expected_subnets)
+        tags = lam.list_tags(Resource=fn["FunctionArn"]).get("Tags", {})
+        approved = tags.get(LAMBDA_APPROVED_TAG) == "true"
+        if (name == LAMBDA_FUNCTION_NAME and not approved
+                and (current.get("State") == "Pending" or current.get("LastUpdateStatus") == "InProgress")):
+            continue
+        if valid:
+            # Clamp concurrency before the approval tag permits invocation.
+            lam.put_function_concurrency(FunctionName=name, ReservedConcurrentExecutions=1)
+            if not approved:
+                lam.tag_resource(Resource=fn["FunctionArn"], Tags={LAMBDA_APPROVED_TAG: "true"})
+                actions.append(f"{account_id}: approved {name} (VPC-bound, {current.get('MemorySize')} MB, {current.get('Timeout')} s, concurrency 1)")
+        else:
+            lam.put_function_concurrency(FunctionName=name, ReservedConcurrentExecutions=0)
+            if approved:
+                lam.untag_resource(Resource=fn["FunctionArn"], TagKeys=[LAMBDA_APPROVED_TAG])
+            actions.append(f"{account_id}: throttled {name} (function name, VPC or resource limits do not match policy)")
     return actions
 
 
@@ -272,7 +416,8 @@ def report(account_id, lease_id, status, detail):
 # --- Entry point -------------------------------------------------------------------------------
 
 STEPS = [revoke_sessions, close_public_alb_group, terminate_sessions, delete_autoscaling, delete_ecs,
-         delete_load_balancers, delete_lambda, delete_ecr, delete_logs_and_alarms, delete_loose_network_interfaces]
+         delete_load_balancers, delete_lambda, delete_ecr, delete_logs_and_alarms, delete_private_endpoints,
+         delete_loose_network_interfaces]
 
 
 def clean(account_id, lease_id):
@@ -297,6 +442,10 @@ def handler(event, context=None):
         if not str(event.get("account_id", "")).isdigit():
             raise ValueError("account_id is required")
         return clean(event["account_id"], event.get("lease_id", ""))
+    if mode == "provision":
+        if not str(event.get("account_id", "")).isdigit() or not event.get("lease_id"):
+            raise ValueError("account_id and lease_id are required")
+        return provision(event["account_id"], event["lease_id"])
     if mode == "watch":
         actions = []
         for account_id in sandbox_accounts():

@@ -14,7 +14,7 @@
 		"MANAGEMENT_ACCOUNT_ID": "REPLACE_WITH_MANAGEMENT_ACCOUNT_ID",
 		"CLEANUP_FUNCTION": "atlas-sandbox-cleanup",
 		"BUDGET_NAME": "atlas-sandbox",
-		"DAILY_SESSION_CAP": "6",
+		"DAILY_SESSION_CAP": "2",
 		// Closed beta: comma-separated GitHub logins. Leave empty to open the beta to everyone eligible.
 		"BETA_TESTERS": "",
 		"SITE_URL": "https://container-atlas.abdulsomad005.workers.dev"

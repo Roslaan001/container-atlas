@@ -49,7 +49,7 @@ Everything happens in a [sandbox session](/sandbox/). Start one, then open **Clo
 Run this in each terminal you'll use for AWS CLI commands: CloudShell, or your own machine after exporting the session's temporary credentials. It only asks AWS who the current credentials belong to. Continue only when the ARN is the sandbox learner role; if it isn't, stop and reopen the terminal from your active sandbox session.
 
 ```bash
-export AWS_REGION=eu-west-2 AWS_DEFAULT_REGION=eu-west-2
+export AWS_REGION=eu-west-1 AWS_DEFAULT_REGION=eu-west-1
 ARN=$(aws sts get-caller-identity --query Arn --output text) || exit 1
 case "$ARN" in
   arn:aws:sts::*:assumed-role/AtlasLearner/gh-*) printf 'Sandbox role confirmed: %s\n' "$ARN" ;;
@@ -76,6 +76,17 @@ echo "$VPC | $SUBNETS | tasks $TASKS_SG | internal $INTERNAL_SG | public $PUBLIC
 
 ## 2. Register a task definition
 
+The task security group allows traffic only to private AWS endpoints and S3. Build in the regular CloudShell tab, then push to the learner account's private ECR repository so Fargate can pull it through those endpoints:
+
+```bash
+REGISTRY="$ACCOUNT.dkr.ecr.eu-west-1.amazonaws.com"
+aws ecr create-repository --repository-name lab/web >/dev/null
+aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+docker pull public.ecr.aws/nginx/nginx:stable
+docker tag public.ecr.aws/nginx/nginx:stable "$REGISTRY/lab/web:stable"
+docker push "$REGISTRY/lab/web:stable"
+```
+
 ```bash
 aws logs create-log-group --log-group-name /ecs/web
 cat > web.json <<EOF
@@ -89,11 +100,11 @@ cat > web.json <<EOF
   "taskRoleArn": "arn:aws:iam::$ACCOUNT:role/atlas-ecs-task",
   "containerDefinitions": [{
     "name": "web",
-    "image": "public.ecr.aws/nginx/nginx:stable",
+    "image": "$REGISTRY/lab/web:stable",
     "essential": true,
     "portMappings": [{ "containerPort": 80 }],
     "logConfiguration": { "logDriver": "awslogs", "options": {
-      "awslogs-group": "/ecs/web", "awslogs-region": "eu-west-2", "awslogs-stream-prefix": "web" } }
+      "awslogs-group": "/ecs/web", "awslogs-region": "eu-west-1", "awslogs-stream-prefix": "web" } }
   }]
 }
 EOF
@@ -126,7 +137,7 @@ aws ecs create-service --cluster lab --service-name web --task-definition web --
 aws ecs wait services-stable --cluster lab --services web && echo stable
 ```
 
-The tasks get public addresses so they can pull the image from ECR Public without a NAT gateway. They still can't be reached from the internet, because `atlas-tasks` doesn't allow it.
+The tasks get public addresses, but the task security group blocks arbitrary outbound connections. Image pulls, logs, and ECS Exec use private AWS endpoints; the S3 gateway endpoint serves ECR image layers. The tasks still can't be reached from the internet, because `atlas-tasks` doesn't allow it.
 
 ## 5. Way 1: from inside the account
 
