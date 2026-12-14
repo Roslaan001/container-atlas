@@ -3,30 +3,30 @@ body.forge-body { font-size: 16px; line-height: 1.55; }
 .topbar { min-height: 60px; height: auto; }
 .wordmark { font-size: 12px; }
 .topbar-right { font-size: 12px; }
-.sim-label { font-size: 11px; }
+.sim-label { font-size: 12px; }
 .atlas-link { font-size: 13px; }
 .codespace-link { color: var(--green, #57d39b); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .codespace-link:hover { text-decoration: underline; }
-.hero .eyebrow, .eyebrow { font-size: 11px; }
+.hero .eyebrow, .eyebrow { font-size: 12px; }
 .hero-copy > p { font-size: 17px; }
 .hero-meta { font-size: 13px; }
-.console-head { font-size: 11px; }
+.console-head { font-size: 12px; }
 .console-body { font-size: 12px; }
-.console-footer { font-size: 10px; }
-.stat-label { font-size: 11px; }
+.console-footer { font-size: 12px; }
+.stat-label { font-size: 12px; }
 .home-stats strong { font-size: 20px; }
 .home-stats .stat-cta { font-size: 13px; }
 .section-head p { font-size: 14px; }
 .filters select { font-size: 13px; }
 .scenario-card { padding: 21px; }
-.card-domain { font-size: 11px; }
+.card-domain { font-size: 12px; }
 .scenario-card h3 { font-size: 21px; }
 .card-description { font-size: 15px; line-height: 1.6; }
 .card-competencies span { font-size: 12px; }
 .card-bottom { font-size: 13px; }
 .completion { font-size: 12px; }
 .button, .card-button { font-size: 14px; }
-.panel-label { font-size: 11px; }
+.panel-label { font-size: 12px; }
 .mission-panel h1 { font-size: 21px; }
 .mission-desc { font-size: 14px; line-height: 1.6; }
 .mission-panel h2, .remediation-panel h2, .evidence-head h2 { font-size: 16px; }
@@ -40,7 +40,7 @@ body.forge-body { font-size: 16px; line-height: 1.55; }
 .terminal-welcome p { font-size: 13px; }
 .command-form input { font-size: 14px; }
 .command-form button { font-size: 13px; }
-.suggestions > span { font-size: 11px; }
+.suggestions > span { font-size: 12px; }
 .suggestions button { font-size: 12px; }
 .history-head { font-size: 13px; }
 .history-item, .history-empty { font-size: 13px; }
@@ -49,28 +49,28 @@ body.forge-body { font-size: 16px; line-height: 1.55; }
 .remediation-panel select, .remediation-panel textarea, .check-options { font-size: 14px; }
 .check-options label { line-height: 1.5; }
 .form-feedback, .feedback-error, .feedback-success, .reset-link { font-size: 12px; }
-.evidence-head .eyebrow, .evidence-count { font-size: 11px; }
+.evidence-head .eyebrow, .evidence-count { font-size: 12px; }
 .evidence-tabs button { font-size: 12px; }
 .evidence-note > b { font-size: 13px; }
 .evidence-note p, .signal-row, .kv { font-size: 12px; line-height: 1.55; }
 .evidence-pre { font-size: 12px; line-height: 1.6; }
 .metric-title { font-size: 12px; }
-.metric-title span, .metric-axis { font-size: 10px; }
-.metric-point { font-size: 11px; }
+.metric-title span, .metric-axis { font-size: 12px; }
+.metric-point { font-size: 12px; }
 .metric-summary > p { font-size: 13px; line-height: 1.55; }
 .config-lines > div { font-size: 12px; }
-.panel-caption { font-size: 11px; }
+.panel-caption { font-size: 12px; }
 .recovery-status { font-size: 12px; }
 .evidence-objectives p { font-size: 12px; line-height: 1.55; }
 .finish-button { font-size: 13px; }
-.report-kicker { font-size: 11px; }
+.report-kicker { font-size: 12px; }
 .report-title p { font-size: 14px; }
 .report-callout b { font-size: 14px; }
 .report-callout p { font-size: 13px; line-height: 1.55; }
 .assessment-grid h2 { font-size: 16px; }
 .assessment-row b { font-size: 13px; }
 .assessment-row small { font-size: 12px; }
-.assessment-row > strong, .score-ring span { font-size: 10px; }
+.assessment-row > strong, .score-ring span { font-size: 12px; }
 .report-aside li { font-size: 13px; }
 .improvement b { font-size: 13px; }
 .improvement p { font-size: 12px; line-height: 1.55; }
@@ -81,13 +81,13 @@ body.forge-body { font-size: 16px; line-height: 1.55; }
 @media (max-width: 700px) {
 	.topbar { min-height: 54px; }
 	.wordmark { font-size: 10px; }
-	.sim-label { font-size: 10px; }
+	.sim-label { font-size: 12px; }
 	.hero-copy > p { font-size: 16px; }
-	.console-body { font-size: 11px; }
-	.stat-label { font-size: 10px; }
+	.console-body { font-size: 12px; }
+	.stat-label { font-size: 12px; }
 	.home-stats strong { font-size: 18px; }
-	.workspace-status, .crumb { font-size: 11px; }
-	.suggestions button { font-size: 11px; }
+	.workspace-status, .crumb { font-size: 12px; }
+	.suggestions button { font-size: 12px; }
 }
 
 @media (max-width: 420px) {
@@ -95,6 +95,6 @@ body.forge-body { font-size: 16px; line-height: 1.55; }
 	.codespace-link { font-size: 12px; }
 	.sim-label { font-size: 0; }
 	.sim-label i { flex: 0 0 7px; }
-	.wordmark { font-size: 9px; }
-	.workspace-status, .crumb { font-size: 10px; }
+	.wordmark { font-size: 10px; }
+	.workspace-status, .crumb { font-size: 12px; }
 }
