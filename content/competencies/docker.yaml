@@ -21,7 +21,7 @@
   requires: [docker.architecture.cli, foundations.application.architecture]
   related_lessons: [docker/build-and-image-design]
   related_paths: [beginner, developer, devops, platform]
-  related_labs: []
+  related_labs: [docker/local-container-health-lab]
   assessment_criteria:
     - Build an image and describe the build context and cache behavior for one changed file.
     - Produce a runtime stage that excludes build tooling and does not rely on latest for release identity.
@@ -35,7 +35,7 @@
   requires: [docker.architecture.cli, foundations.exit-codes.interpret, foundations.health.checks]
   related_lessons: [docker/run-and-diagnose]
   related_paths: [beginner, developer, devops, sre, platform]
-  related_labs: []
+  related_labs: [docker/local-container-health-lab]
   assessment_criteria:
     - Use docker logs and inspect to distinguish process exit from health-check failure.
     - Run with explicit CPU or memory constraints and explain their effect.

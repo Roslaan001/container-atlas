@@ -62,4 +62,6 @@ An immediate exit may mean the main process completed or failed. A container tha
 
 Run an application locally with loopback-only port publication, inspect its logs and health status, then stop and remove the container. Avoid `--privileged`, host PID/network modes and mounting `/var/run/docker.sock`. Keep secrets out of environment dumps and support bundles.
 
+For a guided investigation with a deliberately incorrect health-check path, complete the [local container health-check lab](/docker/local-container-health-lab/).
+
 Next: [networking and service discovery](/docker/networking-and-service-discovery/).
