@@ -29,23 +29,8 @@
 	--forge-c-f1fff7: #ffffff;
 }
 
-.theme-toggle {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	border: 1px solid var(--line);
-	background: transparent;
-	color: var(--muted);
-	padding: 5px 8px;
-	font-size: 10px;
-}
-.theme-toggle:hover { color: var(--text); border-color: var(--green); }
-.theme-toggle svg { width: 14px; height: 14px; color: var(--amber); }
-
 @media (max-width: 700px) {
 	.topbar-right { gap: 9px; }
-	.theme-toggle { padding: 4px 6px; font-size: 9px; }
-	.theme-toggle svg { width: 13px; height: 13px; }
 }
 
 @media (max-width: 420px) {
