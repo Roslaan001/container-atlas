@@ -155,3 +155,53 @@ body.forge-body { font-size: 16px; line-height: 1.55; }
 	.real-lab-steps { grid-template-columns: 1fr; padding: 14px 2%; }
 	.real-command code { font-size: 11px; }
 }
+
+/* Keep the Forge landing page in the same rhythm as the Container Atlas splash page. */
+.home-shell { max-width: 1128px; padding: 0 16px; }
+.hero { display: block; min-height: 0; padding: 64px 0 24px; border: 0; }
+.hero-copy { max-width: 1080px; }
+.hero h1 { margin: 0 0 16px; font: 600 clamp(39px, 5.2vw, 66px)/.99 var(--display); letter-spacing: -.055em; }
+.hero-copy > p { max-width: 980px; color: var(--muted); font-size: 20px; line-height: 1.7; }
+.hero-actions { margin-top: 28px; display: flex; align-items: center; gap: 24px; }
+.hero-actions .button.primary { min-height: 56px; padding: 15px 22px; border: 0; border-radius: 999px; background: var(--green); color: var(--forge-c-0b1118); font-size: 14px; font-weight: 500; }
+.hero-actions .button.primary:hover { background: color-mix(in srgb, var(--green) 88%, white); }
+.forge-secondary-action { color: var(--text); font-size: 15px; text-decoration: none; }
+.forge-secondary-action:hover { color: var(--green); text-decoration: underline; text-underline-offset: .2em; }
+.hero .hero-meta { margin: 22px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.progress-summary { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 18px 0 22px; border-bottom: 1px solid var(--line2); color: var(--muted); font-size: 14px; }
+.progress-summary strong { color: var(--text); font-weight: 600; }
+.catalogue { padding: 36px 0 58px; }
+.section-head { align-items: flex-end; margin-bottom: 20px; }
+.section-head h2 { margin: 0 0 8px; font: 600 34px/1.2 var(--display); letter-spacing: -.03em; }
+.section-head p { max-width: 760px; margin: 0; color: var(--muted); font-size: 16px; line-height: 1.55; }
+.section-head .real-lab-doc-link { font-size: 14px; }
+.filters select { min-width: 160px; padding: 10px 30px 10px 12px; border-radius: 3px; font-size: 14px; }
+.scenario-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.scenario-card { min-height: 0; padding: 20px; border-radius: 3px; background: var(--surface); }
+.card-domain { margin-top: 15px; font-size: 12px; }
+.scenario-card h3 { margin: 8px 0; font-size: 20px; line-height: 1.3; }
+.card-description { min-height: 0; margin-bottom: 14px; color: var(--muted); font-size: 15px; line-height: 1.6; }
+.card-competencies span { font-size: 12px; }
+.card-bottom { font-size: 14px; }
+.completion { font-size: 13px; }
+.card-button, .card-bottom .real-lab-button { min-height: 40px; padding: 9px 12px; border-radius: 3px; font-size: 14px; }
+.home-footer { padding: 18px 0; font: 12px/1.6 var(--sans); letter-spacing: 0; }
+
+@media (max-width: 700px) {
+	.home-shell { padding: 0 16px; }
+	.hero { padding: 42px 0 20px; }
+	.hero-copy > p { font-size: 17px; }
+	.hero-actions { align-items: flex-start; flex-direction: row; flex-wrap: wrap; gap: 14px 20px; }
+	.progress-summary { gap: 8px 16px; font-size: 13px; }
+	.catalogue { padding: 30px 0 40px; }
+	.section-head { gap: 16px; }
+	.section-head h2 { font-size: 29px; }
+	.filters { width: 100%; }
+	.filters select { min-width: 0; font-size: 13px; }
+	.scenario-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 420px) {
+	.hero h1 { font-size: clamp(38px, 11vw, 48px); }
+	.hero-actions { flex-direction: column; }
+}
