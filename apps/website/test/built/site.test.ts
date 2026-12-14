@@ -149,6 +149,24 @@ describe('learning paths', () => {
 	});
 });
 
+describe('knowledge assessments', () => {
+	test('builds the ECS IAM check with accessible questions, mapped competencies, and local-history controls', () => {
+		const html = built('/assessments/');
+		assert.ok(html.includes('ECS task and execution roles'));
+		assert.ok(html.includes('8 minutes'));
+		assert.ok(html.includes('pass threshold 80%'));
+		assert.ok(html.includes('data-assessment-form="ecs-iam-roles"'));
+		assert.ok(html.includes('data-assessment="ecs-iam-roles"'));
+		assert.ok(html.includes('type="checkbox"'));
+		assert.ok(html.includes('type="radio"'));
+		assert.ok(html.includes('role="status" aria-live="polite"'));
+		assert.ok(html.includes('data-clear-attempts="ecs-iam-roles"'));
+		assert.ok(html.includes('href="/roadmap/#ecs.security.iam-roles"'));
+		assert.ok(html.includes('do not verify practical engineering ability'));
+		assert.equal((html.match(/class="question"/g) ?? []).length, 5);
+	});
+});
+
 describe('beginner curriculum navigation and competency guidance', () => {
 	test('foundations links forward to Docker, then independent Kubernetes before EKS', () => {
 		const foundations = built('/foundations/');
@@ -182,5 +200,7 @@ describe('beginner curriculum navigation and competency guidance', () => {
 		assert.ok(roadmap.includes('Docker and container fundamentals'));
 		assert.ok(roadmap.includes('Kubernetes fundamentals'));
 		assert.ok(roadmap.includes('How to demonstrate this'));
+		assert.ok(roadmap.includes('Demonstrated (self-reported)'));
+		assert.ok(roadmap.includes('none is an independent assessment or verified credential'));
 	});
 });
