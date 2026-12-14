@@ -364,12 +364,14 @@ def police(s, account_id):
     expected_subnets = {subnet["SubnetId"] for subnet in subnets}
     for fn in paginate(lam, "list_functions", "Functions"):
         name = fn["FunctionName"]
-        config = fn.get("VpcConfig", {})
+        current = lam.get_function_configuration(FunctionName=name)
+        config = current.get("VpcConfig", {})
         fn_subnets = set(config.get("SubnetIds", []))
         valid = (name == LAMBDA_FUNCTION_NAME
-                 and fn.get("MemorySize", 0) <= MAX_FUNCTION_MEMORY
-                 and fn.get("Timeout", 0) <= MAX_FUNCTION_TIMEOUT
-                 and config.get("VpcId") == expected_vpc
+                 and current.get("MemorySize", 0) <= MAX_FUNCTION_MEMORY
+                 and current.get("Timeout", 0) <= MAX_FUNCTION_TIMEOUT
+                 and current.get("State") == "Active"
+                 and current.get("LastUpdateStatus") == "Successful"
                  and set(config.get("SecurityGroupIds", [])) == expected_groups
                  and bool(fn_subnets) and fn_subnets <= expected_subnets)
         tags = lam.list_tags(Resource=fn["FunctionArn"]).get("Tags", {})
@@ -379,7 +381,7 @@ def police(s, account_id):
             lam.put_function_concurrency(FunctionName=name, ReservedConcurrentExecutions=1)
             if not approved:
                 lam.tag_resource(Resource=fn["FunctionArn"], Tags={LAMBDA_APPROVED_TAG: "true"})
-                actions.append(f"{account_id}: approved {name} (VPC-bound, {fn.get('MemorySize')} MB, {fn.get('Timeout')} s, concurrency 1)")
+                actions.append(f"{account_id}: approved {name} (VPC-bound, {current.get('MemorySize')} MB, {current.get('Timeout')} s, concurrency 1)")
         else:
             lam.put_function_concurrency(FunctionName=name, ReservedConcurrentExecutions=0)
             if approved:
