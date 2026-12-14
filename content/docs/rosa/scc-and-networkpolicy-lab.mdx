@@ -46,8 +46,8 @@ atlas:
     resources:
       - Two temporary OpenShift projects (atlas-scc-lab and atlas-netpol-lab) deleted at the end of the lab
     cleanup:
-      automated: false
-      verify_command: oc get project atlas-scc-lab atlas-netpol-lab
+      automated: true
+      verify_command: ./verify-cleanup.sh
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -226,6 +226,15 @@ oc exec frontend -n "$NETNS" -- wget -qO- -T 5 http://backend:8080/
 ```
 
 ## Clean up
+
+Run the cleanup and verification scripts from the [lab files archive](/lab-files/rosa-scc-and-networkpolicy.tar.gz), or delete both projects directly:
+
+```bash
+./cleanup.sh
+./verify-cleanup.sh
+```
+
+Or inline:
 
 ```bash
 oc delete project atlas-scc-lab atlas-netpol-lab --wait=true

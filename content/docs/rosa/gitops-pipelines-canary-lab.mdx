@@ -48,8 +48,8 @@ atlas:
     resources:
       - OpenShift GitOps and OpenShift Pipelines OLM Subscriptions plus temporary lab projects (atlas-gitops-lab, atlas-pipelines-lab, atlas-canary-lab, atlas-storage-lab)
     cleanup:
-      automated: false
-      verify_command: oc get project atlas-gitops-lab atlas-pipelines-lab atlas-canary-lab atlas-storage-lab
+      automated: true
+      verify_command: ./verify-cleanup.sh
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -298,6 +298,15 @@ oc exec storage-writer -n atlas-storage-lab -- cat /data/check.txt
 ```
 
 ## Clean up
+
+Run the cleanup and verification scripts from the [lab files archive](/lab-files/rosa-gitops-pipelines-canary.tar.gz), or delete the Application CR and projects directly:
+
+```bash
+./cleanup.sh
+./verify-cleanup.sh
+```
+
+Or inline:
 
 ```bash
 oc delete application atlas-openshift-gitops -n openshift-gitops --ignore-not-found --wait=true
