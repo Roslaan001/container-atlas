@@ -2,7 +2,7 @@
 // same things in the generated pages.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
@@ -177,7 +177,7 @@ describe('labs', () => {
 			test('belongs to a known section, and to a service if its section is one', () => {
 				assert.ok(p.section in SECTION, `section ${p.section} isn't in SECTION (lab-services.ts)`);
 				// These sections contain cross-service or standalone labs, not one workload choice.
-				if (!['foundations', 'sandbox', 'architecture', 'ecr', 'fargate'].includes(p.section)) assert.ok(SERVICE_OF_SECTION[p.section], `section ${p.section} maps to no service`);
+				if (!['foundations', 'sandbox', 'architecture', 'docker', 'ecr', 'fargate'].includes(p.section)) assert.ok(SERVICE_OF_SECTION[p.section], `section ${p.section} maps to no service`);
 			});
 			if (lab?.tier !== 'aws') return;
 			test('links its download, and the download exists', () => {
@@ -202,6 +202,55 @@ describe('labs', () => {
 		assert.ok(linked.size > 0, 'expected at least one lab download');
 		for (const d of labDirs) assert.ok(linked.has(d), `labs/${d}/ is unreferenced by every page`);
 		for (const d of linked) assert.ok(labDirs.includes(d), `/lab-files/${d}.tar.gz is linked but labs/${d}/ does not exist`);
+	});
+	test('the local Docker health lab has source files and maps to its existing competencies', () => {
+		const lab = pages().find((p) => p.url === '/docker/local-container-health-lab/');
+		assert.ok(lab, 'local Docker health lab page exists');
+		assert.equal(lab.fm.atlas?.lab?.tier, 'local');
+		assert.equal(lab.fm.atlas?.environment, 'local');
+		assert.deepEqual(lab.fm.atlas?.competencies, ['docker.build.images', 'docker.run.diagnose']);
+		assert.match(lab.body, /\/lab-files\/docker-health-check\.tar\.gz/);
+		assert.match(lab.body, /## Clean up/);
+		const source = join(ROOT, 'labs', 'docker-health-check');
+		assert.ok(existsSync(join(source, 'Dockerfile')));
+		assert.ok(existsSync(join(source, 'server.js')));
+		const dockerfile = readFileSync(join(source, 'Dockerfile'), 'utf8');
+		assert.match(dockerfile, /^USER node$/m, 'sample runs as the unprivileged node user');
+		assert.match(dockerfile, /127\.0\.0\.1:8080\/ready/, 'failure is reproducible from the intentionally wrong path');
+		assert.match(dockerfile, /console\.error\(r\.status/, 'failed health check logs HTTP status and URL for runtime evidence');
+		for (const id of lab.fm.atlas?.competencies ?? []) {
+			const competency = comps.find((c) => c.id === id);
+			assert.ok(competency?.related_labs.includes('docker/local-container-health-lab'), `${id} links back to the lab`);
+		}
+	});
+	test('local lab cleanup safely dispatches to Finch when selected', () => {
+		const temp = mkdtempSync(join(tmpdir(), 'atlas-finch-cleanup-'));
+		try {
+			const bin = join(temp, 'bin');
+			const calls = join(temp, 'calls.log');
+			const lab = join(ROOT, 'labs', 'docker-health-check');
+			const mock = join(bin, 'finch');
+			mkdirSync(bin);
+			writeFileSync(
+				mock,
+				'#!/bin/sh\nprintf "%s\\n" "$*" >> "$MOCK_CALLS"\ncase "$*" in *--format*) printf "docker-health-check\\n";; esac\n',
+				{ mode: 0o755 },
+			);
+			const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, MOCK_CALLS: calls, CONTAINER_CLI: 'finch' };
+			const cleanup = spawnSync('sh', [join(lab, 'cleanup.sh')], { encoding: 'utf8', env });
+			assert.equal(cleanup.status, 0, cleanup.stderr);
+			const invoked = readFileSync(calls, 'utf8');
+			assert.match(invoked, /inspect --type container/);
+			assert.match(invoked, /inspect --type image/);
+			assert.match(invoked, /rm -f atlas-health-check-lab/);
+			assert.match(invoked, /rmi atlas-health-check:broken/);
+			assert.match(invoked, /rmi atlas-health-check:fixed/);
+			writeFileSync(mock, '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+			const verify = spawnSync('sh', [join(lab, 'verify-cleanup.sh')], { encoding: 'utf8', env });
+			assert.equal(verify.status, 0, verify.stderr);
+		} finally {
+			rmSync(temp, { recursive: true, force: true });
+		}
 	});
 });
 
