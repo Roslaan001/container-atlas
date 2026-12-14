@@ -20,6 +20,7 @@ import '../../styles/forge-type.css';
 			type Progress = Record<string, { completed: boolean; score: number; attempts: number }>;
 			const KEY = 'container-atlas-forge-v1';
 			const THEME_KEY = 'container-atlas-forge-theme-v1';
+			const CODESPACES_URL = 'https://github.com/codespaces/new?repo=Roslaan001/container-atlas';
 			const app = document.querySelector<HTMLDivElement>('#forge-app')!;
 			let theme = 'dark';
 			try { theme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch { /* keep the default theme */ }
@@ -48,7 +49,7 @@ import '../../styles/forge-type.css';
 			})[name] || '';
 
 			function shell(content: string, workspace = false) {
-				return `<header class="topbar"><a class="wordmark" href="/forge/" data-action="home">${icon('mark')}<span>CONTAINER ATLAS <b>FORGE</b></span></a><div class="topbar-right"><button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to ${theme === 'dark' ? 'light' : 'dark'} mode" title="Switch to ${theme === 'dark' ? 'light' : 'dark'} mode">${icon(theme === 'dark' ? 'sun' : 'moon')}<span>${theme === 'dark' ? 'Light' : 'Dark'}</span></button><span class="sim-label"><i></i> SIMULATED ENVIRONMENT</span><a class="atlas-link" href="/">Container Atlas ↗</a></div></header>${content}`;
+				return `<header class="topbar"><a class="wordmark" href="/forge/" data-action="home">${icon('mark')}<span>CONTAINER ATLAS <b>FORGE</b></span></a><div class="topbar-right"><a class="codespace-link" href="${CODESPACES_URL}" target="_blank" rel="noopener noreferrer" aria-label="Open a separate GitHub Codespace in a new tab" title="Uses your personal GitHub Codespaces monthly allowance. This real shell is separate from the Forge simulation.">Open Codespace ↗</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to ${theme === 'dark' ? 'light' : 'dark'} mode" title="Switch to ${theme === 'dark' ? 'light' : 'dark'} mode">${icon(theme === 'dark' ? 'sun' : 'moon')}<span>${theme === 'dark' ? 'Light' : 'Dark'}</span></button><span class="sim-label"><i></i> SIMULATED ENVIRONMENT</span><a class="atlas-link" href="/">Container Atlas ↗</a></div></header>${content}`;
 			}
 			app.addEventListener('click', e => {
 				const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-theme-toggle]');
