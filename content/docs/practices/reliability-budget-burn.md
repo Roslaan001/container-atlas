@@ -36,7 +36,7 @@ atlas:
     task: |
       A containerized checkout API is returning intermittent errors. The platform dashboard still shows all replicas Ready. Use the supplied simulated request counts, metrics, trace, logs and release timeline to identify the user-facing impact, calculate the SLO budget remaining, evaluate the leading cause hypothesis, and prepare a recovery and post-incident plan. Do not treat Ready replicas or a coincident deployment as conclusive evidence.
     acceptance_criteria:
-      - State the request-based SLI and target: at least 99.9% of eligible requests succeed in the rolling 30-day window.
+      - "State the request-based SLI and target: at least 99.9% of eligible requests succeed in the rolling 30-day window."
       - Calculate a 20,000-request error budget from 20,000,000 eligible requests and the 99.9% target; calculate 77% consumed and 4,600 bad requests remaining from the supplied 15,400 bad-request count.
       - Use the 15-minute error and latency data to describe user impact, and explain why Ready replicas do not contradict that impact.
       - Correlate the release time, trace spans, dependency timeout and retry logs; distinguish this supported hypothesis from proof and name one discriminating follow-up check.
