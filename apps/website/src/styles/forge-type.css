@@ -176,7 +176,7 @@ body.forge-body { font-size: 16px; line-height: 1.55; }
 .hero h1 { margin: 0 0 16px; font: 600 clamp(39px, 5.2vw, 66px)/.99 var(--display); letter-spacing: -.055em; }
 .hero-copy > p { max-width: 980px; color: var(--muted); font-size: 20px; line-height: 1.7; }
 .hero-actions { margin-top: 28px; display: flex; align-items: center; gap: 24px; }
-.hero-actions .button.primary { min-height: 56px; padding: 15px 22px; border: 0; border-radius: 999px; background: var(--green); color: var(--forge-c-0b1118); font-size: 14px; font-weight: 500; }
+.hero-actions .button.primary { min-height: 56px; padding: 15px 22px; border: 0; border-radius: 999px; background: var(--green); color: var(--atlas-text-invert); font-size: 14px; font-weight: 500; }
 .hero-actions .button.primary:hover { background: color-mix(in srgb, var(--green) 88%, white); }
 .forge-secondary-action { color: var(--text); font-size: 15px; text-decoration: none; }
 .forge-secondary-action:hover { color: var(--green); text-decoration: underline; text-underline-offset: .2em; }

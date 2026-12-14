@@ -1,0 +1,75 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+/* Single source of truth for the Container Atlas and Forge visual system. */
+:root {
+	--atlas-font-body: 'DM Sans', Inter, system-ui, sans-serif;
+	--atlas-font-display: 'Space Grotesk', 'DM Sans', Inter, system-ui, sans-serif;
+	--atlas-font-mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
+
+	--atlas-bg: #0b1118;
+	--atlas-color-white: #e7edf2;
+	--atlas-color-black: #0b1118;
+	--atlas-bg-nav: #0d151e;
+	--atlas-surface: #101923;
+	--atlas-surface-raised: #141f2a;
+	--atlas-border: #1c2935;
+	--atlas-border-strong: #263441;
+	--atlas-border-shade: #0b1118;
+	--atlas-text-primary: #e7edf2;
+	--atlas-text-secondary: #c7d2dc;
+	--atlas-text-muted: #8b9aa8;
+	--atlas-text-subtle: #62717e;
+	--atlas-text-invert: #0b1118;
+	--atlas-accent: #65d59a;
+	--atlas-accent-strong: #c4e5d1;
+	--atlas-accent-low: #143427;
+	--atlas-success-low: #143427;
+	--atlas-accent-glow: color-mix(in srgb, var(--atlas-accent) 45%, transparent);
+	--atlas-warning: #f1bd6b;
+	--atlas-warning-strong: #e3d5b7;
+	--atlas-warning-low: #382c22;
+	--atlas-warning-glow: color-mix(in srgb, var(--atlas-warning) 45%, transparent);
+	--atlas-danger: #fa7c72;
+	--atlas-danger-strong: #ffd5d0;
+	--atlas-danger-low: #382521;
+	--atlas-info: #87b9ff;
+	--atlas-info-strong: #d2e4ff;
+	--atlas-info-low: #1a2c3d;
+	--atlas-purple: #c2b1ff;
+	--atlas-purple-low: #302842;
+}
+
+:root[data-theme='light'] {
+	color-scheme: light;
+	--atlas-bg: #f3f6f8;
+	--atlas-color-white: #0b1118;
+	--atlas-color-black: #f4f7f9;
+	--atlas-bg-nav: #ffffff;
+	--atlas-surface: #ffffff;
+	--atlas-surface-raised: #edf2f5;
+	--atlas-border: #e5ebef;
+	--atlas-border-strong: #d6e0e6;
+	--atlas-border-shade: #eef3f6;
+	--atlas-text-primary: #1f2b34;
+	--atlas-text-secondary: #1f2b34;
+	--atlas-text-muted: #53636f;
+	--atlas-text-subtle: #6b7b86;
+	--atlas-text-invert: #ffffff;
+	--atlas-accent: #187647;
+	--atlas-accent-strong: #155b39;
+	--atlas-accent-low: #e5f1e9;
+	--atlas-success-low: #e3f2e9;
+	--atlas-accent-glow: color-mix(in srgb, var(--atlas-accent) 32%, transparent);
+	--atlas-warning: #855900;
+	--atlas-warning-strong: #704a00;
+	--atlas-warning-low: #fff1d8;
+	--atlas-warning-glow: color-mix(in srgb, var(--atlas-warning) 32%, transparent);
+	--atlas-danger: #b42318;
+	--atlas-danger-strong: #912018;
+	--atlas-danger-low: #fde8e6;
+	--atlas-info: #245da8;
+	--atlas-info-strong: #194b8e;
+	--atlas-info-low: #e9f1fb;
+	--atlas-purple: #594694;
+	--atlas-purple-low: #eee9fb;
+}
