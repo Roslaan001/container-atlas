@@ -44,6 +44,7 @@ When evidence on a practice page differs from AWS documentation, the page says s
 | [Practice the AWS container service choices](/practices/service-practice-workbook/) | Cross-service |
 | [Capstone: plan, release and operate a container workload on AWS](/practices/container-atlas-capstone/) | Cross-service |
 | [Capstone: build and operate a local container](/practices/local-container-foundations-capstone/) | Local container foundations |
+| [Compare and harden local container security controls](/practices/container-isolation-controls/) | Local container security |
 
 ## Where the guidance comes from
 

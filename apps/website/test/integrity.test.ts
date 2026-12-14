@@ -50,6 +50,18 @@ describe('competencies', () => {
 	test('every page references only competencies that exist', () => {
 		for (const p of pages()) for (const r of p.fm.atlas?.competencies ?? []) assert.ok(ids.has(r), `${p.file} references unknown competency ${r}`);
 	});
+	test('Linux isolation competency maps to its lesson and local practice with evidence criteria', () => {
+		const competency = comps.find((c) => c.id === 'foundations.container.isolation-controls');
+		assert.ok(competency, 'Linux container isolation competency exists');
+		assert.deepEqual(competency.related_lessons, ['foundations/container-isolation-controls']);
+		assert.ok(competency.assessment_criteria?.length, 'the outcome has observable assessment criteria');
+		const lesson = pages().find((p) => p.url === '/foundations/container-isolation-controls/');
+		const practice = pages().find((p) => p.url === '/practices/container-isolation-controls/');
+		assert.ok(lesson?.fm.atlas?.competencies.includes(competency.id), 'the lesson maps to the competency');
+		assert.ok(practice?.fm.atlas?.competencies.includes(competency.id), 'the practice maps to the competency');
+		assert.equal(practice?.fm.atlas?.environment, 'local');
+		assert.match(practice?.body ?? '', /does not change a competency to independently demonstrated/i);
+	});
 	test('every lesson is connected to at least one competency', () => {
 		for (const p of pages().filter((p) => p.fm.atlas?.type === 'lesson')) {
 			assert.ok((p.fm.atlas.competencies ?? []).length > 0, `${p.file} is not connected to the competency graph`);

@@ -56,6 +56,26 @@
   level: beginner
   roles: [devops, sre, platform, security]
   requires: [foundations.container.explain]
+  related_lessons: [foundations/what-is-a-container]
+  related_paths: [devops, sre, platform, security]
+  related_labs: []
+  assessment_criteria:
+    - Compare the container's PID, network, mount, and UTS namespace identifiers with the host's.
+    - Read CPU and memory limits from the process cgroup and explain what each limit changes.
+
+- id: foundations.container.isolation-controls
+  title: Inspect Linux container security controls
+  outcome: Compare a container's effective Linux capabilities and no-new-privileges setting with its runtime configuration, explain the separate role of seccomp and host security modules, and identify which controls the local runtime actually applies.
+  domain: foundations
+  level: intermediate
+  roles: [devops, sre, platform, security]
+  requires: [foundations.namespaces.inspect, foundations.linux.permissions, docker.security.optimize]
+  related_lessons: [foundations/container-isolation-controls]
+  related_paths: [devops, sre, platform, security]
+  related_labs: []
+  assessment_criteria:
+    - Compare baseline and least-privilege container output, including CapEff and NoNewPrivs from /proc/self/status.
+    - Explain how capabilities, seccomp, no-new-privileges, and AppArmor or SELinux provide different controls, and name the host or runtime assumptions that affect each.
 
 - id: foundations.resources.memory-limits
   title: Set and verify memory limits
