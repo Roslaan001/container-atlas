@@ -169,6 +169,26 @@ describe('Database, cache, networking, and operations components', () => {
 		assert.ok(res.lines.some((l) => l.item === 'Public IPv4 addresses'));
 		assert.ok(res.lines.some((l) => l.item === 'Data out to the internet'));
 		assert.ok(res.lines.some((l) => l.item === 'Traffic between Availability Zones'));
+		assert.equal(res.lines.some((l) => l.item.startsWith('Free data transfer out')), false);
+	});
+
+	test('Free 100 GB data transfer out option zeroes 100 GB and subtracts 100 GB from larger traffic', () => {
+		const exact = estimate('ecs-fargate', 'us-east-1', { ...defaultWorkload, outGb: 100, freeOutGb: true }, prices);
+		const freeLine = exact.lines.find((l) => l.item === 'Free data transfer out (up to 100 GB/month)');
+		const outLine = exact.lines.find((l) => l.item === 'Data out to the internet');
+		assert.ok(freeLine, 'Should include the free allowance line');
+		assert.equal(freeLine.usd, 0);
+		assert.ok(freeLine.how.includes('100 GB'));
+		assert.ok(outLine);
+		assert.equal(outLine.usd, 0);
+		assert.equal(usd(outLine.usd), 'US$0.00');
+
+		const over = estimate('ecs-fargate', 'us-east-1', { ...defaultWorkload, outGb: 250, freeOutGb: true }, prices);
+		const overOut = over.lines.find((l) => l.item === 'Data out to the internet')!;
+		const base150 = estimate('ecs-fargate', 'us-east-1', { ...defaultWorkload, outGb: 150, freeOutGb: false }, prices);
+		const base150Out = base150.lines.find((l) => l.item === 'Data out to the internet')!;
+		assert.equal(overOut.usd, base150Out.usd);
+		assert.ok(overOut.how.includes('150 GB'));
 	});
 
 	test('ECS Gateway shared ALB divides load balancer costs across microservices', () => {
