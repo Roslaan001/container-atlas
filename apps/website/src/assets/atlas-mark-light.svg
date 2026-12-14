@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-labelledby="title">
+	<title id="title">Container Atlas</title>
+	<path d="M16 1.75 29 9.25v13.5L16 30.25 3 22.75V9.25L16 1.75Z" fill="none" stroke="#1f392f" stroke-width="1.5" />
+	<path d="m9.5 22 6.5-13 6.5 13M12 17.5h8" fill="none" stroke="#187647" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
