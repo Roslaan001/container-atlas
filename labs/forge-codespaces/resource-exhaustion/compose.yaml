@@ -1,0 +1,13 @@
+services:
+  worker:
+    image: node:22-alpine
+    container_name: forge-memory-worker
+    working_dir: /app
+    volumes:
+      - ./worker.js:/app/worker.js:ro
+    command: ["node", "worker.js"]
+    environment:
+      TARGET_MB: "384"
+    mem_reservation: 64m
+    mem_limit: 128m
+    restart: on-failure
