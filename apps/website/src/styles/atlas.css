@@ -1,4 +1,5 @@
 @import './design-tokens.css';
+@import './atlas-header.css';
 
 /* Container Atlas theme tokens are aliases into the shared Atlas design system. */
 :root {

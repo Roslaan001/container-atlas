@@ -1,0 +1,52 @@
+<atlas-theme-select class="atlas-theme-select">
+	<label>
+		<span class="sr-only">Select theme</span>
+		<span class="atlas-theme-icon" aria-hidden="true">
+			<svg class="icon-dark" viewBox="0 0 24 24"><path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z" /></svg>
+			<svg class="icon-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
+			<svg class="icon-auto" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M2 20h20m-8-3 1 3m-6-3-1 3" /></svg>
+		</span>
+		<select aria-label="Select theme">
+			<option value="dark">Dark</option>
+			<option value="light">Light</option>
+			<option value="auto">Auto</option>
+		</select>
+		<svg class="atlas-theme-caret" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+	</label>
+</atlas-theme-select>
+
+<script>
+	type Theme = 'auto' | 'dark' | 'light';
+	const key = 'starlight-theme';
+	const parse = (value: string | null): Theme => value === 'dark' || value === 'light' ? value : 'auto';
+	const preferred = () => matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+	const readMode = (): Theme => {
+		try { return parse(localStorage.getItem(key)); } catch { return 'auto'; }
+	};
+	const apply = (mode: Theme) => {
+		document.documentElement.dataset.theme = mode === 'auto' ? preferred() : mode;
+		document.documentElement.style.colorScheme = mode === 'auto' ? preferred() : mode;
+		try { localStorage.setItem(key, mode === 'auto' ? '' : mode); } catch { /* Theme still applies for this page. */ }
+		document.querySelectorAll<HTMLSelectElement>('atlas-theme-select select').forEach((select) => { select.value = mode; });
+		document.querySelectorAll<HTMLElement>('atlas-theme-select').forEach((select) => { select.dataset.mode = mode; });
+	};
+
+	if (!customElements.get('atlas-theme-select')) {
+		class AtlasThemeSelect extends HTMLElement {
+			connectedCallback() {
+				const mode = readMode();
+				this.dataset.mode = mode;
+				const select = this.querySelector('select');
+				if (select) {
+					select.value = mode;
+					select.addEventListener('change', () => apply(parse(select.value)));
+				}
+			}
+		}
+		customElements.define('atlas-theme-select', AtlasThemeSelect);
+	}
+
+	matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+		if (readMode() === 'auto') apply('auto');
+	});
+</script>
