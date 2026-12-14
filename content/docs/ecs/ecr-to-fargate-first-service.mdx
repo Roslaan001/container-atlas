@@ -15,6 +15,7 @@ atlas:
     - Finch 1.19.0 on Amazon Linux 2023 (linux/amd64 image build and ECR push)
     - AWS CLI 2.41.2
     - Amazon ECS Fargate Linux platform version 1.4.0
+    - Hourly left-running cost recomputed from content/pricing/prices.json (eu-west-2, priced_on 2026-11-21) on 2026-12-14
   verified_by: [Roslaan001]
   aws_region: eu-west-2
   competencies:
@@ -64,7 +65,7 @@ atlas:
     duration_minutes: 75
     cost:
       estimate: Plan for approximately US$0.10 for one hour in eu-west-2; actual cost varies by Region, load balancer capacity, data transfer, ECR storage, and account pricing. This estimate has not been validated by running the lab or a live calculator quote.
-      hourly_if_left_running_usd: 0.10
+      hourly_if_left_running_usd: 0.06
       region: eu-west-2
       priced_on: 2026-12-07
       drivers:

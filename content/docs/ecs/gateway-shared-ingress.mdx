@@ -17,6 +17,7 @@ atlas:
     - Amazon ECS Gateway (hostSharedAlb)
     - Amazon ECS on AWS Fargate platform 1.4.0
     - AWS CLI 2.41.2
+    - Hourly left-running cost recomputed from content/pricing/prices.json (eu-west-2, priced_on 2026-11-21) on 2026-12-14
   competencies:
     - ecs.concepts.architecture
     - ecs.networking.modes
@@ -29,7 +30,7 @@ atlas:
     duration_minutes: 20
     cost:
       estimate: Finishing the lab in about 20 minutes costs roughly US$0.05. Zero ALB charges while idle.
-      hourly_if_left_running_usd: 0.05
+      hourly_if_left_running_usd: 0.04
       region: eu-west-2
       priced_on: 2026-11-23
       drivers:
