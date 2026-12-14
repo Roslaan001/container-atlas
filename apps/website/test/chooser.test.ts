@@ -25,8 +25,8 @@ const urls = (s: keyof typeof labs) => labs[s].map((l) => l.url);
 describe('lab availability per service', () => {
 	test('ECS lists the ECR-to-Fargate journey alongside the other ECS labs', () =>
 		assert.deepEqual(urls('ecs').sort(), ['/ecs/ec2-capacity-provider-lab/', '/ecs/ecr-to-fargate-first-service/', '/ecs/express-first-deployment/', '/ecs/gateway-shared-ingress/', '/ecs/standard-fargate-service/']));
-	test('EKS lists the Auto Mode and ECR release labs', () =>
-		assert.deepEqual(urls('eks').sort(), ['/eks/auto-mode-first-deployment/', '/eks/ecr-to-eks-release/']));
+	test('EKS lists Auto Mode, ECR release, and Kubernetes competency practice labs', () =>
+		assert.deepEqual(urls('eks').sort(), ['/eks/auto-mode-first-deployment/', '/eks/ecr-to-eks-release/', '/eks/kubernetes-competency-practice/']));
 	test('Lambda has the container image lab', () => assert.deepEqual(urls('lambda'), ['/lambda/container-first-function/']));
 	test('AWS Batch has its lab', () => assert.deepEqual(urls('batch'), ['/batch/first-job/']));
 	test('Elastic Beanstalk lists both the Standard and the Cluster lab', () =>

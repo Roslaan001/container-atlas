@@ -73,6 +73,21 @@ describe('competencies', () => {
 			for (const page of c.related_lessons) assert.ok(lessonPaths.has(page), `${c.id} points to missing lesson ${page}`);
 		}
 	});
+	test('the EKS Auto Mode practice is connected to every existing Kubernetes competency', () => {
+		const ids = comps.filter((c) => c.domain === 'kubernetes').map((c) => c.id).sort();
+		const lab = pages().find((p) => p.url === '/eks/kubernetes-competency-practice/');
+		assert.ok(lab, 'EKS Kubernetes practice page exists');
+		assert.equal(lab.fm.atlas?.type, 'lab');
+		assert.equal(lab.fm.atlas?.lab?.tier, 'aws');
+		assert.deepEqual([...lab.fm.atlas?.competencies ?? []].sort(), ids);
+		for (const id of ids) {
+			const competency = comps.find((c) => c.id === id);
+			assert.ok(competency?.related_labs.includes('eks/kubernetes-competency-practice'), `${id} links back to the practice`);
+		}
+		assert.match(lab.body, /## Clean up/);
+		assert.match(lab.body, /storage-class.yaml/);
+		assert.match(lab.body, /scheduling-trap.yaml/);
+	});
 	test('every competency has at least one role, so it appears on a learning path', () => {
 		for (const c of comps) assert.ok(c.roles?.length, `${c.id} has no roles`);
 	});
