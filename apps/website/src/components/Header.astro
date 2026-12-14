@@ -1,0 +1,12 @@
+---
+import Search from 'virtual:starlight/components/Search';
+import AtlasSiteHeader from './AtlasSiteHeader.astro';
+import AtlasGitHubLink from './AtlasGitHubLink.astro';
+import AtlasThemeSelect from './AtlasThemeSelect.astro';
+---
+
+<AtlasSiteHeader>
+	<Search slot="search" />
+	<AtlasGitHubLink slot="social" />
+	<AtlasThemeSelect slot="theme" />
+</AtlasSiteHeader>

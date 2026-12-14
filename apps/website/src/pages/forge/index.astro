@@ -1,9 +1,13 @@
 ---
 import '../../styles/design-tokens.css';
+import '../../styles/atlas-header.css';
 import '../../styles/forge.css';
 import '../../styles/forge-design-tokens.css';
 import '../../styles/forge-type.css';
 import '../../styles/forge-responsive.css';
+import AtlasSiteHeader from '../../components/AtlasSiteHeader.astro';
+import AtlasGitHubLink from '../../components/AtlasGitHubLink.astro';
+import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
 ---
 <!doctype html>
 <html lang="en" data-theme="dark">
@@ -18,7 +22,11 @@ import '../../styles/forge-responsive.css';
 				try {
 					const saved = localStorage.getItem('starlight-theme');
 					const legacy = saved === null ? localStorage.getItem('container-atlas-forge-theme-v1') : null;
-					const mode = saved === 'light' || saved === 'dark' ? saved : legacy === 'light' || legacy === 'dark' ? legacy : 'auto';
+					const firstVisit = localStorage.getItem('container-atlas-theme-initialized-v1') !== '1';
+					const mode = saved === 'light' || saved === 'dark' ? saved : legacy === 'light' || legacy === 'dark' ? legacy : firstVisit ? 'dark' : 'auto';
+					if (legacy && !saved) localStorage.setItem('starlight-theme', legacy);
+					if (firstVisit && !saved && !legacy) localStorage.setItem('starlight-theme', 'dark');
+					localStorage.setItem('container-atlas-theme-initialized-v1', '1');
 					const theme = mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : mode;
 					document.documentElement.dataset.theme = theme;
 					document.documentElement.style.colorScheme = theme;
@@ -31,36 +39,28 @@ import '../../styles/forge-responsive.css';
 		</script>
 	</head>
 	<body class="forge-body">
+		<header class="atlas-site-header">
+			<AtlasSiteHeader>
+				<form slot="search" class="forge-search" role="search" data-forge-search-form>
+					<label class="sr-only" for="forge-global-search">Search Forge scenarios</label>
+					<svg class="forge-search-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>
+					<input id="forge-global-search" data-forge-search type="search" placeholder="Search Forge scenarios" autocomplete="off" />
+					<button type="button" data-forge-search-toggle aria-label="Search Forge scenarios"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+				</form>
+				<AtlasGitHubLink slot="social" />
+				<AtlasThemeSelect slot="theme" />
+			</AtlasSiteHeader>
+		</header>
 		<div id="forge-app" aria-live="polite"></div>
 		<script>
 			import { scenarios, freshRun, runCommand, evaluate, type Scenario, type ScenarioId, type Run } from '../../forge/scenarios';
 			import { realLabs } from '../../forge/real-labs';
-			import atlasMarkUrl from '../../assets/atlas-mark.svg?url';
-			import atlasMarkLightUrl from '../../assets/atlas-mark-light.svg?url';
 
 			type Progress = Record<string, { completed: boolean; score: number; attempts: number }>;
-			type ThemeMode = 'auto' | 'dark' | 'light';
 			const KEY = 'container-atlas-forge-v1';
-			const THEME_KEY = 'starlight-theme';
-			const LEGACY_THEME_KEY = 'container-atlas-forge-theme-v1';
 			const CODESPACES_URL = 'https://github.com/codespaces/new?repo=Roslaan001/container-atlas&devcontainer_path=.devcontainer/devcontainer.json';
 			const app = document.querySelector<HTMLDivElement>('#forge-app')!;
-			let mode: ThemeMode = 'auto';
-			try {
-				const savedMode = localStorage.getItem(THEME_KEY);
-				if (savedMode === 'dark' || savedMode === 'light') mode = savedMode;
-				else if (savedMode === null) {
-					const legacyMode = localStorage.getItem(LEGACY_THEME_KEY);
-					if (legacyMode === 'dark' || legacyMode === 'light') {
-						mode = legacyMode;
-						localStorage.setItem(THEME_KEY, legacyMode);
-					}
-				}
-			} catch { /* follow the system theme when storage is unavailable */ }
-			const prefersLight = window.matchMedia('(prefers-color-scheme: light)');
-			let theme: 'dark' | 'light' = mode === 'auto' ? (prefersLight.matches ? 'light' : 'dark') : mode;
-			document.documentElement.dataset.theme = theme;
-			document.documentElement.style.colorScheme = theme;
+			const header = document.querySelector<HTMLElement>('.atlas-site-header')!;
 			let progress: Progress = {};
 			try { progress = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { progress = {}; }
 			let active: Scenario | null = null;
@@ -74,8 +74,6 @@ import '../../styles/forge-responsive.css';
 			const esc = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 			const persist = () => localStorage.setItem(KEY, JSON.stringify(progress));
 			const icon = (name: string) => ({
-				mark: `<img class="brand-mark" src="${theme === 'light' ? atlasMarkLightUrl : atlasMarkUrl}" alt="" aria-hidden="true">`,
-				github: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.5 21.63c.55.1.76-.24.76-.54v-2.08c-3.1.68-3.75-1.32-3.75-1.32-.5-1.3-1.24-1.65-1.24-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 .1.56 2.04 3.3 1.44.1-.73.4-1.22.72-1.5-2.48-.28-5.1-1.24-5.1-5.52 0-1.22.44-2.22 1.16-3-.12-.28-.5-1.42.11-2.96 0 0 .95-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.1-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.16 1.78 1.16 3 0 4.29-2.62 5.24-5.11 5.51.4.35.76 1.03.76 2.08v3.08c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z" fill="currentColor" stroke="none"/></svg>',
 				terminal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 6 6-6 6M12 18h8"/></svg>',
 				check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>',
 				arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>',
@@ -88,7 +86,7 @@ import '../../styles/forge-responsive.css';
 			})[name] || '';
 
 			function shell(content: string) {
-				return `<header class="topbar"><a class="wordmark" href="/" aria-label="Container Atlas home">${icon('mark')}<span>Container Atlas</span></a><form class="forge-search" role="search" data-forge-search-form><label class="sr-only" for="forge-global-search">Search Forge scenarios</label>${icon('search')}<input id="forge-global-search" data-forge-search type="search" placeholder="Search" value="${esc(searchTerm)}" autocomplete="off" /><kbd>Ctrl K</kbd><button class="mobile-search-toggle" type="button" data-forge-search-toggle aria-label="Open Forge search">${icon('search')}</button></form><div class="topbar-right"><a class="github-link" href="https://github.com/Roslaan001/container-atlas" aria-label="Container Atlas on GitHub" title="Container Atlas on GitHub">${icon('github')}</a><label class="theme-select"><span class="sr-only">Color theme</span><span class="theme-select-icon" data-theme-icon>${icon(mode === 'auto' ? 'laptop' : theme === 'light' ? 'sun' : 'moon')}</span><select data-theme-select aria-label="Color theme"><option value="dark" ${mode === 'dark' ? 'selected' : ''}>Dark</option><option value="light" ${mode === 'light' ? 'selected' : ''}>Light</option><option value="auto" ${mode === 'auto' ? 'selected' : ''}>Auto</option></select><span class="theme-select-caret" aria-hidden="true">${icon('downCaret')}</span></label></div></header>${content}`;
+				return content;
 			}
 			function applyScenarioSearch() {
 				const term = searchTerm.trim().toLocaleLowerCase();
@@ -101,56 +99,40 @@ import '../../styles/forge-responsive.css';
 				const empty = app.querySelector<HTMLElement>('[data-search-empty]');
 				if (empty) empty.hidden = !term || matches > 0;
 			}
-			app.addEventListener('input', e => {
+			header.addEventListener('input', e => {
 				const input = (e.target as HTMLElement).closest<HTMLInputElement>('[data-forge-search]');
 				if (!input) return;
 				searchTerm = input.value;
 				if (view === 'home') applyScenarioSearch();
 			});
-			app.addEventListener('submit', e => {
+			header.addEventListener('submit', e => {
 				if (!(e.target as HTMLElement).matches('[data-forge-search-form]')) return;
 				e.preventDefault();
 				if (view !== 'home') { category = 'All domains'; difficulty = 'All levels'; home(); }
 				app.querySelector('#scenarios')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-				app.querySelector<HTMLInputElement>('[data-forge-search]')?.focus();
+				header.querySelector<HTMLInputElement>('[data-forge-search]')?.focus();
 			});
-			app.addEventListener('click', e => {
+			header.addEventListener('click', e => {
 				const toggle = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-forge-search-toggle]');
 				if (!toggle) return;
 				const form = toggle.closest<HTMLFormElement>('[data-forge-search-form]');
 				const open = form?.classList.toggle('is-open') ?? false;
-				form?.closest('header')?.classList.toggle('search-open', open);
 				toggle.setAttribute('aria-label', open ? 'Close Forge search' : 'Open Forge search');
 				if (open) form?.querySelector<HTMLInputElement>('[data-forge-search]')?.focus();
 			});
 			document.addEventListener('keydown', e => {
+				const form = header.querySelector<HTMLFormElement>('[data-forge-search-form]');
+				const input = header.querySelector<HTMLInputElement>('[data-forge-search]');
 				if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
 					e.preventDefault();
-					app.querySelector<HTMLInputElement>('[data-forge-search]')?.focus();
+					form?.classList.add('is-open');
+					input?.focus();
 				}
-				if (e.key === 'Escape' && document.activeElement === app.querySelector('[data-forge-search]')) {
-					const input = app.querySelector<HTMLInputElement>('[data-forge-search]');
+				if (e.key === 'Escape' && document.activeElement === input) {
 					if (input?.value) { input.value = ''; searchTerm = ''; applyScenarioSearch(); }
-					else input?.blur();
+					else { form?.classList.remove('is-open'); input?.blur(); }
 				}
 			});
-			const applyTheme = (nextMode: ThemeMode, persist = true) => {
-				mode = nextMode;
-				theme = mode === 'auto' ? (prefersLight.matches ? 'light' : 'dark') : mode;
-				document.documentElement.dataset.theme = theme;
-				document.documentElement.style.colorScheme = theme;
-				if (persist) {
-					try { localStorage.setItem(THEME_KEY, mode === 'auto' ? '' : mode); } catch { /* the selection still applies for this page */ }
-				}
-				app.querySelectorAll<HTMLSelectElement>('[data-theme-select]').forEach(select => { select.value = mode; });
-				app.querySelectorAll<HTMLElement>('[data-theme-icon]').forEach(el => { el.innerHTML = icon(mode === 'auto' ? 'laptop' : theme === 'light' ? 'sun' : 'moon'); });
-				app.querySelectorAll<HTMLImageElement>('.brand-mark').forEach(mark => { mark.src = theme === 'light' ? atlasMarkLightUrl : atlasMarkUrl; });
-			};
-			app.addEventListener('change', e => {
-				const select = (e.target as HTMLElement).closest<HTMLSelectElement>('[data-theme-select]');
-				if (select && (select.value === 'auto' || select.value === 'dark' || select.value === 'light')) applyTheme(select.value);
-			});
-			prefersLight.addEventListener('change', () => { if (mode === 'auto') applyTheme('auto', false); });
 			function home() {
 				view = 'home'; active = null;
 				const done = Object.values(progress).filter(p => p.completed).length;
