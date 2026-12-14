@@ -42,6 +42,7 @@ When evidence on a practice page differs from AWS documentation, the page says s
 | [Keep Lambda initialisation lean](/practices/lambda-lean-init/) | AWS Lambda |
 | [Practice the AWS container service choices](/practices/service-practice-workbook/) | Cross-service |
 | [Capstone: plan, release and operate a container workload on AWS](/practices/container-atlas-capstone/) | Cross-service |
+| [Capstone: build and operate a local container](/practices/local-container-foundations-capstone/) | Local container foundations |
 
 ## Where the guidance comes from
 

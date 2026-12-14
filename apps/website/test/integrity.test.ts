@@ -167,6 +167,23 @@ describe('labs', () => {
 			rmSync(temp, { recursive: true, force: true });
 		}
 	});
+	test('the local container capstone reuses verified competency IDs and the existing lab', () => {
+		const capstone = pages().find((p) => p.url === '/practices/local-container-foundations-capstone/');
+		assert.ok(capstone, 'local container capstone page exists');
+		assert.equal(capstone.fm.atlas?.type, 'practice');
+		assert.equal(capstone.fm.atlas?.environment, 'local');
+		assert.deepEqual(capstone.fm.atlas?.competencies, [
+			'docker.architecture.cli',
+			'docker.build.images',
+			'docker.run.diagnose',
+			'docker.security.optimize',
+			'foundations.health.checks',
+		]);
+		assert.match(capstone.body, /\/docker\/local-container-health-lab\//);
+		assert.match(capstone.body, /self-review rubric/i);
+		assert.match(capstone.body, /not an independently verified result/);
+		assert.match(capstone.body, /US\$0 cloud cost/);
+	});
 });
 
 describe('regression: hand-written lab availability (the stale chooser bug)', () => {
