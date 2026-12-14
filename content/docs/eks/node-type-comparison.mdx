@@ -75,7 +75,7 @@ atlas:
 
 import { Aside } from '@astrojs/starlight/components';
 
-This optional extension to the [EKS Kubernetes competency practice](/eks/kubernetes-competency-practice/) compares two EC2-backed compute models on the same dedicated cluster. You will schedule the same small web workload onto each node type, verify in-cluster Service DNS, and inspect how the node was registered and operated.
+This intermediate lab builds on the [EKS Kubernetes competency practice](/eks/kubernetes-competency-practice/) to compare two EC2-backed compute models on the same dedicated cluster. You will schedule the same small web workload onto each node type, verify in-cluster Service DNS, and inspect how the node was registered and operated.
 
 <Aside type="caution" title="Dedicated cluster and cost">
 Use an isolated test cluster only. This lab installs three cluster add-ons, creates temporary IAM and EC2 resources, and deletes all add-ons during cleanup. The cleanup script expects the cluster to have had **no add-ons or node groups before you started**. It refuses to run without resource names and checks lab-specific prefixes and tags. Do not use it on a shared cluster. The cluster and node incur charges while active; the cleanup script does not delete the cluster.
