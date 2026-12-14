@@ -11,7 +11,7 @@ npm install
 npm run dev -w @container-atlas/website
 ```
 
-Open `http://localhost:4321/forge/`. A challenge can be opened directly with `?scenario=k8s-crashloop`, `?scenario=ecs-health-check`, or `?scenario=resource-exhaustion`. The site can also be built with `npm run build -w @container-atlas/website`. Challenge completion and best scores are saved in browser `localStorage` under `container-atlas-forge-v1`.
+Open `http://localhost:4321/forge/`. A challenge can be opened directly with `?scenario=k8s-crashloop`, `?scenario=ecs-health-check`, or `?scenario=resource-exhaustion`. The site can also be built with `npm run build -w @container-atlas/website`. Challenge completion, best scores, and the selected color theme are saved in browser `localStorage`.
 
 ## Add a scenario
 
