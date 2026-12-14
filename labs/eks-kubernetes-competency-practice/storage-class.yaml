@@ -1,0 +1,22 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: atlas-auto-gp3
+provisioner: ebs.csi.eks.amazonaws.com
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+parameters:
+  type: gp3
+  encrypted: "true"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: practice-data
+  namespace: atlas-k8s-practice
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: atlas-auto-gp3
+  resources:
+    requests:
+      storage: 1Gi

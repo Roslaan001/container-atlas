@@ -1,0 +1,244 @@
+---
+title: "Lab: Kubernetes competencies on EKS Auto Mode"
+description: Deploy and inspect a secure Kubernetes workload on EKS Auto Mode, then investigate service routing, persistent storage, scoped RBAC, pod scheduling, and rollout recovery.
+sidebar:
+  order: 3
+  label: "Lab: Kubernetes practice"
+atlas:
+  type: lab
+  services: [EKS]
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-14
+  level: beginner
+  environment: aws
+  aws_region: eu-west-2
+  tested_with:
+    - Amazon EKS 1.37 with EKS Auto Mode
+    - AWS CLI 2.41.2 and kubectl 1.37.0
+    - EKS Auto Mode EBS CSI driver and encrypted gp3 volume
+    - nginx 1.29.8 and BusyBox 1.36 from Amazon ECR Public
+  competencies:
+    - kubernetes.architecture.local
+    - kubernetes.workloads
+    - kubernetes.networking
+    - kubernetes.configuration.storage
+    - kubernetes.scheduling.resources
+    - kubernetes.security.rbac
+    - kubernetes.scale.troubleshoot
+  references:
+    - title: Create a StorageClass for EKS Auto Mode
+      url: https://docs.aws.amazon.com/eks/latest/userguide/create-storage-class.html
+    - title: Grant IAM users access to Kubernetes with EKS access entries
+      url: https://docs.aws.amazon.com/eks/latest/userguide/grant-k8s-access.html
+    - title: Kubernetes RBAC authorization
+      url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    - title: Debugging Kubernetes nodes with kubectl
+      url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    - title: Troubleshoot EKS Auto Mode volume sharing and SELinux labels
+      url: https://docs.aws.amazon.com/eks/latest/userguide/auto-troubleshoot.html
+  known_limitations:
+    - This lab exercises Kubernetes objects and EKS Auto Mode behavior; it does not independently assess Kubernetes control-plane internals or AWS IAM access-entry administration.
+    - EKS Auto Mode may choose a different instance type or number of nodes, changing compute cost and scheduling time.
+  lab:
+    tier: aws
+    prerequisites:
+      - A dedicated EKS Auto Mode cluster in eu-west-2, or another region with its AWS CLI context configured
+      - AWS CLI v2, kubectl, and permissions to create namespaced Kubernetes objects, StorageClasses, and EBS volumes
+      - Do not use a production cluster; the lab creates a cluster-wide StorageClass and a billable EBS volume
+    duration_minutes: 35
+    cost:
+      estimate: The existing cluster continues to incur its EKS cluster fee while active. A c6a.large Auto Mode node and 1 GiB gp3 volume add about US$0.112 per hour in eu-west-2 while in use; the lab creates no load balancer.
+      hourly_if_left_running_usd: 0.22
+      region: eu-west-2
+      priced_on: 2026-12-14
+      drivers:
+        - the EKS cluster fee of US$0.10 per hour
+        - an Auto Mode node; a c6a.large example is about US$0.0909 per hour plus a US$0.0109 Auto Mode management fee
+        - one encrypted 1 GiB gp3 EBS volume; rates and node type vary by region and account
+    permissions:
+      - EKS access through the current kubeconfig identity with permission to manage the lab namespace and StorageClass
+      - EBS CSI controller permissions supplied by the EKS Auto Mode cluster role
+    resources:
+      - One namespace with a two-replica Deployment, ClusterIP Service, ConfigMap, service account, scoped Role and RoleBinding, and temporary unschedulable Pod
+      - One encrypted 1 GiB gp3 EBS volume provisioned from an EKS Auto Mode StorageClass
+    cleanup:
+      automated: true
+      verify_command: ./verify-cleanup.sh
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+This lab turns the Kubernetes concepts in the learning path into observable cluster behavior. You will inspect the cluster context, deploy a least-privilege web workload, route an in-cluster request, persist a marker across pod replacement, investigate an intentionally unschedulable Pod, and verify a recovery.
+
+The exercise uses an existing dedicated EKS Auto Mode cluster. It does not create or delete a cluster. EKS Auto Mode uses the `ebs.csi.eks.amazonaws.com` provisioner for its EBS volumes; the lab's StorageClass requests encrypted gp3 storage and waits for a consumer before selecting an Availability Zone.
+
+<Aside type="caution" title="Cloud cost and scope">
+The EKS cluster fee continues while the cluster is active, even with no workloads. Running this exercise briefly provisions an Auto Mode EC2 node and a 1 GiB EBS volume. There is no load balancer. The cleanup script removes only this lab's namespace and StorageClass; it leaves the cluster intact. Check your current kubectl context before applying anything.
+</Aside>
+
+## Learning objectives
+
+- Inspect cluster identity, nodes, and workload state with `kubectl`.
+- Deploy a declarative application and verify a ClusterIP Service selects ready Pods.
+- Scale a Deployment's replicas and explain the difference between workload replica count and node autoscaling.
+- Observe EKS Auto Mode provision compute and an encrypted EBS volume from workload requests.
+- Explain how a namespaced Role and RoleBinding limit a service account's permissions.
+- Diagnose an unschedulable Pod from its events, then remove the fault and verify service recovery.
+
+## Prepare
+
+Connect to the dedicated cluster (replace the name and region if you are using your own):
+
+```bash
+aws eks update-kubeconfig --name atlas-k8s-practice --region eu-west-2
+kubectl config current-context
+kubectl get nodes -o wide
+```
+
+An idle Auto Mode cluster may have no worker nodes. This is expected: Auto Mode provisions capacity when a Pod needs it. Confirm you are not connected to a production cluster.
+
+Download and unpack the lab files:
+
+```bash
+curl -LO https://container-atlas.abdulsomad005.workers.dev/lab-files/eks-kubernetes-competency-practice.tar.gz
+tar -xzf eks-kubernetes-competency-practice.tar.gz
+cd eks-kubernetes-competency-practice
+```
+
+The source files are also available in the [repository](https://github.com/Roslaan001/container-atlas/tree/main/labs/eks-kubernetes-competency-practice).
+
+## Exercise
+
+### 1. Inspect cluster and control-plane access
+
+```bash
+kubectl cluster-info
+kubectl get nodes -L node.kubernetes.io/instance-type,eks.amazonaws.com/compute-type
+kubectl get namespaces
+```
+
+Explain which Kubernetes components you can inspect through the API and which control-plane components AWS operates for EKS. Note whether Auto Mode currently has any worker nodes.
+
+### 2. Deploy and inspect a workload
+
+Create the namespace and apply the manifests:
+
+```bash
+kubectl create namespace atlas-k8s-practice
+kubectl apply -f storage-class.yaml
+kubectl apply -f application.yaml
+kubectl get deployments,pods,services,pvc -n atlas-k8s-practice -w
+```
+
+Wait for two ready replicas and a bound PVC. Inspect the Pod requests, security context, ConfigMap mount, node placement, and PVC events:
+
+```bash
+kubectl describe deployment web -n atlas-k8s-practice
+kubectl describe pod -n atlas-k8s-practice -l app=web
+kubectl describe pvc practice-data -n atlas-k8s-practice
+kubectl get pv -o wide
+```
+
+Trace the Service selector to Pod labels and endpoints. From a temporary in-cluster client, send an HTTP request:
+
+```bash
+kubectl run probe -n atlas-k8s-practice --rm -i --restart=Never \
+  --image=public.ecr.aws/docker/library/busybox:1.36 -- wget -qO- http://web
+```
+
+Explain why the ClusterIP Service does not create a public endpoint. Identify the EKS Auto Mode EBS provisioner and the PV's selected zone.
+
+Scale the Deployment to three replicas, wait for readiness, then return it to two:
+
+```bash
+kubectl scale deployment/web -n atlas-k8s-practice --replicas=3
+kubectl rollout status deployment/web -n atlas-k8s-practice
+kubectl get pods -n atlas-k8s-practice -l app=web -o wide
+kubectl scale deployment/web -n atlas-k8s-practice --replicas=2
+kubectl rollout status deployment/web -n atlas-k8s-practice
+```
+
+This changes the desired Pod replica count. It is not HPA behavior, and node autoscaling is a separate capacity control loop that Auto Mode may use if current nodes cannot fit scheduled Pods.
+
+### 3. Check workload identity and security boundaries
+
+```bash
+kubectl auth can-i list pods -n atlas-k8s-practice \
+  --as=system:serviceaccount:atlas-k8s-practice:reader
+kubectl auth can-i get secrets -n atlas-k8s-practice \
+  --as=system:serviceaccount:atlas-k8s-practice:reader
+kubectl get role,rolebinding,serviceaccount -n atlas-k8s-practice
+```
+
+The expected answers are `yes` for listing Pods and `no` for reading Secrets. Describe how the RoleBinding scopes the Role to one namespace and why the service account does not automatically mount an API token. Inspect the container's dropped capabilities and seccomp profile.
+
+### 4. Prove storage survives Pod replacement
+
+Write a marker to the mounted volume, replace the Deployment's Pods, and read the marker from a replacement Pod:
+
+```bash
+POD=$(kubectl get pod -n atlas-k8s-practice -l app=web -o jsonpath='{.items[0].metadata.name}')
+kubectl exec -n atlas-k8s-practice "$POD" -- sh -c 'echo atlas-volume-persisted > /data/marker'
+kubectl delete pods -n atlas-k8s-practice -l app=web
+kubectl rollout status deployment/web -n atlas-k8s-practice --timeout=10m
+POD=$(kubectl get pod -n atlas-k8s-practice -l app=web -o jsonpath='{.items[0].metadata.name}')
+kubectl exec -n atlas-k8s-practice "$POD" -- cat /data/marker
+```
+
+Explain the PVC → StorageClass → EBS volume relationship and why EBS is zonal.
+
+### 5. Diagnose a scheduling failure and verify recovery
+
+Apply the deliberately impossible node selector and investigate its events:
+
+```bash
+kubectl apply -f scheduling-trap.yaml
+kubectl get pod scheduling-trap -n atlas-k8s-practice -w
+kubectl describe pod scheduling-trap -n atlas-k8s-practice
+kubectl get events -n atlas-k8s-practice --sort-by=.lastTimestamp
+```
+
+Identify the unsatisfied selector in the scheduler event. Remove the failed Pod; it is intentionally not part of the application Deployment:
+
+```bash
+kubectl delete pod scheduling-trap -n atlas-k8s-practice
+kubectl rollout status deployment/web -n atlas-k8s-practice
+kubectl get endpoints web -n atlas-k8s-practice
+```
+
+Explain why Auto Mode cannot satisfy an impossible Kubernetes selector and how you verified the application recovered.
+
+## Validation
+
+EKS Auto Mode enforces SELinux with a unique MCS label per Pod. The two replicas share this lab's `ReadWriteOnce` EBS volume on one node, so the Pod sets the same documented MCS level for both replicas. This lets those Pods access the shared workload volume while preserving separation from Pods with other labels. The fixed categories are for this isolated practice only; do not reuse a shared SELinux level across unrelated workloads. A short-lived init container gets only `CHOWN` and `FOWNER` to set the EBS directory ownership and mode; it does not run privileged or access the host. The application container runs as UID 101 with a read-only root filesystem and no Linux capabilities. The practice is complete when replica scaling succeeds and returns to two, the Service routes an HTTP request, the encrypted PVC is Bound, the marker remains after Pod replacement, the scoped RBAC checks return the expected answers, and the scheduling event identifies the unmatched selector.
+
+For repeatable maintainer verification on a dedicated cluster, the repository includes `./lab-test.sh`. It runs the checks above and cleans up on exit.
+
+## Troubleshooting
+
+| Symptom | Checks |
+|---|---|
+| Pods remain Pending | Inspect `kubectl describe pod` events, requests, node selectors, and Auto Mode NodeClaims. Allow several minutes for capacity. |
+| PVC remains Pending | Confirm the StorageClass uses `ebs.csi.eks.amazonaws.com`; inspect PVC events and the Auto Mode cluster role's EBS permissions. `WaitForFirstConsumer` needs a scheduled consumer. |
+| PVC provisioning reports a driver error | This lab requires EKS Auto Mode's EBS CSI integration. The legacy `ebs.csi.aws.com` driver manages a separate set of volumes. |
+| A replica stalls with `Multi-Attach error` | EBS `ReadWriteOnce` volumes attach to one node at a time. The Deployment uses `podAffinity` to prefer co-locating replicas on the same node; confirm all `app=web` Pods target one node. |
+| The HTTP request fails | Check Deployment readiness, Service selector, EndpointSlices, and Pod logs. |
+| RBAC check is denied unexpectedly | Verify the current identity can impersonate the service account and inspect the namespaced RoleBinding subject and Role. |
+
+## Clean up
+
+Remove the lab namespace and the cluster-wide StorageClass:
+
+```bash
+./cleanup.sh
+./verify-cleanup.sh
+```
+
+Namespace deletion releases the PVC and its dynamically provisioned EBS volume. Auto Mode may take several minutes to remove the now-unneeded node. The EKS cluster itself remains active and continues to incur its cluster fee; delete its CloudFormation stack separately when you are finished with the cluster, following the [first-deployment lab cleanup guide](/eks/auto-mode-first-deployment/).
+
+To remove the EKS Auto Mode cluster used for this practice, run the first-deployment lab's cleanup workflow and confirm the CloudFormation stack name before deleting it.
+
+### Download
+
+[Download the lab files](/lab-files/eks-kubernetes-competency-practice.tar.gz).
