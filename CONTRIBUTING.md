@@ -132,9 +132,12 @@ Leave what you found as review comments on the pull request. When everything hol
 ```console
 npm install
 npm run check
+npm run check:examples
 ```
 
-This runs the content checks, builds the site and checks internal links.
+`npm run check` checks content metadata, builds the site, and checks internal links. `npm run check:examples` runs static checks over shell scripts, Dockerfiles, Kubernetes manifests, and GitHub Actions workflows. It uses Docker by default; set `CONTAINER_ENGINE=finch` to use Finch. CloudFormation is linted in CI with `cfn-lint`.
+
+Static checks do not run examples or verify AWS behavior. Keep `atlas.status`, `tested_with`, `verified_by`, and `last_reviewed` tied to the review or execution you actually performed.
 
 ## Licensing of contributions
 

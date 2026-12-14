@@ -25,6 +25,15 @@ jobs:
       - name: Content checks, unit tests, build, links, built-site tests
         run: npm run check
 
+  examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - name: Static technical example validation
+        run: bash scripts/check-examples.sh
+
   sandbox:
     runs-on: ubuntu-latest
     steps:

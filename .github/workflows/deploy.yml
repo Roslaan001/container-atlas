@@ -32,6 +32,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Static technical example validation
+        run: bash scripts/check-examples.sh
       - name: Deploy to Cloudflare
         working-directory: apps/website
         env:
