@@ -232,7 +232,7 @@ export function portfolioHtml(snapshot: PortfolioSnapshot): string {
 body { max-width: 52rem; margin: 0 auto; padding: 2rem 1.25rem; }
 h1, h2 { line-height: 1.2; }
 li { margin-block: .65rem; }
-li span { display: block; color: #666; }
+li span { display: block; color: color-mix(in srgb, CanvasText 72%, Canvas); }
 code { overflow-wrap: anywhere; }
 .notice { border-inline-start: .25rem solid #b36b00; padding: .75rem 1rem; background: color-mix(in srgb, CanvasText 7%, Canvas); }
 footer { margin-block-start: 2rem; border-top: 1px solid #8888; padding-top: 1rem; font-size: .9rem; }
