@@ -1,0 +1,54 @@
+:root[data-theme="light"] {
+	--forge-c-0b1118: #f4f7f9;
+	--forge-c-090e13: #f8fafb;
+	--forge-c-0a1016: #f5f8f9;
+	--forge-c-0c131a: #f3f6f8;
+	--forge-c-0c141b: #f5f8f9;
+	--forge-c-0d151e: #ffffff;
+	--forge-c-0e161e: #ffffff;
+	--forge-c-101821: #ffffff;
+	--forge-c-101923: #ffffff;
+	--forge-c-111a23: #fbfcfd;
+	--forge-c-111b24: #f5f8f9;
+	--forge-c-141e26: #f3f6f8;
+	--forge-c-141f2a: #eef3f6;
+	--forge-c-16222d: #edf2f5;
+	--forge-c-1b2b36: #edf2f5;
+	--forge-c-18242e: #edf2f5;
+	--forge-c-1c392b: #e8f3ec;
+	--forge-c-1c4933: #e8f3ec;
+	--forge-c-10251b: #e7f4eb;
+	--forge-c-12251b: #e7f4eb;
+	--forge-c-143427: #e5f1e9;
+	--forge-c-173b2b: #dff0e6;
+	--forge-c-276b4e: #236846;
+	--forge-c-32815e: #28744f;
+	--forge-c-367d5e: #236846;
+	--forge-c-397a59: #236846;
+	--forge-c-39835e: #236846;
+	--forge-c-f1fff7: #ffffff;
+}
+
+.theme-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	border: 1px solid var(--line);
+	background: transparent;
+	color: var(--muted);
+	padding: 5px 8px;
+	font-size: 10px;
+}
+.theme-toggle:hover { color: var(--text); border-color: var(--green); }
+.theme-toggle svg { width: 14px; height: 14px; color: var(--amber); }
+
+@media (max-width: 700px) {
+	.topbar-right { gap: 9px; }
+	.theme-toggle { padding: 4px 6px; font-size: 9px; }
+	.theme-toggle svg { width: 13px; height: 13px; }
+}
+
+@media (max-width: 420px) {
+	.sim-label { font-size: 0; }
+	.sim-label i { flex: 0 0 7px; }
+}
