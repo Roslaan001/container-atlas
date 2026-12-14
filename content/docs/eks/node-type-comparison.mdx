@@ -146,6 +146,7 @@ Create one on-demand AL2023 managed node group, then wait for the group and node
 ```bash
 aws eks create-nodegroup --cluster-name "$CLUSTER_NAME" --nodegroup-name "$NODEGROUP_NAME" \
   --node-role "$NODE_ROLE_ARN" --subnets $SUBNET_IDS --instance-types c6a.large \
+  --scaling-config minSize=1,maxSize=1,desiredSize=1 \
   --ami-type AL2023_x86_64_STANDARD --capacity-type ON_DEMAND --disk-size 20 \
   --region "$AWS_REGION" --tags project=container-atlas,lab=eks-node-type-comparison
 aws eks wait nodegroup-active --cluster-name "$CLUSTER_NAME" --nodegroup-name "$NODEGROUP_NAME" --region "$AWS_REGION"
