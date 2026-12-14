@@ -69,3 +69,11 @@ These are checked automatically when the site is built:
 
 A scheduled check marks pages whose `last_reviewed` date is older than their review window, so stale content is visible instead of quietly outdated.
 
+## Static validation is not verification
+
+Pull request CI and deployment run `scripts/check-examples.sh` against the repository's maintained examples. It checks shell syntax across scripts; ShellCheck errors across the shell library and warning-level findings in changed shell scripts; Dockerfiles with Hadolint; Docker Compose configurations; Kubernetes manifests against the Kubernetes 1.37.0 schema with Kubeconform; and GitHub Actions workflows with actionlint. `npm run check` also parses GitHub issue forms and Compose YAML, and the separate sandbox CI job runs `cfn-lint` against CloudFormation templates.
+
+These tools check syntax, known schemas and static rules. They do not run an example, contact AWS, prove that a service behaves as described, or change `status`, `verified_by`, `tested_with` or `last_reviewed`. `locally-tested` and `aws-verified` still require the evidence described above. For a verified page, `tested_with` records the versions actually used; a CI linter version is not a substitute for those runtime versions. Custom Kubernetes resources without a published schema are skipped by Kubeconform and need separate technical review.
+
+Run the static example checks locally with `npm run check:examples`; they require Docker or Finch when the corresponding linter is not installed on the host. The pinned linter image versions and Kubernetes schema target are in `scripts/check-examples.sh`.
+
