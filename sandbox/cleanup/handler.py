@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 import boto3
 from botocore.exceptions import ClientError
 
-REGION = os.environ.get("SANDBOX_REGION", "eu-west-2")
+REGION = os.environ.get("SANDBOX_REGION", "eu-west-1")
 
 # Watchdog limits. Generous for every lab, useless for mining.
 MAX_TASK_CPU = 1024  # CPU units (1 vCPU)

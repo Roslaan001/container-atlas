@@ -59,7 +59,7 @@ The owner needs a budget notification email, a unique email address for each new
    openssl rand -hex 32 | npx wrangler secret put SESSION_SECRET
    npx wrangler deploy
    ```
-7. **Check the quotas** in one sandbox account (Service Quotas, eu-west-2): *Fargate On-Demand vCPU resource count* and Lambda *Concurrent executions*. New accounts start low, which is what we want. Note the values in `docs/adr/0004-hosted-sandbox.md`.
+7. **Check the quotas** in one sandbox account (Service Quotas, eu-west-1): *Fargate On-Demand vCPU resource count* and Lambda *Concurrent executions*. New accounts start low, which is what we want. Note the values in `docs/adr/0004-hosted-sandbox.md`.
 8. **Run the end-to-end test** below before linking the sandbox from the site.
 9. **Go live.** Remove `draft: true` from the pages in `content/docs/sandbox/`, set each lab's status and `environment: aws` to what the end-to-end run showed, add `{ label: 'Hosted sandbox (beta)', collapsed: true, items: section('sandbox') }` to the *Library* group in `apps/website/astro.config.mjs`, and link it from the homepage.
 

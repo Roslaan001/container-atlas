@@ -10,7 +10,7 @@
 #   ./sandbox/deploy.sh status
 set -euo pipefail
 
-REGION="${SANDBOX_REGION:-eu-west-2}"
+REGION="${SANDBOX_REGION:-eu-west-1}"
 STACK=atlas-sandbox
 STACKSET=atlas-sandbox-baseline
 BROKER_URL="${BROKER_URL:-https://container-atlas-sandbox.abdulsomad005.workers.dev}"

@@ -10,7 +10,7 @@
 		{ "binding": "DB", "database_name": "atlas-sandbox", "database_id": "624f38fd-92f7-4ec6-a089-346582cbd1f5" }
 	],
 	"vars": {
-		"SANDBOX_REGION": "eu-west-2",
+		"SANDBOX_REGION": "eu-west-1",
 		"MANAGEMENT_ACCOUNT_ID": "REPLACE_WITH_MANAGEMENT_ACCOUNT_ID",
 		"CLEANUP_FUNCTION": "atlas-sandbox-cleanup",
 		"BUDGET_NAME": "atlas-sandbox",
