@@ -33,7 +33,7 @@ The owner needs a budget notification email, a unique email address for each new
    - Homepage URL: `https://container-atlas.abdulsomad005.workers.dev`
    - Authorization callback URL: `https://container-atlas-sandbox.abdulsomad005.workers.dev/callback`
    - Keep the client ID, and generate a client secret.
-3. **Create the D1 database.** The site's deploy token can only edit Worker scripts, so sign in to Wrangler instead: `cd apps/sandbox-broker && npx wrangler login && npx wrangler d1 create atlas-sandbox`. Put the database ID it prints into `wrangler.jsonc`, then:
+3. **Use the provisioned D1 database.** The EU `atlas-sandbox` database is already bound in `wrangler.jsonc`. Apply or refresh its schema with a Cloudflare credential that has D1 edit access:
    ```console
    npx wrangler d1 execute atlas-sandbox --remote --file schema.sql
    ```
