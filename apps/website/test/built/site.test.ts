@@ -163,7 +163,10 @@ describe('knowledge assessments', () => {
 		assert.ok(html.includes('data-clear-attempts="ecs-iam-roles"'));
 		assert.ok(html.includes('href="/roadmap/#ecs.security.iam-roles"'));
 		assert.ok(html.includes('do not verify practical engineering ability'));
-		assert.equal((html.match(/class="question"/g) ?? []).length, 5);
+		const ecsForm = html.match(/<form[^>]*data-assessment-form="ecs-iam-roles"[\s\S]*?<\/form>/)?.[0] ?? '';
+		assert.equal((ecsForm.match(/class="question"/g) ?? []).length, 5);
+		const rosaForm = html.match(/<form[^>]*data-assessment-form="rosa-fundamentals"[\s\S]*?<\/form>/)?.[0] ?? '';
+		assert.equal((rosaForm.match(/class="question"/g) ?? []).length, 6);
 	});
 });
 
