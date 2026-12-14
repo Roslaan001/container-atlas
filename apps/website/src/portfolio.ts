@@ -43,10 +43,12 @@ function isPrivateHost(hostname: string): boolean {
 		host.endsWith('.local') ||
 		host.endsWith('.internal') ||
 		host.endsWith('.amazonaws.com') ||
-		host === '::1' ||
-		host.startsWith('fc') ||
-		host.startsWith('fd') ||
-		/^fe[89ab]/.test(host)
+		(host.includes(':') && (
+			host === '::1' ||
+			host.startsWith('fc') ||
+			host.startsWith('fd') ||
+			/^fe[89ab]/.test(host)
+		))
 	) return true;
 
 	const octets = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)?.slice(1).map(Number);

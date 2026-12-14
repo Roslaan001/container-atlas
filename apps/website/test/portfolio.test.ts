@@ -15,6 +15,9 @@ const base = {
 describe('portfolio export', () => {
 	test('normalizes HTTPS links and refuses credentials, query strings, and private infrastructure', () => {
 		assert.equal(normalizePortfolioUrl('https://example.com/project').url, 'https://example.com/project');
+		assert.equal(normalizePortfolioUrl('https://feast.dev/project').url, 'https://feast.dev/project');
+		assert.equal(normalizePortfolioUrl('https://fdroid.org/repo').url, 'https://fdroid.org/repo');
+		assert.equal(normalizePortfolioUrl('https://fc2.com/demo').url, 'https://fc2.com/demo');
 		for (const url of [
 			'http://example.com',
 			'https://user:password@example.com',
@@ -24,7 +27,10 @@ describe('portfolio export', () => {
 			'https://10.0.0.4',
 			'https://service.cluster.local',
 			'https://internal.example.amazonaws.com',
+			'https://[::1]',
+			'https://[fc00::1]',
 			'https://[fd00::1]',
+			'https://[fe80::1]',
 		]) assert.ok(normalizePortfolioUrl(url).error, `${url} should be rejected`);
 	});
 	test('parses evidence rows independently and enforces the maximum count', () => {
