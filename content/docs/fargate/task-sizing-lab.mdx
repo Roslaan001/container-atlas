@@ -16,6 +16,7 @@ atlas:
   tested_with:
     - AWS account in eu-west-2, AWS CLI 2.41.2, and public ECR Busybox 1.36
     - Four end-to-end runs of both Fargate task sizes, including task definition sizing, private IP inspection, stack deletion and cleanup verification
+    - Hourly left-running cost recomputed from content/pricing/prices.json (eu-west-2, priced_on 2026-11-21) on 2026-12-14
   competencies:
     - fargate.sizing.task-sizes
     - fargate.storage.ephemeral
@@ -38,7 +39,7 @@ atlas:
     duration_minutes: 30
     cost:
       estimate: Under US$0.01 in Fargate runtime for two short tasks; a public IPv4 address is also billed while each task runs.
-      hourly_if_left_running_usd: 0.04
+      hourly_if_left_running_usd: 0.03
       region: eu-west-2
       priced_on: 2026-11-21
       drivers:

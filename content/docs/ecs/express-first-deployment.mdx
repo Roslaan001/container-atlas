@@ -17,6 +17,7 @@ atlas:
     - Amazon ECS Express Mode on AWS Fargate, platform version 1.4.0
     - AWS CLI 2.36.44
     - nginx 1.29.8 and 1.30.7 images from Amazon ECR Public, pinned by digest
+    - Hourly left-running cost recomputed from content/pricing/prices.json (eu-west-2, priced_on 2026-11-21) on 2026-12-14
   competencies:
     - ecs.deploy.express-first
     - ecs.concepts.task-definition
@@ -46,7 +47,7 @@ atlas:
     duration_minutes: 60
     cost:
       estimate: Finishing the lab in about an hour costs roughly US$0.10.
-      hourly_if_left_running_usd: 0.07
+      hourly_if_left_running_usd: 0.06
       region: eu-west-2
       priced_on: 2026-11-19
       drivers:
