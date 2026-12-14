@@ -13,10 +13,10 @@ import pytest
 from moto import mock_aws
 
 os.environ.update({
-    "AWS_DEFAULT_REGION": "eu-west-2",
+    "AWS_DEFAULT_REGION": "eu-west-1",
     "AWS_ACCESS_KEY_ID": "testing",
     "AWS_SECRET_ACCESS_KEY": "testing",
-    "SANDBOX_REGION": "eu-west-2",
+    "SANDBOX_REGION": "eu-west-1",
     "RETRY_ATTEMPTS": "2",
     "RETRY_DELAY": "0",
     "CALLBACK_SECRET": "x" * 32,
@@ -50,8 +50,8 @@ def aws():
             iam.create_role(RoleName=name, AssumeRolePolicyDocument=trust)
         ec2 = boto3.client("ec2")
         vpc = ec2.create_vpc(CidrBlock="10.42.0.0/16")["Vpc"]["VpcId"]
-        subnet = ec2.create_subnet(VpcId=vpc, CidrBlock="10.42.0.0/20", AvailabilityZone="eu-west-2a")["Subnet"]["SubnetId"]
-        subnet_b = ec2.create_subnet(VpcId=vpc, CidrBlock="10.42.16.0/20", AvailabilityZone="eu-west-2b")["Subnet"]["SubnetId"]
+        subnet = ec2.create_subnet(VpcId=vpc, CidrBlock="10.42.0.0/20", AvailabilityZone="eu-west-1a")["Subnet"]["SubnetId"]
+        subnet_b = ec2.create_subnet(VpcId=vpc, CidrBlock="10.42.16.0/20", AvailabilityZone="eu-west-1b")["Subnet"]["SubnetId"]
         sg = ec2.create_security_group(GroupName="atlas-alb-public", Description="public", VpcId=vpc)["GroupId"]
         yield {"vpc": vpc, "subnets": [subnet, subnet_b], "public_sg": sg}
 

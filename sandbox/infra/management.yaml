@@ -2,7 +2,7 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   Container Atlas sandbox, management account. The Sandbox OU and its guardrail SCPs, the monthly
   budget with a deny-all action, the cleanup and watchdog function, and the broker's IAM user.
-  Deploy in eu-west-2 with sandbox/deploy.sh. See docs/adr/0004-hosted-sandbox.md.
+  Deploy in eu-west-1 with sandbox/deploy.sh. See docs/adr/0004-hosted-sandbox.md.
 
 Parameters:
   OrganizationRootId:
@@ -15,7 +15,7 @@ Parameters:
     Description: The organization ID (aws organizations describe-organization).
   SandboxRegion:
     Type: String
-    Default: eu-west-2
+    Default: eu-west-1
   SandboxAccountIds:
     Type: String
     Default: ''

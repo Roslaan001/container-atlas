@@ -123,7 +123,7 @@ ${RULES}
 	}
 	return page('Your session', `
 <h1>Your sandbox session</h1>
-<p>Account <code>${esc(lease.account_id)}</code> in Europe (London), eu-west-2. Signed in as <strong>${esc(user.login)}</strong>.</p>
+<p>Account <code>${esc(lease.account_id)}</code> in Europe (Ireland), eu-west-1. Signed in as <strong>${esc(user.login)}</strong>.</p>
 ${msg}
 ${countdown(lease.expires_at)}
 <h2>Open the console</h2>
