@@ -15,8 +15,9 @@ atlas:
   aws_region: eu-west-2
   tested_with:
     - Amazon EKS 1.37 with EKS Auto Mode
-    - One on-demand c6a.large Amazon Linux 2023 managed node group and one on-demand c6a.large self-managed EC2 node, tested sequentially
-    - EKS add-ons VPC CNI, kube-proxy, and CoreDNS at AWS-selected EKS 1.37-compatible versions
+    - One on-demand c6a.large Amazon Linux 2023 managed node group and one on-demand c6a.large self-managed EC2 node, tested sequentially with the helper scripts
+    - EKS add-ons VPC CNI v1.23.3-eksbuild.2, kube-proxy v1.37.0-eksbuild.45, and CoreDNS v1.14.7-eksbuild.42
+    - Amazon Linux 2023 EKS AMI release 1.37.3-20261210 for the managed node group and Amazon Linux 2023.12.20261209 for the self-managed node
     - AWS CLI 2.41.2, kubectl 1.37.0, and nodeadm
   competencies:
     - kubernetes.workloads
@@ -35,8 +36,9 @@ atlas:
     - title: EKS networking add-ons
       url: https://docs.aws.amazon.com/eks/latest/userguide/eks-add-ons.html
   known_limitations:
-    - This comparison was manually exercised once on EKS 1.37 in eu-west-2. The downloadable helper scripts were added afterward and have shell syntax and content validation, but have not been rerun against a live cluster as a complete automated workflow.
+    - The documented helper-script workflow was run end to end on a dedicated EKS 1.37 cluster in eu-west-2 on 2026-12-14. Each node type was tested sequentially with one c6a.large node and then removed; the cluster was left active and empty.
     - The cluster's OIDC provider was absent during the test, so the temporary worker role includes AmazonEKS_CNI_Policy. For production, use a dedicated VPC CNI role with workload identity or EKS Pod Identity rather than granting CNI permissions to the node role.
+    - On a new empty cluster, AWS reported CoreDNS `DEGRADED` with `InsufficientNumberOfReplicas` during add-on rollout, while CoreDNS Pods were observed Running on an Auto Mode node. The lab checks Pod readiness and an actual Service DNS request rather than treating a transient add-on status as the completion signal.
     - CoreDNS may cause Auto Mode to provision a separate worker while a classic node is running. The comparison runs one classic node at a time but can temporarily use additional Auto Mode capacity.
     - This is not a production architecture, availability, scaling, upgrade, or cost benchmark.
   lab:
@@ -73,7 +75,7 @@ atlas:
 
 import { Aside } from '@astrojs/starlight/components';
 
-This optional extension to the [EKS Kubernetes competency practice](/eks/kubernetes-competency-practice/) compares two EC2-backed compute models on the same dedicated cluster. You will schedule the same small web workload onto each node type, verify in-cluster Service DNS, and inspect how the node was registered and operated.
+This intermediate lab builds on the [EKS Kubernetes competency practice](/eks/kubernetes-competency-practice/) to compare two EC2-backed compute models on the same dedicated cluster. You will schedule the same small web workload onto each node type, verify in-cluster Service DNS, and inspect how the node was registered and operated.
 
 <Aside type="caution" title="Dedicated cluster and cost">
 Use an isolated test cluster only. This lab installs three cluster add-ons, creates temporary IAM and EC2 resources, and deletes all add-ons during cleanup. The cleanup script expects the cluster to have had **no add-ons or node groups before you started**. It refuses to run without resource names and checks lab-specific prefixes and tags. Do not use it on a shared cluster. The cluster and node incur charges while active; the cleanup script does not delete the cluster.
@@ -131,14 +133,16 @@ The test cluster did not have an IAM OIDC provider. For that reason, the tempora
 
 ## Compare a managed node group
 
-Install the three standard add-ons. Omitting `--addon-version` lets EKS choose a currently compatible default for this cluster version. This lab assumes these add-ons were absent at the start; the cleanup script deletes them.
+Install VPC CNI and kube-proxy and wait for them to become active. Then create CoreDNS, but do not wait for its AWS add-on status yet: with no worker nodes, AWS may report `DEGRADED` because CoreDNS has nowhere to schedule. Omitting `--addon-version` lets EKS choose a currently compatible default for this cluster version. This lab assumes these add-ons were absent at the start; the cleanup script deletes them.
 
 ```bash
-for addon in vpc-cni kube-proxy coredns; do
+for addon in vpc-cni kube-proxy; do
   aws eks create-addon --cluster-name "$CLUSTER_NAME" --addon-name "$addon" \
     --region "$AWS_REGION" --tags project=container-atlas,lab=eks-node-type-comparison
   aws eks wait addon-active --cluster-name "$CLUSTER_NAME" --addon-name "$addon" --region "$AWS_REGION"
 done
+aws eks create-addon --cluster-name "$CLUSTER_NAME" --addon-name coredns \
+  --region "$AWS_REGION" --tags project=container-atlas,lab=eks-node-type-comparison
 ```
 
 Create one on-demand AL2023 managed node group, then wait for the group and node to become Ready:
@@ -150,6 +154,7 @@ aws eks create-nodegroup --cluster-name "$CLUSTER_NAME" --nodegroup-name "$NODEG
   --ami-type AL2023_x86_64_STANDARD --capacity-type ON_DEMAND --disk-size 20 \
   --region "$AWS_REGION" --tags project=container-atlas,lab=eks-node-type-comparison
 aws eks wait nodegroup-active --cluster-name "$CLUSTER_NAME" --nodegroup-name "$NODEGROUP_NAME" --region "$AWS_REGION"
+kubectl wait --for=condition=Ready pod -l k8s-app=kube-dns -n kube-system --timeout=10m
 kubectl get nodes -o wide
 ```
 
@@ -242,6 +247,13 @@ kubectl get nodes -l container-atlas/type=self-managed -o wide
 ```
 
 Compare the steps, labels, and AWS resources you had to manage. Explain which model owns node provisioning, replacement, and lifecycle updates, and what additional controls a self-managed node needs.
+
+## Troubleshooting
+
+| Symptom | Checks |
+|---|---|
+| CoreDNS add-on is `DEGRADED` during setup | Inspect `kubectl get pods -n kube-system -l k8s-app=kube-dns`. Wait for CoreDNS Pods to become Ready, then confirm with the in-cluster DNS request in `node-type-probe.sh`; do not rely on a transient add-on status alone. |
+| An add-on or node group remains in `CREATING` | Inspect `aws eks describe-addon` or `describe-nodegroup` health issues; confirm the worker role policies and cluster capacity. |
 
 ## Clean up
 
