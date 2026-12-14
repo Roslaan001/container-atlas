@@ -88,7 +88,7 @@ import '../../styles/forge-responsive.css';
 			})[name] || '';
 
 			function shell(content: string) {
-				return `<header class="topbar"><a class="wordmark" href="/" aria-label="Container Atlas home">${icon('mark')}<span>Container Atlas</span></a><form class="forge-search" role="search" data-forge-search-form><label class="sr-only" for="forge-global-search">Search Forge scenarios</label>${icon('search')}<input id="forge-global-search" data-forge-search type="search" placeholder="Search" value="${esc(searchTerm)}" autocomplete="off" /><kbd>Ctrl K</kbd></form><div class="topbar-right"><a class="github-link" href="https://github.com/Roslaan001/container-atlas" aria-label="Container Atlas on GitHub" title="Container Atlas on GitHub">${icon('github')}</a><label class="theme-select"><span class="sr-only">Color theme</span><span class="theme-select-icon" data-theme-icon>${icon(mode === 'auto' ? 'laptop' : theme === 'light' ? 'sun' : 'moon')}</span><select data-theme-select aria-label="Color theme"><option value="dark" ${mode === 'dark' ? 'selected' : ''}>Dark</option><option value="light" ${mode === 'light' ? 'selected' : ''}>Light</option><option value="auto" ${mode === 'auto' ? 'selected' : ''}>Auto</option></select><span class="theme-select-caret" aria-hidden="true">${icon('downCaret')}</span></label></div></header>${content}`;
+				return `<header class="topbar"><a class="wordmark" href="/" aria-label="Container Atlas home">${icon('mark')}<span>Container Atlas</span></a><form class="forge-search" role="search" data-forge-search-form><label class="sr-only" for="forge-global-search">Search Forge scenarios</label>${icon('search')}<input id="forge-global-search" data-forge-search type="search" placeholder="Search" value="${esc(searchTerm)}" autocomplete="off" /><kbd>Ctrl K</kbd><button class="mobile-search-toggle" type="button" data-forge-search-toggle aria-label="Open Forge search">${icon('search')}</button></form><div class="topbar-right"><a class="github-link" href="https://github.com/Roslaan001/container-atlas" aria-label="Container Atlas on GitHub" title="Container Atlas on GitHub">${icon('github')}</a><label class="theme-select"><span class="sr-only">Color theme</span><span class="theme-select-icon" data-theme-icon>${icon(mode === 'auto' ? 'laptop' : theme === 'light' ? 'sun' : 'moon')}</span><select data-theme-select aria-label="Color theme"><option value="dark" ${mode === 'dark' ? 'selected' : ''}>Dark</option><option value="light" ${mode === 'light' ? 'selected' : ''}>Light</option><option value="auto" ${mode === 'auto' ? 'selected' : ''}>Auto</option></select><span class="theme-select-caret" aria-hidden="true">${icon('downCaret')}</span></label></div></header>${content}`;
 			}
 			function applyScenarioSearch() {
 				const term = searchTerm.trim().toLocaleLowerCase();
@@ -113,6 +113,15 @@ import '../../styles/forge-responsive.css';
 				if (view !== 'home') { category = 'All domains'; difficulty = 'All levels'; home(); }
 				app.querySelector('#scenarios')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 				app.querySelector<HTMLInputElement>('[data-forge-search]')?.focus();
+			});
+			app.addEventListener('click', e => {
+				const toggle = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-forge-search-toggle]');
+				if (!toggle) return;
+				const form = toggle.closest<HTMLFormElement>('[data-forge-search-form]');
+				const open = form?.classList.toggle('is-open') ?? false;
+				form?.closest('header')?.classList.toggle('search-open', open);
+				toggle.setAttribute('aria-label', open ? 'Close Forge search' : 'Open Forge search');
+				if (open) form?.querySelector<HTMLInputElement>('[data-forge-search]')?.focus();
 			});
 			document.addEventListener('keydown', e => {
 				if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {

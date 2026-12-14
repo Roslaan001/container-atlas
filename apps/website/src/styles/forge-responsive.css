@@ -26,11 +26,63 @@
 }
 .github-link svg { width: 18px; height: 18px; }
 .theme-select { border-left: 1px solid var(--atlas-border-strong); padding-left: 14px; }
+.mobile-search-toggle { display: none; }
 .forge-eyebrow { margin-bottom: 14px; }
 .hero h1 em { color: var(--atlas-accent); font-style: normal; }
 
 @media (max-width: 700px) {
 	.topbar {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 56px;
+		height: 56px;
+		padding: 0 16px;
+	}
+	.wordmark { min-width: 0; gap: 9px; font-size: 18px; }
+	.wordmark span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.brand-mark { width: 28px; height: 28px; flex-basis: 28px; }
+	.topbar-right { min-width: 0; margin-left: auto; gap: 0; }
+	.github-link { display: none; }
+	.theme-select { border: 0; padding: 0; }
+	.theme-select-icon { display: flex; position: absolute; inset-inline-start: 7px; z-index: 1; }
+	.theme-select select {
+		width: 34px;
+		margin: 0;
+		padding: 8px 0;
+		color: transparent;
+		font-size: 0;
+	}
+	.theme-select-caret { display: none; }
+	.forge-search {
+		position: relative;
+		order: 2;
+		flex: 0 0 36px;
+		width: 36px;
+		min-width: 0;
+		height: 36px;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+	}
+	.forge-search > svg,
+	.forge-search kbd { display: none; }
+	.forge-search input { display: none; min-width: 0; font-size: 16px; }
+	.mobile-search-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		border: 0;
+		background: transparent;
+		color: var(--atlas-text-primary);
+		cursor: pointer;
+	}
+	.mobile-search-toggle svg { width: 20px; height: 20px; }
+	.topbar.search-open {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		grid-template-rows: 48px 40px;
@@ -39,30 +91,33 @@
 		height: auto;
 		padding: 8px 16px 10px;
 	}
-	.wordmark { min-width: 0; gap: 9px; font-size: 18px; }
-	.wordmark span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.brand-mark { width: 28px; height: 28px; flex-basis: 28px; }
-	.topbar-right { min-width: 0; gap: 10px; }
-	.forge-search {
+	.search-open .forge-search {
 		grid-column: 1 / -1;
 		grid-row: 2;
+		display: flex;
+		align-items: center;
 		width: 100%;
-		min-width: 0;
 		height: 40px;
-		margin: 0;
 		padding-inline: 11px;
+		border: 1px solid var(--atlas-border);
+		background: var(--atlas-surface);
 	}
-	.forge-search input { min-width: 0; font-size: 16px; }
-	.forge-search input::placeholder { color: var(--muted); }
-	.github-link { width: 30px; height: 36px; }
-	.theme-select { padding-left: 10px; }
+	.search-open .forge-search > svg { display: block; flex: 0 0 16px; }
+	.search-open .forge-search input { display: block; flex: 1; }
+	.search-open .mobile-search-toggle { flex: 0 0 30px; }
+	.search-open .wordmark,
+	.search-open .topbar-right { grid-row: 1; }
+	.search-open .wordmark { grid-column: 1; }
+	.search-open .topbar-right { grid-column: 2; }
 
 	.home-shell,
 	.real-lab-shell { width: 100%; min-width: 0; padding-inline: 16px; }
 	.hero { min-width: 0; padding: 38px 0 20px; }
-	.hero h1 { font-size: clamp(38px, 10vw, 54px); overflow-wrap: anywhere; }
+	.hero-copy { text-align: center; }
+	.hero .eyebrow { justify-content: center; }
+	.hero h1 { font-size: clamp(38px, 10vw, 46px); overflow-wrap: anywhere; }
 	.hero-copy > p { font-size: 17px; }
-	.hero-actions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+	.hero-actions { justify-content: center; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 	.home-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-inline: 0; }
 	.home-stats > div { min-width: 0; }
 	.home-stats .stat-cta { align-items: flex-start; }
@@ -149,10 +204,10 @@
 }
 
 @media (max-width: 380px) {
-	.topbar { grid-template-columns: minmax(0, 1fr) auto; gap: 7px 8px; padding-inline: 12px; }
+	.topbar { gap: 7px 8px; padding-inline: 12px; }
 	.wordmark { font-size: 16px; }
 	.topbar-right { gap: 8px; }
-	.theme-select select { font-size: 13px; }
+	.theme-select select { font-size: 0; }
 	.home-shell,
 	.real-lab-shell { padding-inline: 12px; }
 	.hero-actions { align-items: stretch; flex-direction: column; }
