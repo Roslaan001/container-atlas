@@ -47,6 +47,7 @@ When evidence on a practice page differs from AWS documentation, the page says s
 | [Compare and harden local container security controls](/practices/container-isolation-controls/) | Local container security |
 | [Investigate a reliability budget burn](/practices/reliability-budget-burn/) | Cross-service reliability and observability |
 | [Build container images for ROSA restricted-v2 SCC](/practices/rosa-scc-compatible-images/) | ROSA |
+| [Verify an image inventory and release signature locally](/practices/supply-chain-verification/) | Local software supply-chain security |
 
 ## Where the guidance comes from
 

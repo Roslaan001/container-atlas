@@ -19,6 +19,7 @@ Container security on AWS is mostly about four things: **what's in the image**, 
 | [Give containers secrets without baking them in](/security/secrets/) | Secrets Manager and Parameter Store with ECS: which role needs which permission, where the value appears, and what happens when it changes |
 | [Run containers as a non-root user](/security/non-root/) | What changes for a Fargate task as a non-root user and with a read-only root filesystem |
 | [Review platform roles and require IMDSv2 on container hosts](/security/platform-roles-and-imdsv2/) | Separate platform, node, execution, and workload roles; verify EC2 hosts require IMDSv2 |
+| [SBOMs, provenance and container signatures](/security/supply-chain-integrity/) | Separate an image inventory, vulnerability analysis, build provenance, signature trust and deployment enforcement |
 
 ## Where each topic is taught
 
@@ -26,6 +27,7 @@ Container security on AWS is mostly about four things: **what's in the image**, 
 |---|---|
 | Scan images, and know what the scan misses | [Scan language packages, not just the OS](/practices/ecr-scan-language-packages/), [Lambda container image lab](/lambda/container-first-function/) |
 | Make what you deploy unchangeable | [Make image tags immutable, and deploy by digest](/practices/ecr-immutable-tags/), [Lambda container image lab](/lambda/container-first-function/) |
+| Verify a container release's inventory and signature | [SBOMs, provenance and container signatures](/security/supply-chain-integrity/), [Local verification exercise](/practices/supply-chain-verification/) |
 | Separate what a workload can do from what starts it | [Migration day: three services won't start](/incidents/image-pull-failures/) (an execution role with no ECR access), [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/) |
 | Review the roles a managed platform asks for | [Platform roles and IMDSv2](/security/platform-roles-and-imdsv2/), with role creation in the [Beanstalk Cluster](/elastic-beanstalk/cluster-first-environment/) and [Beanstalk Standard](/elastic-beanstalk/standard-first-environment/) labs |
 | Require IMDSv2 on container hosts | [Platform roles and IMDSv2](/security/platform-roles-and-imdsv2/), verified in the [Beanstalk Standard lab](/elastic-beanstalk/standard-first-environment/) |
