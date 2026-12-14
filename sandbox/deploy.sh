@@ -16,14 +16,15 @@ STACKSET=atlas-sandbox-baseline
 BROKER_URL="${BROKER_URL:-https://container-atlas-sandbox.abdulsomad005.workers.dev}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 aws() { command aws --region "$REGION" "$@"; }
+org_aws() { command aws --region us-east-1 "$@"; }
 
 account_id() { aws sts get-caller-identity --query Account --output text; }
-root_id() { aws organizations list-roots --query 'Roots[0].Id' --output text; }
+root_id() { org_aws organizations list-roots --query 'Roots[0].Id' --output text; }
 ou_id() { aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Outputs[?OutputKey=='SandboxOuId'].OutputValue" --output text; }
 
 sync_budget() {
 	local ids current
-	ids="$(aws organizations list-accounts-for-parent --parent-id "$(ou_id)" \
+	ids="$(org_aws organizations list-accounts-for-parent --parent-id "$(ou_id)" \
 		--query 'Accounts[?Status==`ACTIVE`].Id' --output text | tr '\t' '\n' | sort -u | paste -sd, -)"
 	if [[ -z "$ids" ]]; then
 		echo "No active sandbox accounts yet; budget action remains disabled."
@@ -51,7 +52,7 @@ sync_budget() {
 
 guard() {
 	local mgmt
-	mgmt="$(aws organizations describe-organization --query Organization.MasterAccountId --output text 2>/dev/null || true)"
+	mgmt="$(org_aws organizations describe-organization --query Organization.MasterAccountId --output text 2>/dev/null || true)"
 	if [[ -z "$mgmt" ]]; then
 		echo "No AWS Organization yet. Create one in this account first:"
 		echo "  aws organizations create-organization --feature-set ALL"
@@ -70,11 +71,11 @@ infra() {
 	: "${CALLBACK_SECRET:?Set CALLBACK_SECRET (32+ characters; the same value goes into the broker Worker)}"
 	local root org
 	root="$(root_id)"
-	org="$(aws organizations describe-organization --query Organization.Id --output text)"
+	org="$(org_aws organizations describe-organization --query Organization.Id --output text)"
 
 	echo "== Enabling service control policies and StackSets trusted access"
-	if ! aws organizations list-roots --query 'Roots[0].PolicyTypes[?Type==`SERVICE_CONTROL_POLICY`].Status' --output text | grep -q ENABLED; then
-		aws organizations enable-policy-type --root-id "$root" --policy-type SERVICE_CONTROL_POLICY >/dev/null
+	if ! org_aws organizations list-roots --query 'Roots[0].PolicyTypes[?Type==`SERVICE_CONTROL_POLICY`].Status' --output text | grep -q ENABLED; then
+		org_aws organizations enable-policy-type --root-id "$root" --policy-type SERVICE_CONTROL_POLICY >/dev/null
 	fi
 	aws cloudformation activate-organizations-access
 
@@ -124,18 +125,18 @@ add_account() {
 	local email="${1:?Usage: $0 add-account EMAIL NAME}" name="${2:?Usage: $0 add-account EMAIL NAME}"
 	echo "== Creating account $name ($email)"
 	local req state acct
-	req="$(aws organizations create-account --email "$email" --account-name "$name" --query CreateAccountStatus.Id --output text)"
+	req="$(org_aws organizations create-account --email "$email" --account-name "$name" --query CreateAccountStatus.Id --output text)"
 	while :; do
-		state="$(aws organizations describe-create-account-status --create-account-request-id "$req" --query CreateAccountStatus.State --output text)"
+		state="$(org_aws organizations describe-create-account-status --create-account-request-id "$req" --query CreateAccountStatus.State --output text)"
 		[[ "$state" == IN_PROGRESS ]] || break
 		sleep 10
 	done
 	if [[ "$state" != SUCCEEDED ]]; then
-		aws organizations describe-create-account-status --create-account-request-id "$req" --query CreateAccountStatus.FailureReason --output text >&2
+		org_aws organizations describe-create-account-status --create-account-request-id "$req" --query CreateAccountStatus.FailureReason --output text >&2
 		exit 1
 	fi
-	acct="$(aws organizations describe-create-account-status --create-account-request-id "$req" --query CreateAccountStatus.AccountId --output text)"
-	aws organizations move-account --account-id "$acct" --source-parent-id "$(root_id)" --destination-parent-id "$(ou_id)"
+	acct="$(org_aws organizations describe-create-account-status --create-account-request-id "$req" --query CreateAccountStatus.AccountId --output text)"
+	org_aws organizations move-account --account-id "$acct" --source-parent-id "$(root_id)" --destination-parent-id "$(ou_id)"
 	sync_budget
 	cat <<EOF
 Account $acct is in the Sandbox OU. The StackSet deploys its baseline within a few minutes:
@@ -149,7 +150,7 @@ status() {
 	guard
 	aws cloudformation list-stack-instances --stack-set-name "$STACKSET" \
 		--query 'Summaries[].[Account,StackInstanceStatus.DetailedStatus]' --output table
-	aws organizations list-accounts-for-parent --parent-id "$(ou_id)" --query 'Accounts[].[Id,Name,Status]' --output table
+	org_aws organizations list-accounts-for-parent --parent-id "$(ou_id)" --query 'Accounts[].[Id,Name,Status]' --output table
 }
 
 case "${1:-}" in
