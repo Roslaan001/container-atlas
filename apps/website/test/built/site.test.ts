@@ -174,9 +174,12 @@ describe('engineering portfolio export', () => {
 		assert.ok(html.includes('name="includeCompetencies"'));
 		assert.ok(html.includes('name="includeAttempts"'));
 		assert.ok(html.includes('name="reviewed" required'));
+		assert.ok(html.includes('id="portfolio-html-preview"'));
+		assert.ok(html.includes('sandbox=""'));
 		assert.ok(html.includes('Download JSON'));
 		assert.ok(html.includes('Download Markdown'));
-		assert.ok(html.includes('Public hosted profiles are not enabled'));
+		assert.ok(html.includes('Download HTML'));
+		assert.ok(html.includes('copies may persist after you stop sharing it'));
 		assert.ok(html.includes('Nothing is sent to Container Atlas'));
 		assert.ok(html.includes('href="/portfolio/"'));
 	});

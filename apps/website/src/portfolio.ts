@@ -185,3 +185,67 @@ export function portfolioMarkdown(snapshot: PortfolioSnapshot): string {
 	lines.push('', `> ${snapshot.verificationNotice}`, '', 'Review this file and every link before sharing it.');
 	return `${lines.join('\n')}\n`;
 }
+
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => ({
+	'&': '&amp;',
+	'<': '&lt;',
+	'>': '&gt;',
+	'"': '&quot;',
+	"'": '&#39;',
+})[character]!);
+
+/** Produces a standalone, script-free HTML document suitable for a learner-reviewed download. */
+export function portfolioHtml(snapshot: PortfolioSnapshot): string {
+	const name = escapeHtml(snapshot.identity.displayName || 'Container Atlas learner');
+	const github = snapshot.identity.githubProfile
+		? normalizePortfolioUrl(snapshot.identity.githubProfile).url
+		: undefined;
+	const competencyRows = snapshot.competencies.map((item) =>
+		`<li><strong>${escapeHtml(item.title)}</strong> <code>${escapeHtml(item.id)}</code><span>${escapeHtml(STATE_LABEL[item.state])}</span></li>`,
+	).join('\n');
+	const attemptRows = snapshot.knowledgeAssessmentAttempts.map((item) =>
+		`<li><strong>${escapeHtml(item.title)}</strong><span>${item.score}% (${item.correctCount}/${item.questionCount}), ${item.passed ? 'passed' : 'not passed'}</span><span>Version ${item.version}; ${escapeHtml(item.submittedAt.slice(0, 10))}</span></li>`,
+	).join('\n');
+	const evidenceRows = snapshot.evidenceLinks.flatMap((item) => {
+		const url = normalizePortfolioUrl(item.url).url;
+		return url
+			? [`<li><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.label)}</a></li>`]
+			: [];
+	}).join('\n');
+	const sections = [
+		`<section><h2>Competency progress</h2>${competencyRows ? `<ul>${competencyRows}</ul>` : '<p>No competency progress was selected.</p>'}</section>`,
+		`<section><h2>Knowledge assessment history</h2>${attemptRows ? `<ul>${attemptRows}</ul>` : '<p>No knowledge assessment attempts were selected.</p>'}</section>`,
+		`<section><h2>Evidence links</h2>${evidenceRows ? `<ul>${evidenceRows}</ul>` : '<p>No evidence links were included.</p>'}</section>`,
+	].join('\n');
+	const identity = github
+		? `<p><a href="${escapeHtml(github)}" target="_blank" rel="noopener noreferrer">GitHub profile</a></p>`
+		: '';
+	return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Engineering portfolio: ${name}</title>
+<style>
+:root { color-scheme: light dark; font: 16px/1.55 system-ui, sans-serif; }
+body { max-width: 52rem; margin: 0 auto; padding: 2rem 1.25rem; }
+h1, h2 { line-height: 1.2; }
+li { margin-block: .65rem; }
+li span { display: block; color: #666; }
+code { overflow-wrap: anywhere; }
+.notice { border-inline-start: .25rem solid #b36b00; padding: .75rem 1rem; background: color-mix(in srgb, CanvasText 7%, Canvas); }
+footer { margin-block-start: 2rem; border-top: 1px solid #8888; padding-top: 1rem; font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+<header><h1>Engineering portfolio: ${name}</h1><p>Exported ${escapeHtml(snapshot.exportedAt.slice(0, 10))} from Container Atlas.</p>${identity}</header>
+${sections}
+<p class="notice">${escapeHtml(snapshot.verificationNotice)}</p>
+</main>
+<footer>Review every detail before sharing. This downloaded file is a copy; Container Atlas cannot revoke copies after they are shared. Do not include private repositories, credentials, infrastructure details, or confidential work.</footer>
+</body>
+</html>
+`;
+}

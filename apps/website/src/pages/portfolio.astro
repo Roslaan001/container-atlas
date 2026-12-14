@@ -18,8 +18,8 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 		tableOfContents: false,
 	}}
 >
-	<p>Prepare a file you can review and share yourself. The export reads competency progress and knowledge-assessment summaries from this browser, then downloads JSON or Markdown. Nothing is sent to Container Atlas or published as a profile.</p>
-	<p><strong>Progress and assessment results are self-reported browser data, not independently verified achievements or certification.</strong> Review the preview and every evidence link before sharing. Do not include private repositories, credentials, infrastructure details, or confidential work.</p>
+	<p>Prepare a file you can review and share yourself. The export reads selected competency progress and knowledge-assessment summaries from this browser, then downloads JSON, Markdown, or a self-contained HTML page. Nothing is sent to Container Atlas or hosted as a profile.</p>
+	<p><strong>Progress and assessment results are self-reported browser data, not independently verified achievements or certification.</strong> Review the preview and every evidence link before sharing. A downloaded file is a copy that cannot be revoked after someone else receives it. Do not include private repositories, credentials, infrastructure details, or confidential work.</p>
 
 	<form id="portfolio-form">
 		<label for="portfolio-name">Display name (optional)</label>
@@ -45,14 +45,18 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 	<section id="portfolio-preview" hidden aria-labelledby="portfolio-preview-title">
 		<h2 id="portfolio-preview-title">Review before downloading</h2>
 		<p id="portfolio-summary"></p>
+		<h3>HTML portfolio preview</h3>
+		<iframe id="portfolio-html-preview" title="Preview of the downloadable HTML portfolio" sandbox="" referrerpolicy="no-referrer"></iframe>
+		<h3>Markdown preview</h3>
 		<pre id="portfolio-markdown-preview" class="preview"></pre>
 		<div class="downloads">
 			<button type="button" id="download-json">Download JSON</button>
 			<button type="button" id="download-markdown">Download Markdown</button>
+			<button type="button" id="download-html">Download HTML</button>
 		</div>
 	</section>
 
-	<p>Public hosted profiles are not enabled. Container Atlas is a static site with no learner accounts or private profile storage; a public profile would need an authenticated, revocable sharing design first.</p>
+	<p>Container Atlas does not host public profiles or retain portfolio data. The HTML file works offline and can be published by you, but copies may persist after you stop sharing it.</p>
 
 	<script type="application/json" id="portfolio-catalog" set:html={safePayload} />
 </StarlightPage>
@@ -68,6 +72,7 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 	button { font: inherit; padding: 0.55rem 0.9rem; border: 1px solid var(--sl-color-gray-4); border-radius: 0.35rem; cursor: pointer; }
 	button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 3px; }
 	.preview { max-height: 26rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--sl-color-gray-6); border-radius: 0.4rem; }
+	#portfolio-html-preview { box-sizing: border-box; width: 100%; height: 24rem; border: 1px solid var(--sl-color-gray-4); border-radius: 0.4rem; background: white; }
 	.downloads { display: flex; gap: 0.75rem; flex-wrap: wrap; }
 	@media (max-width: 35rem) { .downloads button { width: 100%; } }
 </style>
@@ -75,7 +80,7 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 <script>
 	import { getAttempts } from '../assessment-attempts';
 	import { getAll, type State } from '../progress';
-	import { createPortfolioSnapshot, parsePortfolioLinks, portfolioMarkdown } from '../portfolio';
+	import { createPortfolioSnapshot, parsePortfolioLinks, portfolioHtml, portfolioMarkdown } from '../portfolio';
 
 	type Catalog = { competencies: { id: string; title: string }[]; assessments: { id: string; title: string }[] };
 	const catalogNode = document.getElementById('portfolio-catalog');
@@ -83,9 +88,10 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 	const form = document.querySelector<HTMLFormElement>('#portfolio-form');
 	const preview = document.querySelector<HTMLElement>('#portfolio-preview');
 	const previewText = document.querySelector<HTMLElement>('#portfolio-markdown-preview');
+	const htmlPreview = document.querySelector<HTMLIFrameElement>('#portfolio-html-preview');
 	const status = document.querySelector<HTMLElement>('#portfolio-status');
 	const summary = document.querySelector<HTMLElement>('#portfolio-summary');
-	let prepared: { json: string; markdown: string } | null = null;
+	let prepared: { json: string; markdown: string; html: string } | null = null;
 
 	const download = (filename: string, content: string, type: string) => {
 		const url = URL.createObjectURL(new Blob([content], { type }));
@@ -99,12 +105,13 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 	form?.addEventListener('input', () => {
 		prepared = null;
 		if (preview) preview.hidden = true;
+		if (htmlPreview) htmlPreview.srcdoc = '';
 		if (status) status.textContent = '';
 	});
 
 	form?.addEventListener('submit', (event) => {
 		event.preventDefault();
-		if (!form.reportValidity() || !status || !preview || !previewText || !summary) return;
+		if (!form.reportValidity() || !status || !preview || !previewText || !htmlPreview || !summary) return;
 		const values = new FormData(form);
 		const includeCompetencies = values.has('includeCompetencies');
 		const includeAttempts = values.has('includeAttempts');
@@ -133,7 +140,8 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 				attempts: attemptRows,
 				evidenceLinks: links.links,
 			});
-			prepared = { json: `${JSON.stringify(snapshot, null, 2)}\n`, markdown: portfolioMarkdown(snapshot) };
+			prepared = { json: `${JSON.stringify(snapshot, null, 2)}\n`, markdown: portfolioMarkdown(snapshot), html: portfolioHtml(snapshot) };
+			htmlPreview.srcdoc = prepared.html;
 			previewText.textContent = prepared.markdown.slice(0, 24000) + (prepared.markdown.length > 24000 ? '\n… Preview shortened. The downloaded file contains the complete export.' : '');
 			summary.textContent = `${snapshot.competencies.length} competency entries, ${snapshot.knowledgeAssessmentAttempts.length} assessment attempts, and ${snapshot.evidenceLinks.length} evidence links. This data exists in the prepared file only after you download it.`;
 			preview.hidden = false;
@@ -149,5 +157,8 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 	});
 	document.querySelector('#download-markdown')?.addEventListener('click', () => {
 		if (prepared) download('container-atlas-portfolio.md', prepared.markdown, 'text/markdown');
+	});
+	document.querySelector('#download-html')?.addEventListener('click', () => {
+		if (prepared) download('container-atlas-portfolio.html', prepared.html, 'text/html');
 	});
 </script>

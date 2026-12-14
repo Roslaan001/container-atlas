@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { createPortfolioSnapshot, normalizePortfolioUrl, parsePortfolioLinks, portfolioMarkdown } from '../src/portfolio.ts';
+import { createPortfolioSnapshot, normalizePortfolioUrl, parsePortfolioLinks, portfolioHtml, portfolioMarkdown } from '../src/portfolio.ts';
 
 const base = {
 	exportedAt: '2026-12-14T10:00:00.000Z',
@@ -54,5 +54,29 @@ describe('portfolio export', () => {
 	test('rejects non-GitHub profile URLs and malformed assessment records', () => {
 		assert.throws(() => createPortfolioSnapshot({ ...base, githubProfile: 'https://example.com/user' }), /github\.com/i);
 		assert.throws(() => createPortfolioSnapshot({ ...base, attempts: [{ ...base.attempts[0], score: 120 }] }), /assessment history entry is invalid/i);
+	});
+	test('creates a self-contained HTML portfolio with accurate status and sharing disclosures', () => {
+		const html = portfolioHtml(createPortfolioSnapshot({ ...base, displayName: 'A Learner' }));
+		assert.match(html, /<!doctype html>/i);
+		assert.match(html, /Practised \(learner-reported\)/);
+		assert.match(html, /Demonstrated \(self-reported, not independently verified\)/);
+		assert.match(html, /cannot revoke copies after they are shared/i);
+		assert.match(html, /Content-Security-Policy/);
+		assert.match(html, /rel="noopener noreferrer"/);
+		assert.doesNotMatch(html, /<script\b|<link\b|<img\b/i);
+	});
+	test('escapes learner-provided HTML and omits invalid links from a directly constructed snapshot', () => {
+		const snapshot = createPortfolioSnapshot({
+			...base,
+			displayName: '<img src=x onerror=alert(1)>',
+			evidenceLinks: [{ label: '<script>alert(1)</script>', url: 'https://github.com/example/container-project' }],
+		});
+		const html = portfolioHtml({
+			...snapshot,
+			evidenceLinks: [...snapshot.evidenceLinks, { label: 'Private endpoint', url: 'https://10.0.0.4/admin' }],
+		});
+		assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+		assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+		assert.doesNotMatch(html, /<img\b|<script\b|Private endpoint/);
 	});
 });
