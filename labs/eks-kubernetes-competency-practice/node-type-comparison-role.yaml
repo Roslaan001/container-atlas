@@ -1,0 +1,36 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Temporary EKS worker role for the Container Atlas node type comparison extension.
+Resources:
+  WorkerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy
+        - arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly
+        # This isolated lab role carries CNI permissions because the test cluster has no IAM OIDC
+        # provider. Production clusters should use a dedicated CNI role or Pod Identity instead.
+        - arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy
+      Tags:
+        - Key: project
+          Value: container-atlas
+        - Key: lab
+          Value: eks-node-type-comparison
+  WorkerInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref WorkerRole
+Outputs:
+  WorkerRoleArn:
+    Description: Use as the EKS managed node group role and EC2 instance profile role.
+    Value: !GetAtt WorkerRole.Arn
+  WorkerInstanceProfileName:
+    Description: Use for the self-managed EC2 instance.
+    Value: !Ref WorkerInstanceProfile
