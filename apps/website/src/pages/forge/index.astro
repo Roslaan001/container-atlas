@@ -16,6 +16,7 @@ import '../../styles/forge-type.css';
 		<div id="forge-app" aria-live="polite"></div>
 		<script>
 			import { scenarios, freshRun, runCommand, evaluate, type Scenario, type ScenarioId, type Run } from '../../forge/scenarios';
+			import atlasMarkUrl from '../../assets/atlas-mark.svg?url';
 
 			type Progress = Record<string, { completed: boolean; score: number; attempts: number }>;
 			const KEY = 'container-atlas-forge-v1';
@@ -38,7 +39,7 @@ import '../../styles/forge-type.css';
 			const esc = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 			const persist = () => localStorage.setItem(KEY, JSON.stringify(progress));
 			const icon = (name: string) => ({
-				mark: '<span class="brand-mark">A</span>',
+				mark: `<img class="brand-mark" src="${atlasMarkUrl}" alt="" aria-hidden="true">`,
 				terminal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 6 6-6 6M12 18h8"/></svg>',
 				check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>',
 				arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>',

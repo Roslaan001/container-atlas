@@ -76,6 +76,7 @@ body.forge-body { font-size: 16px; line-height: 1.55; }
 .improvement p { font-size: 12px; line-height: 1.55; }
 .report-facts, .report-facts b, .report-disclaimer { font-size: 12px; line-height: 1.55; }
 .workspace-status, .crumb { font-size: 12px; }
+.brand-mark { display: block; width: 27px; height: 27px; flex: 0 0 27px; border: 0; clip-path: none; }
 
 @media (max-width: 700px) {
 	.topbar { min-height: 54px; }

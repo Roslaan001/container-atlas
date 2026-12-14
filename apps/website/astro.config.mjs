@@ -62,6 +62,7 @@ export default defineConfig({
 		mermaid({ theme: 'neutral', autoTheme: true }),
 		starlight({
 			title: 'Container Atlas',
+			logo: { src: './src/assets/atlas-mark.svg', alt: '' },
 			description: 'The open-source field guide to container engineering on AWS.',
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/Roslaan001/container-atlas' }],
 			// Entry file paths are relative to apps/website (for example ../../content/docs/…), so the
