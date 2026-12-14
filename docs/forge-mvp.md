@@ -21,6 +21,14 @@ Add a `Scenario` object to `scenarios` with its metadata, mission, hints, diagno
 
 The command surface is intentionally curated and output is a deterministic training fixture. It is not a shell, cloud API, Kubernetes API, professional certification, or isolated execution sandbox. The next step toward real labs would be a separate control plane that provisions short-lived, per-learner environments behind strict IAM boundaries, network isolation, quotas, cleanup timers, audit logging, and server-side result validation. The browser UI should continue to treat that service as an explicit environment adapter rather than executing learner commands locally.
 
+## Free learner-owned shell with GitHub Codespaces
+
+The Forge header's **Open Codespace** link launches a separate GitHub Codespace for this repository. It provides a real terminal with Docker, AWS CLI, `kubectl`, Helm, Minikube, and Node.js. This is a learner-owned workspace, not the simulated terminal inside Forge, and it does not connect to a Forge scenario automatically.
+
+On a personal GitHub Free account, Codespaces currently includes 120 core-hours and 15 GB-month of storage per month. A 2-core Codespace uses two core-hours per clock hour, so the included compute is up to 60 hours if used at that size. GitHub blocks further use after the included quota is exhausted unless a payment method and spending limit are configured. Organization-owned accounts do not receive the personal Free allowance. Check GitHub's [Codespaces billing documentation](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) for current limits.
+
+Minikube is installed but does not start automatically. In the Codespace terminal, run `minikube start --driver=docker`, then `kubectl get nodes`; use `minikube delete` and stop the Codespace when finished. AWS CLI is installed without credentials. Connecting it to an AWS account requires the learner's own credentials and can create charges in that AWS account. The repository stores no credentials.
+
 ## Screenshots
 
 - [Forge home and catalogue](forge-screenshots/01-forge-home.png)

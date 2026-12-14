@@ -1,15 +1,11 @@
 {
-	// A ready-made environment for the labs and lessons: Docker for the foundations lessons and local
-	// labs, and the AWS CLI and kubectl for the AWS labs. Opens in GitHub Codespaces or in a local
-	// editor with Dev Containers support. AWS credentials are never stored here: run `aws configure sso`
-	// or `aws configure` inside the container, and the AWS labs bill your own account.
-	"name": "Container Atlas labs",
+	"name": "Container Atlas labs and Forge shell",
 	"image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
 	"features": {
 		"ghcr.io/devcontainers/features/docker-in-docker:2": {},
 		"ghcr.io/devcontainers/features/node:1": { "version": "24" },
 		"ghcr.io/devcontainers/features/aws-cli:1": {},
-		"ghcr.io/devcontainers/features/kubectl-helm-minikube:1": { "helm": "none", "minikube": "none" }
+		"ghcr.io/devcontainers/features/kubectl-helm-minikube:1": { "helm": "latest", "minikube": "latest" }
 	},
 	"postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends zip && npm ci",
 	"forwardPorts": [4321],
