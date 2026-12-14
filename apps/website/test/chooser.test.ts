@@ -31,7 +31,8 @@ describe('lab availability per service', () => {
 	test('AWS Batch has its lab', () => assert.deepEqual(urls('batch'), ['/batch/first-job/']));
 	test('Elastic Beanstalk lists both the Standard and the Cluster lab', () =>
 		assert.deepEqual(urls('beanstalk').sort(), ['/elastic-beanstalk/cluster-first-environment/', '/elastic-beanstalk/standard-first-environment/']));
-	test('ROSA lists the existing-cluster application lab', () => assert.deepEqual(urls('rosa'), ['/rosa/first-application-lab/']));
+	test('ROSA lists the existing-cluster application, SCC/NetworkPolicy, and GitOps/Pipelines/canary labs', () =>
+		assert.deepEqual(urls('rosa').sort(), ['/rosa/first-application-lab/', '/rosa/gitops-pipelines-canary-lab/', '/rosa/scc-and-networkpolicy-lab/']));
 	test('every listed lab carries its status label', () => {
 		for (const s of SERVICE_ORDER) for (const l of labs[s]) assert.ok(l.statusLabel && l.statusLabel !== l.status, `${l.url}: status ${l.status} has no label`);
 	});

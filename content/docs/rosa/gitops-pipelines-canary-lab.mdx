@@ -1,0 +1,315 @@
+---
+title: "Lab: OpenShift GitOps, Pipelines, and native Route canary on ROSA"
+description: Deploy applications declaratively with OpenShift GitOps (Argo CD), run a Tekton TaskRun with OpenShift Pipelines, split live traffic 80/20 on a native OpenShift Route, and verify EBS CSI gp3 storage.
+sidebar:
+  order: 9
+  label: "Lab: GitOps, Pipelines & canary"
+atlas:
+  type: lab
+  services: [ROSA]
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-14
+  level: advanced
+  environment: aws
+  aws_region: eu-west-2
+  tested_with:
+    - ROSA with Hosted Control Planes (OpenShift 4.22.25, Kubernetes v1.35.10) in eu-west-2 on 2026-12-14
+    - Verified OpenShift GitOps (Synced/Healthy on spring-petclinic), OpenShift Pipelines (TaskRun Succeeded), 80/20 native Route canary split (21/25 v1 vs 4/25 v2), Route 503 triage, and gp3-csi PVC binding (evidence/rosa-hcp/live-labs-2026-12-14.md)
+  competencies:
+    - rosa.gitops.pipelines
+    - rosa.networking.ingress-routes
+    - finops.costs.cleanup
+  references:
+    - title: Red Hat OpenShift GitOps documentation
+      url: https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/latest
+    - title: Red Hat OpenShift Pipelines documentation
+      url: https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/latest
+    - title: Route-based deployment strategies (OpenShift)
+      url: https://docs.redhat.com/en/documentation/openshift_container_platform/4.16/html/networking/routes/route-configuration
+  known_limitations:
+    - Targets an existing ROSA cluster and does not create or delete the cluster.
+    - Installing OpenShift GitOps and OpenShift Pipelines operators adds controller Pods to your worker nodes; ensure your cluster has at least two m5.xlarge workers.
+  lab:
+    tier: aws
+    prerequisites:
+      - Existing ROSA HCP cluster with cluster-admin access (for OperatorHub subscriptions) and oc CLI
+    duration_minutes: 35
+    cost:
+      estimate: US$0 in additional AWS infrastructure charges when the existing worker pool has capacity (the temporary 1 GiB gp3 PVC costs fractions of a cent while bound).
+      hourly_if_left_running_usd: 0
+      region: eu-west-2
+      priced_on: 2026-12-14
+      drivers:
+        - Existing ROSA cluster and worker nodes remain billable independently of this lab
+        - Temporary 1 GiB gp3-csi EBS volume deleted with its project
+    permissions:
+      - Cluster-admin access to install OLM Subscriptions (OpenShift GitOps and OpenShift Pipelines) and create projects, Applications, TaskRuns, Routes, and PVCs
+    resources:
+      - OpenShift GitOps and OpenShift Pipelines OLM Subscriptions plus temporary lab projects (atlas-gitops-lab, atlas-pipelines-lab, atlas-canary-lab, atlas-storage-lab)
+    cleanup:
+      automated: true
+      verify_command: ./verify-cleanup.sh
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+This lab exercises the built-in platform capabilities that differentiate ROSA from vanilla Kubernetes: **managed Argo CD (OpenShift GitOps)**, **Tekton (OpenShift Pipelines)**, **native weighted canary Routes** with zero service mesh, and **EBS CSI `gp3-csi`** storage.
+
+## Part 1: OpenShift GitOps (Argo CD)
+
+Install the OpenShift GitOps Operator from OperatorHub and wait for the default `openshift-gitops` Argo CD instance:
+
+```bash
+cat <<'EOF' | oc apply -f -
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: openshift-gitops-operator
+  namespace: openshift-operators
+spec:
+  channel: latest
+  installPlanApproval: Automatic
+  name: openshift-gitops-operator
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+EOF
+
+oc rollout status statefulset/openshift-gitops-application-controller -n openshift-gitops --timeout=300s
+oc rollout status deployment/openshift-gitops-repo-server -n openshift-gitops --timeout=300s
+```
+
+Create the target project and add the **`argocd.argoproj.io/managed-by=openshift-gitops`** label so the OpenShift GitOps controller receives namespace RBAC:
+
+```bash
+oc new-project atlas-gitops-lab
+oc label namespace atlas-gitops-lab argocd.argoproj.io/managed-by=openshift-gitops --overwrite
+```
+
+Apply an `Application` CR pointing at Red Hat's OpenShift-ready `spring-petclinic` sample (which listens on port `8080` and runs cleanly under `restricted-v2`, unlike vanilla port-`80` Kubernetes examples):
+
+```bash
+cat <<'EOF' | oc apply -f -
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: atlas-openshift-gitops
+  namespace: openshift-gitops
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/redhat-developer/openshift-gitops-getting-started.git
+    targetRevision: main
+    path: app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: atlas-gitops-lab
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+EOF
+
+oc get application atlas-openshift-gitops -n openshift-gitops -o wide
+oc get pods,svc,route -n atlas-gitops-lab
+```
+
+Wait until `SYNC STATUS` is `Synced` and `HEALTH STATUS` is `Healthy`.
+
+## Part 2: OpenShift Pipelines (Tekton)
+
+Install the OpenShift Pipelines Operator and run a Tekton `Task` + `TaskRun`:
+
+```bash
+cat <<'EOF' | oc apply -f -
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: openshift-pipelines-operator-rh
+  namespace: openshift-operators
+spec:
+  channel: latest
+  installPlanApproval: Automatic
+  name: openshift-pipelines-operator-rh
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+EOF
+
+oc rollout status deploy/tekton-pipelines-controller -n openshift-pipelines --timeout=240s
+
+oc new-project atlas-pipelines-lab
+cat <<'EOF' | oc apply -n atlas-pipelines-lab -f -
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: verify-build-env
+spec:
+  steps:
+    - name: check
+      image: public.ecr.aws/docker/library/busybox:1.36
+      script: |
+        #!/bin/sh
+        echo "Tekton step running as: $(id)"
+        echo "ROSA-TEKTON-OK"
+---
+apiVersion: tekton.dev/v1
+kind: TaskRun
+metadata:
+  name: verify-build-env-run-1
+spec:
+  taskRef:
+    name: verify-build-env
+EOF
+
+oc wait --for=condition=Succeeded taskrun/verify-build-env-run-1 -n atlas-pipelines-lab --timeout=120s
+POD=$(oc get pods -n atlas-pipelines-lab -l tekton.dev/taskRun=verify-build-env-run-1 -o jsonpath='{.items[0].metadata.name}')
+oc logs "$POD" -n atlas-pipelines-lab --all-containers=true
+```
+
+<Aside type="tip" title="Notice the pipeline ServiceAccount">
+OpenShift Pipelines automatically creates a `pipeline` ServiceAccount in every project with the `pipelines-scc` SCC, so build steps can build container images while your application Pods stay locked under `restricted-v2`.
+</Aside>
+
+## Part 3: Native OpenShift Route 80/20 canary split (no service mesh)
+
+Deploy `app-v1` and `app-v2` behind a single Edge-terminated `Route` using `alternateBackends`:
+
+```bash
+oc new-project atlas-canary-lab
+cat <<'EOF' | oc apply -n atlas-canary-lab -f -
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: app-v1 }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: app-v1 } }
+  template:
+    metadata: { labels: { app: app-v1 } }
+    spec:
+      containers:
+        - name: app
+          image: docker.io/openshift/hello-openshift
+          env: [{ name: RESPONSE, value: "v1-stable" }]
+          ports: [{ containerPort: 8080 }]
+          securityContext: { allowPrivilegeEscalation: false, runAsNonRoot: true, capabilities: { drop: ["ALL"] }, seccompProfile: { type: RuntimeDefault } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: app-v2 }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: app-v2 } }
+  template:
+    metadata: { labels: { app: app-v2 } }
+    spec:
+      containers:
+        - name: app
+          image: docker.io/openshift/hello-openshift
+          env: [{ name: RESPONSE, value: "v2-canary" }]
+          ports: [{ containerPort: 8080 }]
+          securityContext: { allowPrivilegeEscalation: false, runAsNonRoot: true, capabilities: { drop: ["ALL"] }, seccompProfile: { type: RuntimeDefault } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: app-v1 }
+spec:
+  selector: { app: app-v1 }
+  ports: [{ port: 8080, targetPort: 8080 }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: app-v2 }
+spec:
+  selector: { app: app-v2 }
+  ports: [{ port: 8080, targetPort: 8080 }]
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: canary-demo
+  annotations:
+    haproxy.router.openshift.io/disable_cookies: "true"
+spec:
+  to:
+    kind: Service
+    name: app-v1
+    weight: 80
+  alternateBackends:
+    - kind: Service
+      name: app-v2
+      weight: 20
+  port: { targetPort: 8080 }
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+EOF
+
+oc rollout status deploy/app-v1 deploy/app-v2 -n atlas-canary-lab --timeout=120s
+HOST=$(oc get route canary-demo -n atlas-canary-lab -o jsonpath='{.spec.host}')
+for i in $(seq 1 25); do curl -sk "https://$HOST/"; done | sort | uniq -c
+```
+
+With sticky cookies disabled, 25 requests split roughly 80/20 (in our live run: `21` `v1-stable`, `4` `v2-canary`).
+
+## Part 4: Verify EBS CSI (`gp3-csi`) dynamic storage
+
+```bash
+oc new-project atlas-storage-lab
+oc get sc
+cat <<'EOF' | oc apply -n atlas-storage-lab -f -
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data-pvc
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: gp3-csi
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: storage-writer
+spec:
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile: { type: RuntimeDefault }
+  containers:
+    - name: writer
+      image: public.ecr.aws/docker/library/busybox:1.36
+      command: ["sh", "-c", "echo 'ROSA-EBS-CSI-OK' > /data/check.txt && sleep 300"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: ["ALL"] }
+      volumeMounts:
+        - name: data
+          mountPath: /data
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: data-pvc
+EOF
+
+oc wait --for=condition=Ready pod/storage-writer -n atlas-storage-lab --timeout=180s
+oc get pvc data-pvc -n atlas-storage-lab
+oc exec storage-writer -n atlas-storage-lab -- cat /data/check.txt
+```
+
+## Clean up
+
+Run the cleanup and verification scripts from the [lab files archive](/lab-files/rosa-gitops-pipelines-canary.tar.gz), or delete the Application CR and projects directly:
+
+```bash
+./cleanup.sh
+./verify-cleanup.sh
+```
+
+Or inline:
+
+```bash
+oc delete application atlas-openshift-gitops -n openshift-gitops --ignore-not-found --wait=true
+oc delete project atlas-gitops-lab atlas-pipelines-lab atlas-canary-lab atlas-storage-lab --wait=true
+oc get project atlas-gitops-lab atlas-pipelines-lab atlas-canary-lab atlas-storage-lab
+```
