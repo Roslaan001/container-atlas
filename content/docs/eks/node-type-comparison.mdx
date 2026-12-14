@@ -152,7 +152,6 @@ aws eks create-nodegroup --cluster-name "$CLUSTER_NAME" --nodegroup-name "$NODEG
   --node-role "$NODE_ROLE_ARN" --subnets $SUBNET_IDS --instance-types c6a.large \
   --scaling-config minSize=1,maxSize=1,desiredSize=1 \
   --ami-type AL2023_x86_64_STANDARD --capacity-type ON_DEMAND --disk-size 20 \
-  --scaling-config minSize=1,maxSize=1,desiredSize=1 \
   --region "$AWS_REGION" --tags project=container-atlas,lab=eks-node-type-comparison
 aws eks wait nodegroup-active --cluster-name "$CLUSTER_NAME" --nodegroup-name "$NODEGROUP_NAME" --region "$AWS_REGION"
 kubectl wait --for=condition=Ready pod -l k8s-app=kube-dns -n kube-system --timeout=10m
