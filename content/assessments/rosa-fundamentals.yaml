@@ -1,0 +1,115 @@
+version: 1
+title: ROSA architecture, Routes, and SCC fundamentals
+description: Check your understanding of ROSA Hosted Control Planes (HCP) vs Classic, STS IAM roles, OpenShift Routes, restricted-v2 Security Context Constraints, and Day-2 failure triage.
+category: knowledge
+difficulty: intermediate
+duration_minutes: 10
+passing_score: 80
+prerequisites:
+  - rosa/openshift-vs-eks
+  - rosa/architecture-hcp
+  - rosa/ingress-and-routes
+  - rosa/security-context-constraints
+  - rosa/operations-and-troubleshooting
+competencies:
+  - rosa.concepts.openshift-vs-eks
+  - rosa.architecture.hcp-vs-classic
+  - rosa.networking.ingress-routes
+  - rosa.security.scc
+  - rosa.diagnose.scc-permissions
+questions:
+  - id: hcp-vs-classic-control-plane
+    type: multiple-choice
+    prompt: How does ROSA with Hosted Control Planes (HCP) differ from ROSA Classic in where the control plane runs and what EC2 instances appear in your AWS account?
+    options:
+      - id: hcp-hosted-outside
+        text: HCP hosts the control plane in AWS and Red Hat managed infrastructure, so your AWS account only runs worker EC2 nodes (minimum 2).
+      - id: hcp-nine-nodes
+        text: HCP requires 9 dedicated EC2 instances in your VPC for control plane, infrastructure, and worker nodes.
+      - id: classic-serverless
+        text: ROSA Classic runs the control plane on AWS Fargate with zero EC2 instances in your account.
+      - id: same-topology
+        text: HCP and Classic have identical EC2 node topologies; only the CLI flags differ.
+    correct_options: [hcp-hosted-outside]
+    explanation: ROSA HCP moves the control plane and infrastructure components into AWS/Red Hat managed infrastructure, leaving only worker nodes (minimum 2) in your VPC, unlike Classic's dedicated control-plane and infrastructure EC2 footprint.
+    remediation: [rosa/architecture-hcp]
+
+  - id: sts-oidc-purpose
+    type: multiple-choice
+    prompt: Why does ROSA use AWS STS with OIDC federation for cluster operators instead of long-lived IAM user access keys?
+    options:
+      - id: short-lived-scoped
+        text: Each OpenShift operator assumes a scoped IAM role with short-lived temporary credentials via OIDC, eliminating static AWS access keys.
+      - id: faster-dns
+        text: STS is required to resolve internal OpenShift Route hostnames in Route 53.
+      - id: bypass-scc
+        text: STS allows Pods to bypass OpenShift restricted-v2 Security Context Constraints.
+      - id: avoid-vpc
+        text: STS removes the need for a VPC and private subnets.
+    correct_options: [short-lived-scoped]
+    explanation: STS with OIDC federation lets each OpenShift operator assume a least-privilege IAM role using short-lived tokens, avoiding long-lived static IAM keys inside the cluster.
+    remediation: [rosa/architecture-hcp]
+
+  - id: route-tls-reencrypt
+    type: multiple-choice
+    prompt: Your security policy requires TLS to be terminated at the OpenShift ingress router for inspection, and traffic from the router to the backend Pod must also be encrypted over TLS. Which OpenShift Route TLS termination mode should you choose?
+    options:
+      - id: edge
+        text: Edge termination, which sends plain HTTP from the router to the Pod.
+      - id: passthrough
+        text: Passthrough termination, which forwards encrypted TCP directly without router inspection.
+      - id: reencrypt
+        text: Re-encrypt termination, which decrypts at the router and re-encrypts traffic to the backend Pod using the backend certificate.
+      - id: insecure
+        text: No TLS on the Route; rely on the AWS NLB security group instead.
+    correct_options: [reencrypt]
+    explanation: Re-encrypt terminates client TLS at the OpenShift router and opens a new TLS connection to the backend Pod. Edge sends plain HTTP to the Pod, while Passthrough never decrypts at the router.
+    remediation: [rosa/ingress-and-routes]
+
+  - id: restricted-v2-uid-rejection
+    type: multiple-choice
+    prompt: A container image that works on Amazon EKS fails at admission on ROSA with a message that UID 0 is outside the namespace's allocated UID range. What is the direct cause?
+    options:
+      - id: restricted-v2-scc
+        text: OpenShift's default restricted-v2 SCC rejects root execution and requires Pods to run with a non-root UID assigned from the project's range.
+      - id: missing-nlb
+        text: The OpenShift Route has not finished provisioning its AWS Network Load Balancer.
+      - id: ebs-csi-quota
+        text: The EBS CSI driver ran out of gp3 volume quota in the Availability Zone.
+      - id: argocd-sync
+        text: OpenShift GitOps has not synced the namespace yet.
+    correct_options: [restricted-v2-scc]
+    explanation: ROSA enforces restricted-v2 SCC by default, rejecting UID 0 and assigning each project a non-overlapping arbitrary non-root UID range.
+    remediation: [rosa/security-context-constraints, incidents/rosa-scc-uid-rejection]
+
+  - id: dockerfile-scc-fixes
+    type: multiple-select
+    prompt: Which two changes best prepare a container image to run cleanly under ROSA's default restricted-v2 SCC without granting elevated SCCs?
+    options:
+      - id: group-zero-perms
+        text: Make runtime writable directories group-owned by GID 0 with group permissions matching the owner (chgrp -R 0 and chmod -R g=u).
+      - id: non-privileged-port
+        text: Configure the application to listen on a non-privileged port (1024 or higher, such as 8080) instead of port 80.
+      - id: grant-privileged
+        text: Grant the privileged SCC to the namespace's default ServiceAccount.
+      - id: hardcode-root
+        text: Set runAsUser 0 in the Deployment Pod securityContext so the process owns every file.
+    correct_options: [group-zero-perms, non-privileged-port]
+    explanation: Under restricted-v2, OpenShift runs containers with an arbitrary non-root UID and GID 0 while dropping capabilities. Group 0 write permissions and a non-privileged port allow the image to run securely without weakening SCC.
+    remediation: [rosa/security-context-constraints, practices/rosa-scc-compatible-images]
+
+  - id: route-503-triage
+    type: multiple-choice
+    prompt: Users hitting an OpenShift Route receive "503 Application is not available", while oc get co shows all Cluster Operators are AVAILABLE=True and DEGRADED=False. What should you inspect next?
+    options:
+      - id: route-service-endpoints
+        text: Check oc describe route, oc get endpoints for the target Service, and the Pod readiness probes/logs in the application namespace.
+      - id: recreate-cluster
+        text: Delete and recreate the ROSA HCP cluster to reset the hosted control plane.
+      - id: switch-to-classic
+        text: Migrate from ROSA HCP to ROSA Classic to add infrastructure nodes.
+      - id: increase-vcpu-quota
+        text: Request a higher EC2 On-Demand vCPU quota before checking the namespace.
+    correct_options: [route-service-endpoints]
+    explanation: A 503 from the OpenShift router with healthy Cluster Operators means the Route matched but has no ready backend endpoints. Inspect the Route target, Service selector/endpoints, and Pod readiness probes first.
+    remediation: [rosa/operations-and-troubleshooting, rosa/ingress-and-routes]

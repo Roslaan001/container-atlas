@@ -126,6 +126,8 @@ Follow this progressive engineering progression to master enterprise OpenShift o
 
 - **What you'll understand**: The OpenShift CLI (`oc`) diagnostic workflow; `oc adm must-gather` telemetry collection; inspecting OpenShift ingress router logs; distinguishing customer application failures from platform infrastructure incidents; working within the shared responsibility model.
 - **What you must already know**: `oc` CLI, OpenShift project namespaces, Kubernetes event streams.
+- **Documentation to read**:
+  - [Day-2 operations and troubleshooting on ROSA](/rosa/operations-and-troubleshooting/) — Four-layer failure boundary, `oc get co`, Route 503 triage, EBS CSI diagnostics, and `oc adm must-gather`.
 - **Diagnostic workflow**:
   - Use `oc status` and `oc get events` to identify cluster-level and namespace-level anomalies.
   - Inspect the OpenShift Ingress Router (`openshift-ingress` namespace) to diagnose route-level 503 Service Unavailable errors.
@@ -142,6 +144,7 @@ Follow this progressive engineering progression to master enterprise OpenShift o
 - **What you must already know**: Docker multi-stage builds, GitOps repository structures, declarative CI/CD.
 - **Documentation to read**:
   - [Security Context Constraints](/rosa/security-context-constraints/) — OpenShift's `restricted-v2` SCC, dynamic UID ranges, adapting container images for group 0, and custom SCC policies.
+  - [Build container images for ROSA restricted-v2 SCC](/practices/rosa-scc-compatible-images/) — Practical Dockerfile pattern and local `--user 1000670000:0` verification before deploying to ROSA.
   - [GitOps & Pipelines](/rosa/gitops-and-pipelines/) — Managed Argo CD (OpenShift GitOps), Tekton (OpenShift Pipelines), and container registry workflows.
 - **Practical activity**: Refactor a container image to support arbitrary UIDs under `restricted-v2` SCC, push it to ECR, and configure an Argo CD `Application` CR to synchronize deployment manifests automatically from a Git repository.
 - **Evidence of completion**: Successful automated application deployment via Argo CD running cleanly under `restricted-v2` without privilege escalation.
@@ -154,6 +157,8 @@ Follow this progressive engineering progression to master enterprise OpenShift o
 
 - **What you'll understand**: Enterprise production criteria: Multi-AZ worker node topology across 3 Availability Zones; private cluster endpoints via AWS PrivateLink; STS IAM role credential rotation; HCP cluster financial reconciliation; OpenShift compliance operator audits.
 - **What you must already know**: Successful completion of Stages 1 through 6.
+- **Documentation to read**:
+  - [Day-2 operations and troubleshooting on ROSA](/rosa/operations-and-troubleshooting/) — Machine pool scaling, decoupled HCP control-plane vs node-pool upgrades, EBS CSI storage checks, and SRE escalation.
 - **Practical validation**: Conduct an end-to-end production readiness audit of a ROSA cluster, verifying private networking boundaries, automated backup of persistent volumes, multi-AZ resilience, and SCC policy enforcement.
 - **Evidence of completion**: A documented ROSA Enterprise Production Review certifying cluster compliance, security isolation, and operational SLAs.
 - **Observable capability**: You can independently architect, operate, secure, govern, and maintain mission-critical enterprise workloads on Red Hat OpenShift Service on AWS.
@@ -169,6 +174,7 @@ Follow this progressive engineering progression to master enterprise OpenShift o
 | [Ingress & OpenShift Routes](/rosa/ingress-and-routes/) | Stage 3 (Lesson) | Route CRs, TLS termination (Edge/Passthrough/Re-encrypt), AWS NLBs |
 | [Security Context Constraints](/rosa/security-context-constraints/) | Stage 6 (Lesson) | `restricted-v2` SCC, dynamic UIDs, group 0 adaptation, custom SCCs |
 | [GitOps & Pipelines](/rosa/gitops-and-pipelines/) | Stage 6 (Lesson) | Managed Argo CD (GitOps), Tekton (Pipelines), ECR vs internal registry |
+| [Operations & troubleshooting](/rosa/operations-and-troubleshooting/) | Stages 5 & 7 (Lesson) | Cluster Operators, HCP machine pools, upgrades, EBS CSI, Route 503 triage, `must-gather` |
 | [Lab: deploy an application on ROSA](/rosa/first-application-lab/) | Stage 3 (Lab) | Deploy a sample workload, expose an OpenShift Route, verify it, and clean up |
 
 ---

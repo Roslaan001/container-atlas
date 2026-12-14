@@ -1,0 +1,98 @@
+---
+title: Build container images for ROSA restricted-v2 SCC
+description: Adapt Dockerfiles to run under OpenShift's default restricted-v2 Security Context Constraint using arbitrary non-root UIDs, group 0 permissions, and non-privileged ports.
+atlas:
+  type: practice
+  services: [ROSA]
+  status: locally-tested
+  last_reviewed: 2026-12-14
+  level: intermediate
+  environment: aws
+  aws_region: eu-west-2
+  tested_with:
+    - Arbitrary UID verification using local container runtimes (--user 1000670000:0) and live ROSA HCP restricted-v2 validation (evidence/rosa-hcp/smoke-test-2026-11-26.md)
+  competencies:
+    - rosa.security.scc
+    - rosa.diagnose.scc-permissions
+  references:
+    - title: Managing security context constraints (OpenShift documentation)
+      url: https://docs.redhat.com/en/documentation/openshift_container_platform/4.16/html/authentication_and_authorization/managing-pod-security-constraints
+    - title: Support arbitrary user IDs (OpenShift image creation guidelines)
+      url: https://docs.redhat.com/en/documentation/openshift_container_platform/4.16/html/images/creating-images#images-create-guide-openshift_create-images
+---
+
+## Why standard images fail on ROSA
+
+On Amazon EKS or local Docker, an image that runs as `root` (UID `0`) or writes to directories owned by a fixed user (such as `USER 1000`) usually starts without complaint.
+
+On ROSA, OpenShift's default **`restricted-v2`** Security Context Constraint (SCC) enforces three rules on every Pod:
+
+1. **No root execution:** Pods requesting `runAsUser: 0` are rejected at admission.
+2. **Arbitrary namespace-allocated UID:** OpenShift assigns a random high UID from the project's allocated range (for example, `1000670000`) and always sets the container's primary group to **`0` (root group)**.
+3. **No privilege escalation and dropped Linux capabilities:** Containers cannot bind privileged ports (`< 1024`) or escalate privileges.
+
+When an image assumes it owns `/var/cache/nginx`, `/app/tmp`, or port `80`, it crashes immediately on ROSA with `Permission denied` or `bind() to 0.0.0.0:80 failed`.
+
+## The Dockerfile pattern
+
+Make every runtime directory writable by **group `0`** (`root` group, which carries no special privileges on Linux when the UID is non-root) and listen on a port `>= 1024`:
+
+```dockerfile
+FROM node:22-alpine
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY . .
+
+# Grant group 0 the same permissions as the owner on writable directories
+RUN mkdir -p /app/tmp && \
+    chgrp -R 0 /app && \
+    chmod -R g=u /app
+
+# Listen on a non-privileged port (>= 1024)
+ENV PORT=8080
+EXPOSE 8080
+
+# Declare a non-zero numeric default USER so scanners and admission checks pass;
+# OpenShift overrides this UID at runtime while keeping GID 0.
+USER 1001
+
+CMD ["node", "server.js"]
+```
+
+### Checklist for adapting existing base images
+
+- **Writable runtime paths:** Run `chgrp -R 0 <dir> && chmod -R g=u <dir>` on every directory the process writes to (cache, PID files, logs, temp directories). Better yet, mount an `emptyDir` volume at `/tmp` or `/var/cache` and keep the root filesystem read-only (`readOnlyRootFilesystem: true`).
+- **Non-privileged port:** Change web servers (Nginx, Apache, Envoy, Node, Python) from port `80`/`443` to `8080`/`8443` and let the OpenShift `Route` terminate external HTTPS on `443`.
+- **Numeric `USER` directive:** Set a numeric `USER` (for example `USER 1001`, not `USER appuser`) so Kubernetes `runAsNonRoot: true` checks can verify the UID without parsing `/etc/passwd`.
+- **Never hardcode `runAsUser` in Pod specs:** Leave `securityContext.runAsUser` unset in your Deployment manifest so OpenShift can inject the namespace's allocated UID cleanly.
+
+## Verify locally before pushing to ROSA
+
+You do not need a live ROSA cluster to catch SCC UID bugs. Simulate OpenShift's runtime identity locally with Docker or Podman by passing a random high UID paired with GID `0` and dropping all capabilities:
+
+```bash
+docker build -t my-app:scc-test .
+
+docker run --rm \
+  --user 1000670000:0 \
+  --cap-drop=ALL \
+  --security-opt=no-new-privileges \
+  --read-only \
+  --tmpfs /tmp \
+  -p 8080:8080 \
+  my-app:scc-test
+```
+
+If the container starts cleanly, passes its HTTP health check on port `8080`, and writes no permission errors under `--user 1000670000:0`, it will run under ROSA's `restricted-v2` SCC without needing any custom SCC grants.
+
+## Anti-pattern to avoid
+
+Do **not** grant `anyuid` or `privileged` SCC to a ServiceAccount just to silence a file permission error on an application image. Weakening SCC widens the blast radius of a container compromise across the worker node. Fix the image permissions and port instead, and reserve elevated SCCs strictly for infrastructure agents that genuinely require host access.
+
+## Related reading
+
+- [Security Context Constraints](/rosa/security-context-constraints/)
+- [Incident: ROSA SCC UID rejection](/incidents/rosa-scc-uid-rejection/)
+- [Run containers as non-root](/security/non-root/)
