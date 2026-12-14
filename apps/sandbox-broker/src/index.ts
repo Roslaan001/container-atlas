@@ -42,6 +42,8 @@ interface Lease {
 	expires_at: number;
 	ended_at: number | null;
 	client_ip: string | null;
+	account_status?: string;
+	account_note?: string | null;
 }
 
 const MINUTE = 60_000;
@@ -58,7 +60,9 @@ async function currentUser(req: Request, env: Env): Promise<User | null> {
 }
 
 async function activeLease(env: Env, githubId: number): Promise<Lease | null> {
-	return env.DB.prepare('SELECT * FROM leases WHERE github_id = ?1 AND ended_at IS NULL').bind(githubId).first<Lease>();
+	return env.DB.prepare(`SELECT leases.*, accounts.status AS account_status, accounts.note AS account_note
+		FROM leases JOIN accounts ON accounts.id = leases.account_id
+		WHERE leases.github_id = ?1 AND leases.ended_at IS NULL`).bind(githubId).first<Lease>();
 }
 
 function learnerRole(env: Env, accountId: string) {
@@ -125,6 +129,8 @@ ${RULES}
 <h1>Your sandbox session</h1>
 <p>Account <code>${esc(lease.account_id)}</code> in Europe (Ireland), eu-west-1. Signed in as <strong>${esc(user.login)}</strong>.</p>
 ${msg}
+${lease.account_note === 'preparing' ? `<div class="box warn"><strong>Preparing your private lab network…</strong><p>This usually takes a few minutes. Your 60-minute session starts when setup completes.</p><p><a href="/">Check status</a></p></div><script>setTimeout(() => location.reload(), 8000)</script>` : ''}
+${lease.account_note === 'preparing' ? '' : `
 ${countdown(lease.expires_at)}
 <h2>Open the console</h2>
 <div class="actions">
@@ -145,7 +151,7 @@ ${countdown(lease.expires_at)}
 	<li>Roles to pass: <code>atlas-ecs-task-execution</code>, <code>atlas-ecs-task</code> (allows ECS Exec), <code>atlas-lambda</code>.</li>
 </ul>
 <h2>Finished early?</h2>
-<form method="post" action="/end"><button type="submit" class="secondary">End the session and delete everything</button></form>`, env.SITE_URL);
+<form method="post" action="/end"><button type="submit" class="secondary">End the session and delete everything</button></form>`}`, env.SITE_URL);
 }
 
 const DESTINATIONS: Record<string, (r: string) => string> = {
@@ -203,9 +209,10 @@ async function route(req: Request, env: Env): Promise<Response> {
 			const user = await verify<User & { created_at: string }>(readCookie(req.headers.get('cookie'), SESSION_COOKIE), env.SESSION_SECRET);
 			if (!user) return redirect('/');
 			const now = Date.now();
-			const recent = await env.DB.prepare("SELECT started_at, ended_at FROM leases WHERE github_id = ?1 AND started_at > ?2 AND (end_reason IS NULL OR end_reason != 'error')")
+			const recent = await env.DB.prepare("SELECT started_at, ended_at FROM leases WHERE github_id = ?1 AND started_at > ?2 AND (end_reason IS NULL OR end_reason NOT IN ('error', 'provision-failed'))")
 				.bind(user.id, now - 30 * DAY).all<{ started_at: number; ended_at: number | null }>();
-			const today = await env.DB.prepare('SELECT COUNT(*) AS n FROM leases WHERE started_at > ?1').bind(now - DAY).first<{ n: number }>();
+			const today = await env.DB.prepare("SELECT COUNT(*) AS n FROM leases WHERE started_at > ?1 AND (end_reason IS NULL OR end_reason NOT IN ('error', 'provision-failed'))")
+				.bind(now - DAY).first<{ n: number }>();
 			const budget = await readBudget(broker(env), env.MANAGEMENT_ACCOUNT_ID, env.BUDGET_NAME).catch(() => null);
 			const verdict = eligibility({
 				now,
@@ -214,32 +221,33 @@ async function route(req: Request, env: Env): Promise<Response> {
 				testers: (env.BETA_TESTERS ?? '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean),
 				recent: recent.results,
 				sessionsToday: today?.n ?? 0,
-				dailyCap: Number(env.DAILY_SESSION_CAP) || 6,
+				dailyCap: Number(env.DAILY_SESSION_CAP) || 2,
 				budget,
 			});
 			if (!verdict.ok) return home(req, env, verdict.reason);
 
 			const leaseId = crypto.randomUUID();
 			const account = await env.DB.prepare(
-				"UPDATE accounts SET status = 'leased', lease_id = ?1, updated_at = ?2 WHERE id = (SELECT id FROM accounts WHERE status = 'available' ORDER BY updated_at LIMIT 1) RETURNING id",
+				"UPDATE accounts SET status = 'leased', lease_id = ?1, note = 'preparing', updated_at = ?2 WHERE id = (SELECT id FROM accounts WHERE status = 'available' ORDER BY updated_at LIMIT 1) RETURNING id",
 			).bind(leaseId, now).first<{ id: string }>();
 			if (!account) return home(req, env, 'Every sandbox account is in use right now. Please try again in a few minutes.');
 
 			const lease: Lease = {
 				id: leaseId, account_id: account.id, github_id: user.id, github_login: user.login,
-				started_at: now, expires_at: now + LIMITS.sessionMinutes * MINUTE, ended_at: null, client_ip: null,
+				started_at: now, expires_at: now + 10 * MINUTE, ended_at: null, client_ip: null,
 			};
 			try {
 				await env.DB.prepare('INSERT INTO leases (id, account_id, github_id, github_login, started_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
 					.bind(lease.id, lease.account_id, lease.github_id, lease.github_login, lease.started_at, lease.expires_at).run();
 			} catch {
 				// Another request started a session for this user first (one_active_lease). Give the account back.
-				await env.DB.prepare("UPDATE accounts SET status = 'available', lease_id = NULL WHERE id = ?1 AND lease_id = ?2").bind(account.id, leaseId).run();
+				await env.DB.prepare("UPDATE accounts SET status = 'available', lease_id = NULL, note = NULL WHERE id = ?1 AND lease_id = ?2").bind(account.id, leaseId).run();
 				return redirect('/');
 			}
 			try {
 				await learnerCredentials(env, lease, now); // fail now, not on the first console click
 				await allowIp(env, lease, clientIp(req));
+				await invokeCleanup(broker(env), env.SANDBOX_REGION, env.CLEANUP_FUNCTION, { mode: 'provision', account_id: lease.account_id, lease_id: lease.id });
 			} catch (e) {
 				console.error('start failed', lease.account_id, (e as Error).message);
 				await endLease(env, lease, 'error', Date.now()).catch(() => {});
@@ -251,7 +259,7 @@ async function route(req: Request, env: Env): Promise<Response> {
 		case 'GET /console': {
 			const user = await currentUser(req, env);
 			const lease = user && (await activeLease(env, user.id));
-			if (!lease) return redirect('/');
+			if (!lease || lease.account_note === 'preparing') return redirect('/');
 			const dest = DESTINATIONS[url.searchParams.get('to') ?? ''] ?? DESTINATIONS.cloudshell;
 			const creds = await learnerCredentials(env, lease);
 			return redirect(await consoleUrl(creds, dest(env.SANDBOX_REGION), url.origin));
@@ -260,7 +268,7 @@ async function route(req: Request, env: Env): Promise<Response> {
 		case 'GET /credentials': {
 			const user = await currentUser(req, env);
 			const lease = user && (await activeLease(env, user.id));
-			if (!lease) return redirect('/');
+			if (!lease || lease.account_note === 'preparing') return redirect('/');
 			const c = await learnerCredentials(env, lease);
 			return page('CLI credentials', `
 <h1>Temporary credentials</h1>
@@ -293,9 +301,25 @@ export AWS_REGION=${esc(env.SANDBOX_REGION)}</pre>
 			const expected = await hmacHex(env.CALLBACK_SECRET, body);
 			if (!sameHex(expected, req.headers.get('x-atlas-signature') ?? '')) return new Response('Forbidden', { status: 403 });
 			const r = JSON.parse(body) as { account_id: string; lease_id: string; status: string; detail: string };
-			if (r.status !== 'available' && r.status !== 'quarantined') return new Response('Bad status', { status: 400 });
-			await env.DB.prepare("UPDATE accounts SET status = ?1, note = ?2, lease_id = NULL, updated_at = ?3 WHERE id = ?4 AND lease_id = ?5 AND status = 'cleaning'")
-				.bind(r.status, r.detail ?? '', Date.now(), r.account_id, r.lease_id).run();
+			const now = Date.now();
+			if (r.status === 'leased') {
+				await env.DB.batch([
+					env.DB.prepare("UPDATE accounts SET note = NULL, updated_at = ?1 WHERE id = ?2 AND lease_id = ?3 AND status = 'leased' AND note = 'preparing'")
+						.bind(now, r.account_id, r.lease_id),
+					env.DB.prepare("UPDATE leases SET started_at = ?1, expires_at = ?2 WHERE id = ?3 AND account_id = ?4 AND ended_at IS NULL")
+						.bind(now, now + LIMITS.sessionMinutes * MINUTE, r.lease_id, r.account_id),
+				]);
+			} else if (r.status === 'quarantined') {
+				await env.DB.batch([
+					env.DB.prepare("UPDATE accounts SET status = 'quarantined', note = ?1, lease_id = NULL, updated_at = ?2 WHERE id = ?3 AND lease_id = ?4 AND status IN ('leased', 'cleaning')")
+						.bind(r.detail ?? '', now, r.account_id, r.lease_id),
+					env.DB.prepare("UPDATE leases SET ended_at = ?1, end_reason = 'provision-failed' WHERE id = ?2 AND account_id = ?3 AND ended_at IS NULL")
+						.bind(now, r.lease_id, r.account_id),
+				]);
+			} else if (r.status === 'available') {
+				await env.DB.prepare("UPDATE accounts SET status = 'available', note = ?1, lease_id = NULL, updated_at = ?2 WHERE id = ?3 AND lease_id = ?4 AND status = 'cleaning'")
+					.bind(r.detail ?? '', now, r.account_id, r.lease_id).run();
+			} else return new Response('Bad status', { status: 400 });
 			return new Response('ok');
 		}
 	}

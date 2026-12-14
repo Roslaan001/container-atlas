@@ -50,10 +50,15 @@ def aws():
             iam.create_role(RoleName=name, AssumeRolePolicyDocument=trust)
         ec2 = boto3.client("ec2")
         vpc = ec2.create_vpc(CidrBlock="10.42.0.0/16")["Vpc"]["VpcId"]
+        ec2.create_tags(Resources=[vpc], Tags=[{"Key": "Name", "Value": "atlas-sandbox"}])
         subnet = ec2.create_subnet(VpcId=vpc, CidrBlock="10.42.0.0/20", AvailabilityZone="eu-west-1a")["Subnet"]["SubnetId"]
         subnet_b = ec2.create_subnet(VpcId=vpc, CidrBlock="10.42.16.0/20", AvailabilityZone="eu-west-1b")["Subnet"]["SubnetId"]
+        ec2.create_tags(Resources=[subnet], Tags=[{"Key": "Name", "Value": "atlas-sandbox-a"}])
+        ec2.create_tags(Resources=[subnet_b], Tags=[{"Key": "Name", "Value": "atlas-sandbox-b"}])
         sg = ec2.create_security_group(GroupName="atlas-alb-public", Description="public", VpcId=vpc)["GroupId"]
-        yield {"vpc": vpc, "subnets": [subnet, subnet_b], "public_sg": sg}
+        task_sg = ec2.create_security_group(GroupName="atlas-tasks", Description="tasks", VpcId=vpc)["GroupId"]
+        endpoint_sg = ec2.create_security_group(GroupName="atlas-vpc-endpoints", Description="endpoints", VpcId=vpc)["GroupId"]
+        yield {"vpc": vpc, "subnets": [subnet, subnet_b], "public_sg": sg, "task_sg": task_sg, "endpoint_sg": endpoint_sg}
 
 
 def fill_account(env):
@@ -139,18 +144,70 @@ def test_report_signs_the_body(monkeypatch):
     assert req.get_header("X-atlas-signature") == expected
 
 
-def test_watchdog_throttles_oversized_functions(aws):
+def test_watchdog_only_approves_bounded_vpc_lambda(aws):
     lam = boto3.client("lambda")
-    for name, mem, timeout in (("ok", 512, 30), ("big", 4096, 30), ("slow", 512, 900)):
+    for name, mem, timeout, vpc_config in (
+        ("atlas-sandbox-lab", 512, 30, {"SubnetIds": [aws["subnets"][0]], "SecurityGroupIds": [aws["task_sg"]]}),
+        ("big", 4096, 30, {}),
+        ("slow", 512, 900, {}),
+    ):
         lam.create_function(FunctionName=name, Runtime="python3.13", Role=f"arn:aws:iam::{ACCOUNT}:role/atlas-lambda",
-                            Handler="app.handler", Code={"ZipFile": zip_bytes()}, MemorySize=mem, Timeout=timeout)
+                            Handler="app.handler", Code={"ZipFile": zip_bytes()}, MemorySize=mem, Timeout=timeout,
+                            VpcConfig=vpc_config)
 
     actions = handler.police(handler.session_for(ACCOUNT), ACCOUNT)
 
-    throttled = sorted(a.split("throttled ")[1].split(" ")[0] for a in actions)
+    throttled = sorted(a.split("throttled ")[1].split(" ")[0] for a in actions if "throttled " in a)
     assert throttled == ["big", "slow"]
     assert lam.get_function_concurrency(FunctionName="big")["ReservedConcurrentExecutions"] == 0
-    assert "ReservedConcurrentExecutions" not in lam.get_function_concurrency(FunctionName="ok")
+    assert lam.get_function_concurrency(FunctionName="slow")["ReservedConcurrentExecutions"] == 0
+    assert lam.get_function_concurrency(FunctionName="atlas-sandbox-lab")["ReservedConcurrentExecutions"] == 1
+    fn_arn = lam.get_function(FunctionName="atlas-sandbox-lab")["Configuration"]["FunctionArn"]
+    assert lam.list_tags(Resource=fn_arn)["Tags"][handler.LAMBDA_APPROVED_TAG] == "true"
+
+
+def test_watchdog_task_limit_is_account_wide_not_per_cluster():
+    class Paginator:
+        def __init__(self, op): self.op = op
+        def paginate(self, **kwargs):
+            if self.op == "list_clusters": return [{"clusterArns": ["cluster-a", "cluster-b"]}]
+            if self.op == "list_tasks": return [{"taskArns": [f"{kwargs['cluster']}-{n}" for n in range(3)]}]
+            return [{"Functions": []}]
+
+    class Ecs:
+        def __init__(self): self.stopped = []
+        def get_paginator(self, op): return Paginator(op)
+        def describe_tasks(self, cluster, tasks):
+            return {"tasks": [{"taskArn": task, "cpu": "256", "memory": "512", "createdAt": int(task[-1])}
+                              for task in tasks]}
+        def stop_task(self, **kwargs): self.stopped.append(kwargs["task"])
+
+    class Lambda:
+        def get_paginator(self, op): return Paginator(op)
+
+    class Ec2:
+        def describe_vpcs(self, **_): return {"Vpcs": []}
+
+    class Session:
+        def __init__(self): self.ecs = Ecs()
+        def client(self, name): return {"ecs": self.ecs, "lambda": Lambda(), "ec2": Ec2()}[name]
+
+    session = Session()
+    handler.police(session, ACCOUNT)
+
+    assert len(session.ecs.stopped) == 2
+
+
+def test_provision_reports_ready_only_after_endpoint_setup(monkeypatch):
+    calls = []
+    monkeypatch.setattr(handler, "session_for", lambda _: object())
+    monkeypatch.setattr(handler, "provision_private_endpoints", lambda _s, lease: {"lease_id": lease})
+    monkeypatch.setattr(handler, "report", lambda *args: calls.append(args))
+
+    result = handler.handler({"mode": "provision", "account_id": ACCOUNT, "lease_id": "l1"})
+
+    assert result["status"] == "leased"
+    assert calls == [(ACCOUNT, "l1", "leased", '{"lease_id": "l1"}')]
 
 
 def test_unknown_mode_is_rejected():

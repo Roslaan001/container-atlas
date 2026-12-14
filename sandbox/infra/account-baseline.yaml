@@ -14,6 +14,8 @@ Mappings:
     Vpc: { Cidr: 10.42.0.0/16 }
     SubnetA: { Cidr: 10.42.0.0/20 }
     SubnetB: { Cidr: 10.42.16.0/20 }
+  AwsManagedPrefixLists:
+    eu-west-1: { S3: pl-6da54004 }
 
 Resources:
   Vpc:
@@ -38,9 +40,8 @@ Resources:
     DependsOn: GatewayAttachment
     Properties: { RouteTableId: !Ref RouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref InternetGateway }
 
-  # Public subnets so tasks can reach ECR and Session Manager without a NAT gateway or endpoints
-  # (which cost money while idle). Nothing can reach the tasks: their security group only admits
-  # the load balancers and the VPC itself, and learners can't change security groups.
+  # Public subnets avoid a NAT gateway. Workload egress is still blocked by the task security group;
+  # the cleanup role creates private service endpoints only during an active lease.
   SubnetA:
     Type: AWS::EC2::Subnet
     Properties:
@@ -61,6 +62,14 @@ Resources:
   SubnetBRoutes:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Properties: { SubnetId: !Ref SubnetB, RouteTableId: !Ref RouteTable }
+
+  S3Endpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref Vpc
+      VpcEndpointType: Gateway
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.s3'
+      RouteTableIds: [!Ref RouteTable]
 
   # A public load balancer uses this group. It starts with no inbound rules; the broker adds one
   # rule for the learner's IP address when a session starts, and cleanup removes it.
@@ -86,9 +95,27 @@ Resources:
       GroupName: atlas-tasks
       GroupDescription: ECS tasks and Lambda functions, reachable only from the load balancers and the VPC
       VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          DestinationSecurityGroupId: !GetAtt EndpointGroup.GroupId
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          DestinationPrefixListId: !FindInMap [AwsManagedPrefixLists, !Ref 'AWS::Region', S3]
       SecurityGroupIngress:
         - { IpProtocol: tcp, FromPort: 80, ToPort: 8080, CidrIp: !FindInMap [Net, Vpc, Cidr] }
         - { IpProtocol: tcp, FromPort: 80, ToPort: 8080, SourceSecurityGroupId: !Ref PublicAlbGroup }
+
+  EndpointGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: atlas-vpc-endpoints
+      GroupDescription: Private AWS service endpoints only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: !FindInMap [Net, Vpc, Cidr] }
 
   CloudShellGroup:
     Type: AWS::EC2::SecurityGroup
@@ -119,7 +146,6 @@ Resources:
                 Action:
                   - 'ecs:*'
                   - 'ecr:*'
-                  - 'lambda:*'
                   - 'logs:*'
                   - 'cloudwatch:*'
                   - 'elasticloadbalancing:*'
@@ -142,6 +168,32 @@ Resources:
                   - 'servicequotas:List*'
                   - 'kms:ListAliases'
                 Resource: '*'
+              - Effect: Allow
+                Action: ['lambda:Get*', 'lambda:List*']
+                Resource: '*'
+              - Effect: Allow
+                Action: ['lambda:UpdateFunctionCode', 'lambda:DeleteFunction']
+                Resource: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:atlas-sandbox-lab'
+              - Effect: Allow
+                Action: ['lambda:CreateFunctionUrlConfig', 'lambda:DeleteFunctionUrlConfig']
+                Resource: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:atlas-sandbox-lab'
+              - Effect: Allow
+                Action: ['lambda:InvokeFunction', 'lambda:InvokeFunctionUrl']
+                Resource: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:atlas-sandbox-lab'
+                Condition:
+                  StringEquals: { 'aws:ResourceTag/AtlasSandboxApproved': 'true' }
+              - Effect: Allow
+                Action: lambda:CreateFunction
+                Resource: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:atlas-sandbox-lab'
+                Condition:
+                  StringEquals: { 'lambda:VpcIds': !Ref Vpc }
+                  ForAllValues:StringEquals:
+                    lambda:SubnetIds: [!Ref SubnetA, !Ref SubnetB]
+                    lambda:SecurityGroupIds: [!GetAtt TasksGroup.GroupId]
+                  'Null':
+                    lambda:VpcIds: false
+                    lambda:SubnetIds: false
+                    lambda:SecurityGroupIds: false
               - Effect: Allow
                 Action: iam:PassRole
                 Resource:
@@ -211,6 +263,8 @@ Resources:
                   - 'ssm:DescribeSessions'
                   - 'ssm:TerminateSession'
                   - 'ec2:Describe*'
+                  - 'ec2:CreateVpcEndpoint'
+                  - 'ec2:DeleteVpcEndpoints'
                   - 'ec2:DeleteNetworkInterface'
                   - 'ec2:RevokeSecurityGroupIngress'
                 Resource: '*'
@@ -264,7 +318,27 @@ Resources:
           - Effect: Allow
             Principal: { Service: lambda.amazonaws.com }
             Action: sts:AssumeRole
-      ManagedPolicyArns: ['arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole']
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+      Policies:
+        - PolicyName: prevent-function-code-network-interface-changes
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Deny
+                Action:
+                  - 'ec2:CreateNetworkInterface'
+                  - 'ec2:DeleteNetworkInterface'
+                  - 'ec2:DescribeNetworkInterfaces'
+                  - 'ec2:DescribeSubnets'
+                  - 'ec2:DetachNetworkInterface'
+                  - 'ec2:AssignPrivateIpAddresses'
+                  - 'ec2:UnassignPrivateIpAddresses'
+                Resource: '*'
+                Condition:
+                  ArnEquals:
+                    'lambda:SourceFunctionArn': !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:atlas-sandbox-lab'
 
 Outputs:
   VpcId: { Value: !Ref Vpc }
@@ -273,3 +347,4 @@ Outputs:
   InternalAlbGroupId: { Value: !GetAtt InternalAlbGroup.GroupId }
   TasksGroupId: { Value: !GetAtt TasksGroup.GroupId }
   CloudShellGroupId: { Value: !GetAtt CloudShellGroup.GroupId }
+  EndpointGroupId: { Value: !GetAtt EndpointGroup.GroupId }
