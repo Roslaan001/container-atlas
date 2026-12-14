@@ -7,7 +7,7 @@
 	"compatibility_date": "2026-11-01",
 	"triggers": { "crons": ["* * * * *"] },
 	"d1_databases": [
-		{ "binding": "DB", "database_name": "atlas-sandbox", "database_id": "REPLACE_WITH_D1_DATABASE_ID" }
+		{ "binding": "DB", "database_name": "atlas-sandbox", "database_id": "624f38fd-92f7-4ec6-a089-346582cbd1f5" }
 	],
 	"vars": {
 		"SANDBOX_REGION": "eu-west-2",
