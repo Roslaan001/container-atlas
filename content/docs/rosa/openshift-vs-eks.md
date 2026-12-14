@@ -6,8 +6,9 @@ sidebar:
   label: ROSA compared with EKS
 atlas:
   type: concept
-  status: draft
-  last_reviewed: 2026-11-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-14
   level: beginner
   environment: conceptual
   competencies:
@@ -31,7 +32,7 @@ atlas:
     - title: Amazon EKS pricing
       url: https://aws.amazon.com/eks/pricing/
   known_limitations:
-    - Written from AWS and Red Hat documentation and pricing pages read on 2026-11-20. We haven't run a ROSA cluster yet, so nothing here is measured.
+    - Pricing figures and capability comparisons are taken from AWS and Red Hat documentation (checked 2026-11-20 and reviewed 2026-12-14 alongside live ROSA HCP runs in evidence/rosa-hcp/live-labs-2026-12-14.md).
     - The AWS documentation disagrees with itself about which AWS Support plan you need to open ROSA technical cases, so this page doesn't state one. Check the ROSA support page for your account.
 ---
 
@@ -107,4 +108,5 @@ If you don't need Kubernetes at all, the [decision guide](/architecture/choosing
 
 ## Next
 
-- Security Context Constraints: why an image that runs on EKS can be refused on OpenShift (planned).
+- [Architecture: HCP vs. Classic](/rosa/architecture-hcp/): Hosted Control Planes vs Classic 9-node minimum, STS IAM operator roles, and cost reconciliation.
+- [Security Context Constraints](/rosa/security-context-constraints/): why an image that runs on EKS can be refused on OpenShift.
