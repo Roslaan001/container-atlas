@@ -1,0 +1,259 @@
+---
+title: "Lab: compare managed and self-managed EKS nodes"
+description: Run the same workload on an EKS managed node group and a self-managed Amazon Linux 2023 node, then compare setup, access, and operations.
+sidebar:
+  order: 4
+  label: "Lab: compare node types"
+atlas:
+  type: lab
+  services: [EKS]
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-14
+  level: intermediate
+  environment: aws
+  aws_region: eu-west-2
+  tested_with:
+    - Amazon EKS 1.37 with EKS Auto Mode
+    - One on-demand c6a.large Amazon Linux 2023 managed node group and one on-demand c6a.large self-managed EC2 node, tested sequentially
+    - EKS add-ons VPC CNI, kube-proxy, and CoreDNS at AWS-selected EKS 1.37-compatible versions
+    - AWS CLI 2.41.2, kubectl 1.37.0, and nodeadm
+  competencies:
+    - kubernetes.workloads
+    - kubernetes.networking
+    - kubernetes.scheduling.resources
+    - eks.scheduling.node-architecture
+  references:
+    - title: EKS compute options
+      url: https://docs.aws.amazon.com/eks/latest/userguide/eks-compute.html
+    - title: Managed node groups
+      url: https://docs.aws.amazon.com/eks/latest/userguide/managed-node-groups.html
+    - title: Create access entries for self-managed nodes
+      url: https://docs.aws.amazon.com/eks/latest/userguide/creating-access-entries.html
+    - title: Bootstrap Amazon Linux 2023 EKS nodes with nodeadm
+      url: https://docs.aws.amazon.com/eks/latest/userguide/al2023.html
+    - title: EKS networking add-ons
+      url: https://docs.aws.amazon.com/eks/latest/userguide/eks-add-ons.html
+  known_limitations:
+    - This comparison was manually exercised once on EKS 1.37 in eu-west-2. The downloadable helper scripts were added afterward and have shell syntax and content validation, but have not been rerun against a live cluster as a complete automated workflow.
+    - The cluster's OIDC provider was absent during the test, so the temporary worker role includes AmazonEKS_CNI_Policy. For production, use a dedicated VPC CNI role with workload identity or EKS Pod Identity rather than granting CNI permissions to the node role.
+    - CoreDNS may cause Auto Mode to provision a separate worker while a classic node is running. The comparison runs one classic node at a time but can temporarily use additional Auto Mode capacity.
+    - This is not a production architecture, availability, scaling, upgrade, or cost benchmark.
+  lab:
+    tier: aws
+    prerequisites:
+      - A dedicated EKS 1.37 Auto Mode cluster in eu-west-2 with no managed node groups and no EKS add-ons installed; do not use a production or shared cluster.
+      - AWS CLI v2, kubectl, and access to the target cluster through the current kubeconfig context.
+      - Permission to create and pass the temporary IAM role, EKS add-ons, managed node group, EC2 instance, and EKS access entry.
+      - At least one cluster subnet with connectivity to pull the nginx image from ECR Public; a public subnet that assigns public IPv4 addresses is needed for the self-managed node instructions below.
+    duration_minutes: 70
+    cost:
+      estimate: The EKS cluster fee continues while active. One c6a.large classic node costs about US$0.09 per hour, plus a 20 GiB gp3 root disk and public IPv4 address. CoreDNS may also provision an Auto Mode node. Budget approximately US$0.33 per hour while the cluster and these resources overlap in eu-west-2; actual cost depends on account pricing and how long resources remain.
+      hourly_if_left_running_usd: 0.33
+      region: eu-west-2
+      priced_on: 2026-12-14
+      drivers:
+        - EKS cluster fee
+        - c6a.large EC2 compute, 20 GiB gp3 root disk, and public IPv4 address
+        - Potential additional Auto Mode worker capacity to run CoreDNS
+    permissions:
+      - eks:DescribeCluster, node group and add-on create/delete/read actions, and EKS access-entry create/delete/read actions
+      - IAM role and instance profile creation plus iam:PassRole
+      - EC2 launch/termination, security-group and subnet reads, and SSM parameter reads for the EKS-optimized AMI
+      - CloudFormation create/read/delete stack access for the temporary worker role
+    resources:
+      - One temporary worker IAM role and instance profile
+      - VPC CNI, kube-proxy, and CoreDNS EKS add-ons
+      - One on-demand c6a.large managed or self-managed node at a time with a 20 GiB gp3 root disk
+      - One temporary namespace, nginx Pod, and ClusterIP Service
+    cleanup:
+      automated: true
+      verify_command: ./node-type-cleanup.sh
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+This optional extension to the [EKS Kubernetes competency practice](/eks/kubernetes-competency-practice/) compares two EC2-backed compute models on the same dedicated cluster. You will schedule the same small web workload onto each node type, verify in-cluster Service DNS, and inspect how the node was registered and operated.
+
+<Aside type="caution" title="Dedicated cluster and cost">
+Use an isolated test cluster only. This lab installs three cluster add-ons, creates temporary IAM and EC2 resources, and deletes all add-ons during cleanup. The cleanup script expects the cluster to have had **no add-ons or node groups before you started**. It refuses to run without resource names and checks lab-specific prefixes and tags. Do not use it on a shared cluster. The cluster and node incur charges while active; the cleanup script does not delete the cluster.
+</Aside>
+
+## Prepare
+
+Download the files from the [Kubernetes competency practice lab](/eks/kubernetes-competency-practice/#download), unpack the archive, and enter its directory:
+
+```bash
+curl -LO https://container-atlas.abdulsomad005.workers.dev/lab-files/eks-kubernetes-competency-practice.tar.gz
+tar -xzf eks-kubernetes-competency-practice.tar.gz
+cd eks-kubernetes-competency-practice
+```
+
+Set variables for the dedicated cluster. Choose a unique run ID containing only lowercase letters, digits, or hyphens. Check the account and context before proceeding.
+
+```bash
+export AWS_REGION=eu-west-2
+export CLUSTER_NAME=atlas-k8s-practice
+export RUN_ID="$(date +%m%d%H%M)"
+export NODE_STACK_NAME="atlas-node-type-compare-${RUN_ID}"
+export NODEGROUP_NAME="atlas-mng-compare-${RUN_ID}"
+aws sts get-caller-identity
+aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION"
+kubectl config current-context
+aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" \
+  --query 'cluster.{version:version,compute:computeConfig,subnets:resourcesVpcConfig.subnetIds,sg:resourcesVpcConfig.clusterSecurityGroupId}'
+aws eks list-nodegroups --cluster-name "$CLUSTER_NAME" --region "$AWS_REGION"
+aws eks list-addons --cluster-name "$CLUSTER_NAME" --region "$AWS_REGION"
+```
+
+Confirm the cluster is EKS 1.37 with Auto Mode enabled, and both `list-nodegroups` and `list-addons` return empty lists. Stop if either contains resources. Record subnet IDs, the cluster security group, API endpoint, certificate authority, and service CIDR for the self-managed node later:
+
+```bash
+export SUBNET_IDS="$(aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" --query 'cluster.resourcesVpcConfig.subnetIds' --output text)"
+export SUBNET_ID="${SUBNET_IDS%%$'\t'*}"
+export CLUSTER_SG="$(aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" --query 'cluster.resourcesVpcConfig.clusterSecurityGroupId' --output text)"
+export API_ENDPOINT="$(aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" --query 'cluster.endpoint' --output text)"
+export CLUSTER_CA="$(aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" --query 'cluster.certificateAuthority.data' --output text)"
+export SERVICE_CIDR="$(aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" --query 'cluster.kubernetesNetworkConfig.serviceIpv4Cidr' --output text)"
+```
+
+Create the temporary node role and instance profile:
+
+```bash
+aws cloudformation create-stack --stack-name "$NODE_STACK_NAME" --region "$AWS_REGION" \
+  --template-body file://node-type-comparison-role.yaml --capabilities CAPABILITY_IAM
+aws cloudformation wait stack-create-complete --stack-name "$NODE_STACK_NAME" --region "$AWS_REGION"
+export NODE_ROLE_ARN="$(aws cloudformation describe-stacks --stack-name "$NODE_STACK_NAME" --region "$AWS_REGION" --query "Stacks[0].Outputs[?OutputKey=='WorkerRoleArn'].OutputValue | [0]" --output text)"
+export INSTANCE_PROFILE="$(aws cloudformation describe-stacks --stack-name "$NODE_STACK_NAME" --region "$AWS_REGION" --query "Stacks[0].Outputs[?OutputKey=='WorkerInstanceProfileName'].OutputValue | [0]" --output text)"
+```
+
+The test cluster did not have an IAM OIDC provider. For that reason, the temporary role includes the VPC CNI managed policy. Production clusters should give the CNI its own role through workload identity or Pod Identity.
+
+## Compare a managed node group
+
+Install the three standard add-ons. Omitting `--addon-version` lets EKS choose a currently compatible default for this cluster version. This lab assumes these add-ons were absent at the start; the cleanup script deletes them.
+
+```bash
+for addon in vpc-cni kube-proxy coredns; do
+  aws eks create-addon --cluster-name "$CLUSTER_NAME" --addon-name "$addon" \
+    --region "$AWS_REGION" --tags project=container-atlas,lab=eks-node-type-comparison
+  aws eks wait addon-active --cluster-name "$CLUSTER_NAME" --addon-name "$addon" --region "$AWS_REGION"
+done
+```
+
+Create one on-demand AL2023 managed node group, then wait for the group and node to become Ready:
+
+```bash
+aws eks create-nodegroup --cluster-name "$CLUSTER_NAME" --nodegroup-name "$NODEGROUP_NAME" \
+  --node-role "$NODE_ROLE_ARN" --subnets $SUBNET_IDS --instance-types c6a.large \
+  --ami-type AL2023_x86_64_STANDARD --capacity-type ON_DEMAND --disk-size 20 \
+  --region "$AWS_REGION" --tags project=container-atlas,lab=eks-node-type-comparison
+aws eks wait nodegroup-active --cluster-name "$CLUSTER_NAME" --nodegroup-name "$NODEGROUP_NAME" --region "$AWS_REGION"
+kubectl get nodes -o wide
+```
+
+Run the pinned workload and request its ClusterIP Service by DNS name:
+
+```bash
+./node-type-probe.sh managed "$NODEGROUP_NAME"
+```
+
+The helper creates and removes its namespace. It prints the node selected and the nginx welcome response. Inspect the node group configuration and compare its AWS-managed lifecycle with the Auto Mode node:
+
+```bash
+aws eks describe-nodegroup --cluster-name "$CLUSTER_NAME" --nodegroup-name "$NODEGROUP_NAME" --region "$AWS_REGION" \
+  --query 'nodegroup.{status:status,ami:amiType,capacity:capacityType,instanceTypes:instanceTypes,scaling:scalingConfig}'
+```
+
+Delete this node group and wait until AWS has removed it before launching the self-managed node:
+
+```bash
+aws eks delete-nodegroup --cluster-name "$CLUSTER_NAME" --nodegroup-name "$NODEGROUP_NAME" --region "$AWS_REGION"
+aws eks wait nodegroup-deleted --cluster-name "$CLUSTER_NAME" --nodegroup-name "$NODEGROUP_NAME" --region "$AWS_REGION"
+kubectl get nodes -o wide
+```
+
+## Compare a self-managed Amazon Linux 2023 node
+
+Create an EC2 access entry for the worker role, unless one already exists from the managed node group. The entry type must be `EC2_LINUX`.
+
+```bash
+if ! aws eks describe-access-entry --cluster-name "$CLUSTER_NAME" --principal-arn "$NODE_ROLE_ARN" --region "$AWS_REGION" >/dev/null 2>&1; then
+  aws eks create-access-entry --cluster-name "$CLUSTER_NAME" --principal-arn "$NODE_ROLE_ARN" \
+    --type EC2_LINUX --region "$AWS_REGION"
+fi
+```
+
+Resolve the current EKS-optimized AL2023 AMI from the AWS public SSM parameter. This avoids pinning a retired image ID:
+
+```bash
+export K8S_VERSION="$(aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" --query 'cluster.version' --output text)"
+export AMI_ID="$(aws ssm get-parameter --name "/aws/service/eks/optimized-ami/${K8S_VERSION}/amazon-linux-2023/x86_64/standard/recommended/image_id" --region "$AWS_REGION" --query 'Parameter.Value' --output text)"
+```
+
+Create AL2023 `nodeadm` configuration. Supply the cluster endpoint, CA, service CIDR, and a label used by the probe:
+
+```bash
+cat > node-config.yaml <<EOF
+---
+apiVersion: node.eks.aws/v1alpha1
+kind: NodeConfig
+spec:
+  cluster:
+    name: ${CLUSTER_NAME}
+    apiServerEndpoint: ${API_ENDPOINT}
+    certificateAuthority: ${CLUSTER_CA}
+    cidr: ${SERVICE_CIDR}
+  kubelet:
+    flags:
+      - --node-labels=container-atlas/type=self-managed
+EOF
+cat > node-user-data <<EOF
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="BOUNDARY"
+
+--BOUNDARY
+Content-Type: application/node.eks.aws
+
+$(cat node-config.yaml)
+--BOUNDARY--
+EOF
+```
+
+Launch one instance in a public cluster subnet with the cluster security group and temporary instance profile. Replace the image architecture if you selected a different AMI; this lab's tested type is x86_64 c6a.large.
+
+```bash
+export INSTANCE_ID="$(aws ec2 run-instances --region "$AWS_REGION" --image-id "$AMI_ID" \
+  --instance-type c6a.large --subnet-id "$SUBNET_ID" --security-group-ids "$CLUSTER_SG" \
+  --iam-instance-profile Name="$INSTANCE_PROFILE" --associate-public-ip-address \
+  --metadata-options HttpTokens=required --block-device-mappings '[{"DeviceName":"/dev/xvda","Ebs":{"VolumeSize":20,"VolumeType":"gp3","Encrypted":true,"DeleteOnTermination":true}}]' \
+  --user-data fileb://node-user-data --tag-specifications 'ResourceType=instance,Tags=[{Key=project,Value=container-atlas},{Key=container-atlas-lab,Value=eks-node-type-comparison}]' \
+  --query 'Instances[0].InstanceId' --output text)"
+aws ec2 wait instance-running --instance-ids "$INSTANCE_ID" --region "$AWS_REGION"
+```
+
+Wait for the instance to register, then run the same workload on its custom node label:
+
+```bash
+kubectl wait --for=condition=Ready node -l container-atlas/type=self-managed --timeout=10m
+kubectl get nodes -l container-atlas/type=self-managed -o wide
+./node-type-probe.sh self-managed
+```
+
+Compare the steps, labels, and AWS resources you had to manage. Explain which model owns node provisioning, replacement, and lifecycle updates, and what additional controls a self-managed node needs.
+
+## Clean up
+
+Set the names from this session in the current shell. If you created the self-managed instance, set its instance ID; leave `SELF_MANAGED_INSTANCE_ID` empty if you did not. The script deletes the optional node group if it still exists, test namespace, tagged self-managed instance, add-ons, access entry, and temporary IAM stack, then verifies they are gone.
+
+```bash
+export NODEGROUP_NAME="${NODEGROUP_NAME:-}"
+export SELF_MANAGED_INSTANCE_ID="${INSTANCE_ID:-}"
+./node-type-cleanup.sh
+```
+
+If the shell session was lost, export `CLUSTER_NAME`, `AWS_REGION`, `NODE_STACK_NAME`, `NODE_ROLE_ARN`, and the resource names recorded during setup before running cleanup. The cluster is intentionally retained and continues to incur its EKS fee.
+
+### Download
+
+[Download the comparison lab files](/lab-files/eks-kubernetes-competency-practice.tar.gz).
