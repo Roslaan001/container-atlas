@@ -19,14 +19,24 @@ atlas:
       url: https://docs.docker.com/reference/cli/docker/container/inspect/
     - title: Docker container run reference
       url: https://docs.docker.com/reference/cli/docker/container/run/
+    - title: Finch building images
+      url: https://runfinch.com/docs/getting-started/building-images/
+    - title: Finch running containers
+      url: https://runfinch.com/docs/getting-started/running-containers/
+    - title: Finch inspect reference
+      url: https://runfinch.com/docs/cli-reference/finch_inspect/
+    - title: Finch releases
+      url: https://github.com/runfinch/finch/releases
   known_limitations:
     - The sample uses the Node.js 22 Alpine image tag, so the base image contents can change over time.
     - This exercise demonstrates Docker Engine health state locally; it does not test ECS, Kubernetes or a load balancer health check.
+    - Finch health-check support and inspection are documented, but this exercise has not been run with Finch; use Finch 1.14 or newer and verify the reported state on your installation.
   lab:
     tier: local
     duration_minutes: 20
     prerequisites:
-      - Docker Engine with the Docker CLI, a running local daemon, and permission to use it
+      - Docker Engine with the Docker CLI, or Finch 1.14 or newer installed and running
+      - On macOS or Windows, Finch initialized with finch vm init
       - Network access to pull node:22-alpine on the first build
       - curl and a terminal with shell commands
     permissions: []
@@ -38,9 +48,9 @@ atlas:
       verify_command: ./verify-cleanup.sh
 ---
 
-Build and run a tiny HTTP service, then investigate why Docker reports it as unhealthy even though the application responds. Collect evidence before changing the configuration, correct the health check, and confirm recovery.
+Build and run a tiny HTTP service, then investigate why the container runtime reports it as unhealthy even though the application responds. Collect evidence before changing the configuration, correct the health check, and confirm recovery.
 
-This exercise uses only your local container engine. Cloud cost is **US$0**; your machine uses local CPU, memory and disk, and the first build downloads the Node.js base image. No AWS account or credentials are needed.
+This exercise uses only your local container engine. It works with Docker or [Finch](https://runfinch.com/), AWS's open-source container development client. Finch uses containerd and BuildKit for local container management and image builds; it is not an AWS managed runtime. Cloud cost is **US$0**; your machine uses local CPU, memory and disk, and the first build downloads the Node.js base image. No AWS account or credentials are needed.
 
 **Learning objectives**
 
@@ -51,20 +61,21 @@ This exercise uses only your local container engine. Cloud cost is **US$0**; you
 
 **Expected evidence**
 
-- The `docker inspect` health status before and after the remediation.
+- The runtime's inspected health status before and after the remediation.
 - The health-check output that shows the failed request and response code.
 - A brief explanation of why the app could answer a request while Docker marked it unhealthy.
 - The successful application response and the exact change that restored healthy status.
 
 ## Before you start
 
-Download the [lab source files](/lab-files/docker-health-check.tar.gz), or use `labs/docker-health-check/` from a repository checkout. Extract the archive, then change into the `docker-health-check` directory.
+Download the [lab source files](/lab-files/docker-health-check.tar.gz), or use `labs/docker-health-check/` from a repository checkout. Extract the archive, then change into the `docker-health-check` directory. With Finch, initialize its VM on macOS or Windows with `finch vm init` and confirm `finch ps --all` works before starting.
 
 Use these names unless they conflict with something you own. Check whether the container name, image tags or local port are already in use:
 
 ```sh
-docker ps -a --filter name=^/atlas-health-check-lab$
-docker image ls atlas-health-check
+export CONTAINER_CLI=docker # use finch to select Finch
+"$CONTAINER_CLI" ps --all --filter name=^/atlas-health-check-lab$
+"$CONTAINER_CLI" images atlas-health-check
 ```
 
 If any resource name conflicts, choose unique names and set the matching variables below before building. Port `18080` must also be available; if not, choose another loopback port and use it consistently. Do not remove a container or image you did not create for this exercise.
@@ -75,13 +86,15 @@ export LAB_IMAGE_BROKEN=atlas-health-check:broken
 export LAB_IMAGE_FIXED=atlas-health-check:fixed
 ```
 
+The build and run commands below are the same for both CLIs. Finch's main commands intentionally follow the familiar `build`, `run`, `ps` and `logs` pattern.
+
 ## Investigate the failure
 
 Build and start the supplied application. Port publishing is bound to loopback, so it is not exposed on the host's network interfaces.
 
 ```sh
-docker build -t "$LAB_IMAGE_BROKEN" .
-docker run -d --name "$LAB_CONTAINER" \
+"$CONTAINER_CLI" build -t "$LAB_IMAGE_BROKEN" .
+"$CONTAINER_CLI" run -d --name "$LAB_CONTAINER" \
   --publish 127.0.0.1:18080:8080 "$LAB_IMAGE_BROKEN"
 ```
 
@@ -91,13 +104,21 @@ First check whether the application responds:
 curl --include http://127.0.0.1:18080/health
 ```
 
-Then inspect the container health state and the recent health-check results:
+Then inspect the container health state and the recent health-check results. Use the matching inspect command for your CLI:
 
 ```sh
+# Docker
 docker inspect --format '{{.State.Status}} / {{.State.Health.Status}}' "$LAB_CONTAINER"
 docker inspect --format '{{range .State.Health.Log}}{{.ExitCode}} {{.Output}}{{end}}' "$LAB_CONTAINER"
-docker logs --timestamps "$LAB_CONTAINER"
 ```
+
+```sh
+# Finch
+finch inspect --type container --format '{{.State.Status}} / {{.State.Health.Status}}' "$LAB_CONTAINER"
+finch inspect --type container --format '{{range .State.Health.Log}}{{.ExitCode}} {{.Output}}{{end}}' "$LAB_CONTAINER"
+```
+
+For either runtime, read the application log with `"$CONTAINER_CLI" logs --timestamps "$LAB_CONTAINER"`. Finch's `inspect` uses Docker-compatible output by default; the explicit `--type container` selects the container object.
 
 The health status may be `starting` immediately after launch. Allow a few seconds for the configured checks to run, then repeat the inspect commands. Record what the app returned, what the health check requested, and how those observations relate. Avoid editing the image until you can explain the discrepancy.
 
@@ -108,20 +129,31 @@ Make the smallest change to `Dockerfile` that aligns the health check with the e
 Stop and remove only the container created above, then rebuild and run the corrected image:
 
 ```sh
-docker rm -f "$LAB_CONTAINER"
-docker build -t "$LAB_IMAGE_FIXED" .
-docker run -d --name "$LAB_CONTAINER" \
+"$CONTAINER_CLI" rm -f "$LAB_CONTAINER"
+"$CONTAINER_CLI" build -t "$LAB_IMAGE_FIXED" .
+"$CONTAINER_CLI" run -d --name "$LAB_CONTAINER" \
   --publish 127.0.0.1:18080:8080 "$LAB_IMAGE_FIXED"
 ```
 
 After the check has run, verify both the runtime health status and the application response:
 
 ```sh
+# Docker
 docker inspect --format '{{.State.Status}} / {{.State.Health.Status}}' "$LAB_CONTAINER"
+```
+
+```sh
+# Finch
+finch inspect --type container --format '{{.State.Status}} / {{.State.Health.Status}}' "$LAB_CONTAINER"
+```
+
+For either runtime, verify the application response:
+
+```sh
 curl --include http://127.0.0.1:18080/health
 ```
 
-The process should remain running, Docker should report `healthy`, and the application should return HTTP `200`. Explain why an unhealthy Docker health status does not itself restart the container.
+The process should remain running, the selected runtime should report `healthy`, and the application should return HTTP `200`. Explain why an unhealthy container health status does not itself restart the container.
 
 ## Acceptance criteria
 
@@ -134,24 +166,25 @@ The process should remain running, Docker should report `healthy`, and the appli
 
 ## Troubleshooting
 
-- **The Docker CLI cannot connect to the daemon:** start or select your local Docker Engine and confirm your account has permission to use it. This lab does not need privileged containers.
+- **The CLI cannot reach its runtime:** start Docker Engine, or for Finch on macOS/Windows run `finch vm start` and check `finch vm status`. This lab does not need privileged containers.
+- **Finch reports no health status:** confirm Finch is version 1.14 or newer and inspect with `finch inspect --type container`. Finch health behavior has not been exercised as part of this lab's verification yet.
 - **The image pull fails:** check network and registry access, then retry the build. The base image is hosted on Docker Hub.
 - **The host port is in use:** choose a different host port, keep the container port `8080`, and use the new port for both `--publish` and `curl`.
-- **The app is unreachable:** check `docker ps`, `docker logs`, and the published port. The server must listen on `0.0.0.0` inside the container.
+- **The app is unreachable:** check `"$CONTAINER_CLI" ps`, `"$CONTAINER_CLI" logs`, and the published port. The server must listen on `0.0.0.0` inside the container.
 - **Health stays `starting`:** wait a few seconds and inspect `.State.Health.Log` again. A health check only runs while the container process is running.
 
 ## Clean up
 
-Remove the lab container and the two images created by this exercise. The script checks the lab label before deleting anything, and stops if a matching name belongs to another image or container:
+Remove the lab container and the two images created by this exercise. The script checks the lab label before deleting anything, and stops if a matching name belongs to another image or container. Set `CONTAINER_CLI=finch` if you used Finch:
 
 ```sh
-./cleanup.sh
+CONTAINER_CLI="$CONTAINER_CLI" ./cleanup.sh
 ```
 
-If a tag was not built, remove only the tag that exists. Verify that the lab container is gone and no longer running:
+Verify that the lab container and its two images are gone:
 
 ```sh
-./verify-cleanup.sh
+CONTAINER_CLI="$CONTAINER_CLI" ./verify-cleanup.sh
 ```
 
 The first build downloads `node:22-alpine`, which may remain in the local cache. Remove that base image only if no other local image depends on it and you no longer need it.

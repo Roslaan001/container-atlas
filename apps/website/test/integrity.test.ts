@@ -2,7 +2,7 @@
 // same things in the generated pages.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
@@ -135,6 +135,36 @@ describe('labs', () => {
 		for (const id of lab.fm.atlas?.competencies ?? []) {
 			const competency = comps.find((c) => c.id === id);
 			assert.ok(competency?.related_labs.includes('docker/local-container-health-lab'), `${id} links back to the lab`);
+		}
+	});
+	test('local lab cleanup safely dispatches to Finch when selected', () => {
+		const temp = mkdtempSync(join(tmpdir(), 'atlas-finch-cleanup-'));
+		try {
+			const bin = join(temp, 'bin');
+			const calls = join(temp, 'calls.log');
+			const lab = join(ROOT, 'labs', 'docker-health-check');
+			const mock = join(bin, 'finch');
+			mkdirSync(bin);
+			writeFileSync(
+				mock,
+				'#!/bin/sh\nprintf "%s\\n" "$*" >> "$MOCK_CALLS"\ncase "$*" in *--format*) printf "docker-health-check\\n";; esac\n',
+				{ mode: 0o755 },
+			);
+			const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, MOCK_CALLS: calls, CONTAINER_CLI: 'finch' };
+			const cleanup = spawnSync('sh', [join(lab, 'cleanup.sh')], { encoding: 'utf8', env });
+			assert.equal(cleanup.status, 0, cleanup.stderr);
+			const invoked = readFileSync(calls, 'utf8');
+			assert.match(invoked, /inspect --type container/);
+			assert.match(invoked, /inspect --type image/);
+			assert.match(invoked, /rm -f atlas-health-check-lab/);
+			assert.match(invoked, /rmi atlas-health-check:broken/);
+			assert.match(invoked, /rmi atlas-health-check:fixed/);
+			writeFileSync(mock, '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+			const verify = spawnSync('sh', [join(lab, 'verify-cleanup.sh')], { encoding: 'utf8', env });
+			assert.equal(verify.status, 0, verify.stderr);
+			assert.match(verify.stdout, /resources are removed/);
+		} finally {
+			rmSync(temp, { recursive: true, force: true });
 		}
 	});
 });
