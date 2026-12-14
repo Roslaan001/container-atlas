@@ -77,6 +77,29 @@ export default defineConfig({
 			},
 			// Link previews (Slack, LinkedIn, X). Regenerate with scripts/make-og-image.py.
 			head: [
+				{
+					tag: 'script',
+					content: `(() => {
+						const key = 'starlight-theme';
+						const initializedKey = 'container-atlas-theme-initialized-v1';
+						try {
+							const saved = localStorage.getItem(key);
+							const firstVisit = localStorage.getItem(initializedKey) !== '1';
+							const theme = saved === 'light' || saved === 'dark'
+								? saved
+								: firstVisit
+									? 'dark'
+									: matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+							if (firstVisit && !saved) localStorage.setItem(key, 'dark');
+							localStorage.setItem(initializedKey, '1');
+							document.documentElement.dataset.theme = theme;
+							document.documentElement.style.colorScheme = theme;
+						} catch {
+							document.documentElement.dataset.theme = 'dark';
+							document.documentElement.style.colorScheme = 'dark';
+						}
+					})();`,
+				},
 				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://container-atlas.abdulsomad005.workers.dev/og.png' } },
 				{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
 				{ tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
