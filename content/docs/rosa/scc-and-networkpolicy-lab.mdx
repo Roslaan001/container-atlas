@@ -1,0 +1,235 @@
+---
+title: "Lab: SCC remediation and OVN-Kubernetes NetworkPolicy on ROSA"
+description: Reproduce a restricted-v2 SCC admission rejection on ROSA HCP, fix the Pod to run with an arbitrary non-root UID, and enforce zero-trust default-deny NetworkPolicy isolation.
+sidebar:
+  order: 8
+  label: "Lab: SCC & NetworkPolicy"
+atlas:
+  type: lab
+  services: [ROSA]
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-14
+  level: intermediate
+  environment: aws
+  aws_region: eu-west-2
+  tested_with:
+    - ROSA with Hosted Control Planes (OpenShift 4.22.25, OVN-Kubernetes, Kubernetes v1.35.10) in eu-west-2 on 2026-12-14
+    - Verified non-admin ServiceAccount restricted-v2 rejection (UID 0 outside [1000850000, 1000859999]), compliant Pod admission (uid=1000850000 gid=0), and default-deny NetworkPolicy enforcement (evidence/rosa-hcp/live-labs-2026-12-14.md)
+  competencies:
+    - rosa.security.scc
+    - rosa.diagnose.scc-permissions
+    - finops.costs.cleanup
+  references:
+    - title: Managing security context constraints (OpenShift)
+      url: https://docs.redhat.com/en/documentation/openshift_container_platform/4.16/html/authentication_and_authorization/managing-pod-security-constraints
+    - title: About network policy (OpenShift OVN-Kubernetes)
+      url: https://docs.redhat.com/en/documentation/openshift_container_platform/4.16/html/networking/network-policy/about-network-policy
+  known_limitations:
+    - Targets an existing ROSA cluster and does not create or delete the cluster.
+    - Impersonating a non-admin ServiceAccount requires cluster-admin or impersonate privileges; cluster-admin itself bypasses restricted-v2 unless you impersonate a normal project identity.
+  lab:
+    tier: aws
+    prerequisites:
+      - Existing ROSA HCP cluster, oc CLI, and permission to create projects, Pods, Services, and NetworkPolicies
+    duration_minutes: 25
+    cost:
+      estimate: US$0 in additional AWS infrastructure charges when the existing worker pool has capacity.
+      hourly_if_left_running_usd: 0
+      region: eu-west-2
+      priced_on: 2026-12-14
+      drivers:
+        - Existing ROSA cluster and worker nodes remain billable independently of this lab
+        - Two lightweight BusyBox/hello-openshift Pods use existing worker capacity
+    permissions:
+      - OpenShift access to create and delete projects, ServiceAccounts, RoleBindings, Pods, Services, and NetworkPolicies
+    resources:
+      - Two temporary OpenShift projects (atlas-scc-lab and atlas-netpol-lab) deleted at the end of the lab
+    cleanup:
+      automated: false
+      verify_command: oc get project atlas-scc-lab atlas-netpol-lab
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+OpenShift enforces two security boundaries that differ from vanilla Kubernetes defaults: **Security Context Constraints (`restricted-v2`)** at Pod admission and **OVN-Kubernetes `NetworkPolicy`** for east-west Pod traffic.
+
+**You will:**
+
+1. inspect a project's allocated UID range and reproduce a `restricted-v2` admission rejection for `runAsUser: 0`,
+2. deploy a compliant arbitrary-UID Pod (`readOnlyRootFilesystem: true`, non-privileged port `8080`, `emptyDir` at `/tmp`) and verify its runtime UID/GID,
+3. verify default-allow Pod-to-Pod traffic, block it with `default-deny-ingress`, and selectively restore it with a least-privilege `NetworkPolicy`,
+4. delete both temporary projects and confirm cleanup.
+
+<Aside type="note" title="Why we impersonate a non-admin ServiceAccount">
+A `cluster-admin` user can match `privileged` and `anyuid` SCCs. Impersonating a project-scoped `edit` ServiceAccount reproduces the exact `restricted-v2` admission check that real CI/CD pipelines and developer deployments encounter.
+</Aside>
+
+## Part 1: Reproduce and fix a `restricted-v2` SCC rejection
+
+Create a project and a project-scoped `edit` ServiceAccount, then inspect the UID range OpenShift allocated to the namespace:
+
+```bash
+export NS=atlas-scc-lab
+oc new-project "$NS"
+oc create sa app-deployer -n "$NS"
+oc adm policy add-role-to-user edit -z app-deployer -n "$NS"
+oc get ns "$NS" -o jsonpath='{.metadata.annotations.openshift\.io/sa\.scc\.uid-range}{"\n"}'
+```
+
+Attempt to create a Pod requesting `runAsUser: 0` as `app-deployer`:
+
+```bash
+cat <<'EOF' | oc apply --as=system:serviceaccount:atlas-scc-lab:app-deployer -n "$NS" -f -
+apiVersion: v1
+kind: Pod
+metadata:
+  name: root-denied
+spec:
+  containers:
+    - name: app
+      image: public.ecr.aws/docker/library/busybox:1.36
+      command: ["sh", "-c", "id; sleep 300"]
+      securityContext:
+        runAsUser: 0
+EOF
+```
+
+Admission rejects the Pod because UID `0` falls outside the namespace's allocated range (for example, `[1000850000, 1000859999]`).
+
+Now deploy a compliant Pod without hardcoding `runAsUser`, listening on port `8080` with a read-only root filesystem and an `emptyDir` mounted at `/tmp`:
+
+```bash
+cat <<'EOF' | oc apply --as=system:serviceaccount:atlas-scc-lab:app-deployer -n "$NS" -f -
+apiVersion: v1
+kind: Pod
+metadata:
+  name: scc-compliant
+spec:
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: app
+      image: public.ecr.aws/docker/library/busybox:1.36
+      command: ["sh", "-c", "id; mkdir -p /tmp/www && echo 'ROSA-SCC-OK' > /tmp/www/index.html && httpd -f -p 8080 -h /tmp/www"]
+      ports:
+        - containerPort: 8080
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+  volumes:
+    - name: tmp
+      emptyDir: {}
+EOF
+
+oc wait --for=condition=Ready pod/scc-compliant -n "$NS" --timeout=120s
+oc get pod scc-compliant -n "$NS" -o jsonpath='scc={.metadata.annotations.openshift\.io/scc} uid={.spec.containers[0].securityContext.runAsUser}{"\n"}'
+oc exec scc-compliant -n "$NS" -- id
+oc exec scc-compliant -n "$NS" -- wget -qO- http://127.0.0.1:8080/
+```
+
+You should see `scc=restricted-v2`, a namespace-assigned UID with `gid=0(root)`, and `ROSA-SCC-OK`.
+
+## Part 2: Enforce zero-trust OVN-Kubernetes `NetworkPolicy`
+
+Create a second project with a `backend` Pod/Service and a `frontend` client Pod:
+
+```bash
+export NETNS=atlas-netpol-lab
+oc new-project "$NETNS"
+cat <<'EOF' | oc apply -n "$NETNS" -f -
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backend
+  labels: { app: backend }
+spec:
+  securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+  containers:
+    - name: app
+      image: docker.io/openshift/hello-openshift
+      ports: [{ containerPort: 8080 }]
+      securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  selector: { app: backend }
+  ports: [{ port: 8080, targetPort: 8080 }]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: frontend
+  labels: { app: frontend }
+spec:
+  securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+  containers:
+    - name: client
+      image: public.ecr.aws/docker/library/busybox:1.36
+      command: ["sh", "-c", "sleep 600"]
+      securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } }
+EOF
+
+oc wait --for=condition=Ready pod/backend pod/frontend -n "$NETNS" --timeout=120s
+# Baseline (allowed before any NetworkPolicy)
+oc exec frontend -n "$NETNS" -- wget -qO- -T 5 http://backend:8080/
+```
+
+Apply a namespace-wide `default-deny-ingress` policy and verify traffic is blocked (`wget: download timed out`):
+
+```bash
+cat <<'EOF' | oc apply -n "$NETNS" -f -
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+EOF
+
+oc exec frontend -n "$NETNS" -- wget -qO- -T 4 http://backend:8080/ || echo "Blocked as expected"
+```
+
+Now allow only Pods labeled `app: frontend` to reach `app: backend` on TCP `8080`, and confirm connectivity returns (`Hello OpenShift!`):
+
+```bash
+cat <<'EOF' | oc apply -n "$NETNS" -f -
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend-to-backend
+spec:
+  podSelector:
+    matchLabels: { app: backend }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: frontend }
+      ports:
+        - protocol: TCP
+          port: 8080
+EOF
+
+oc exec frontend -n "$NETNS" -- wget -qO- -T 5 http://backend:8080/
+```
+
+## Clean up
+
+```bash
+oc delete project atlas-scc-lab atlas-netpol-lab --wait=true
+oc get project atlas-scc-lab atlas-netpol-lab
+```
+
+Both projects should report `NotFound`.

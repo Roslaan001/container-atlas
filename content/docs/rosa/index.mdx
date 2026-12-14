@@ -116,7 +116,8 @@ Follow this progressive engineering progression to master enterprise OpenShift o
 - **What you must already know**: Linux user IDs (UIDs), file permissions, container security contexts.
 - **Failure reproductions to inspect and reproduce**:
   - [ROSA SCC UID Rejection: Permission Denied in restricted-v2](/incidents/rosa-scc-uid-rejection/) — Standard container image fails on startup because it expects root access or writes to directories owned by a static UID, rejected by OpenShift admission controllers.
-- **Evidence of completion**: A namespace-scoped app identity successfully ran a pod under `restricted-v2` with an assigned non-root UID, while a root pod was rejected at admission because UID `0` was outside the namespace's allocated range. Results are documented in `evidence/rosa-hcp/smoke-test-2026-11-26.md`.
+- **Hands-on lab**: [Lab: SCC remediation and OVN-Kubernetes NetworkPolicy on ROSA](/rosa/scc-and-networkpolicy-lab/) — reproduce `restricted-v2` UID `0` rejection, deploy a compliant arbitrary-UID Pod, and enforce `default-deny-ingress` `NetworkPolicy`.
+- **Evidence of completion**: A namespace-scoped app identity successfully ran a pod under `restricted-v2` with an assigned non-root UID, while a root pod was rejected at admission because UID `0` was outside the namespace's allocated range. Results are documented in `evidence/rosa-hcp/smoke-test-2026-11-26.md` and `evidence/rosa-hcp/live-labs-2026-12-14.md`.
 - **Observable capability**: You can predict and reproduce container admission rejections under OpenShift SCCs and diagnose file permission errors caused by dynamic UID allocation.
 - **What comes next**: Mastering OpenShift diagnostic workflows and SRE support collaboration in [Stage 5: Investigate](#stage-5-investigate--cluster-telemetry-and-sre-support-diagnostics).
 
@@ -147,7 +148,8 @@ Follow this progressive engineering progression to master enterprise OpenShift o
   - [Build container images for ROSA restricted-v2 SCC](/practices/rosa-scc-compatible-images/) — Practical Dockerfile pattern and local `--user 1000670000:0` verification before deploying to ROSA.
   - [GitOps & Pipelines](/rosa/gitops-and-pipelines/) — Managed Argo CD (OpenShift GitOps), Tekton (OpenShift Pipelines), and container registry workflows.
 - **Practical activity**: Refactor a container image to support arbitrary UIDs under `restricted-v2` SCC, push it to ECR, and configure an Argo CD `Application` CR to synchronize deployment manifests automatically from a Git repository.
-- **Evidence of completion**: Successful automated application deployment via Argo CD running cleanly under `restricted-v2` without privilege escalation.
+- **Hands-on lab**: [Lab: OpenShift GitOps, Pipelines, and native Route canary on ROSA](/rosa/gitops-pipelines-canary-lab/) — sync an Argo CD `Application` CR, run a Tekton `TaskRun`, split live traffic 80/20 on a native OpenShift Route, and verify `gp3-csi` dynamic storage.
+- **Evidence of completion**: Successful automated application deployment via Argo CD running cleanly under `restricted-v2` without privilege escalation, verified in `evidence/rosa-hcp/live-labs-2026-12-14.md`.
 - **Observable capability**: You can adapt enterprise container workloads to satisfy strict OpenShift security policies and implement fully automated GitOps delivery pipelines.
 - **What comes next**: Certifying production readiness and enterprise compliance in [Stage 7: Production Readiness](#stage-7-production-readiness--enterprise-compliance-and-production-audit).
 
@@ -176,6 +178,8 @@ Follow this progressive engineering progression to master enterprise OpenShift o
 | [GitOps & Pipelines](/rosa/gitops-and-pipelines/) | Stage 6 (Lesson) | Managed Argo CD (GitOps), Tekton (Pipelines), ECR vs internal registry |
 | [Operations & troubleshooting](/rosa/operations-and-troubleshooting/) | Stages 5 & 7 (Lesson) | Cluster Operators, HCP machine pools, upgrades, EBS CSI, Route 503 triage, `must-gather` |
 | [Lab: deploy an application on ROSA](/rosa/first-application-lab/) | Stage 3 (Lab) | Deploy a sample workload, expose an OpenShift Route, verify it, and clean up |
+| [Lab: SCC & NetworkPolicy](/rosa/scc-and-networkpolicy-lab/) | Stages 4–5 (Lab) | Reproduce `restricted-v2` UID `0` rejection, run arbitrary-UID Pod, enforce OVN-Kubernetes `NetworkPolicy` |
+| [Lab: GitOps, Pipelines & canary](/rosa/gitops-pipelines-canary-lab/) | Stages 6–7 (Lab) | OpenShift GitOps (Argo CD), OpenShift Pipelines (Tekton), native 80/20 Route canary, `gp3-csi` storage |
 
 ---
 

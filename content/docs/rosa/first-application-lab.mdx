@@ -7,11 +7,16 @@ sidebar:
 atlas:
   type: lab
   services: [ROSA]
-  status: draft
-  last_reviewed: 2026-11-26
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-14
   level: beginner
   environment: aws
   aws_region: eu-west-2
+  tested_with:
+    - ROSA with Hosted Control Planes (OpenShift 4.22.25, Kubernetes v1.35.10) in eu-west-2 on 2026-12-14
+    - oc CLI 5.0.1 and labs/rosa-first-application/lab-test.sh (33s end-to-end including verify-cleanup.sh)
+    - Live validation record in evidence/rosa-hcp/live-labs-2026-12-14.md
   competencies:
     - rosa.networking.ingress-routes
     - rosa.concepts.openshift-vs-eks
@@ -23,7 +28,6 @@ atlas:
       url: https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/4/epub/tutorials/getting-started-with-rosa
   known_limitations:
     - This lab targets an existing ROSA cluster and does not create or delete the cluster.
-    - It has not been run end to end because no ROSA cluster is available in the configured AWS account.
     - If the cluster autoscaler adds worker capacity for the workload, that additional AWS compute is billed separately.
   lab:
     tier: aws
@@ -62,8 +66,8 @@ ROSA runs OpenShift on AWS infrastructure. This lab deploys a small container wo
 3. verify the route response and the OpenShift objects,
 4. delete the project and verify cleanup.
 
-<Aside type="caution" title="Draft lab">
-This lab has not been run against ROSA. It requires an existing cluster with spare worker capacity. It does not include cluster creation: ROSA cluster and worker costs can exceed a small lab budget. Read the [lab safety standard](/about/lab-safety/) before proceeding.
+<Aside type="note" title="Existing cluster prerequisite">
+This lab runs against an existing ROSA cluster with spare worker capacity and does not create or delete the cluster itself. Verified live on ROSA HCP (OpenShift `4.22.25`, `eu-west-2`) on 2026-12-14 (`evidence/rosa-hcp/live-labs-2026-12-14.md`). Read the [lab safety standard](/about/lab-safety/) before proceeding.
 </Aside>
 
 ## Before you start
