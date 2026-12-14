@@ -31,3 +31,19 @@
   level: advanced
   roles: [sre, platform]
   requires: [observability.alarms.user-impact]
+
+- id: observability.slo.error-budgets
+  title: Define service indicators and manage error budgets
+  outcome: Define a user-centered service level indicator and objective, calculate the error budget and its consumption from request evidence, and use correlated telemetry to guide a proportionate operational response.
+  domain: observability
+  level: intermediate
+  roles: [devops, sre, platform, architect]
+  requires: [observability.alarms.user-impact, observability.events.correlate]
+  related_lessons: [observability/sli-slo-error-budgets]
+  related_paths: [devops, sre, platform, architect]
+  related_labs: []
+  assessment_criteria:
+    - Define eligible and good requests for a stated service indicator, target and rolling window.
+    - Calculate the allowed bad-request count, consumed budget and remaining budget from the supplied request counts.
+    - Correlate user-impact metrics, a distributed trace, application logs and a release event without treating correlation alone as proof of causation.
+    - Recommend a safe recovery and a follow-up action, and state what evidence would verify both.
