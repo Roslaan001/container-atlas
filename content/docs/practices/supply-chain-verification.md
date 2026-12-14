@@ -53,7 +53,7 @@ atlas:
 
 This is an opt-in local exercise using the sample in `labs/docker-health-check/`. It creates **US$0 in AWS resources**. Building may download the sample base image, and Cosign's signed-bundle workflow may contact Sigstore transparency services. The exercise sends no credentials or private project data to AWS. Keep all generated files in a temporary directory outside the Git checkout.
 
-The workflow supports Docker and Finch. Record the exact versions you use; commands and archive behavior can vary by host, runtime and tool release. Install Syft and Cosign from their official release instructions, and check their CLI help if your version uses a different option. The exercise has not been run with every host/runtime combination.
+The workflow supports Docker and Finch. Record the exact versions you use; commands and archive behavior can vary by host, runtime and tool release. Install Syft and Cosign from their official release instructions, and check their CLI help if your version uses a different option. The workflow has not yet been executed end to end in Docker or Finch; run it on a supported host and record the exact versions before changing this page's draft status.
 
 ## Build and export the sample image
 
