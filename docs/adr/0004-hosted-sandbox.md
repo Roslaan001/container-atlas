@@ -35,6 +35,10 @@ The broker is a Cloudflare Worker with a D1 database (`apps/sandbox-broker/`). I
 - Progress isn't kept between sessions.
 - Labs written for the sandbox stay in draft until they've been run end to end in it.
 
+## Amendment: existing Organizations
+
+The sandbox can also run under an existing AWS Organization when it uses a dedicated `Sandbox` OU and newly created member accounts. Service control policies, StackSet deployments, cleanup enumeration, and broker role assumption must be scoped to that OU. The monthly budget action must filter to the sandbox account IDs, rather than total organization spend. Existing accounts must not be moved into the Sandbox OU or receive the sandbox roles. This lowers setup friction but shares the management account and consolidated billing with other Organization accounts; use a separate Organization when that shared boundary is not acceptable.
+
 ## Revisit when
 
 Abuse reports arrive, monthly spend reaches the budget twice, or learners ask for services beyond ECS and Lambda.
