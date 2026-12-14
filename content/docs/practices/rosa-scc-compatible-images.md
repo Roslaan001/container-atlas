@@ -4,7 +4,8 @@ description: Adapt Dockerfiles to run under OpenShift's default restricted-v2 Se
 atlas:
   type: practice
   services: [ROSA]
-  status: locally-tested
+  status: reviewed
+  reviewed_by: [Roslaan001]
   last_reviewed: 2026-12-14
   level: intermediate
   environment: aws
@@ -81,7 +82,7 @@ docker run --rm \
   --security-opt=no-new-privileges \
   --read-only \
   --tmpfs /tmp \
-  -p 8080:8080 \
+  -p 127.0.0.1:8080:8080 \
   my-app:scc-test
 ```
 

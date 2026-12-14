@@ -46,6 +46,7 @@ When evidence on a practice page differs from AWS documentation, the page says s
 | [Capstone: build and operate a local container](/practices/local-container-foundations-capstone/) | Local container foundations |
 | [Compare and harden local container security controls](/practices/container-isolation-controls/) | Local container security |
 | [Investigate a reliability budget burn](/practices/reliability-budget-burn/) | Cross-service reliability and observability |
+| [Build container images for ROSA restricted-v2 SCC](/practices/rosa-scc-compatible-images/) | ROSA |
 
 ## Where the guidance comes from
 

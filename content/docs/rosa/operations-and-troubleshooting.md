@@ -7,7 +7,8 @@ sidebar:
 atlas:
   type: lesson
   services: [ROSA]
-  status: locally-tested
+  status: reviewed
+  reviewed_by: [Roslaan001]
   last_reviewed: 2026-12-14
   level: intermediate
   environment: aws
