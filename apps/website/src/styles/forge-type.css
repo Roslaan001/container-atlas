@@ -1,20 +1,23 @@
 /* Bring Forge's dense workspace labels up to Container Atlas reading sizes. */
 body.forge-body { font-size: 16px; line-height: 1.55; }
-.topbar { min-height: 60px; height: auto; }
-.wordmark { font-size: 12px; }
-.topbar-right { font-size: 12px; }
-.sim-label { font-size: 12px; }
-.atlas-link { font-size: 13px; }
-.codespace-link { color: var(--green, #57d39b); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.topbar { height: 56px; min-height: 56px; padding: 0 16px; }
+.wordmark { gap: 16px; color: var(--green); font-family: var(--display); font-size: 20px; font-weight: 600; letter-spacing: 0; text-decoration: none; }
+.wordmark b { color: inherit; font: inherit; letter-spacing: inherit; }
+.topbar-right { gap: 16px; font-family: var(--sans); font-size: 14px; letter-spacing: 0; }
+.brand-mark { display: block; width: 32px; height: 32px; flex: 0 0 32px; border: 0; clip-path: none; }
+.sim-label { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; }
+.atlas-link { font-size: 14px; }
+.codespace-link { color: var(--green); font-family: var(--sans); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .codespace-link:hover { text-decoration: underline; }
-.theme-select { position: relative; display: inline-flex; align-items: center; gap: 5px; color: var(--muted); white-space: nowrap; }
+.theme-select { --sl-select-width: 6.25em; --sl-label-icon-size: 14px; --sl-caret-size: 20px; --sl-inline-padding: 8px; position: relative; display: inline-flex; align-items: center; color: var(--muted); white-space: nowrap; font: 14px/1.5 var(--sans); }
 .theme-select:hover { color: var(--text); }
-.theme-select-icon { display: flex; pointer-events: none; }
-.theme-select-icon svg { width: 14px; height: 14px; color: var(--green); }
-.theme-select select { appearance: none; border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; min-width: 55px; padding: 7px 16px 7px 0; }
+.theme-select-icon { display: flex; position: absolute; inset-inline-start: 0; pointer-events: none; color: var(--green); }
+.theme-select-icon svg { width: 14px; height: 14px; }
+.theme-select select { appearance: none; border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; margin-inline: -8px; padding-block: 10px; padding-inline: 26px 32px; text-overflow: ellipsis; width: calc(var(--sl-select-width) + 16px); }
 .theme-select select:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .theme-select option { background: var(--surface); color: var(--text); }
-.theme-select-caret { position: absolute; right: 0; pointer-events: none; font-size: 14px; line-height: 1; }
+.theme-select-caret { display: flex; position: absolute; inset-inline-end: 0; pointer-events: none; color: inherit; }
+.theme-select-caret svg { width: 20px; height: 20px; }
 .hero .eyebrow, .eyebrow { font-size: 12px; }
 .hero-copy > p { font-size: 17px; }
 .hero-meta { font-size: 13px; }
@@ -87,8 +90,10 @@ body.forge-body { font-size: 16px; line-height: 1.55; }
 .brand-mark { display: block; width: 27px; height: 27px; flex: 0 0 27px; border: 0; clip-path: none; }
 
 @media (max-width: 700px) {
-	.topbar { min-height: 54px; }
-	.wordmark { font-size: 10px; }
+	.topbar { height: 56px; min-height: 56px; padding: 0 16px; }
+	.wordmark { font-size: 20px; }
+	.brand-mark { width: 32px; height: 32px; flex-basis: 32px; }
+	.topbar-right { gap: 8px; }
 	.codespace-link { font-size: 0; }
 	.codespace-link::after { content: 'Shell ↗'; font-size: 12px; }
 	.sim-label { font-size: 0; }
@@ -103,11 +108,19 @@ body.forge-body { font-size: 16px; line-height: 1.55; }
 
 @media (max-width: 420px) {
 	.topbar { padding: 0 10px; }
-	.topbar-right { gap: 8px; }
+	.topbar-right { gap: 6px; }
 	.codespace-link { font-size: 0; }
-	.codespace-link::after { content: 'Shell ↗'; font-size: 12px; }
-	.wordmark { font-size: 10px; }
+	.codespace-link::after { content: 'Shell'; font-size: 11px; }
+	.wordmark { gap: 8px; font-size: 16px; }
+	.brand-mark { width: 28px; height: 28px; flex-basis: 28px; }
 	.workspace-status, .crumb { font-size: 12px; }
 	.theme-select-icon { display: none; }
-	.theme-select select { min-width: 48px; }
+	.theme-select select { width: calc(3.5em + 16px); padding-inline: 8px 16px; }
+	.sim-label { display: none; }
+}
+
+@media (min-width: 50rem) {
+	.topbar { height: 64px; min-height: 64px; padding: 0 24px; }
+	.wordmark { font-size: 24px; }
+	.brand-mark { width: 40px; height: 40px; flex-basis: 40px; }
 }
