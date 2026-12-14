@@ -9,14 +9,15 @@ export const STATE_LABEL: Record<State, string> = {
 	'not-started': 'Not started',
 	learning: 'Learning',
 	practised: 'Practised',
-	demonstrated: 'Demonstrated',
+	demonstrated: 'Demonstrated (self-reported)',
 };
 /** What each state means. Shown wherever progress can be set. */
 export const STATE_MEANING: Record<State, string> = {
 	'not-started': 'You haven’t looked at it yet.',
 	learning: 'You’re reading or watching: the lesson, concept or incident.',
 	practised: 'You’ve done it yourself at least once, following the steps: the lab, the commands or the incident’s investigation.',
-	demonstrated: 'You can do the competency’s outcome on your own, without the page, and explain why it works.',
+	demonstrated:
+		'You report that you can do the competency’s outcome on your own, without the page, and explain why it works. This is not independently assessed or verified.',
 };
 
 const KEY = 'atlas.progress.v1';

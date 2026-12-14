@@ -92,6 +92,7 @@ export default defineConfig({
 					label: 'Start here',
 					items: [
 						{ label: 'Learning paths', link: '/paths/' },
+						{ label: 'Knowledge assessments', link: '/assessments/' },
 						{ label: 'Choosing a service', slug: 'architecture/choosing-a-service' },
 						{ label: 'Cost estimator', link: '/pricing/' },
 						{ label: 'Foundations', collapsed: true, items: section('foundations') },

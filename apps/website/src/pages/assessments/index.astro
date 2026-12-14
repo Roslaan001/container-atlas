@@ -1,0 +1,217 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection } from 'astro:content';
+import { published } from '../../published';
+
+const assessments = await getCollection('assessments');
+const docs = await getCollection('docs', published);
+const competencies = await getCollection('competencies');
+const docTitles = new Map(docs.map((page) => [page.id, page.data.title]));
+const competencyTitles = new Map(competencies.map((item) => [item.id, item.data.title]));
+const payload = assessments.map(({ id, data }) => ({
+	id,
+	version: data.version,
+	passing_score: data.passing_score,
+	questions: data.questions.map((question) => ({
+		id: question.id,
+		type: question.type,
+		options: question.options,
+		correct_options: question.correct_options,
+		explanation: question.explanation,
+		remediation: question.remediation.map((page) => ({ id: page.id, title: docTitles.get(page.id) ?? page.id })),
+	})),
+}));
+const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
+---
+
+<StarlightPage
+	frontmatter={{
+		title: 'Knowledge assessments',
+		description: 'Check technical understanding with low-stakes, competency-mapped assessments.',
+		tableOfContents: false,
+	}}
+>
+	<p>These short checks give feedback on concepts. They do not verify practical engineering ability, change your competency progress, or certify a skill.</p>
+	<p>Attempts are stored in this browser only. The score summary is retained; selected answers are not. Browser storage can be edited or cleared, so treat results as private study history, not proof of identity or a secure examination.</p>
+
+	{
+		assessments.length === 0 ? (
+			<p>No assessments are available yet.</p>
+		) : (
+			assessments.map(({ id, data }) => (
+				<article class="assessment" data-assessment={id}>
+					<h2>{data.title}</h2>
+					<p>{data.description}</p>
+					<p class="assessment-meta">{data.difficulty} · {data.duration_minutes} minutes · pass threshold {data.passing_score}% · version {data.version}</p>
+					{data.prerequisites.length > 0 && (
+						<>
+							<h3>Prerequisites</h3>
+							<ul>
+								{data.prerequisites.map((page) => <li><a href={`/${page.id}/`}>{docTitles.get(page.id) ?? page.id}</a></li>)}
+							</ul>
+						</>
+					)}
+					<h3>Competencies covered</h3>
+					<ul>
+						{data.competencies.map((competency) => <li><a href={`/roadmap/#${competency.id}`}>{competencyTitles.get(competency.id) ?? competency.id}</a></li>)}
+					</ul>
+					<form data-assessment-form={id} novalidate>
+						{data.questions.map((question, index) => (
+							<fieldset class="question" data-question={question.id}>
+								<legend><span class="question-number">Question {index + 1}.</span> {question.prompt}</legend>
+								<p class="question-hint">{question.type === 'multiple-select' ? 'Select all that apply.' : 'Select one answer.'}</p>
+								{question.options.map((option) => {
+									const inputId = `${id}-${question.id}-${option.id}`;
+									return (
+										<label class="answer" for={inputId}>
+											<input
+												id={inputId}
+												name={question.id}
+												type={question.type === 'multiple-select' ? 'checkbox' : 'radio'}
+												value={option.id}
+											/>{' '}
+											{option.text}
+										</label>
+									);
+								})}
+								<div class="question-feedback" data-feedback={question.id} hidden></div>
+							</fieldset>
+						))}
+						<button type="submit">Submit answers</button>
+						<p class="assessment-result" data-result={id} role="status" aria-live="polite"></p>
+					</form>
+					<section class="attempt-history" aria-label={`Attempt history for ${data.title}`}>
+						<h3>Your attempts in this browser</h3>
+						<p data-no-attempts={id}>No attempts recorded yet.</p>
+						<ol data-attempts={id}></ol>
+						<button type="button" data-clear-attempts={id}>Clear this assessment history</button>
+					</section>
+				</article>
+			))
+		)
+	}
+
+	<script type="application/json" id="assessment-data" set:html={safePayload} />
+</StarlightPage>
+
+<style>
+	.assessment { border-block-start: 1px solid var(--sl-color-gray-5); margin-block: 2rem; padding-block: 1.5rem; }
+	.assessment-meta, .question-hint { color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
+	.question { border: 1px solid var(--sl-color-gray-5); border-radius: 0.5rem; margin-block: 1.25rem; padding: 1rem; }
+	.question legend { font-weight: 650; line-height: 1.5; padding-inline: 0.25rem; }
+	.question-number { color: var(--sl-color-text-accent); }
+	.answer { display: flex; align-items: flex-start; gap: 0.55rem; margin-block: 0.65rem; max-width: 70rem; }
+	.answer input { margin-block-start: 0.32rem; flex: 0 0 auto; }
+	.question-feedback { border-inline-start: 3px solid var(--sl-color-text-accent); margin-block-start: 1rem; padding: 0.75rem 1rem; background: var(--sl-color-gray-6); }
+	.question-feedback[data-correct='false'] { border-color: var(--sl-color-orange); }
+	.question-feedback[data-correct='true'] { border-color: var(--sl-color-green-high); }
+	.assessment-result { font-weight: 650; min-height: 1.5em; }
+	.attempt-history { border-block-start: 1px solid var(--sl-color-gray-5); margin-block-start: 1.5rem; padding-block-start: 1rem; }
+	.attempt-history li { margin-block: 0.35rem; }
+	.assessment button { font: inherit; padding: 0.4rem 0.9rem; border: 1px solid var(--sl-color-gray-4); border-radius: 0.35rem; cursor: pointer; }
+	.assessment button:focus-visible, .answer:focus-within { outline: 2px solid var(--sl-color-text-accent); outline-offset: 3px; }
+	@media (max-width: 35rem) {
+		.question { padding: 0.75rem; }
+		.question legend { font-size: var(--sl-text-sm); }
+	}
+</style>
+
+<script>
+	import {
+		clearAttempts,
+		getAttempts,
+		gradeAssessment,
+		recordAttempt,
+		watchAttempts,
+		type AssessmentAttempt,
+		type AssessmentQuestion,
+		type KnowledgeAssessment,
+	} from '../../assessment-attempts';
+
+	type ClientQuestion = AssessmentQuestion & { remediation: { id: string; title: string }[] };
+	type ClientAssessment = Omit<KnowledgeAssessment, 'questions'> & { questions: ClientQuestion[] };
+
+	const dataNode = document.getElementById('assessment-data');
+	const assessmentData = dataNode?.textContent ? (JSON.parse(dataNode.textContent) as ClientAssessment[]) : [];
+	const formatAttempt = (attempt: AssessmentAttempt) => {
+		const date = new Date(attempt.submittedAt);
+		const when = Number.isNaN(date.getTime()) ? 'Unknown date' : date.toLocaleString();
+		return `${when} · ${attempt.score}% · ${attempt.correctCount}/${attempt.questionCount} correct · ${attempt.passed ? 'passed knowledge check' : 'not passed'}`;
+	};
+
+	for (const assessment of assessmentData) {
+		const form = document.querySelector<HTMLFormElement>(`form[data-assessment-form="${CSS.escape(assessment.id)}"]`);
+		const result = document.querySelector<HTMLElement>(`[data-result="${CSS.escape(assessment.id)}"]`);
+		const history = document.querySelector<HTMLOListElement>(`[data-attempts="${CSS.escape(assessment.id)}"]`);
+		const emptyHistory = document.querySelector<HTMLElement>(`[data-no-attempts="${CSS.escape(assessment.id)}"]`);
+		if (!form || !result || !history || !emptyHistory) continue;
+
+		const renderHistory = () => {
+			const attempts = getAttempts(assessment.id).reverse().slice(0, 10);
+			history.replaceChildren(...attempts.map((attempt) => {
+				const item = document.createElement('li');
+				item.textContent = `Version ${attempt.version} · ${formatAttempt(attempt)}`;
+				return item;
+			}));
+			emptyHistory.hidden = attempts.length > 0;
+		};
+		watchAttempts(renderHistory);
+		form.addEventListener('change', () => {
+			result.textContent = '';
+			for (const panel of form.querySelectorAll<HTMLElement>('[data-feedback]')) {
+				panel.hidden = true;
+				panel.replaceChildren();
+			}
+		});
+
+		form.addEventListener('submit', (event) => {
+			event.preventDefault();
+			const answers: Record<string, string[]> = {};
+			for (const question of assessment.questions) {
+				answers[question.id] = [...form.querySelectorAll<HTMLInputElement>(`input[name="${CSS.escape(question.id)}"]:checked`)].map((input) => input.value);
+			}
+			if (assessment.questions.some((question) => answers[question.id].length === 0)) {
+				result.textContent = 'Answer every question before submitting.';
+				const unanswered = assessment.questions.find((question) => answers[question.id].length === 0);
+				form.querySelector<HTMLInputElement>(`input[name="${CSS.escape(unanswered!.id)}"]`)?.focus();
+				return;
+			}
+
+			const grade = gradeAssessment(assessment, answers);
+			const saved = recordAttempt(assessment, grade);
+			result.textContent = `${grade.passed ? 'Knowledge check passed' : 'Keep practising'}: ${grade.score}% (${grade.correctCount} of ${grade.questionCount} correct). ${saved ? 'Attempt saved in this browser.' : 'This browser could not save attempt history.'}`;
+
+			for (const questionResult of grade.results) {
+				const question = assessment.questions.find((item) => item.id === questionResult.questionId)!;
+				const panel = form.querySelector<HTMLElement>(`[data-feedback="${CSS.escape(question.id)}"]`);
+				if (!panel) continue;
+				const selectedText = questionResult.selectedOptions.map((id) => question.options.find((option) => option.id === id)?.text ?? id);
+				const correctText = questionResult.correctOptions.map((id) => question.options.find((option) => option.id === id)?.text ?? id);
+				const title = document.createElement('strong');
+				title.textContent = questionResult.correct ? 'Correct.' : 'Review this answer.';
+				const answer = document.createElement('p');
+				answer.textContent = `Your answer: ${selectedText.join('; ')}. Correct answer: ${correctText.join('; ')}.`;
+				const explanation = document.createElement('p');
+				explanation.textContent = questionResult.explanation;
+				const remediation = document.createElement('p');
+				question.remediation.forEach((page, index) => {
+					if (index > 0) remediation.append(', ');
+					const link = document.createElement('a');
+					link.href = `/${page.id}/`;
+					link.textContent = page.title;
+					remediation.append(link);
+				});
+				if (question.remediation.length > 0) remediation.prepend('Review: ');
+				panel.replaceChildren(title, answer, explanation, ...(question.remediation.length ? [remediation] : []));
+				panel.dataset.correct = String(questionResult.correct);
+				panel.hidden = false;
+			}
+		});
+
+		document.querySelector<HTMLButtonElement>(`[data-clear-attempts="${CSS.escape(assessment.id)}"]`)?.addEventListener('click', () => {
+			if (!window.confirm('Clear the saved attempt history for this assessment in this browser?')) return;
+			const cleared = clearAttempts(assessment.id);
+			result.textContent = cleared ? 'Assessment history cleared.' : 'This browser could not clear assessment history.';
+		});
+	}
+</script>
