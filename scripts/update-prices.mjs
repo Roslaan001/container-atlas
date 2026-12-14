@@ -40,13 +40,45 @@ const DB_ENGINES = { postgres: 'PostgreSQL', mysql: 'MySQL', 'aurora-postgresql'
 const CACHE_TYPES = ['cache.t4g.micro', 'cache.t4g.small', 'cache.t4g.medium', 'cache.m6g.large', 'cache.m7g.large', 'cache.r6g.large', 'cache.r7g.large'];
 const CACHE_ENGINES = { valkey: 'Valkey', redis: 'Redis' };
 
-// From https://aws.amazon.com/rosa/pricing/ (ROSA with hosted control planes). Not in the Price List.
+// From https://aws.amazon.com/rosa/pricing/ (ROSA with hosted control planes) and
+// https://docs.aws.amazon.com/general/latest/gr/rosa.html (supported Regions). Not in the Price List.
 const ROSA_FEES = {
 	checked_on: '2026-11-20',
 	source: 'https://aws.amazon.com/rosa/pricing/',
 	cluster_per_hour: 0.25,
 	worker_per_4_vcpu_hour: 0.171,
 	min_workers: 2,
+	regions_checked_on: '2026-12-14',
+	regions_source: 'https://docs.aws.amazon.com/general/latest/gr/rosa.html',
+	regions: [
+		'af-south-1',
+		'ap-east-1',
+		'ap-northeast-1',
+		'ap-northeast-2',
+		'ap-northeast-3',
+		'ap-south-1',
+		'ap-south-2',
+		'ap-southeast-1',
+		'ap-southeast-2',
+		'ap-southeast-3',
+		'ap-southeast-4',
+		'ap-southeast-6',
+		'ca-central-1',
+		'eu-central-1',
+		'eu-central-2',
+		'eu-north-1',
+		'eu-south-1',
+		'eu-south-2',
+		'eu-west-1',
+		'eu-west-2',
+		'eu-west-3',
+		'me-central-1',
+		'me-south-1',
+		'sa-east-1',
+		'us-east-1',
+		'us-east-2',
+		'us-west-2',
+	],
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
