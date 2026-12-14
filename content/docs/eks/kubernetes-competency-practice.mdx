@@ -67,7 +67,7 @@ atlas:
       verify_command: ./verify-cleanup.sh
 ---
 
-import { Aside, Steps } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 
 This lab turns the Kubernetes concepts in the learning path into observable cluster behavior. You will inspect the cluster context, deploy a least-privilege web workload, route an in-cluster request, persist a marker across pod replacement, investigate an intentionally unschedulable Pod, and verify a recovery.
 
@@ -222,6 +222,7 @@ For repeatable maintainer verification on a dedicated cluster, the repository in
 | Pods remain Pending | Inspect `kubectl describe pod` events, requests, node selectors, and Auto Mode NodeClaims. Allow several minutes for capacity. |
 | PVC remains Pending | Confirm the StorageClass uses `ebs.csi.eks.amazonaws.com`; inspect PVC events and the Auto Mode cluster role's EBS permissions. `WaitForFirstConsumer` needs a scheduled consumer. |
 | PVC provisioning reports a driver error | This lab requires EKS Auto Mode's EBS CSI integration. The legacy `ebs.csi.aws.com` driver manages a separate set of volumes. |
+| A replica stalls with `Multi-Attach error` | EBS `ReadWriteOnce` volumes attach to one node at a time. The Deployment uses `podAffinity` to prefer co-locating replicas on the same node; confirm all `app=web` Pods target one node. |
 | The HTTP request fails | Check Deployment readiness, Service selector, EndpointSlices, and Pod logs. |
 | RBAC check is denied unexpectedly | Verify the current identity can impersonate the service account and inspect the namespaced RoleBinding subject and Role. |
 

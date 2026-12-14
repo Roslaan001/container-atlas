@@ -75,6 +75,17 @@ spec:
     metadata:
       labels: { app: web }
     spec:
+      serviceAccountName: reader
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: web
+                topologyKey: kubernetes.io/hostname
       securityContext:
         runAsNonRoot: true
         runAsUser: 101
