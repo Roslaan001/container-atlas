@@ -114,6 +114,7 @@ export default defineConfig({
 				{
 					label: 'Start here',
 					items: [
+						{ label: 'Forge engineering lab', link: '/forge/' },
 						{ label: 'Learning paths', link: '/paths/' },
 						{ label: 'Knowledge assessments', link: '/assessments/' },
 						{ label: 'Engineering portfolio export', link: '/portfolio/' },
