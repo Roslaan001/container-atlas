@@ -2,6 +2,11 @@
 
 <!-- One or two sentences. -->
 
+## Linked issue
+
+<!-- Replace N with the issue number to auto-close it on merge to main, or remove this section if there isn't one. -->
+Closes #
+
 ## Checklist
 
 - [ ] `npm run check` passes locally.
