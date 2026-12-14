@@ -66,6 +66,7 @@ import '../../styles/forge-type.css';
 			let view: 'home' | 'workspace' | 'report' | 'real' = 'home';
 			let category = 'All domains';
 			let difficulty = 'All levels';
+			let searchTerm = '';
 			let evidenceTab = 'Evidence';
 			let submitted: { diagnosis: string; evidence: string[]; remediation: string; explanation: string } | null = null;
 			const esc = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -85,8 +86,43 @@ import '../../styles/forge-type.css';
 
 			function shell(content: string, environmentMode: 'simulated' | 'real' | 'mixed' = 'simulated') {
 				const environment = environmentMode === 'real' ? 'CODESPACES LOCAL LAB' : environmentMode === 'mixed' ? 'REAL + SIMULATED LABS' : 'SIMULATED ENVIRONMENT';
-				return `<header class="topbar ${environmentMode === 'real' ? 'real-mode' : ''}"><a class="wordmark" href="/forge/" data-action="home">${icon('mark')}<span>Container Atlas Forge</span></a><div class="topbar-right"><a class="codespace-link" href="${CODESPACES_URL}" target="_blank" rel="noopener noreferrer" aria-label="Open a real GitHub Codespace in a new tab" title="Uses your personal GitHub Codespaces monthly allowance.">Open Codespace ↗</a><label class="theme-select"><span class="sr-only">Color theme</span><span class="theme-select-icon" data-theme-icon>${icon(mode === 'auto' ? 'laptop' : theme === 'light' ? 'sun' : 'moon')}</span><select data-theme-select aria-label="Color theme"><option value="dark" ${mode === 'dark' ? 'selected' : ''}>Dark</option><option value="light" ${mode === 'light' ? 'selected' : ''}>Light</option><option value="auto" ${mode === 'auto' ? 'selected' : ''}>Auto</option></select><span class="theme-select-caret" aria-hidden="true">${icon('downCaret')}</span></label><span class="sim-label"><i></i> ${environment}</span><a class="atlas-link" href="/">Container Atlas ↗</a></div></header>${content}`;
+				return `<header class="topbar ${environmentMode === 'real' ? 'real-mode' : ''}"><a class="wordmark" href="/forge/" data-action="home">${icon('mark')}<span>Container Atlas Forge</span></a><form class="forge-search" role="search" data-forge-search-form><label class="sr-only" for="forge-global-search">Search Forge scenarios</label>${icon('search')}<input id="forge-global-search" data-forge-search type="search" placeholder="Search scenarios" value="${esc(searchTerm)}" autocomplete="off" /><kbd>Ctrl K</kbd></form><div class="topbar-right"><a class="codespace-link" href="${CODESPACES_URL}" target="_blank" rel="noopener noreferrer" aria-label="Open a real GitHub Codespace in a new tab" title="Uses your personal GitHub Codespaces monthly allowance.">Open Codespace ↗</a><label class="theme-select"><span class="sr-only">Color theme</span><span class="theme-select-icon" data-theme-icon>${icon(mode === 'auto' ? 'laptop' : theme === 'light' ? 'sun' : 'moon')}</span><select data-theme-select aria-label="Color theme"><option value="dark" ${mode === 'dark' ? 'selected' : ''}>Dark</option><option value="light" ${mode === 'light' ? 'selected' : ''}>Light</option><option value="auto" ${mode === 'auto' ? 'selected' : ''}>Auto</option></select><span class="theme-select-caret" aria-hidden="true">${icon('downCaret')}</span></label><span class="sim-label"><i></i> ${environment}</span><a class="atlas-link" href="/">Container Atlas ↗</a></div></header>${content}`;
 			}
+			function applyScenarioSearch() {
+				const term = searchTerm.trim().toLocaleLowerCase();
+				let matches = 0;
+				app.querySelectorAll<HTMLElement>('[data-scenario-search]').forEach(card => {
+					const visible = !term || (card.dataset.scenarioSearch || '').includes(term);
+					card.hidden = !visible;
+					if (visible) matches++;
+				});
+				const empty = app.querySelector<HTMLElement>('[data-search-empty]');
+				if (empty) empty.hidden = !term || matches > 0;
+			}
+			app.addEventListener('input', e => {
+				const input = (e.target as HTMLElement).closest<HTMLInputElement>('[data-forge-search]');
+				if (!input) return;
+				searchTerm = input.value;
+				if (view === 'home') applyScenarioSearch();
+			});
+			app.addEventListener('submit', e => {
+				if (!(e.target as HTMLElement).matches('[data-forge-search-form]')) return;
+				e.preventDefault();
+				if (view !== 'home') { category = 'All domains'; difficulty = 'All levels'; home(); }
+				app.querySelector('#scenarios')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+				app.querySelector<HTMLInputElement>('[data-forge-search]')?.focus();
+			});
+			document.addEventListener('keydown', e => {
+				if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+					e.preventDefault();
+					app.querySelector<HTMLInputElement>('[data-forge-search]')?.focus();
+				}
+				if (e.key === 'Escape' && document.activeElement === app.querySelector('[data-forge-search]')) {
+					const input = app.querySelector<HTMLInputElement>('[data-forge-search]');
+					if (input?.value) { input.value = ''; searchTerm = ''; applyScenarioSearch(); }
+					else input?.blur();
+				}
+			});
 			const applyTheme = (nextMode: ThemeMode, persist = true) => {
 				mode = nextMode;
 				theme = mode === 'auto' ? (prefersLight.matches ? 'light' : 'dark') : mode;
@@ -114,12 +150,13 @@ import '../../styles/forge-type.css';
 					<section class="hero"><div class="hero-copy"><h1>Container Atlas Forge</h1><p>Investigate container incidents, trace the evidence, apply a fix, and verify recovery in a hands-on engineering lab.</p><div class="hero-actions"><a class="button primary" href="#scenarios">Start a challenge ${icon('arrow')}</a><a class="forge-secondary-action" href="/forge/codespaces-real-labs/">Codespaces setup</a></div><p class="hero-meta">Practice in the browser simulator, or run real Docker and Kubernetes labs in your Codespace. No AWS resources are created.</p></div></section>
 					<section class="progress-summary" aria-label="Your challenge progress"><span><strong>${done} of ${scenarios.length}</strong> challenges completed</span><span><strong>Best score:</strong> ${Math.max(0, ...Object.values(progress).map(p => p.score))}/100</span><span>${done ? 'Latest assessment saved in this browser' : 'Your challenge history will appear here'}</span></section>
 					<section class="catalogue" id="scenarios"><div class="section-head"><div><h2>Where to start</h2><p>Choose an incident to investigate. Each challenge has a browser simulation and an optional real Codespaces lab.</p><a class="real-lab-doc-link" href="/forge/codespaces-real-labs/">Codespaces setup and lab scope ↗</a></div><div class="filters"><label><span class="sr-only">Filter by domain</span><select id="category-filter">${cats.map(x => `<option ${x === category ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label><span class="sr-only">Filter by difficulty</span><select id="difficulty-filter">${levels.map(x => `<option ${x === difficulty ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div></div>
-					<div class="scenario-grid">${filtered.length ? filtered.map(s => { const p = progress[s.id]; return `<article class="scenario-card"><div class="card-top"><span class="domain-icon ${s.id}">${s.id === 'k8s-crashloop' ? 'K8' : s.id === 'ecs-health-check' ? 'EC' : '↗'}</span><span class="level ${s.level.toLowerCase()}">${s.level}</span></div><div class="card-domain">${s.category.toUpperCase()} <span>·</span> ${s.platform}</div><h3>${s.title}</h3><p class="card-description">${s.description}</p><div class="card-competencies">${s.competencies.map(c => `<span>${c}</span>`).join('')}</div><div class="card-bottom"><span>${s.minutes} min</span><span class="completion ${p?.completed ? 'is-done' : ''}">${p?.completed ? `${icon('check')} Completed · ${p.score}/100` : 'Not started'}</span><button class="button card-button" data-start="${s.id}">${p?.completed ? 'Start simulator' : 'Try simulator'} ${icon('arrow')}</button><button class="button real-lab-button" data-real="${s.id}">Run real Codespaces lab ↗</button></div></article>`; }).join('') : '<p class="empty-state">No incidents match these filters.</p>'}</div>
+					<div class="scenario-grid">${filtered.length ? filtered.map(s => { const p = progress[s.id]; const searchText = [s.title, s.description, s.category, s.platform, s.level, ...s.competencies].join(' ').toLocaleLowerCase(); return `<article class="scenario-card" data-scenario-search="${esc(searchText)}"><div class="card-top"><span class="domain-icon ${s.id}">${s.id === 'k8s-crashloop' ? 'K8' : s.id === 'ecs-health-check' ? 'EC' : '↗'}</span><span class="level ${s.level.toLowerCase()}">${s.level}</span></div><div class="card-domain">${s.category.toUpperCase()} <span>·</span> ${s.platform}</div><h3>${s.title}</h3><p class="card-description">${s.description}</p><div class="card-competencies">${s.competencies.map(c => `<span>${c}</span>`).join('')}</div><div class="card-bottom"><span>${s.minutes} min</span><span class="completion ${p?.completed ? 'is-done' : ''}">${p?.completed ? `${icon('check')} Completed · ${p.score}/100` : 'Not started'}</span><button class="button card-button" data-start="${s.id}">${p?.completed ? 'Start simulator' : 'Try simulator'} ${icon('arrow')}</button><button class="button real-lab-button" data-real="${s.id}">Run real Codespaces lab ↗</button></div></article>`; }).join('') : '<p class="empty-state">No incidents match these filters.</p>'}</div><p class="empty-state" data-search-empty hidden>No scenarios match your search.</p>
 					</section><footer class="home-footer">REAL LABS RUN IN YOUR CODESPACE <span>·</span> The browser terminal is a separate deterministic simulator.</footer></main>`, 'mixed');
 				app.querySelector('#category-filter')?.addEventListener('change', e => { category = (e.target as HTMLSelectElement).value; home(); });
 				app.querySelector('#difficulty-filter')?.addEventListener('change', e => { difficulty = (e.target as HTMLSelectElement).value; home(); });
 				app.querySelectorAll<HTMLElement>('[data-start]').forEach(b => b.onclick = () => start(b.dataset.start as ScenarioId));
 				app.querySelectorAll<HTMLElement>('[data-real]').forEach(b => b.onclick = () => openRealLab(b.dataset.real as ScenarioId));
+				applyScenarioSearch();
 			}
 			function openRealLab(id: ScenarioId) {
 				active = scenarios.find(s => s.id === id)!;
