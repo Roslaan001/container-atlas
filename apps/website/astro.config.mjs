@@ -116,6 +116,7 @@ export default defineConfig({
 					items: [
 						{ label: 'Learning paths', link: '/paths/' },
 						{ label: 'Knowledge assessments', link: '/assessments/' },
+						{ label: 'Engineering portfolio export', link: '/portfolio/' },
 						{ label: 'Choosing a service', slug: 'architecture/choosing-a-service' },
 						{ label: 'Cost estimator', link: '/pricing/' },
 						{ label: 'Foundations', collapsed: true, items: section('foundations') },
@@ -135,7 +136,11 @@ export default defineConfig({
 						{ label: 'AWS container news', link: '/news/' },
 					],
 				},
-				{ label: 'About', collapsed: true, items: section('about') },
+				{
+					label: 'About',
+					collapsed: true,
+					items: [{ label: 'Contribute', slug: 'about/contributors' }, ...section('about').filter((item) => item.slug !== 'about/contributors')],
+				},
 			],
 		}),
 	],

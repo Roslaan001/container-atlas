@@ -1,0 +1,153 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection } from 'astro:content';
+
+const competencies = await getCollection('competencies');
+const assessments = await getCollection('assessments');
+const payload = {
+	competencies: competencies.map(({ id, data }) => ({ id, title: data.title })),
+	assessments: assessments.map(({ id, data }) => ({ id, title: data.title })),
+};
+const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
+---
+
+<StarlightPage
+	frontmatter={{
+		title: 'Engineering portfolio export',
+		description: 'Prepare a private, downloadable summary of learner-reported progress and evidence links.',
+		tableOfContents: false,
+	}}
+>
+	<p>Prepare a file you can review and share yourself. The export reads competency progress and knowledge-assessment summaries from this browser, then downloads JSON or Markdown. Nothing is sent to Container Atlas or published as a profile.</p>
+	<p><strong>Progress and assessment results are self-reported browser data, not independently verified achievements or certification.</strong> Review the preview and every evidence link before sharing. Do not include private repositories, credentials, infrastructure details, or confidential work.</p>
+
+	<form id="portfolio-form">
+		<label for="portfolio-name">Display name (optional)</label>
+		<input id="portfolio-name" name="displayName" maxlength="100" autocomplete="name" />
+
+		<label for="portfolio-github">Public GitHub profile URL (optional)</label>
+		<input id="portfolio-github" name="githubProfile" type="url" inputmode="url" placeholder="https://github.com/username" />
+
+		<fieldset>
+			<legend>Choose what to include</legend>
+			<label class="choice"><input type="checkbox" name="includeCompetencies" /> Competency progress recorded in this browser</label>
+			<label class="choice"><input type="checkbox" name="includeAttempts" /> Knowledge-assessment attempt summaries recorded in this browser</label>
+		</fieldset>
+
+		<label for="portfolio-evidence">Public evidence links (one per line: <code>Label | https://example.com/project</code>)</label>
+		<textarea id="portfolio-evidence" name="evidence" rows="5" maxlength="12000" placeholder="Container project | https://github.com/username/container-project"></textarea>
+
+		<label class="choice consent"><input type="checkbox" name="reviewed" required /> I reviewed the selected information and understand the file is not independently verified.</label>
+		<button type="submit">Prepare portfolio preview</button>
+		<p id="portfolio-status" role="status" aria-live="polite"></p>
+	</form>
+
+	<section id="portfolio-preview" hidden aria-labelledby="portfolio-preview-title">
+		<h2 id="portfolio-preview-title">Review before downloading</h2>
+		<p id="portfolio-summary"></p>
+		<pre id="portfolio-markdown-preview" class="preview"></pre>
+		<div class="downloads">
+			<button type="button" id="download-json">Download JSON</button>
+			<button type="button" id="download-markdown">Download Markdown</button>
+		</div>
+	</section>
+
+	<p>Public hosted profiles are not enabled. Container Atlas is a static site with no learner accounts or private profile storage; a public profile would need an authenticated, revocable sharing design first.</p>
+
+	<script type="application/json" id="portfolio-catalog" set:html={safePayload} />
+</StarlightPage>
+
+<style>
+	#portfolio-form, #portfolio-preview { max-width: 56rem; }
+	#portfolio-form > label:not(.choice) { display: block; margin-block: 1.1rem 0.35rem; font-weight: 650; }
+	input:not([type='checkbox']), textarea { box-sizing: border-box; width: 100%; font: inherit; padding: 0.65rem; border: 1px solid var(--sl-color-gray-4); border-radius: 0.35rem; }
+	fieldset { margin-block: 1.25rem; border: 1px solid var(--sl-color-gray-5); border-radius: 0.4rem; padding: 0.9rem; }
+	.choice { display: flex; align-items: flex-start; gap: 0.55rem; margin-block: 0.65rem; }
+	.choice input { margin-block-start: 0.25rem; flex: 0 0 auto; }
+	.consent { margin-block: 1.25rem; }
+	button { font: inherit; padding: 0.55rem 0.9rem; border: 1px solid var(--sl-color-gray-4); border-radius: 0.35rem; cursor: pointer; }
+	button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 3px; }
+	.preview { max-height: 26rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--sl-color-gray-6); border-radius: 0.4rem; }
+	.downloads { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+	@media (max-width: 35rem) { .downloads button { width: 100%; } }
+</style>
+
+<script>
+	import { getAttempts } from '../assessment-attempts';
+	import { getAll, type State } from '../progress';
+	import { createPortfolioSnapshot, parsePortfolioLinks, portfolioMarkdown } from '../portfolio';
+
+	type Catalog = { competencies: { id: string; title: string }[]; assessments: { id: string; title: string }[] };
+	const catalogNode = document.getElementById('portfolio-catalog');
+	const catalog = catalogNode?.textContent ? (JSON.parse(catalogNode.textContent) as Catalog) : { competencies: [], assessments: [] };
+	const form = document.querySelector<HTMLFormElement>('#portfolio-form');
+	const preview = document.querySelector<HTMLElement>('#portfolio-preview');
+	const previewText = document.querySelector<HTMLElement>('#portfolio-markdown-preview');
+	const status = document.querySelector<HTMLElement>('#portfolio-status');
+	const summary = document.querySelector<HTMLElement>('#portfolio-summary');
+	let prepared: { json: string; markdown: string } | null = null;
+
+	const download = (filename: string, content: string, type: string) => {
+		const url = URL.createObjectURL(new Blob([content], { type }));
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = filename;
+		link.click();
+		URL.revokeObjectURL(url);
+	};
+
+	form?.addEventListener('input', () => {
+		prepared = null;
+		if (preview) preview.hidden = true;
+		if (status) status.textContent = '';
+	});
+
+	form?.addEventListener('submit', (event) => {
+		event.preventDefault();
+		if (!form.reportValidity() || !status || !preview || !previewText || !summary) return;
+		const values = new FormData(form);
+		const includeCompetencies = values.has('includeCompetencies');
+		const includeAttempts = values.has('includeAttempts');
+		const links = parsePortfolioLinks(String(values.get('evidence') ?? ''));
+		if (links.errors.length) {
+			status.textContent = links.errors.join(' ');
+			return;
+		}
+		const stateById = getAll();
+		const competencyRows = includeCompetencies
+			? catalog.competencies.flatMap((item) => {
+				const state = stateById[item.id];
+				return state ? [{ ...item, state: state as State }] : [];
+			})
+			: [];
+		const titleByAssessment = new Map(catalog.assessments.map((item) => [item.id, item.title]));
+		const attemptRows = includeAttempts
+			? getAttempts().map((attempt) => ({ ...attempt, title: titleByAssessment.get(attempt.assessmentId) ?? attempt.assessmentId }))
+			: [];
+		try {
+			const snapshot = createPortfolioSnapshot({
+				displayName: String(values.get('displayName') ?? ''),
+				githubProfile: String(values.get('githubProfile') ?? ''),
+				exportedAt: new Date().toISOString(),
+				competencies: competencyRows,
+				attempts: attemptRows,
+				evidenceLinks: links.links,
+			});
+			prepared = { json: `${JSON.stringify(snapshot, null, 2)}\n`, markdown: portfolioMarkdown(snapshot) };
+			previewText.textContent = prepared.markdown.slice(0, 24000) + (prepared.markdown.length > 24000 ? '\n… Preview shortened. The downloaded file contains the complete export.' : '');
+			summary.textContent = `${snapshot.competencies.length} competency entries, ${snapshot.knowledgeAssessmentAttempts.length} assessment attempts, and ${snapshot.evidenceLinks.length} evidence links. This data exists in the prepared file only after you download it.`;
+			preview.hidden = false;
+			status.textContent = 'Portfolio prepared locally. Review the preview before downloading.';
+			preview.scrollIntoView({ block: 'start' });
+		} catch (error) {
+			status.textContent = error instanceof Error ? error.message : 'The portfolio could not be prepared.';
+		}
+	});
+
+	document.querySelector('#download-json')?.addEventListener('click', () => {
+		if (prepared) download('container-atlas-portfolio.json', prepared.json, 'application/json');
+	});
+	document.querySelector('#download-markdown')?.addEventListener('click', () => {
+		if (prepared) download('container-atlas-portfolio.md', prepared.markdown, 'text/markdown');
+	});
+</script>
