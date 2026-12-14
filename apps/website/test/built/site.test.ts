@@ -167,6 +167,21 @@ describe('knowledge assessments', () => {
 	});
 });
 
+describe('engineering portfolio export', () => {
+	test('builds an opt-in local export with explicit review and no hosted profile claim', () => {
+		const html = built('/portfolio/');
+		assert.ok(html.includes('Prepare a file you can review and share yourself'));
+		assert.ok(html.includes('name="includeCompetencies"'));
+		assert.ok(html.includes('name="includeAttempts"'));
+		assert.ok(html.includes('name="reviewed" required'));
+		assert.ok(html.includes('Download JSON'));
+		assert.ok(html.includes('Download Markdown'));
+		assert.ok(html.includes('Public hosted profiles are not enabled'));
+		assert.ok(html.includes('Nothing is sent to Container Atlas'));
+		assert.ok(html.includes('href="/portfolio/"'));
+	});
+});
+
 describe('beginner curriculum navigation and competency guidance', () => {
 	test('foundations links forward to Docker, then independent Kubernetes before EKS', () => {
 		const foundations = built('/foundations/');

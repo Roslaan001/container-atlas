@@ -1,0 +1,68 @@
+name: Submit a reproducible incident
+description: Propose a container engineering failure investigation for technical review.
+title: "Incident proposal: "
+labels: [documentation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share an incident you can support with reproducible evidence. Maintainers review each claim before publishing.
+        Remove account IDs, private hostnames, customer data, tokens, and other secrets before submitting.
+  - type: input
+    id: title
+    attributes:
+      label: Short incident title
+      placeholder: EKS workload cannot resolve an internal service
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and versions
+      description: Include runtime or service, region if relevant, versions, architecture, and non-sensitive configuration assumptions.
+    validations:
+      required: true
+  - type: textarea
+    id: symptoms
+    attributes:
+      label: User impact and observable symptoms
+      description: What failed, who or what was affected, and which status, event, log, or metric shows it?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized diagnostic evidence
+      description: Paste exact commands and output you captured, or link primary documentation. Redact secrets and identifiers.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: root_cause
+    attributes:
+      label: Root cause and how you established it
+      description: Separate observed evidence from your interpretation.
+    validations:
+      required: true
+  - type: textarea
+    id: remediation
+    attributes:
+      label: Remediation, verification, and prevention
+      description: Include a way to confirm recovery and reduce recurrence.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps and cleanup
+      description: Explain the smallest safe way to reproduce, or state that it cannot be reproduced safely.
+    validations:
+      required: true
+  - type: input
+    id: sources
+    attributes:
+      label: Primary references
+      description: Link AWS, Kubernetes, Linux, or upstream project documentation relevant to the claims.
+      placeholder: https://docs.aws.amazon.com/...
+    validations:
+      required: true

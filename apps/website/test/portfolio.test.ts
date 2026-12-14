@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { createPortfolioSnapshot, normalizePortfolioUrl, parsePortfolioLinks, portfolioMarkdown } from '../src/portfolio.ts';
+
+const base = {
+	exportedAt: '2026-12-14T10:00:00.000Z',
+	competencies: [
+		{ id: 'eks.concepts.workloads', title: 'Explain Pods, Deployments and Services', state: 'practised' as const },
+		{ id: 'eks.iam.pod-identity', title: 'Give pods AWS permissions with EKS Pod Identity', state: 'demonstrated' as const },
+	],
+	attempts: [{ assessmentId: 'eks-workloads', title: 'EKS workloads', version: 2, submittedAt: '2026-12-13T09:00:00.000Z', score: 80, passed: true, correctCount: 4, questionCount: 5 }],
+	evidenceLinks: [{ label: 'Project', url: 'https://github.com/example/container-project' }],
+};
+
+describe('portfolio export', () => {
+	test('normalizes HTTPS links and refuses credentials, query strings, and private infrastructure', () => {
+		assert.equal(normalizePortfolioUrl('https://example.com/project').url, 'https://example.com/project');
+		assert.equal(normalizePortfolioUrl('https://feast.dev/project').url, 'https://feast.dev/project');
+		assert.equal(normalizePortfolioUrl('https://fdroid.org/repo').url, 'https://fdroid.org/repo');
+		assert.equal(normalizePortfolioUrl('https://fc2.com/demo').url, 'https://fc2.com/demo');
+		for (const url of [
+			'http://example.com',
+			'https://user:password@example.com',
+			'https://example.com/project?token=secret',
+			'https://127.0.0.1',
+			'https://100.64.0.1',
+			'https://10.0.0.4',
+			'https://service.cluster.local',
+			'https://internal.example.amazonaws.com',
+			'https://[::1]',
+			'https://[fc00::1]',
+			'https://[fd00::1]',
+			'https://[fe80::1]',
+		]) assert.ok(normalizePortfolioUrl(url).error, `${url} should be rejected`);
+	});
+	test('parses evidence rows independently and enforces the maximum count', () => {
+		const parsed = parsePortfolioLinks('Repo | https://github.com/example/repo\nmissing separator\nInternal | https://10.2.3.4');
+		assert.equal(parsed.links.length, 1);
+		assert.equal(parsed.errors.length, 2);
+		assert.equal(parsePortfolioLinks(Array.from({ length: 51 }, (_, index) => `Link ${index} | https://example.com/${index}`).join('\n')).errors.length, 1);
+	});
+	test('marks progress as self-reported and exports assessment summaries without answer data', () => {
+		const snapshot = createPortfolioSnapshot({ ...base, githubProfile: 'https://github.com/example' });
+		assert.equal(snapshot.version, 1);
+		assert.match(snapshot.verificationNotice, /not independently verify/i);
+		assert.equal(snapshot.knowledgeAssessmentAttempts[0].title, 'EKS workloads');
+		assert.equal('answers' in snapshot.knowledgeAssessmentAttempts[0], false);
+		const markdown = portfolioMarkdown(snapshot);
+		assert.match(markdown, /Practised \(learner-reported\)/);
+		assert.match(markdown, /Demonstrated \(self-reported, not independently verified\)/);
+		assert.match(markdown, /review this file and every link/i);
+		assert.match(markdown, /\]\(<https:\/\/github\.com\/example\/container-project>\)/);
+	});
+	test('rejects non-GitHub profile URLs and malformed assessment records', () => {
+		assert.throws(() => createPortfolioSnapshot({ ...base, githubProfile: 'https://example.com/user' }), /github\.com/i);
+		assert.throws(() => createPortfolioSnapshot({ ...base, attempts: [{ ...base.attempts[0], score: 120 }] }), /assessment history entry is invalid/i);
+	});
+});

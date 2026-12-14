@@ -1,0 +1,187 @@
+import type { AssessmentAttempt } from './assessment-attempts';
+import type { State } from './progress';
+
+export type PortfolioCompetency = { id: string; title: string; state: State };
+export type PortfolioAssessmentAttempt = AssessmentAttempt & { title: string };
+export type PortfolioEvidenceLink = { label: string; url: string };
+
+export type PortfolioSnapshotInput = {
+	displayName?: string;
+	githubProfile?: string;
+	exportedAt: string;
+	competencies: PortfolioCompetency[];
+	attempts: PortfolioAssessmentAttempt[];
+	evidenceLinks: PortfolioEvidenceLink[];
+};
+
+export type PortfolioSnapshot = {
+	format: 'container-atlas-engineering-portfolio';
+	version: 1;
+	exportedAt: string;
+	identity: { displayName?: string; githubProfile?: string };
+	competencies: PortfolioCompetency[];
+	knowledgeAssessmentAttempts: PortfolioAssessmentAttempt[];
+	evidenceLinks: PortfolioEvidenceLink[];
+	verificationNotice: string;
+};
+
+const STATE_LABEL: Record<State, string> = {
+	'not-started': 'Not started',
+	learning: 'Learning',
+	practised: 'Practised (learner-reported)',
+	demonstrated: 'Demonstrated (self-reported, not independently verified)',
+};
+
+const trimText = (value: string, max = 160) =>
+	value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+
+function isPrivateHost(hostname: string): boolean {
+	const host = hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+	if (
+		host === 'localhost' ||
+		host.endsWith('.localhost') ||
+		host.endsWith('.local') ||
+		host.endsWith('.internal') ||
+		host.endsWith('.amazonaws.com') ||
+		(host.includes(':') && (
+			host === '::1' ||
+			host.startsWith('fc') ||
+			host.startsWith('fd') ||
+			/^fe[89ab]/.test(host)
+		))
+	) return true;
+
+	const octets = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)?.slice(1).map(Number);
+	if (!octets || octets.some((part) => part > 255)) return false;
+	const [a, b] = octets;
+	return (
+		a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) ||
+		(a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+		(a === 192 && (b === 0 || b === 168)) || (a === 198 && (b === 18 || b === 19)) || a >= 224
+	);
+}
+
+/** Accepts public HTTPS links only; rejects signed URLs and common private infrastructure endpoints. */
+export function normalizePortfolioUrl(value: string): { url?: string; error?: string } {
+	const raw = value.trim();
+	if (!raw) return { error: 'Enter a URL.' };
+	let parsed: URL;
+	try {
+		parsed = new URL(raw);
+	} catch {
+		return { error: 'Enter a complete URL beginning with https://.' };
+	}
+	if (parsed.protocol !== 'https:') return { error: 'Only HTTPS links can be included.' };
+	if (parsed.username || parsed.password) return { error: 'Links must not contain embedded credentials.' };
+	if (parsed.search || parsed.hash) return { error: 'Remove query strings and fragments before sharing a link.' };
+	if (isPrivateHost(parsed.hostname)) return { error: 'This looks like a private or AWS infrastructure endpoint. Use a public project link instead.' };
+	if (parsed.hostname.includes(':')) {
+		return { error: 'Use a public DNS hostname instead of an IPv6 address.' };
+	}
+	return { url: parsed.toString() };
+}
+
+/** Parses one public evidence link per line: `Label | https://example.com/project`. */
+export function parsePortfolioLinks(text: string): { links: PortfolioEvidenceLink[]; errors: string[] } {
+	const links: PortfolioEvidenceLink[] = [];
+	const errors: string[] = [];
+	const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+	if (lines.length > 50) return { links: [], errors: ['Add no more than 50 evidence links.'] };
+	for (const [index, line] of lines.entries()) {
+		const separator = line.indexOf('|');
+		if (separator < 1) {
+			errors.push(`Line ${index + 1}: use “Label | https://example.com”.`);
+			continue;
+		}
+		const label = trimText(line.slice(0, separator), 120);
+		if (!label) {
+			errors.push(`Line ${index + 1}: add a short label.`);
+			continue;
+		}
+		const result = normalizePortfolioUrl(line.slice(separator + 1));
+		if (!result.url) {
+			errors.push(`Line ${index + 1}: ${result.error}`);
+			continue;
+		}
+		links.push({ label, url: result.url });
+	}
+	return { links, errors };
+}
+
+export function createPortfolioSnapshot(input: PortfolioSnapshotInput): PortfolioSnapshot {
+	const identity: PortfolioSnapshot['identity'] = {};
+	const displayName = input.displayName ? trimText(input.displayName, 100) : '';
+	if (displayName) identity.displayName = displayName;
+	if (input.githubProfile?.trim()) {
+		const profile = normalizePortfolioUrl(input.githubProfile);
+		if (!profile.url || new URL(profile.url).hostname.toLowerCase() !== 'github.com') {
+			throw new Error(profile.error ?? 'Use a public https://github.com/ profile URL.');
+		}
+		identity.githubProfile = profile.url;
+	}
+	if (!Number.isFinite(Date.parse(input.exportedAt))) throw new Error('The export date is invalid.');
+	if (input.competencies.length > 1000 || input.attempts.length > 1000 || input.evidenceLinks.length > 50) {
+		throw new Error('This portfolio contains more entries than the export supports.');
+	}
+	const evidenceLinks = input.evidenceLinks.map((link) => {
+		const label = trimText(link.label, 120);
+		const url = normalizePortfolioUrl(link.url);
+		if (!label || !url.url) throw new Error(url.error ?? 'Every evidence link needs a label.');
+		return { label, url: url.url };
+	});
+	const competencies = input.competencies.map((item) => {
+		const id = trimText(item.id, 160);
+		const title = trimText(item.title, 200);
+		if (!id || !title || !(item.state in STATE_LABEL)) throw new Error('A competency entry is invalid.');
+		return { id, title, state: item.state };
+	});
+	const attempts = input.attempts.map((item) => {
+		const title = trimText(item.title, 200);
+		if (
+			!title || !item.assessmentId || !Number.isInteger(item.version) || item.version < 1 ||
+			!Number.isFinite(Date.parse(item.submittedAt)) || !Number.isInteger(item.score) || item.score < 0 || item.score > 100 ||
+			!Number.isInteger(item.correctCount) || !Number.isInteger(item.questionCount) || item.questionCount < 1 ||
+			item.correctCount < 0 || item.correctCount > item.questionCount || typeof item.passed !== 'boolean'
+		) throw new Error('An assessment history entry is invalid.');
+		return { ...item, assessmentId: trimText(item.assessmentId, 160), title };
+	});
+	return {
+		format: 'container-atlas-engineering-portfolio',
+		version: 1,
+		exportedAt: new Date(input.exportedAt).toISOString(),
+		identity,
+		competencies,
+		knowledgeAssessmentAttempts: attempts,
+		evidenceLinks,
+		verificationNotice:
+			'Container Atlas does not independently verify this export. Competency progress and browser-stored knowledge assessment results are learner-maintained and are not certifications.',
+	};
+}
+
+const escapeMarkdown = (value: string) => value.replace(/[\\`*_{}\[\]()#+.!|>~-]/g, '\\$&');
+
+export function portfolioMarkdown(snapshot: PortfolioSnapshot): string {
+	const name = snapshot.identity.displayName || 'Container Atlas learner';
+	const lines = [
+		`# Engineering portfolio: ${escapeMarkdown(name)}`,
+		'',
+		`Exported ${snapshot.exportedAt.slice(0, 10)} from Container Atlas.`,
+	];
+	if (snapshot.identity.githubProfile) lines.push('', `GitHub: <${snapshot.identity.githubProfile}>`);
+	lines.push('', '## Competency progress', '');
+	if (snapshot.competencies.length) {
+		for (const item of snapshot.competencies) lines.push(`- **${escapeMarkdown(item.title)}** (${escapeMarkdown(item.id)}) — ${STATE_LABEL[item.state]}`);
+	} else lines.push('No competency progress was selected for this export.');
+	lines.push('', '## Knowledge assessment history', '');
+	if (snapshot.knowledgeAssessmentAttempts.length) {
+		for (const item of snapshot.knowledgeAssessmentAttempts) {
+			lines.push(`- **${escapeMarkdown(item.title)}** — ${item.score}% (${item.correctCount}/${item.questionCount}), ${item.passed ? 'passed' : 'not passed'}, version ${item.version}, ${item.submittedAt.slice(0, 10)}`);
+		}
+	} else lines.push('No knowledge assessment attempts were selected for this export.');
+	lines.push('', '## Evidence links', '');
+	if (snapshot.evidenceLinks.length) {
+		for (const item of snapshot.evidenceLinks) lines.push(`- [${escapeMarkdown(item.label)}](<${item.url}>)`);
+	} else lines.push('No additional evidence links were included.');
+	lines.push('', `> ${snapshot.verificationNotice}`, '', 'Review this file and every link before sharing it.');
+	return `${lines.join('\n')}\n`;
+}
