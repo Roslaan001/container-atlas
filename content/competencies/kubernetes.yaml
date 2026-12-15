@@ -57,18 +57,19 @@
     - Choose a controller for a one-off task, scheduled task and per-node agent.
 
 - id: kubernetes.networking
-  title: Expose Kubernetes workloads and diagnose service networking
-  outcome: Explain pod IPs, Services, cluster DNS, CNI, Ingress and Gateway API roles, and trace a request from a client to a selected pod.
+  title: Trace Kubernetes networking and diagnose its data plane
+  outcome: Trace traffic from a Pod network namespace through its network implementation and Kubernetes Service endpoints; distinguish CNI setup, Service forwarding and network-policy enforcement; and choose evidence that separates DNS, endpoint, route and policy failures.
   domain: kubernetes
-  level: beginner
-  roles: [developer, devops, sre, platform]
-  requires: [kubernetes.workloads, foundations.networking.dns-http-tls]
-  related_lessons: [kubernetes/networking-and-dns]
-  related_paths: [beginner, developer, devops, sre, platform]
+  level: intermediate
+  roles: [devops, sre, platform, security]
+  requires: [kubernetes.workloads, foundations.networking.model, foundations.networking.dns-http-tls, foundations.namespaces.inspect]
+  related_lessons: [kubernetes/networking-and-dns, kubernetes/networking-dataplane]
+  related_paths: [devops, sre, platform, security]
   related_labs: [eks/kubernetes-competency-practice]
   assessment_criteria:
-    - Explain why a Service selector with no matching pods has no endpoints.
-    - Distinguish the API resource Ingress from an installed ingress controller; explain Gateway API at a high level.
+    - Use Pod, Service and EndpointSlice evidence to trace a request to eligible backend Pods and explain where DNS resolution ends and packet forwarding begins.
+    - Explain the roles of a Pod network namespace, a commonly used veth pair, the selected CNI implementation and the Service data plane; distinguish API contracts from implementation choices.
+    - Given a connection symptom, identify the next evidence to collect for DNS, endpoints, routing and NetworkPolicy, and state when node-level or managed-provider evidence is unavailable.
 
 - id: kubernetes.configuration.storage
   title: Configure applications and persist Kubernetes data

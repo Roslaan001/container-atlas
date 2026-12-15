@@ -57,3 +57,5 @@ Example inspection commands include `kubectl get svc,endpointslices -n NAMESPACE
 A default-allow network is not a security boundary. NetworkPolicy behavior depends on CNI support and policies are additive; design explicit ingress and egress expectations and test them. Exercise: in a local cluster, deploy a web Deployment and ClusterIP Service, check endpoints, then change the label in a disposable manifest and observe the endpoint change. Restore it and remove the named resources.
 
 Next: [configuration and storage](/kubernetes/configuration-and-storage/).
+
+For the implementation behind Pod connectivity, Service forwarding and network-policy enforcement, continue to [Trace the Kubernetes networking data plane](/kubernetes/networking-dataplane/).
