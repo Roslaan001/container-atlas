@@ -9,6 +9,9 @@ atlas:
   last_reviewed: 2026-12-15
   level: intermediate
   environment: conceptual
+  tested_with:
+    - EKS Auto Mode 1.37.1 with a Bottlerocket EKS Auto Standard 2026.12.10 node, kernel 6.18.65, and containerd 2.3.7 in eu-west-2
+    - A c6a.large node with a two-replica nginx ClusterIP Service; node inspection used kubectl debug with the sysadmin profile
   competencies: [kubernetes.networking]
   references:
     - title: Kubernetes Services, Load Balancing and Networking
@@ -25,9 +28,13 @@ atlas:
       url: https://man7.org/linux/man-pages/man4/veth.4.html
     - title: Cilium Kubernetes without kube-proxy
       url: https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/
+    - title: Troubleshoot EKS Auto Mode
+      url: https://docs.aws.amazon.com/eks/latest/userguide/auto-troubleshoot.html
+    - title: EKS Auto Mode networking
+      url: https://docs.aws.amazon.com/eks/latest/userguide/auto-networking.html
   known_limitations:
     - The packet paths below show common Linux implementation patterns, not a requirement that every CNI uses veth, a Linux bridge, tunnels, iptables, nftables or eBPF.
-    - Node-level inspection commands and access differ by distribution, CNI, kernel and managed service. This lesson does not claim to have inspected a live kernel data plane.
+    - The AWS node observations below come from one EKS Auto Mode 1.37.1 node and one same-node Service request; they do not establish behavior on other versions, node types, cross-node paths, or NetworkPolicy allow/deny cases.
 ---
 
 ## Learning objectives
@@ -109,7 +116,33 @@ Trace the Service selector to Pod labels, compare ready EndpointSlice addresses 
 
 Keep the context name, the Service and EndpointSlice evidence, one explanation of the likely CNI topology, and the next node-level evidence you would request if the packet still failed. Redact internal addresses and topology before sharing output. The evidence shows what the Kubernetes API reported; it does not prove which kernel program forwarded a packet.
 
-The EKS lab's historical AWS runs cover its existing service request and endpoint behavior. The additional read-only EndpointSlice and NetworkPolicy inspection above was not separately recorded in those runs.
+## Inspect an EKS Auto Mode node
+
+The Kubernetes API does not expose node-local routes, packet-filter rules or kernel programs. On EKS Auto Mode, AWS does support node inspection through `kubectl debug node` with the `sysadmin` profile; direct SSH and SSM access to the managed node are unavailable. Use this only on a dedicated test cluster with appropriate Kubernetes authorization. The debug container is privileged and can access host namespaces, so keep commands read-only and remove the debug pod immediately afterward. See [AWS's Auto Mode troubleshooting guide](https://docs.aws.amazon.com/eks/latest/userguide/auto-troubleshoot.html).
+
+Get the node name from the workload, then start the documented debug container:
+
+```sh
+NODE=$(kubectl get pod -n atlas-k8s-practice -l app=web -o jsonpath='{.items[0].spec.nodeName}')
+kubectl debug node/"$NODE" -it --profile=sysadmin \
+  --image=public.ecr.aws/amazonlinux/amazonlinux:2023
+```
+
+In the debug container, install inspection utilities in the disposable container image if needed, then query the host network namespace. Installing these packages does not install them on the Bottlerocket host:
+
+```sh
+dnf -y install iproute iptables-nft nftables bpftool
+ip -brief address
+ip route show table all
+ip rule show
+iptables-save -c
+bpftool net
+bpftool prog show
+```
+
+Correlate a Service's ClusterIP and ready EndpointSlice addresses with node routes and any matching Service forwarding rules. `bpftool net` shows attached programs and hook locations; `bpftool prog show` can identify owning processes. A rule counter that advances after a test request is evidence that the rule matched that traffic, but one request does not prove every endpoint or path works. Do not change rules, routes, BPF programs or node configuration during diagnosis.
+
+In a short-lived AWS run on 2026-12-15, a two-replica nginx ClusterIP Service returned its page from an in-cluster request. The node showed `kube-proxy` running, and `iptables-save -c` showed a ClusterIP rule selecting one of the ready pod IPs; that backend's DNAT counter incremented after the request. The node had routes to both pod IPs through separate ENI-backed interfaces, and the EC2 ENI carried a `/28` prefix containing both pod addresses. `bpftool` showed `aws-network-pol` owning `sched_cls` programs attached at TC ingress and egress on those interfaces. No NetworkPolicy was applied, so this run did not test policy enforcement behavior. This was a separate minimal test workload, not a run of the full EKS competency practice.
 
 ## Further reading
 
