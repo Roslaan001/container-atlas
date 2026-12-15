@@ -9,7 +9,7 @@ Open the [Container Atlas repository in Codespaces](https://github.com/codespace
 The Codespaces Kubernetes exercises use a dedicated Minikube profile named `atlas-networking-lab`. The network troubleshooting exercise needs Calico because the default Minikube CNI does not enforce NetworkPolicy objects. Start the isolated profile with Docker in Codespaces:
 
 ```sh
-minikube -p atlas-networking-lab start --driver=docker --cni=calico --cpus=2 --memory=2048
+minikube -p atlas-networking-lab start --driver=docker --cni=calico --cpus=2 --memory=4096
 kubectl config use-context atlas-networking-lab
 kubectl config current-context
 ```
