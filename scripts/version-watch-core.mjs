@@ -32,17 +32,27 @@ export function validateVersionWatch(watch) {
 	return errors;
 }
 
-export async function fetchLatestRelease(repository, fetchImpl = fetch, sleepImpl = (ms) => new Promise((resolve) => setTimeout(resolve, ms))) {
+export async function fetchLatestRelease(
+	repository,
+	fetchImpl = fetch,
+	sleepImpl = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+	token = process.env.GITHUB_TOKEN,
+) {
 	const url = `https://api.github.com/repos/${repository}/releases/latest`;
+	const headers = {
+		accept: 'application/vnd.github+json',
+		'user-agent': 'container-atlas-version-watch',
+		'x-github-api-version': '2022-11-28',
+	};
+	if (typeof token === 'string' && token.trim() !== '') {
+		headers.authorization = `Bearer ${token.trim()}`;
+	}
 	for (let attempt = 1; attempt <= 3; attempt++) {
 		let response;
 		try {
 			response = await fetchImpl(url, {
-				headers: {
-					accept: 'application/vnd.github+json',
-					'user-agent': 'container-atlas-version-watch',
-					'x-github-api-version': '2022-11-28',
-				},
+				headers,
+				signal: AbortSignal.timeout(15_000),
 			});
 		} catch (error) {
 			if (attempt === 3) throw error;

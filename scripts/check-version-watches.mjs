@@ -93,8 +93,9 @@ for (const record of records) {
 }
 
 if (process.env.GITHUB_STEP_SUMMARY && !validateOnly && records.length) {
+	const sanitizeCell = (value) => String(value).replace(/[\r\n|]+/g, ' ').trim();
 	const rows = records.map((record) =>
-		`| ${record.product} | ${record.page} | ${record.tested_version} | ${record.latestVersion ?? 'unavailable'} | ${record.error ? `Check failed: ${record.error}` : record.reviewRecommended ? 'Review recommended' : 'No newer release found'} |`,
+		`| ${record.product} | ${record.page} | ${record.tested_version} | ${record.latestVersion ?? 'unavailable'} | ${record.error ? `Check failed: ${sanitizeCell(record.error)}` : record.reviewRecommended ? 'Review recommended' : 'No newer release found'} |`,
 	);
 	await appendFile(process.env.GITHUB_STEP_SUMMARY, [
 		'## Content version watch',

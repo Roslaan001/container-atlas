@@ -34,15 +34,30 @@ test('accepts a safe GitHub release watch and rejects unsafe or incomplete entri
 
 test('reads and validates latest GitHub stable release tags', async () => {
 	let requestedUrl;
+	let receivedOptions;
 	const latest = await fetchLatestRelease('sigstore/cosign', async (url, options) => {
 		requestedUrl = url;
+		receivedOptions = options;
 		assert.equal(options.headers.accept, 'application/vnd.github+json');
+		assert.equal(options.headers.authorization, undefined);
+		assert.ok(options.signal instanceof AbortSignal);
 		return { ok: true, json: async () => ({ tag_name: 'v3.2.0' }) };
-	});
+	}, async () => {}, '');
 	assert.equal(requestedUrl, 'https://api.github.com/repos/sigstore/cosign/releases/latest');
+	assert.ok(receivedOptions.signal instanceof AbortSignal);
 	assert.equal(latest, 'v3.2.0');
-	await assert.rejects(fetchLatestRelease('sigstore/cosign', async () => ({ ok: false, status: 404 })), /HTTP 404/);
-	await assert.rejects(fetchLatestRelease('sigstore/cosign', async () => ({ ok: true, json: async () => ({ tag_name: 'rolling' }) })), /not a stable x\.y\.z version/);
+	await assert.rejects(fetchLatestRelease('sigstore/cosign', async () => ({ ok: false, status: 404 }), async () => {}, ''), /HTTP 404/);
+	await assert.rejects(fetchLatestRelease('sigstore/cosign', async () => ({ ok: true, json: async () => ({ tag_name: 'rolling' }) }), async () => {}, ''), /not a stable x\.y\.z version/);
+});
+
+test('attaches Bearer token when provided', async () => {
+	let authHeader;
+	const latest = await fetchLatestRelease('sigstore/cosign', async (_url, options) => {
+		authHeader = options.headers.authorization;
+		return { ok: true, json: async () => ({ tag_name: 'v3.2.0' }) };
+	}, async () => {}, 'test-token');
+	assert.equal(authHeader, 'Bearer test-token');
+	assert.equal(latest, 'v3.2.0');
 });
 
 test('retries transient GitHub API failures', async () => {
