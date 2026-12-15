@@ -88,6 +88,10 @@ docker inspect --format 'restarts={{.RestartCount}} state={{.State.Status}} oom=
 docker compose -f labs/forge-codespaces/resource-exhaustion/compose.yaml down --remove-orphans
 ```
 
+## Kubernetes persistent storage
+
+Use a local Minikube PVC to diagnose a missing StorageClass and a read-only volume mount. Follow the [complete exercise](storage-troubleshooting/README.md) for investigation, recovery, persistence verification, and namespace cleanup. This uses local hostPath storage and creates no AWS resources.
+
 ## Scope
 
 These are real local container and Kubernetes workloads, not an AWS account. Real ECS service deployments require the hosted AWS sandbox; that service is currently returning Cloudflare error 1042 and its checked-in configuration still needs valid account and database IDs.

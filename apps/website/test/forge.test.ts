@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { scenarios, freshRun, runCommand, evaluate } from '../src/forge/scenarios.ts';
 
 test('each Forge scenario has a distinct failure and deterministic recovery output', () => {
-	assert.equal(scenarios.length, 3);
+	assert.equal(scenarios.length, 4);
 	const k8s = scenarios[0]!;
 	const k8sRun = freshRun();
 	assert.match(runCommand(k8s, k8sRun, 'kubectl get pods'), /CrashLoopBackOff/);
@@ -21,6 +21,20 @@ test('each Forge scenario has a distinct failure and deterministic recovery outp
 	assert.match(runCommand(resources, resourceRun, 'atlas metrics memory'), /limit reached/);
 	resourceRun.fixed = true;
 	assert.match(runCommand(resources, resourceRun, 'atlas metrics memory'), /no limit breach/);
+
+	const storage = scenarios[3]!;
+	const storageRun = freshRun();
+	assert.equal(storage.id, 'k8s-storage');
+	assert.match(runCommand(storage, storageRun, 'kubectl get pvc'), /Bound/);
+	assert.match(runCommand(storage, storageRun, 'kubectl get pods'), /CrashLoopBackOff/);
+	assert.match(runCommand(storage, storageRun, 'kubectl describe pod'), /\(ro\)/);
+	assert.match(runCommand(storage, storageRun, 'kubectl logs'), /Read-only file system/);
+	assert.match(runCommand(storage, storageRun, 'kubectl exec'), /unable to exec/);
+	storageRun.fixed = true;
+	assert.match(runCommand(storage, storageRun, 'kubectl get pods'), /Running/);
+	assert.match(runCommand(storage, storageRun, 'kubectl describe pod'), /\(rw\)/);
+	assert.match(runCommand(storage, storageRun, 'kubectl logs'), /write check passed/);
+	assert.match(runCommand(storage, storageRun, 'kubectl exec'), /persistent-state-ok/);
 });
 
 test('simulated shell rejects host commands and unsupported commands clearly', () => {
