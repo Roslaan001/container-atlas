@@ -27,6 +27,21 @@
     - Explain how the scheduler filters and scores feasible nodes before binding a Pod, and why a Pending Pod does not mean the scheduler creates a node.
     - Given a Pod with or without a node assignment, use status, events and node evidence to identify which transition to investigate next.
 
+- id: kubernetes.api.extensibility
+  title: Explain and inspect Kubernetes API extensions
+  outcome: Distinguish a custom resource definition from the controller or operator that gives custom resources behavior, explain when API aggregation is a different extension choice, and assess admission, schema, versioning, access and deletion risks before relying on an extension.
+  domain: kubernetes
+  level: intermediate
+  roles: [devops, sre, platform, security, architect]
+  requires: [kubernetes.architecture.local, kubernetes.architecture.control-loops, kubernetes.security.rbac]
+  related_lessons: [kubernetes/api-extensibility]
+  related_paths: [devops, sre, platform, security, architect]
+  related_labs: [eks/kubernetes-competency-practice]
+  assessment_criteria:
+    - Given an extension use case, explain whether a CRD with a controller or an aggregated API is a suitable fit, and why a CRD alone does not reconcile application state.
+    - Inspect a CRD's group, scope, served and storage versions, schema and status; identify the effects of changing or deleting it and the custom resources it owns.
+    - Distinguish mutating and validating admission from controller reconciliation, place admission in the API request flow, and identify a webhook availability or privilege risk.
+
 - id: kubernetes.workloads
   title: Deploy and manage Kubernetes workloads
   outcome: Create and inspect Pods, Deployments and related controllers, update a workload declaratively, and explain when StatefulSets, DaemonSets, Jobs or CronJobs fit.
