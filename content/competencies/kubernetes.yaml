@@ -12,6 +12,21 @@
     - Identify which component stores desired cluster state and which places a pod on a node.
     - Use kubectl to identify cluster context and node readiness before applying a manifest, and explain which components are managed by EKS.
 
+- id: kubernetes.architecture.control-loops
+  title: Trace Kubernetes scheduling and reconciliation
+  outcome: Trace how an API change passes through workload controllers, the scheduler and kubelet; distinguish their responsibilities; and use object ownership, status, events and node assignment to locate a stalled transition.
+  domain: kubernetes
+  level: intermediate
+  roles: [devops, sre, platform, architect]
+  requires: [kubernetes.architecture.local, kubernetes.workloads, kubernetes.scheduling.resources]
+  related_lessons: [kubernetes/control-plane-scheduling-and-reconciliation]
+  related_paths: [devops, sre, platform, architect]
+  related_labs: [eks/kubernetes-competency-practice]
+  assessment_criteria:
+    - Trace a Deployment through its ReplicaSet and Pods, identify owner references, and explain how controller reconciliation differs from a one-time command.
+    - Explain how the scheduler filters and scores feasible nodes before binding a Pod, and why a Pending Pod does not mean the scheduler creates a node.
+    - Given a Pod with or without a node assignment, use status, events and node evidence to identify which transition to investigate next.
+
 - id: kubernetes.workloads
   title: Deploy and manage Kubernetes workloads
   outcome: Create and inspect Pods, Deployments and related controllers, update a workload declaratively, and explain when StatefulSets, DaemonSets, Jobs or CronJobs fit.
