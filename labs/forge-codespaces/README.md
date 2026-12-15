@@ -6,10 +6,12 @@ These exercises run real Kubernetes and Docker workloads inside the learner's ow
 
 Open the [Container Atlas repository in Codespaces](https://github.com/codespaces/new?repo=Roslaan001/container-atlas). Wait for the devcontainer to finish creating, then open its terminal.
 
-For the Kubernetes scenario, start Minikube once:
+The Codespaces Kubernetes exercises use a dedicated Minikube profile named `atlas-networking-lab`. The network troubleshooting exercise needs Calico because the default Minikube CNI does not enforce NetworkPolicy objects. Start the isolated profile with Docker in Codespaces:
 
 ```sh
-minikube start --driver=docker --cpus=2 --memory=2048
+minikube -p atlas-networking-lab start --driver=docker --cni=calico --cpus=2 --memory=2048
+kubectl config use-context atlas-networking-lab
+kubectl config current-context
 ```
 
 Each scenario below changes only its named namespace or Compose service. Run its reset command when finished. These commands use the learner's Codespaces allowance and do not create AWS resources.
@@ -40,6 +42,12 @@ Reset:
 ```sh
 kubectl delete namespace forge-k8s-lab --ignore-not-found
 ```
+
+## Kubernetes network failure investigation
+
+This scenario uses a single nginx Pod and a BusyBox client to practise four independent failure classes: incorrect client DNS, a Service selector with no endpoints, a host route blackhole, and a NetworkPolicy that denies ingress. It runs in the `forge-network-lab` namespace on the dedicated `atlas-networking-lab` Minikube profile. No AWS resources are created. Follow the investigation, fault injection, recovery checks, and cleanup steps in [networking-troubleshoot/README.md](networking-troubleshoot/README.md).
+
+Finch provides container image and container workflows but does not create the Kubernetes cluster for this exercise. In Codespaces use the Minikube Docker driver above; on a local Linux machine, a supported Minikube Podman driver is another option. The scenario has not been validated with Finch as the Kubernetes node provider.
 
 ## ECS health-check failure concept, using real Docker
 
