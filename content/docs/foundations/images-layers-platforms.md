@@ -8,7 +8,7 @@ atlas:
   services: [Fargate]
   status: locally-tested
   verified_by: [Roslaan001]
-  last_reviewed: 2026-11-19
+  last_reviewed: 2026-12-15
   level: beginner
   environment: local
   tested_with:
@@ -20,8 +20,16 @@ atlas:
   references:
     - title: OCI Image Format Specification
       url: https://github.com/opencontainers/image-spec
+    - title: OCI Image Layer Filesystem Changeset
+      url: https://github.com/opencontainers/image-spec/blob/main/layer.md
     - title: OCI Image Index Specification
       url: https://github.com/opencontainers/image-spec/blob/main/image-index.md
+    - title: Linux Overlay Filesystem
+      url: https://docs.kernel.org/filesystems/overlayfs.html
+    - title: Docker OverlayFS storage driver
+      url: https://docs.docker.com/engine/storage/drivers/overlayfs-driver/
+    - title: Docker storage drivers
+      url: https://docs.docker.com/engine/storage/drivers/
     - title: Introducing multi-architecture container images for Amazon ECR
       url: https://aws.amazon.com/blogs/containers/introducing-multi-architecture-container-images-for-amazon-ecr
     - title: Amazon ECS task definition parameters (runtimePlatform)
@@ -30,6 +38,7 @@ atlas:
       url: https://docs.aws.amazon.com/lambda/latest/dg/images-create.html
   known_limitations:
     - Commands were run with Podman. Docker shows the same information, but some command names and output formats differ (for example `docker buildx imagetools inspect` instead of `podman manifest inspect`).
+    - The OverlayFS section explains a common implementation model; this update did not inspect the host's storage driver or snapshotter. Runtime and platform implementations vary.
 ---
 
 In [What a container actually is](/foundations/what-is-a-container/) you saw that a container is a process. This lesson covers where that process's files come from: the **image**.
@@ -93,7 +102,22 @@ The first four layers are **identical**, digest for digest. Layers are identifie
 - **Pushes and pulls skip layers the other side already has.** Pushing a new version of `orders-api` uploads a few kilobytes, not the whole Python runtime.
 - **Layers are shared on disk.** Ten images built on the same base store that base once.
 
-When the container starts, the runtime stacks these read-only layers and adds one writable layer on top. Anything the process writes there disappears with the container, which is why state belongs in volumes, databases or object storage.
+At a logical level, the container sees one filesystem assembled from the image's read-only content and a container-scoped writable layer. Anything written only to that container layer is lost when the container is removed, which is why data that must outlive it belongs in a volume, database or object storage.
+
+### Image layers and OverlayFS are different layers of the stack
+
+An OCI image layer is a portable filesystem **changeset**: additions, modifications and deletion markers relative to earlier changesets. It is not an OverlayFS directory or a mounted filesystem by definition. A runtime can unpack or snapshot those changesets using its chosen storage implementation.
+
+On Linux, Docker's `overlay2` storage driver is one common example. It presents lower (read-only image) directories and an upper (container write) directory as a merged view. A file that exists only in a lower directory can be read without copying it. The first time a process modifies an existing lower-layer file, OverlayFS may **copy it up** into the upper directory, then apply the write there. This first write can add latency and consume space proportional to the copied file, even if the application changes only a small part. Later writes to that upper copy do not repeat the initial copy-up.
+
+Removing a lower-layer file cannot edit the immutable image content. In OverlayFS, a whiteout records that the lower name should be hidden in the merged view. OCI layer archives also use whiteout entries to encode deletions in a changeset; the OCI representation and the host filesystem's OverlayFS whiteout mechanics are related concepts, not interchangeable storage formats.
+
+This distinction helps explain two practical behaviors:
+
+- A file written only to a container's writable layer is tied to that container's lifecycle. Removing and recreating the container starts a fresh writable layer.
+- Write-heavy or persistent application data should use an appropriate mount or external data service. A volume is mounted into the container and managed separately from its writable layer; review its access, backup and cleanup lifecycle.
+
+The model above describes OverlayFS and Docker's `overlay2` driver specifically. Container engines and desktop environments can use other drivers, snapshotters or virtual machines. Check the active runtime's supported inspection tools instead of assuming that a particular host directory layout, mount option or driver is present.
 
 ## The manifest ties it together
 
