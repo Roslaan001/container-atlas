@@ -61,10 +61,10 @@
   outcome: Trace traffic from a Pod network namespace through its network implementation and Kubernetes Service endpoints; distinguish CNI setup, Service forwarding and network-policy enforcement; and choose evidence that separates DNS, endpoint, route and policy failures.
   domain: kubernetes
   level: intermediate
-  roles: [devops, sre, platform, security]
+  roles: [developer, devops, sre, platform, security]
   requires: [kubernetes.workloads, foundations.networking.model, foundations.networking.dns-http-tls, foundations.namespaces.inspect]
   related_lessons: [kubernetes/networking-and-dns, kubernetes/networking-dataplane]
-  related_paths: [devops, sre, platform, security]
+  related_paths: [developer, devops, sre, platform, security]
   related_labs: [eks/kubernetes-competency-practice]
   assessment_criteria:
     - Use Pod, Service and EndpointSlice evidence to trace a request to eligible backend Pods and explain where DNS resolution ends and packet forwarding begins.
