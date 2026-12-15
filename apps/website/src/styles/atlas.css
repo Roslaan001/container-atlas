@@ -112,6 +112,19 @@ starlight-theme-select select:focus-visible { outline: 2px solid var(--sl-color-
 .sl-markdown-content a:not(.sl-anchor-link):hover,
 .sl-markdown-content a:not(.sl-anchor-link):focus-visible { color: var(--atlas-info); text-decoration: none; }
 .sl-markdown-content a:not(.sl-anchor-link):focus-visible { outline: 2px solid var(--atlas-info); outline-offset: 2px; }
+.sl-markdown-content a.sl-anchor-link,
+.sl-markdown-content a.sl-anchor-link:hover,
+.sl-markdown-content a.sl-anchor-link:focus-visible {
+	color: var(--atlas-info);
+	text-decoration: none;
+}
+.sl-skip-link,
+.sl-skip-link:hover,
+.sl-skip-link:focus,
+.sl-skip-link:focus-visible {
+	color: var(--atlas-info);
+	text-decoration: none;
+}
 .sl-markdown-content :is(th, td) { border-color: var(--sl-color-hairline-light); }
 
 /* Page metadata strip under the title. Colours reuse Starlight's tokens so light and dark themes both work. */

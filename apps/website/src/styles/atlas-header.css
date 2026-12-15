@@ -67,6 +67,7 @@
 	align-items: center;
 	justify-content: center;
 	color: var(--atlas-accent);
+	text-decoration: none;
 }
 .atlas-github-link:hover { color: var(--atlas-text-primary); }
 .atlas-github-link svg { width: 16px; height: 16px; }
