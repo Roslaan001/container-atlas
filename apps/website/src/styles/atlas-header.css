@@ -149,13 +149,24 @@
 
 @media (max-width: 49.999rem) {
 	.atlas-site-header { --sl-nav-height: 3.5rem; padding-inline: 1rem; }
-	.atlas-site-title { gap: 0.5rem; font-size: 1rem; }
-	.atlas-site-title img { width: 28px; height: 28px; }
-	.atlas-header-right { display: none !important; }
+	.atlas-header-shell { gap: 0.5rem; }
+	.atlas-site-title { gap: 0.4rem; font-size: 0.95rem; }
+	.atlas-site-title img { width: 26px; height: 26px; }
+	.atlas-header-right { display: flex !important; flex: 0 0 auto; gap: 0.35rem; }
+	.atlas-header-social { display: flex; gap: 0.35rem; }
+	.atlas-header-social::after { display: none; }
+	.atlas-theme-select select { width: 5.5em; padding-inline: 1.6rem 1.25rem; }
+	.atlas-theme-caret { width: 16px; height: 16px; }
 	.forge-search { width: 2.5rem; }
 	.forge-search > button { width: 2.5rem; height: 2.5rem; min-height: 2.5rem; justify-content: center; padding: 0; border: 0; background: transparent; color: var(--atlas-text-primary); }
 	.forge-search > button span,
 	.forge-search > button kbd { display: none; }
 	.forge-search.is-open { position: absolute; z-index: 21; inset-inline: 1rem; top: 0.5rem; width: auto; }
 	.forge-search.is-open > button { display: none; }
+}
+
+@media (max-width: 23.75rem) {
+	.atlas-header-social { display: none; }
+	.atlas-site-title { gap: 0.35rem; font-size: 0.9rem; }
+	.atlas-site-title img { width: 24px; height: 24px; }
 }

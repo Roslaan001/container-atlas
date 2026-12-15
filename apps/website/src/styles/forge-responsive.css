@@ -48,8 +48,8 @@
 	.terminal-top { min-height: 44px; height: auto; gap: 8px; padding: 8px 10px; }
 	.terminal-top > div { min-width: 0; flex-wrap: wrap; }
 	.terminal-context { overflow-wrap: anywhere; }
-	.terminal-screen { min-height: 190px; max-height: 42vh; padding: 12px; font-size: 13px; overflow-wrap: anywhere; }
-	.terminal-entry pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+	.terminal-screen { min-height: 190px; max-height: 42vh; padding: 12px; font-size: 13px; overflow-x: auto; overflow-y: auto; overscroll-behavior: contain; }
+	.terminal-entry pre { width: max-content; min-width: 100%; white-space: pre; overflow-wrap: normal; }
 	.command-form { min-height: 48px; height: auto; padding: 6px 10px; }
 	.command-form input { min-width: 0; font-size: 16px; }
 	.command-form button,
@@ -93,6 +93,16 @@
 	.real-lab-steps { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
 	.real-command { grid-template-columns: minmax(0, 1fr); }
 	.real-command .button { min-height: 42px; }
+}
+
+@media (max-width: 380px) {
+	.workspace-heading { grid-template-columns: minmax(0, 1fr); }
+	.workspace-status { grid-column: 1; grid-row: auto; }
+	.back-link { min-height: 36px; }
+	.terminal-top { align-items: flex-start; }
+	.terminal-top > div { gap: 6px; }
+	.terminal-context { width: 100%; margin-left: 0; }
+	.evidence-tabs { scrollbar-width: thin; }
 }
 
 @media (max-width: 380px) {
