@@ -108,6 +108,8 @@
 @media (max-width: 380px) {
 	.home-shell,
 	.real-lab-shell { padding-inline: 12px; }
+	.home-stats { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+	.home-stats .stat-cta { align-items: flex-start; }
 	.hero-actions { align-items: stretch; flex-direction: column; }
 	.hero-actions > * { align-self: flex-start; }
 	.filters { grid-template-columns: minmax(0, 1fr); }
