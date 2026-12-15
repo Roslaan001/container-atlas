@@ -24,6 +24,7 @@ atlas:
     - kubernetes.networking
     - kubernetes.configuration.storage
     - kubernetes.scheduling.resources
+    - kubernetes.architecture.control-loops
     - kubernetes.security.rbac
     - kubernetes.scale.troubleshoot
   references:
@@ -38,7 +39,8 @@ atlas:
     - title: Troubleshoot EKS Auto Mode volume sharing and SELinux labels
       url: https://docs.aws.amazon.com/eks/latest/userguide/auto-troubleshoot.html
   known_limitations:
-    - This lab exercises Kubernetes objects and EKS Auto Mode behavior; it does not independently assess Kubernetes control-plane internals or AWS IAM access-entry administration.
+    - The workload observation exercise traces API objects and node assignment; it does not expose scheduler or controller logs, plugin decisions, or AWS IAM access-entry administration.
+    - The read-only owner-reference and node-assignment observation was added after the recorded 2026-12-14 AWS run and has not been separately executed in AWS; existing AWS evidence applies to the previously tested lab steps.
     - EKS Auto Mode may choose a different instance type or number of nodes, changing compute cost and scheduling time.
   lab:
     tier: aws
@@ -81,6 +83,7 @@ The EKS cluster fee continues while the cluster is active, even with no workload
 
 - Inspect cluster identity, nodes, and workload state with `kubectl`.
 - Deploy a declarative application and verify a ClusterIP Service selects ready Pods.
+- Trace Deployment and ReplicaSet ownership, Pod node assignment, and the boundary between controller reconciliation, scheduling, and node execution using read-only API evidence.
 - Scale a Deployment's replicas and explain the difference between workload replica count and node autoscaling.
 - Observe EKS Auto Mode provision compute and an encrypted EBS volume from workload requests.
 - Explain how a namespaced Role and RoleBinding limit a service account's permissions.
@@ -128,7 +131,7 @@ Create the namespace and apply the manifests:
 kubectl create namespace atlas-k8s-practice
 kubectl apply -f storage-class.yaml
 kubectl apply -f application.yaml
-kubectl get deployments,pods,services,pvc -n atlas-k8s-practice -w
+kubectl get deployments,replicasets,pods,services,pvc -n atlas-k8s-practice -w
 ```
 
 Wait for two ready replicas and a bound PVC. Inspect the Pod requests, security context, ConfigMap mount, node placement, and PVC events:
@@ -138,7 +141,11 @@ kubectl describe deployment web -n atlas-k8s-practice
 kubectl describe pod -n atlas-k8s-practice -l app=web
 kubectl describe pvc practice-data -n atlas-k8s-practice
 kubectl get pv -o wide
+kubectl get pods -n atlas-k8s-practice -l app=web \
+  -o custom-columns='NAME:.metadata.name,OWNER:.metadata.ownerReferences[0].name,NODE:.spec.nodeName,PHASE:.status.phase'
 ```
+
+For each Pod, inspect the `OWNER` and `NODE` values and compare them with the Deployment and ReplicaSet objects. The owner reference shows which controller manages that Pod; a populated node name shows that scheduling has bound it to a node. The kubelet and runtime then handle execution, while EKS operates the managed control-plane processes. This API evidence lets you trace the lifecycle but does not reveal controller logs or the scheduler's plugin-by-plugin decision. Review [the Kubernetes control-flow lesson](/kubernetes/control-plane-scheduling-and-reconciliation/) for the upstream control-loop model.
 
 Trace the Service selector to Pod labels and endpoints. From a temporary in-cluster client, send an HTTP request:
 
