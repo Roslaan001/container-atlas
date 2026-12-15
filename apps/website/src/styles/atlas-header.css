@@ -71,6 +71,9 @@
 }
 .atlas-github-link:hover { color: var(--atlas-text-primary); }
 .atlas-github-link svg { width: 16px; height: 16px; }
+.social-icons a,
+.social-icons a:hover,
+.social-icons a:focus-visible { text-decoration: none; }
 
 .atlas-theme-select { color: var(--atlas-text-muted); }
 .atlas-theme-select label {
