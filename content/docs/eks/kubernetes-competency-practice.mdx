@@ -28,6 +28,7 @@ atlas:
     - kubernetes.architecture.control-loops
     - kubernetes.security.rbac
     - kubernetes.scale.troubleshoot
+    - kubernetes.api.extensibility
   references:
     - title: Create a StorageClass for EKS Auto Mode
       url: https://docs.aws.amazon.com/eks/latest/userguide/create-storage-class.html
@@ -42,6 +43,7 @@ atlas:
   known_limitations:
     - The workload observation exercise traces API objects and node assignment; it does not expose scheduler or controller logs, plugin decisions, or AWS IAM access-entry administration.
     - The 2026-12-15 AWS run verified the owner-reference and node-assignment output using two nginx replicas; it did not re-run the full lab or re-verify the storage, IAM and cleanup steps from the 2026-12-14 run.
+    - The read-only NodePool CRD inspection added for API extensibility is documented but was not part of the recorded AWS runs; its output and compatibility have not been independently verified here.
     - EKS Auto Mode may choose a different instance type or number of nodes, changing compute cost and scheduling time.
   lab:
     tier: aws
@@ -88,6 +90,7 @@ The EKS cluster fee continues while the cluster is active, even with no workload
 - Scale a Deployment's replicas and explain the difference between workload replica count and node autoscaling.
 - Observe EKS Auto Mode provision compute and an encrypted EBS volume from workload requests.
 - Explain how a namespaced Role and RoleBinding limit a service account's permissions.
+- Inspect an installed NodePool CRD and custom resource without changing the AWS-managed extension, and distinguish its API schema from the controller behavior.
 - Diagnose an unschedulable Pod from its events, then remove the fault and verify service recovery.
 
 ## Prepare
@@ -123,6 +126,16 @@ kubectl get namespaces
 ```
 
 Explain which Kubernetes components you can inspect through the API and which control-plane components AWS operates for EKS. Note whether Auto Mode currently has any worker nodes.
+
+If this cluster uses EKS Auto Mode, inspect its installed NodePool API extension. This step is read-only and may be skipped on other EKS cluster types:
+
+```bash
+kubectl api-resources --api-group=karpenter.sh
+kubectl get crd nodepools.karpenter.sh -o yaml
+kubectl get nodepool general-purpose -o yaml
+```
+
+Record the CRD's scope and served/storage versions, then find one schema rule and the NodePool's status. Explain which behavior is supplied by the managed controller rather than by the CRD schema. Do not edit or remove these AWS-managed resources. The exact CRD configuration and output were not part of the recorded AWS verification runs; consult [the API extensibility lesson](/kubernetes/api-extensibility/) for the interpretation and lifecycle risks.
 
 ### 2. Deploy and inspect a workload
 
