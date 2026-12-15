@@ -109,12 +109,19 @@
   requires: [foundations.resources.memory-limits, foundations.exit-codes.interpret]
 
 - id: foundations.images.layers
-  title: Explain image layers and manifests
-  outcome: Explain how an image is built from layers, a config and a manifest, and use that to predict what gets rebuilt, cached, pulled and shared.
+  title: Explain image layers and runtime filesystem behavior
+  outcome: Explain how an image is built from filesystem changesets, a config and a manifest; predict what gets rebuilt, cached, pulled and shared; and distinguish immutable image content from the container's runtime write layer and persistent mounts.
   domain: foundations
   level: beginner
   roles: [developer, devops, sre, platform, finops]
   requires: [foundations.container.explain]
+  related_lessons: [foundations/images-layers-platforms]
+  related_paths: [beginner, developer, devops, sre, platform, finops]
+  related_labs: []
+  assessment_criteria:
+    - Given an image change, identify which filesystem changesets and metadata can be reused or must be rebuilt or pulled.
+    - Explain how an OverlayFS copy-up and whiteout affect a container's merged filesystem, and why data in the writable container layer does not survive container removal.
+    - Choose a volume or bind mount rather than the writable layer when data must outlive a container, stating the security and lifecycle trade-offs.
 
 - id: foundations.images.platforms
   title: Build images for the right CPU architecture
