@@ -18,6 +18,8 @@ Use the [incident submission form](https://github.com/Roslaan001/container-atlas
 
 An issue is a proposal for review, not an automatic publication. Maintainers may ask for a small pull request after agreeing on scope. Technical review checks correctness against primary references, reproduction evidence, security, clarity, version assumptions, cost disclosure, and cleanup. Do not upload private infrastructure artifacts or credentials; public repository issues are visible to everyone.
 
+The repository checks that lab proposals keep required questions about validation and cleanup, cost, security, and evidence; incident proposals keep required environment, symptom, evidence, root-cause, remediation, reproduction, and source questions. Run `npm run check:yaml` and `npm run test:contribution-forms` when changing an issue form.
+
 ## Page metadata
 
 Every file in `content/docs/` starts with frontmatter like this. The build and `npm run check` validate it.

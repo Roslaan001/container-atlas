@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Parse YAML configuration that has a more specific validator elsewhere only when
 // its format warrants it: GitHub issue forms and Docker Compose lab definitions.
+// Community submission forms also enforce the review-critical question IDs and requiredness.
 // CloudFormation and Kubernetes manifests are checked by cfn-lint and Kubeconform.
 import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { parseDocument } from 'yaml';
+import { validateContributionForm } from './contribution-form-validation.mjs';
 
 const roots = ['.github/ISSUE_TEMPLATE', 'labs'];
 const files = [];
@@ -36,6 +38,9 @@ for (const file of files.sort()) {
 		if (new Set(ids).size !== ids.length) errors.push(`${file}: issue form field IDs must be unique.`);
 		if (data.body.some((field) => field?.type !== 'markdown' && typeof field?.id !== 'string')) {
 			errors.push(`${file}: every input field needs a stable ID.`);
+		}
+		for (const error of validateContributionForm(basename(file), data)) {
+			errors.push(`${file}: ${error}.`);
 		}
 	}
 	if (/\/compose\.ya?ml$/i.test(file) && (!data?.services || typeof data.services !== 'object' || Array.isArray(data.services))) {
