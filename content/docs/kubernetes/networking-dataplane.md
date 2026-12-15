@@ -142,6 +142,12 @@ bpftool prog show
 
 Correlate a Service's ClusterIP and ready EndpointSlice addresses with node routes and any matching Service forwarding rules. `bpftool net` shows attached programs and hook locations; `bpftool prog show` can identify owning processes. A rule counter that advances after a test request is evidence that the rule matched that traffic, but one request does not prove every endpoint or path works. Do not change rules, routes, BPF programs or node configuration during diagnosis.
 
+After exiting the debug container, delete the `node-debugger-*` pod that `kubectl debug` created (use the exact pod name printed when the session started):
+
+```sh
+kubectl delete pod <node-debugger-pod-name>
+```
+
 In a short-lived AWS run on 2026-12-15, a two-replica nginx ClusterIP Service returned its page from an in-cluster request. The node showed `kube-proxy` running, and `iptables-save -c` showed a ClusterIP rule selecting one of the ready pod IPs; that backend's DNAT counter incremented after the request. The node had routes to both pod IPs through separate ENI-backed interfaces, and the EC2 ENI carried a `/28` prefix containing both pod addresses. `bpftool` showed `aws-network-pol` owning `sched_cls` programs attached at TC ingress and egress on those interfaces. No NetworkPolicy was applied, so this run did not test policy enforcement behavior. This was a separate minimal test workload, not a run of the full EKS competency practice.
 
 ## Further reading
