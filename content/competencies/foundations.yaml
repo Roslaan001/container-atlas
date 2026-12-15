@@ -358,3 +358,19 @@
   assessment_criteria:
     - Diagram a request from a client to an application process and one dependency.
     - Distinguish a liveness check from a dependency-aware readiness check.
+
+- id: foundations.distributed.resilience
+  title: Design bounded behavior for distributed requests
+  outcome: Set an end-to-end deadline and dependency timeouts, decide when a retry is safe and useful, bound retries with backoff and jitter, and explain how concurrency limits, load shedding or queue bounds protect a degraded dependency.
+  domain: foundations
+  level: intermediate
+  roles: [developer, devops, sre, platform, architect]
+  requires: [foundations.application.architecture, foundations.networking.basics]
+  related_lessons: [foundations/distributed-resilience]
+  related_paths: [developer, devops, sre, platform, architect]
+  related_labs: []
+  assessment_criteria:
+    - Given a request deadline and dependency latency evidence, propose a timeout budget that leaves time for useful work and response handling.
+    - For a side-effecting operation, explain how idempotency or an idempotency key changes retry safety when the outcome is unknown.
+    - Propose a bounded retry policy with eligible errors, a maximum attempt count, backoff and jitter, and explain when to fail fast instead.
+    - Identify one overload control beyond retries and state the signal that would show it is protecting the dependency.
