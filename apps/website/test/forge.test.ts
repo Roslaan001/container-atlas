@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { scenarios, freshRun, runCommand, evaluate } from '../src/forge/scenarios.ts';
 
 test('each Forge scenario has a distinct failure and deterministic recovery output', () => {
-	assert.equal(scenarios.length, 3);
+	assert.equal(scenarios.length, 4);
 	const k8s = scenarios[0]!;
 	const k8sRun = freshRun();
 	assert.match(runCommand(k8s, k8sRun, 'kubectl get pods'), /CrashLoopBackOff/);

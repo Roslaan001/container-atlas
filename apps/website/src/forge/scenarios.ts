@@ -1,4 +1,4 @@
-export type ScenarioId = 'k8s-crashloop' | 'ecs-health-check' | 'resource-exhaustion';
+export type ScenarioId = 'k8s-crashloop' | 'ecs-health-check' | 'resource-exhaustion' | 'k8s-storage';
 export type Scenario = {
 	id: ScenarioId;
 	title: string;
@@ -58,6 +58,19 @@ export const scenarios: Scenario[] = [
 		remediationOptions: ['Raise memory request to 768Mi and limit to 1Gi', 'Increase CPU limit to 4 cores', 'Disable the readiness probe', 'Double the replica count without changing memory'],
 		commands: ['atlas metrics cpu', 'atlas metrics memory', 'kubectl describe pod', 'kubectl logs', 'kubectl get events', 'kubectl get deployments'],
 	},
+	{
+		id: 'k8s-storage', title: 'The volume that will not accept writes', category: 'Kubernetes storage', platform: 'Amazon EKS', level: 'Intermediate', minutes: 25,
+		description: 'A stateful data writer keeps restarting. The persistent volume is bound and mounted, but every write fails.',
+		competencies: ['Persistent volume claims', 'StorageClass provisioning', 'Pod volume mounts'],
+		mission: ['Confirm the claim is bound and inspect the mounted volume configuration', 'Use pod logs and events to identify why writes fail', 'Correct the mount and verify data survives a pod restart'],
+		hint: ['Check the PVC state, then compare the Deployment volumeMount with the write error in the previous container logs.', 'The claim is bound. The volumeMount is explicitly read-only, so the application receives a read-only filesystem error.'],
+		rootCause: 'The PVC is bound, but the Deployment mounts it with readOnly: true. The writer exits when it cannot create its data file.',
+		fix: 'Set the volumeMount readOnly field to false, roll out the Deployment, and verify the file remains after a pod restart.',
+		diagnosisOptions: ['The persistent volume is mounted read-only, so the writer cannot create its data file', 'The PVC is still Pending because no StorageClass exists', 'The container image cannot be pulled', 'The node has exhausted its memory limit'],
+		evidenceOptions: ['The PVC is Bound to a persistent volume', 'The previous container log reports a read-only file system on /data/probe', 'The Deployment volumeMount has readOnly: true', 'The Pod is waiting for a node to become Ready', 'The container image pull is failing'],
+		remediationOptions: ['Set the volumeMount readOnly field to false, then verify data survives a pod restart', 'Create a second PVC with a larger capacity', 'Raise the container memory limit', 'Change the container image pull policy'],
+		commands: ['kubectl get pvc', 'kubectl get pods', 'kubectl describe pod', 'kubectl logs', 'kubectl get events', 'kubectl exec'],
+	},
 ];
 
 export type Run = { fixed: boolean; verified: boolean; commands: string[]; outputs: string[]; output: string; hints: number; completed: boolean; score?: number };
@@ -68,6 +81,15 @@ export function runCommand(s: Scenario, run: Run, raw: string): string {
 	if (!cmd) return 'Enter a command to inspect the simulated environment.';
 	const fixed = run.fixed;
 	const out = (value: string) => { run.commands.push(raw.trim()); return value; };
+	if (s.id === 'k8s-storage') {
+		if (/^kubectl get pvc/.test(cmd)) return out(`NAME        STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   AGE\natlas-data  Bound    pvc-2abbd4e1-9272-4f76-9b01-3cc43a739d54   1Gi        RWO            standard       18m`);
+		if (/^kubectl get pods/.test(cmd)) return out(fixed ? `NAME                          READY   STATUS    RESTARTS   AGE\ndata-writer-7bd8d5f67c-m7q2p   1/1     Running   0          4m` : `NAME                          READY   STATUS             RESTARTS   AGE\ndata-writer-7bd8d5f67c-m7q2p   0/1     CrashLoopBackOff   5          2m`);
+		if (/^kubectl describe pod/.test(cmd)) return out(`Name:             data-writer-7bd8d5f67c-m7q2p\nNamespace:        forge-storage-lab\nStatus:           Running (container restarting)\nContainers:\n  data-writer:\n    State:          Waiting: CrashLoopBackOff\n    Last State:     Terminated: Error (exit code 2)\n    Restart Count:  5\n    Mounts:\n      /data from atlas-data (ro)\nVolumes:\n  atlas-data:\n    Type:           PersistentVolumeClaim (a reference to a PersistentVolumeClaim in the same namespace)\n    ClaimName:      atlas-data\nEvents:           Back-off restarting failed container data-writer`);
+		if (/^kubectl logs/.test(cmd)) return out(fixed ? `write check passed: /data/probe\nexec sleep 3600` : `sh: can't create /data/probe: Read-only file system\nwriter exited with code 2`);
+		if (/^kubectl get events/.test(cmd)) return out(fixed ? `LAST SEEN   TYPE     REASON    OBJECT                 MESSAGE\n2m         Normal   Started   pod/data-writer        Started container data-writer\n90s        Normal   Pulled    pod/data-writer        Container image already present` : `LAST SEEN   TYPE      REASON   OBJECT                 MESSAGE\n28s        Warning   BackOff  pod/data-writer        Back-off restarting failed container data-writer`);
+		if (/^kubectl get deployments/.test(cmd)) return out(`NAME          READY   UP-TO-DATE   AVAILABLE\ndata-writer   ${fixed ? '1/1' : '0/1'}     1            ${fixed ? '1' : '0'}`);
+		if (/^kubectl exec/.test(cmd)) return out(fixed ? `persistent-state-ok` : `error: unable to exec into a container that is not running`);
+	}
 	if (s.id === 'k8s-crashloop') {
 		if (/^kubectl get pods/.test(cmd)) return out(fixed ? `NAME                  READY   STATUS    RESTARTS   AGE\napi-7d8f9c6b4-x2p4k   1/1     Running   0          4m` : `NAME                  READY   STATUS             RESTARTS   AGE\napi-7d8f9c6b4-x2p4k   0/1     CrashLoopBackOff   6          12m`);
 		if (/^kubectl describe pod/.test(cmd)) return out(`Name:             api-7d8f9c6b4-x2p4k\nNamespace:        production\nNode:             ip-10-0-18-42/10.0.18.42\nStatus:           ${fixed ? 'Running' : 'Running (container restarting)'}\nContainers:\n  api:\n    Image:          123456789012.dkr.ecr.us-east-1.amazonaws.com/orders-api:v2.8.1\n    State:          ${fixed ? 'Running' : 'Waiting: CrashLoopBackOff'}\n    Last State:     ${fixed ? 'Terminated: Completed' : 'Terminated: Error (exit code 1)'}\n    Restart Count:  ${fixed ? 0 : 6}\n    Environment:\n      APP_MODE:     ${fixed ? 'production' : 'prodution'}\nEvents:           ${fixed ? 'Started container api; readiness probe succeeded' : 'Back-off restarting failed container api'}`);

@@ -4,7 +4,7 @@ description: Run real Docker and Kubernetes incidents in the Container Atlas Cod
 atlas:
   type: meta
   status: draft
-  last_reviewed: 2026-12-14
+  last_reviewed: 2026-12-16
 ---
 
 Forge's **real lab** option runs in your own GitHub Codespace. Docker and Minikube commands run in that Codespace terminal; the Forge website does not execute shell commands or receive terminal credentials.
@@ -18,6 +18,7 @@ The real lab manifests and Compose files are in `labs/forge-codespaces/`:
 - **Kubernetes CrashLoopBackOff:** deploy a real Minikube workload with an invalid ConfigMap value, investigate with kubectl, correct the value and verify rollout recovery.
 - **Health check failure:** inspect a real Docker health check using the wrong HTTP path, correct it and verify the container becomes healthy. This teaches an ECS health-check failure pattern; it does not create an Amazon ECS service.
 - **Resource exhaustion:** run a real Docker worker with a 128 MiB memory limit, observe its OOM restart, raise the limit and verify the bounded burst completes.
+- **Kubernetes persistent storage:** diagnose a PVC that requests a missing StorageClass, recover it with Minikube's local `standard` class, then fix a read-only volume mount and verify data survives a pod restart. This is a local hostPath exercise; it does not test EKS or EBS CSI.
 
 Each exercise lists start, investigate, fix, verify and cleanup commands in Forge. Run the cleanup command before stopping the Codespace.
 
