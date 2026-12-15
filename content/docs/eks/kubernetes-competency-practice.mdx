@@ -18,6 +18,7 @@ atlas:
     - AWS CLI 2.41.2 and kubectl 1.37.0
     - EKS Auto Mode EBS CSI driver and encrypted gp3 volume
     - nginx 1.29.8 and BusyBox 1.36 from Amazon ECR Public
+    - Owner-reference and node-assignment observation on 2026-12-15 in eu-west-2, with two nginx 1.29.8 replicas on an EKS Auto Mode 1.37.1 node
   competencies:
     - kubernetes.architecture.local
     - kubernetes.workloads
@@ -40,7 +41,7 @@ atlas:
       url: https://docs.aws.amazon.com/eks/latest/userguide/auto-troubleshoot.html
   known_limitations:
     - The workload observation exercise traces API objects and node assignment; it does not expose scheduler or controller logs, plugin decisions, or AWS IAM access-entry administration.
-    - The read-only owner-reference and node-assignment observation was added after the recorded 2026-12-14 AWS run and has not been separately executed in AWS; existing AWS evidence applies to the previously tested lab steps.
+    - The 2026-12-15 AWS run verified the owner-reference and node-assignment output using two nginx replicas; it did not re-run the full lab or re-verify the storage, IAM and cleanup steps from the 2026-12-14 run.
     - EKS Auto Mode may choose a different instance type or number of nodes, changing compute cost and scheduling time.
   lab:
     tier: aws
