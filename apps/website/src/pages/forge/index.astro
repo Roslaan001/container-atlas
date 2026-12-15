@@ -234,7 +234,7 @@ import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
 				if (raw.trim().toLowerCase() === 'hint') { if (run.hints < active.hint.length) run.hints++; workspace(); return; }
 				run.output = runCommand(active, run, raw);
 				run.outputs.push(run.output);
-				if (run.fixed && (active.id === 'k8s-storage' ? /kubectl exec.*cat \/data\/probe/i.test(raw) : /kubectl get pods|aws ecs describe-services|aws elbv2 describe-target-health|atlas metrics memory/i.test(raw) && (active.id !== 'resource-exhaustion' || /atlas metrics memory/i.test(raw)))) run.verified = true;
+				if (run.fixed && (active.id === 'k8s-storage' ? /kubectl exec|kubectl get pods/i.test(raw) : /kubectl get pods|aws ecs describe-services|aws elbv2 describe-target-health|atlas metrics memory/i.test(raw) && (active.id !== 'resource-exhaustion' || /atlas metrics memory/i.test(raw)))) run.verified = true;
 				workspace();
 			}
 			function report() {
