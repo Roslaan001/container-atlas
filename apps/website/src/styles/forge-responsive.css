@@ -10,9 +10,8 @@
 	.hero h1 { font-size: clamp(38px, 10vw, 46px); overflow-wrap: anywhere; }
 	.hero-copy > p { font-size: 17px; }
 	.hero-actions { justify-content: center; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
-	.home-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-inline: 0; }
-	.home-stats > div { min-width: 0; }
-	.home-stats .stat-cta { align-items: flex-start; }
+	.progress-summary { gap: 8px 16px; padding-inline: 0; }
+	.progress-summary > span { min-width: 0; }
 	.catalogue { padding: 28px 0 38px; }
 	.section-head { align-items: stretch; flex-direction: column; gap: 14px; }
 	.filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
@@ -108,8 +107,7 @@
 @media (max-width: 380px) {
 	.home-shell,
 	.real-lab-shell { padding-inline: 12px; }
-	.home-stats { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-	.home-stats .stat-cta { align-items: flex-start; }
+	.progress-summary { flex-direction: column; align-items: flex-start; gap: 8px; }
 	.hero-actions { align-items: stretch; flex-direction: column; }
 	.hero-actions > * { align-self: flex-start; }
 	.filters { grid-template-columns: minmax(0, 1fr); }
