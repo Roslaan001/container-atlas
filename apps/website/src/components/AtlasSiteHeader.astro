@@ -1,7 +1,6 @@
 ---
 import atlasMark from '../assets/atlas-mark.svg';
 import atlasMarkLight from '../assets/atlas-mark-light.svg';
-const isForge = Astro.url.pathname.startsWith('/forge');
 ---
 
 <div class="atlas-header-shell">
@@ -14,9 +13,6 @@ const isForge = Astro.url.pathname.startsWith('/forge');
 	</div>
 	<div class="atlas-header-search"><slot name="search" /></div>
 	<div class="atlas-header-right">
-		<nav class="atlas-header-nav" aria-label="Container Atlas">
-			<a href="/forge/" aria-current={isForge ? 'page' : undefined}>Forge</a>
-		</nav>
 		<div class="atlas-header-social"><slot name="social" /></div>
 		<slot name="theme" />
 	</div>
