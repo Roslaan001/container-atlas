@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { validateContributionForm } from './contribution-form-validation.mjs';
 
+const TEMPLATES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../.github/ISSUE_TEMPLATE');
+
 test('all repository lab, incident, and content proposal forms retain required review questions', async () => {
 	for (const fileName of ['lab-submission.yml', 'incident-submission.yml', 'propose-content.yml']) {
-		const form = parse(await readFile(`.github/ISSUE_TEMPLATE/${fileName}`, 'utf8'));
+		const form = parse(await readFile(resolve(TEMPLATES_DIR, fileName), 'utf8'));
 		assert.deepEqual(validateContributionForm(fileName, form), [], fileName);
 	}
 });

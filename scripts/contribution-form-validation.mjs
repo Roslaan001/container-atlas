@@ -18,7 +18,7 @@ export function validateContributionForm(fileName, form) {
 		}
 		if (field.type === 'checkboxes') {
 			const options = field.attributes?.options;
-			if (!Array.isArray(options) || options.length === 0 || options.some((option) => option.required !== true)) {
+			if (!Array.isArray(options) || options.length === 0 || options.some((option) => option?.required !== true)) {
 				errors.push(`question "${id}" must require every confirmation checkbox`);
 			}
 		} else if (field.validations?.required !== true) {
