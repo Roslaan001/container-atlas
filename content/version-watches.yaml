@@ -1,0 +1,11 @@
+# Release watches are review signals for content that records a pinned tool version.
+# A newer release never changes the page's trust status automatically.
+watches:
+  - page: docs/practices/supply-chain-verification.md
+    product: Syft
+    repository: anchore/syft
+    tested_version: 1.57.2
+  - page: docs/practices/supply-chain-verification.md
+    product: Cosign
+    repository: sigstore/cosign
+    tested_version: 3.1.6

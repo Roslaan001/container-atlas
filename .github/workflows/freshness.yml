@@ -21,6 +21,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node scripts/check-content.mjs --fail-on-stale
+      - name: Review tracked tool releases
+        run: npm run check:version-watches
 
   external-links:
     runs-on: ubuntu-latest
