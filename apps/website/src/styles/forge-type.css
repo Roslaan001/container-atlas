@@ -1,5 +1,19 @@
 /* Bring Forge's dense workspace labels up to Container Atlas reading sizes. */
 body.forge-body { font-size: 16px; line-height: 1.55; }
+.forge-body a:not(.button):not(.atlas-site-title):not(.atlas-github-link):not([aria-current='page']) {
+	color: var(--atlas-info);
+	font-size: inherit;
+	text-decoration: none;
+}
+.forge-body a:not(.button):not(.atlas-site-title):not(.atlas-github-link):not([aria-current='page']):focus-visible {
+	outline: 2px solid var(--atlas-info);
+	outline-offset: 2px;
+}
+.forge-body a:not(.button):not(.atlas-site-title):not(.atlas-github-link):not([aria-current='page']):hover,
+.forge-body a:not(.button):not(.atlas-site-title):not(.atlas-github-link):not([aria-current='page']):focus-visible {
+	color: var(--atlas-info);
+	text-decoration: none;
+}
 .sim-label { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; }
 .atlas-link { font-size: 14px; }
 .codespace-link { color: var(--green); font-family: var(--sans); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
