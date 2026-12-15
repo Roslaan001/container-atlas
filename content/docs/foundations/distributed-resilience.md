@@ -22,6 +22,10 @@ atlas:
     - Circuit breakers, queues, concurrency limits and client retry behavior vary by library and platform. Verify the behavior of the implementation you operate.
 ---
 
+## Prerequisites
+
+Before starting this lesson, review [Applications and REST APIs](/foundations/applications-and-rest-apis/) and [Networking and connection errors](/foundations/networking-basics/).
+
 ## Learning objectives
 
 - Fit dependency timeouts inside the caller's end-to-end deadline.
