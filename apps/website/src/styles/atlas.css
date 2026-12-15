@@ -282,6 +282,24 @@ starlight-theme-select select:focus-visible { outline: 2px solid var(--sl-color-
 	font-size: var(--sl-text-sm);
 	color: var(--sl-color-gray-3);
 }
+.atlas-report a,
+.atlas-credits a {
+	color: var(--atlas-info);
+	font-size: inherit;
+	text-decoration: none;
+}
+.atlas-report a:hover,
+.atlas-report a:focus-visible,
+.atlas-credits a:hover,
+.atlas-credits a:focus-visible {
+	color: var(--atlas-info);
+	text-decoration: none;
+}
+.atlas-report a:focus-visible,
+.atlas-credits a:focus-visible {
+	outline: 2px solid var(--atlas-info);
+	outline-offset: 2px;
+}
 
 /* Homepage tiles: the whole tile is the link. Two per row on a phone, four from tablet width, so the eight tiles
    in each group fill whole rows instead of leaving holes in a six-column grid. */
