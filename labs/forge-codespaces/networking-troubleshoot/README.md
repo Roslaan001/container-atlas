@@ -18,6 +18,7 @@ Confirm the dedicated context before creating resources:
 kubectl config use-context atlas-networking-lab
 test "$(kubectl config current-context)" = atlas-networking-lab
 kubectl get nodes
+kubectl wait -n kube-system --for=condition=Ready pod -l k8s-app=calico-node --timeout=180s
 kubectl get pods -n kube-system -l k8s-app=calico-node
 ```
 
@@ -48,7 +49,13 @@ SERVICE_IP=$(kubectl get service web -n forge-network-lab -o jsonpath='{.spec.cl
 kubectl exec -n forge-network-lab client-broken-dns -- wget -qO- --timeout=5 "http://${SERVICE_IP}/"
 ```
 
-Recovery: delete only `client-broken-dns`, use the normal `client`, and confirm its lookup and request succeed.
+Recovery: delete only `client-broken-dns`, use the normal `client`, and confirm its lookup and request succeed:
+
+```sh
+kubectl delete pod client-broken-dns -n forge-network-lab
+kubectl exec -n forge-network-lab client -- nslookup web.forge-network-lab.svc.cluster.local
+kubectl exec -n forge-network-lab client -- wget -qO- --timeout=5 http://web
+```
 
 ## Challenge B: Service with no endpoints
 
@@ -62,6 +69,7 @@ kubectl get service web -n forge-network-lab -o yaml
 kubectl get endpointslice -n forge-network-lab -l kubernetes.io/service-name=web -o wide
 kubectl get pods -n forge-network-lab --show-labels
 kubectl exec -n forge-network-lab client -- nslookup web.forge-network-lab.svc.cluster.local
+kubectl exec -n forge-network-lab client -- wget -qO- --timeout=3 http://web
 ```
 
 Recovery: restore the selector to `app: web`, then verify the EndpointSlice has a ready address and the HTTP request succeeds:
@@ -81,23 +89,24 @@ Capture the target addresses and confirm the current context again:
 ```sh
 test "$(kubectl config current-context)" = atlas-networking-lab
 WEB_IP=$(kubectl get pod -n forge-network-lab -l app=web -o jsonpath='{.items[0].status.podIP}')
-kubectl get pod -n forge-network-lab -l app=web -o wide
+CLIENT_IP=$(kubectl get pod -n forge-network-lab client -o jsonpath='{.status.podIP}')
+kubectl get pod -n forge-network-lab -o wide
 minikube -p atlas-networking-lab ssh -- "ip rule show; ip route get ${WEB_IP}; ip route show table 110"
 ```
 
-Inject a narrow blackhole using a dedicated routing table and destination rule. This does not replace the node's existing routes:
+Inject a narrow blackhole using a dedicated routing table and a policy rule scoped to traffic from `client` to `web`. Scoping the source keeps kubelet's readiness probe healthy so the EndpointSlice stays ready and does not replace the node's existing routes:
 
 ```sh
 minikube -p atlas-networking-lab ssh -- "sudo ip route add blackhole ${WEB_IP}/32 table 110"
-minikube -p atlas-networking-lab ssh -- "sudo ip rule add priority 1200 to ${WEB_IP}/32 lookup 110"
+minikube -p atlas-networking-lab ssh -- "sudo ip rule add priority 1200 from ${CLIENT_IP}/32 to ${WEB_IP}/32 lookup 110"
 kubectl exec -n forge-network-lab client -- wget -qO- --timeout=3 http://web
 minikube -p atlas-networking-lab ssh -- "ip rule show; ip route show table 110"
 ```
 
-Recovery: remove the matching rule and the temporary table route, then confirm Service traffic recovers. Keep `WEB_IP` in the same shell until recovery is complete.
+Recovery: remove the matching rule and the temporary table route, then confirm Service traffic recovers. Keep `CLIENT_IP` and `WEB_IP` in the same shell until recovery is complete.
 
 ```sh
-minikube -p atlas-networking-lab ssh -- "sudo ip rule del priority 1200 to ${WEB_IP}/32 lookup 110"
+minikube -p atlas-networking-lab ssh -- "sudo ip rule del priority 1200 from ${CLIENT_IP}/32 to ${WEB_IP}/32 lookup 110"
 minikube -p atlas-networking-lab ssh -- "sudo ip route del blackhole ${WEB_IP}/32 table 110"
 kubectl exec -n forge-network-lab client -- wget -qO- --timeout=5 http://web
 ```
