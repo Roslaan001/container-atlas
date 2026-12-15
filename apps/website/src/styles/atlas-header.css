@@ -41,17 +41,6 @@
 
 .atlas-header-search { display: flex; align-items: center; min-width: 0; }
 .atlas-header-right { display: none; }
-.atlas-header-nav a {
-	display: inline-flex;
-	align-items: center;
-	min-height: 2.5rem;
-	color: var(--atlas-text-muted);
-	font: 500 0.875rem/1.4 var(--atlas-font-body);
-	text-decoration: none;
-}
-.atlas-header-nav a:hover,
-.atlas-header-nav a[aria-current='page'] { color: var(--atlas-accent); }
-.atlas-header-nav a:focus-visible { outline: 2px solid var(--atlas-accent); outline-offset: 3px; }
 .atlas-header-social {
 	display: flex;
 	align-items: center;
