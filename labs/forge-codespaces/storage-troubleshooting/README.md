@@ -30,12 +30,16 @@ The `atlas-data` claim stays `Pending` because `atlas-missing-driver` is not ins
 PVC storage class is immutable. Replace the pending claim with one that uses Minikube's `standard` class, then inspect the writer after the volume binds:
 
 ```sh
+kubectl scale deployment/data-writer -n forge-storage-lab --replicas=0
+kubectl wait --for=delete pod -l app=data-writer -n forge-storage-lab --timeout=120s
 kubectl delete pvc atlas-data -n forge-storage-lab
 kubectl apply -f labs/forge-codespaces/storage-troubleshooting/claim-recovered.yaml
 kubectl wait --for=jsonpath='{.status.phase}'=Bound pvc/atlas-data -n forge-storage-lab --timeout=120s
+kubectl scale deployment/data-writer -n forge-storage-lab --replicas=1
+kubectl wait --for=jsonpath='{.status.phase}'=Running pod -l app=data-writer -n forge-storage-lab --timeout=120s
 kubectl get pvc,pods -n forge-storage-lab
 kubectl describe pod -n forge-storage-lab -l app=data-writer
-kubectl logs -n forge-storage-lab -l app=data-writer --previous --tail=20
+kubectl logs -n forge-storage-lab -l app=data-writer --tail=20
 ```
 
 The claim should become `Bound`. The writer then enters a restart loop because its volume mount is read-only and it cannot create `/data/probe`. Confirm the `readOnly` setting in the Deployment before applying the fix.
