@@ -104,7 +104,14 @@ starlight-theme-select .label-icon { color: var(--sl-color-accent); }
 starlight-theme-select select:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
 .sl-markdown-content :is(pre, table, details), .sl-markdown-content .atlas-tiles a,
 .atlas-prerequisites, .atlas-limitations, .atlas-cost { border-radius: 3px; }
-.sl-markdown-content a { text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.sl-markdown-content a:not(.sl-anchor-link) {
+	color: var(--atlas-info);
+	font-size: inherit;
+	text-decoration: none;
+}
+.sl-markdown-content a:not(.sl-anchor-link):hover,
+.sl-markdown-content a:not(.sl-anchor-link):focus-visible { color: var(--atlas-info); text-decoration: none; }
+.sl-markdown-content a:not(.sl-anchor-link):focus-visible { outline: 2px solid var(--atlas-info); outline-offset: 2px; }
 .sl-markdown-content :is(th, td) { border-color: var(--sl-color-hairline-light); }
 
 /* Page metadata strip under the title. Colours reuse Starlight's tokens so light and dark themes both work. */
@@ -132,7 +139,7 @@ starlight-theme-select select:focus-visible { outline: 2px solid var(--sl-color-
 .atlas-status:focus-visible,
 .atlas-chip:focus-visible {
 	border-color: var(--sl-color-accent);
-	text-decoration: underline;
+	text-decoration: none;
 }
 .atlas-status--draft,
 .atlas-status--needs-revalidation {
