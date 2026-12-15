@@ -27,7 +27,7 @@ Apply the workload and wait for the web Pod and client to become ready:
 kubectl apply -f labs/forge-codespaces/networking-troubleshoot/base.yaml
 kubectl rollout status deployment/web -n forge-network-lab --timeout=120s
 kubectl wait -n forge-network-lab --for=condition=Ready pod/client --timeout=120s
-kubectl exec -n forge-network-lab client -- nslookup web
+kubectl exec -n forge-network-lab client -- nslookup web.forge-network-lab.svc.cluster.local
 kubectl exec -n forge-network-lab client -- wget -qO- --timeout=5 http://web
 ```
 
@@ -43,7 +43,7 @@ Inject the fault by creating a client Pod whose DNS server is a reserved documen
 kubectl apply -f labs/forge-codespaces/networking-troubleshoot/broken-dns-client.yaml
 kubectl wait -n forge-network-lab --for=condition=Ready pod/client-broken-dns --timeout=120s
 kubectl exec -n forge-network-lab client-broken-dns -- cat /etc/resolv.conf
-kubectl exec -n forge-network-lab client-broken-dns -- nslookup -timeout=1 web
+kubectl exec -n forge-network-lab client-broken-dns -- nslookup -timeout=1 web.forge-network-lab.svc.cluster.local
 SERVICE_IP=$(kubectl get service web -n forge-network-lab -o jsonpath='{.spec.clusterIP}')
 kubectl exec -n forge-network-lab client-broken-dns -- wget -qO- --timeout=5 "http://${SERVICE_IP}/"
 ```
@@ -61,7 +61,7 @@ kubectl apply -f labs/forge-codespaces/networking-troubleshoot/broken-selector.y
 kubectl get service web -n forge-network-lab -o yaml
 kubectl get endpointslice -n forge-network-lab -l kubernetes.io/service-name=web -o wide
 kubectl get pods -n forge-network-lab --show-labels
-kubectl exec -n forge-network-lab client -- nslookup web
+kubectl exec -n forge-network-lab client -- nslookup web.forge-network-lab.svc.cluster.local
 ```
 
 Recovery: restore the selector to `app: web`, then verify the EndpointSlice has a ready address and the HTTP request succeeds:
