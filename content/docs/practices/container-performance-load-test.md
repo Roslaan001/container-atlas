@@ -79,7 +79,7 @@ Run a five-second load with two concurrent requests:
 $ node labs/container-performance/load.mjs --duration=5 --concurrency=2 --iterations=5000
 ~~~
 
-The output is JSON with the load window, total wall time including request drain, completed request count, throughput during the load window, errors, and p50/p95/p99 latency. Save it outside the repository if you want a comparison record.
+The output is JSON with the load window, total wall time including request drain, request count, successful throughput over total wall time, errors, and p50/p95/p99 latency. Save it outside the repository if you want a comparison record.
 
 ## Compare a CPU quota
 
@@ -88,6 +88,7 @@ Remove the baseline container, then start the same image with a half-CPU quota:
 ~~~console
 $ finch rm --force atlas-performance-baseline
 $ finch run --detach --name atlas-performance-limited --cpus=0.5 --publish 127.0.0.1:8080:8080 atlas-container-performance:local
+$ curl --fail http://127.0.0.1:8080/work?iterations=5000
 $ node labs/container-performance/load.mjs --duration=5 --concurrency=2 --iterations=5000
 ~~~
 

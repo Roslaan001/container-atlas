@@ -48,7 +48,7 @@ console.log(JSON.stringify({
 	concurrency,
 	iterations_per_request: iterations,
 	requests: count,
-	throughput_requests_per_second: Number((count / durationSeconds).toFixed(2)),
+	throughput_requests_per_second: wallElapsedSeconds > 0 ? Number((latencies.length / wallElapsedSeconds).toFixed(2)) : 0,
 	errors,
 	latency_ms: Object.fromEntries([['p50', 0.5], ['p95', 0.95], ['p99', 0.99]].map(([name, p]) => [name, Number((percentile(latencies, p) ?? 0).toFixed(2))])),
 }, null, 2));
