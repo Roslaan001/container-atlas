@@ -47,6 +47,7 @@ When evidence on a practice page differs from AWS documentation, the page says s
 | [Compare and harden local container security controls](/practices/container-isolation-controls/) | Local container security |
 | [Trace a local container network path](/practices/local-container-network-path/) | Local container networking |
 | [Investigate a reliability budget burn](/practices/reliability-budget-burn/) | Cross-service reliability and observability |
+| [Trace a request across local containers](/practices/trace-propagation/) | Local OpenTelemetry tracing |
 | [Build container images for ROSA restricted-v2 SCC](/practices/rosa-scc-compatible-images/) | ROSA |
 | [Verify an image inventory and release signature locally](/practices/supply-chain-verification/) | Local software supply-chain security |
 | [Measure container performance under bounded load](/practices/container-performance-load-test/) | Local performance engineering |
