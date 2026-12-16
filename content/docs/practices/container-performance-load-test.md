@@ -62,8 +62,6 @@ $ node --version
 $ finch build -t atlas-container-performance:local -f labs/container-performance/Dockerfile labs/container-performance
 ~~~
 
-If Finch reports `permission denied` for `/var/lib/finch/buildkit/buildkitd.sock`, the local Finch build service or its socket permissions need attention. Check the Finch service state and installation guidance for your OS, and confirm that the account running Finch is authorized to access its socket. Do not make the socket world-writable. If the service cannot be repaired, use Docker or Podman for this practice and record that engine and version. If the base-image pull stalls, check registry DNS, proxy and network access; a stalled pull is not evidence that the fixture or CPU-quota behavior is broken.
-
 For Docker or Podman, replace `finch` in the commands below with the selected CLI. The Podman validation record shows the fixture returning successful measurements with both configurations, and confirms that the limited container received a 0.5 CPU quota and recorded throttling. Repeated rates varied with host load, which is why the exercise asks you to repeat noisy runs and interpret evidence from your own environment. Finch was also validated on Fedora Linux; its result is listed in `tested_with`. See [the Podman validation record](../../../evidence/container-performance/README.md).
 
 Start the container, publishing only on the loopback interface:
