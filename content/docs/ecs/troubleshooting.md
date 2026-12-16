@@ -29,7 +29,7 @@ atlas:
     - title: Troubleshooting Amazon ECS task definitions
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/troubleshooting.html
   known_limitations:
-    - Focuses on command-line diagnostics and runtime error decoding. Deep memory profiling and heap dumps are covered in companion observability practices.
+    - Focuses on command-line diagnostics and runtime error decoding. It does not teach heap profiling or memory dumps; use language-runtime-specific profiling documentation for those techniques.
 ---
 
 When an ECS task crashes, refuses to start, or an ECS service fails to reach steady state, guessing causes wasted hours.
