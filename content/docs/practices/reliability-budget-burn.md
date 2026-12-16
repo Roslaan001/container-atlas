@@ -7,7 +7,7 @@ atlas:
   type: practice
   services: [Containers, Kubernetes, Amazon ECS]
   status: draft
-  last_reviewed: 2026-12-14
+  last_reviewed: 2026-12-16
   level: intermediate
   environment: simulated
   competencies:
@@ -15,6 +15,7 @@ atlas:
     - observability.alarms.user-impact
     - observability.events.correlate
     - foundations.health.checks
+    - foundations.distributed.resilience
   references:
     - title: Google SRE Workbook, Service Level Objectives
       url: https://sre.google/workbook/implementing-slos/
@@ -26,21 +27,30 @@ atlas:
       url: https://opentelemetry.io/docs/concepts/signals/traces/
     - title: OpenTelemetry, Context Propagation
       url: https://opentelemetry.io/docs/concepts/context-propagation/
+    - title: AWS Builders' Library, Timeouts, retries, and backoff with jitter
+      url: https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/
+    - title: AWS Builders' Library, Making retries safe with idempotent APIs
+      url: https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/
   known_limitations:
     - All service names, timeseries, logs, traces and release events below are constructed for this deterministic exercise; they are not captured from AWS or a production service.
     - The exercise does not execute a release, connect to an observability backend, or automatically grade a learner's diagnosis.
     - A correlation between the release and the incident is evidence for a hypothesis, not proof of causation. State what additional check you would perform.
+    - The scenario does not provide the inventory reservation API's idempotency contract or dependency-side telemetry. Retry safety and dependency load must be treated as unresolved evidence, not assumed facts.
   assessment:
     mode: scenario
-    objective: Investigate user impact, quantify the reliability budget consumed, and recommend a safe response supported by more than one telemetry source.
+    objective: Investigate user impact, quantify the reliability budget consumed, assess whether the retry policy fits the request deadline and operation semantics, and recommend a bounded response supported by more than one telemetry source.
     task: |
-      A containerized checkout API is returning intermittent errors. The platform dashboard still shows all replicas Ready. Use the supplied simulated request counts, metrics, trace, logs and release timeline to identify the user-facing impact, calculate the SLO budget remaining, evaluate the leading cause hypothesis, and prepare a recovery and post-incident plan. Do not treat Ready replicas or a coincident deployment as conclusive evidence.
+      A containerized checkout API is returning intermittent errors. The platform dashboard still shows all replicas Ready. Use the supplied simulated request counts, metrics, trace, logs and release timeline to identify user impact, calculate the SLO budget remaining, and evaluate the retry change against the 2-second end-to-end deadline. The evidence does not state whether inventory reservations are idempotent. Recommend a safe retry and overload-control policy, identify the missing evidence you need, and prepare a recovery and post-incident plan. Do not treat Ready replicas or a coincident deployment as conclusive evidence.
     acceptance_criteria:
       - "State the request-based SLI and target: at least 99.9% of eligible requests succeed in the rolling 30-day window."
       - Calculate a 20,000-request error budget from 20,000,000 eligible requests and the 99.9% target; calculate 77% consumed and 4,600 bad requests remaining from the supplied 15,400 bad-request count.
       - Use the 15-minute error and latency data to describe user impact, and explain why Ready replicas do not contradict that impact.
       - Correlate the release time, trace spans, dependency timeout and retry logs; distinguish this supported hypothesis from proof and name one discriminating follow-up check.
       - Recommend a bounded, reversible recovery, identify how to verify user recovery with the same SLI, and record a blameless post-incident follow-up.
+      - Compare the observed three 750 ms attempts with the 2-second request deadline; propose a timeout allocation that reserves time for other work and response handling, without presenting a universal production value.
+      - State that retry safety for `inventory.reserve` is unknown from this packet; identify the idempotency contract or stable idempotency-key behavior needed before retrying a side-effecting operation.
+      - Propose eligible retry errors, a maximum attempt bound, and exponential backoff with jitter; do not retry when the remaining deadline cannot support a useful attempt.
+      - Choose one overload control beyond retries (for example a concurrency limit, bounded queue, or load shedding) and name a signal that would show whether it is protecting the dependency.
       - Keep the response self-assessed; do not claim that the simulated evidence proves an AWS deployment or independently verifies a competency.
     evidence: explanation
     evaluation: self-assessed
@@ -110,7 +120,7 @@ trace_id=sim-7f31   POST /checkout   total=2,269 ms   status=ERROR
 10:15:00Z incident evidence snapshot taken
 ```
 
-The deployment changed `inventory.maxAttempts` from 1 to 3 and retained a 750 ms per-attempt timeout. The evidence packet does not show dependency-side logs, the prior revision's behavior under the same dependency latency, or whether any other change occurred.
+The deployment changed `inventory.maxAttempts` from 1 to 3 and retained a 750 ms per-attempt timeout. The evidence packet does not show dependency-side logs, the prior revision's behavior under the same dependency latency, whether `inventory.reserve` is idempotent, or whether any other change occurred. No idempotency key appears in the supplied request logs.
 
 ## Investigate before opening the analysis
 
@@ -119,6 +129,10 @@ The deployment changed `inventory.maxAttempts` from 1 to 3 and retained a 750 ms
 3. Follow the trace and log correlation. Which operation consumed the time, and what happened to the order-write span?
 4. Compare the deployment and dependency timeline. What is your leading hypothesis, and what evidence could disprove it?
 5. Propose a safe recovery that limits ongoing impact. State how you would verify recovery and what you would write in a post-incident review.
+6. Do the three observed attempts fit within the 2-second request deadline? Propose a timeout budget that includes local work, dependency calls, backoff and response handling.
+7. Is retrying `inventory.reserve` safe when its outcome is unknown? What API contract or idempotency evidence would change your decision?
+8. Which errors would you retry, how many total attempts would you allow, and how would backoff with jitter stay inside the remaining deadline?
+9. What overload control would protect inventory if it remains slow, and which metric would show that the control is working?
 
 <details>
 <summary>Analysis and self-review</summary>
@@ -136,6 +150,8 @@ During the 15-minute evidence window, 3,600 of 18,000 eligible requests were bad
 The trace shows the request spent about 2.25 seconds across three inventory attempts and never reached `checkout.write_order`, exceeding the stated 2-second deadline. Correlated logs show 750 ms timeouts and retries. The rollout increased attempts shortly before the incident, while dependency latency also rose. This supports a hypothesis that retries amplified latency or load, but it does not establish causation: dependency degradation could be the primary cause, the retry change could be a response to an earlier symptom, or both changes could contribute.
 
 A safe next step is to compare dependency-side request rates and outcomes, inspect the previous revision's retry behavior against the same dependency window if available, and use a controlled rollback or feature-flag change if the retry setting is reversible. Avoid increasing retry counts or timeouts without checking queueing and dependency capacity. After the change, verify the same request-based SLI and latency distribution, correlate new traces and logs, and confirm the error rate is falling. The post-incident note should describe user impact, timeline, contributing factors and owned follow-up actions without blaming an individual.
+
+The retry design also needs a separate safety review. Three 750 ms attempts consume 2.25 seconds before request setup, other work, or a response can finish, so the observed policy cannot meet the 2-second end-to-end deadline. The packet does not establish whether `inventory.reserve` can safely repeat after an ambiguous timeout. Treat it as unsafe to retry until its contract is known; a stable idempotency key with defined scope and retention can make a retry safe when the service enforces that contract. For any permitted retries, specify the retryable error set, cap total attempts, use exponential backoff with jitter, and stop when the remaining deadline is insufficient. A concurrency limit or bounded queue can limit additional pressure; monitor in-flight requests, queue depth/age, rejection rate, dependency latency, and retry attempts to see its effect. These are design conclusions for the scenario, not production settings to copy without workload evidence.
 
 There is no single universal policy for the remaining 4,600 errors. The service team should document which burn-rate signals page, who can pause releases, what mitigations are approved, and how the budget is reset at the end of the rolling window.
 
