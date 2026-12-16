@@ -26,6 +26,10 @@ atlas:
       url: https://man7.org/linux/man-pages/man7/cgroups.7.html
     - title: Control Group v2, Linux kernel documentation
       url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+    - title: Control Group v1, Linux kernel documentation
+      url: https://docs.kernel.org/admin-guide/cgroup-v1/
+    - title: Kubernetes container runtimes and cgroup drivers
+      url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
     - title: Fargate security considerations for Amazon ECS
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-security-considerations.html
     - title: OCI Runtime Specification
@@ -121,6 +125,14 @@ cpu.max: 50000 100000
 
 - `memory.max` is 67,108,864 bytes, which is exactly 64 MiB. If the processes in this cgroup try to use more, the kernel's OOM killer ends one of them with `SIGKILL`. It does not ask first. The [Exit code 137 incident](/incidents/exit-code-137/) shows what that looks like.
 - `cpu.max` of `50000 100000` means 50 ms of CPU time in every 100 ms period, which is half a CPU. Going over this limit does **not** kill anything. The process is *throttled*, which shows up as latency rather than as a crash.
+
+### The cgroup version changes the interface
+
+The limits above use the **unified cgroup v2** interface: one hierarchy, with files such as `memory.max`, `cpu.max` and `cpu.stat`. Older or compatibility configurations can use **cgroup v1**, where controllers are mounted in separate hierarchies and expose different files. For example, memory limits commonly appear as `memory.limit_in_bytes`; CPU quota and period are exposed as `cpu.cfs_quota_us` and `cpu.cfs_period_us`. A host can also have a hybrid setup, so do not infer the version from one file or from the container product name.
+
+Before comparing a limit, record the host/runtime and determine which cgroup filesystem and controller files are visible. Then read the files for the controller actually in use. The value and enforcement need to be interpreted with the matching version's documentation; a v1 path or number is not a direct substitute for the v2 example above. Kubernetes nodes also depend on compatible kubelet and runtime cgroup-driver configuration, so node-level configuration should be checked before changing it.
+
+This lesson's commands and tested output use cgroup v2. The [CPU throttling investigation](/foundations/cpu-limits/) includes measured examples from cgroup v1 and v2 environments; it does not make their filesystem interfaces interchangeable.
 
 Remember this asymmetry: **too little memory kills, too little CPU slows down.** It shapes how you size ECS task definitions and Kubernetes resource requests and limits.
 
