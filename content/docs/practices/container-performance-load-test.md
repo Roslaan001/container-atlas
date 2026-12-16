@@ -25,15 +25,15 @@ atlas:
     - The synthetic endpoint performs repeated SHA-256 operations; it is a CPU-bound fixture, not a representative application or a calibrated capacity benchmark.
     - Timing varies with host load, CPU model, Finch VM settings and runtime. Repeat runs and compare within the same environment; do not infer production capacity or an AWS sizing target.
     - The load generator allows only localhost targets, up to four concurrent requests, ten seconds, and 20,000 hash iterations per request. It creates no AWS resources and runs no user-supplied code.
-    - In this review environment, Finch's build daemon could not be reached and the Node base image was unavailable locally; the fixture was exercised directly with Node on localhost, not inside Finch. Run it in Finch and record your runtime before relying on container-level comparisons.
+    - The initial review host could not access its Finch BuildKit socket and could not pull the Node base image; only the direct Node localhost run was validated there. These are host/daemon and registry-access limits, not limits imposed by the exercise design. The container CPU-quota comparison still needs to be run on a working Finch, Docker or Podman installation before claiming it was verified.
     - This practice is self-assessed. Container Atlas does not receive the output or independently verify competency.
   assessment:
     mode: practical
     objective: Compare a repeatable local service workload under two CPU configurations and explain the limits of the resulting evidence.
     task: |
-      Build and run the disposable container fixture with Finch. Run the bounded load generator once without an explicit CPU quota and once with a 0.5 CPU quota. Keep the duration, concurrency, and iterations identical. Record throughput, p50/p95/p99 latency and errors; inspect the runtime CPU setting and, where available, the container's cgroup throttling counters. Explain what the comparison supports, what could confound it, and why the numbers cannot size a production service.
+      Build and run the disposable container fixture with Finch, Docker or Podman. Run the bounded load generator once without an explicit CPU quota and once with a 0.5 CPU quota. Keep the duration, concurrency, and iterations identical. Record the engine and version, throughput, p50/p95/p99 latency and errors; inspect the runtime CPU setting and, where available, the container's cgroup throttling counters. Explain what the comparison supports, what could confound it, and why the numbers cannot size a production service.
     acceptance_criteria:
-      - Record Finch and Node versions, image build command, exact runtime CPU setting, and identical workload parameters for both runs.
+      - Record the container engine and version, Node version, image build command, exact runtime CPU setting, and identical workload parameters for both runs.
       - Include request count, throughput, p50, p95, p99 and error count from each generated JSON result.
       - Inspect container CPU usage and, where available, cgroup CPU quota and throttling counters; label unavailable signals rather than inventing them.
       - Support a bottleneck explanation with at least two observations and name one plausible alternative explanation such as host contention or warm-up.
@@ -45,7 +45,7 @@ atlas:
 
 ## Scope and safety
 
-This exercise runs a small synthetic CPU-bound HTTP service in a disposable Finch container. It creates **US$0 in AWS resources** and sends no traffic outside your own machine. The load generator accepts only `localhost`, starts requests for at most 10 seconds, allows at most four concurrent requests, and caps the work per request. It may spend up to three additional seconds draining in-flight requests. Keep the published port bound to `127.0.0.1`. Do not point the generator at a production service or change these limits to create a stress test.
+This exercise runs a small synthetic CPU-bound HTTP service in a disposable container. Finch is shown in the commands; Docker Engine and Podman can run the same fixture and CPU-quota comparison. It creates **US$0 in AWS resources** and sends no traffic outside your own machine. The load generator accepts only `localhost`, starts requests for at most 10 seconds, allows at most four concurrent requests, and caps the work per request. It may spend up to three additional seconds draining in-flight requests. Keep the published port bound to `127.0.0.1`. Do not point the generator at a production service or change these limits to create a stress test.
 
 The fixture measures relative behavior in your current local environment. Host CPU contention, VM CPU allocation, thermal limits and runtime differences can affect results. The numbers are not a production capacity target.
 
@@ -58,6 +58,8 @@ $ finch version
 $ node --version
 $ finch build -t atlas-container-performance:local -f labs/container-performance/Dockerfile labs/container-performance
 ~~~
+
+If Finch reports `permission denied` for `/var/lib/finch/buildkit/buildkitd.sock`, the local Finch build service or its socket permissions need attention. Check the Finch service state and installation guidance for your OS, and confirm that the account running Finch is authorized to access its socket. Do not make the socket world-writable. If the service cannot be repaired, use Docker or Podman for this practice and record that engine and version. If the base-image pull stalls, check registry DNS, proxy and network access; a stalled pull is not evidence that the fixture or CPU-quota behavior is broken.
 
 Start the container, publishing only on the loopback interface:
 
