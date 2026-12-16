@@ -21,11 +21,14 @@ atlas:
       url: https://nodejs.org/api/crypto.html
     - title: Control Group v2 CPU controller
       url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+  tested_with:
+    - Podman 6.2.1 with crun on Linux/amd64; Node.js v24.21.0
+    - docker.io/library/node:22-alpine
   known_limitations:
     - The synthetic endpoint performs repeated SHA-256 operations; it is a CPU-bound fixture, not a representative application or a calibrated capacity benchmark.
     - Timing varies with host load, CPU model, Finch VM settings and runtime. Repeat runs and compare within the same environment; do not infer production capacity or an AWS sizing target.
     - The load generator allows only localhost targets, up to four concurrent requests, ten seconds, and 20,000 hash iterations per request. It creates no AWS resources and runs no user-supplied code.
-    - The initial review host could not access its Finch BuildKit socket and could not pull the Node base image; only the direct Node localhost run was validated there. These are host/daemon and registry-access limits, not limits imposed by the exercise design. The container CPU-quota comparison still needs to be run on a working Finch, Docker or Podman installation before claiming it was verified.
+    - Finch's BuildKit socket was inaccessible in the initial review attempt and its base-image pull stalled. Those failures are specific to that Finch host/daemon and registry path, not limits imposed by the exercise design. The fixture and quota comparison were subsequently validated with Podman on Linux/amd64; Finch itself remains unverified in this environment.
     - This practice is self-assessed. Container Atlas does not receive the output or independently verify competency.
   assessment:
     mode: practical
@@ -60,6 +63,8 @@ $ finch build -t atlas-container-performance:local -f labs/container-performance
 ~~~
 
 If Finch reports `permission denied` for `/var/lib/finch/buildkit/buildkitd.sock`, the local Finch build service or its socket permissions need attention. Check the Finch service state and installation guidance for your OS, and confirm that the account running Finch is authorized to access its socket. Do not make the socket world-writable. If the service cannot be repaired, use Docker or Podman for this practice and record that engine and version. If the base-image pull stalls, check registry DNS, proxy and network access; a stalled pull is not evidence that the fixture or CPU-quota behavior is broken.
+
+For Docker or Podman, replace `finch` in the commands below with the selected CLI. A Podman comparison on Linux/amd64 completed on 2026-12-16 with zero errors in both runs: without a CPU quota, 349 requests completed in five seconds (69.8 requests/s, p95 39.48 ms); with `--cpus=0.5`, 141 completed (28.2 requests/s, p95 100.52 ms). The limited container reported `cpu.max` as `50000 100000` and nonzero throttling counters. These are one host's measurements, not expected results for other machines. See [the validation record](../../../evidence/container-performance/README.md).
 
 Start the container, publishing only on the loopback interface:
 
