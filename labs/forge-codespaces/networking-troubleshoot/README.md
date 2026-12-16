@@ -10,6 +10,17 @@ Diagnose one failure at a time in a disposable local Kubernetes cluster. The sce
 
 The node-route exercise changes only a dedicated Minikube node's separate policy-routing table and rule. Never run it against EKS, a shared cluster, or any context other than `atlas-networking-lab`. The NetworkPolicy test is meaningful only when Calico is installed and healthy; a Kubernetes API accepting a NetworkPolicy does not prove enforcement.
 
+### Linux host inotify limit
+
+Minikube can fail before the exercise starts if the Linux host has exhausted its inotify instance allowance. An error such as `fsnotify watcher init: too many open files` from kube-proxy, together with Calico pods that never become ready, can indicate a host limit rather than a broken lab. Check the current allowance and open-file limit:
+
+```sh
+sysctl fs.inotify.max_user_instances fs.inotify.max_user_watches
+ulimit -n
+```
+
+If the instance limit is 128 and already exhausted, close unused watcher-heavy applications or ask the host administrator to raise `fs.inotify.max_user_instances` (for example, to 1024) and retry. On a personal Linux machine, an administrator can apply a temporary change with `sudo sysctl -w fs.inotify.max_user_instances=1024`; persist it only if that setting is appropriate for the machine. Do not change the limit to mask a different `ulimit -n` or system resource problem. GitHub Codespaces avoids dependence on the learner's workstation kernel settings.
+
 ## Start and verify the baseline
 
 Confirm the dedicated context before creating resources:

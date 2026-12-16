@@ -27,7 +27,7 @@ atlas:
   known_limitations:
     - This exercise validates local container-name resolution and TCP reachability. It does not require or prove a particular host bridge, veth, firewall backend, CNI, or Kubernetes Service implementation.
     - Finch on macOS and Windows runs Linux containers inside a managed Linux VM. The workstation's interfaces are not the Linux container host's interfaces; use Finch's documented VM access when inspecting host-side Linux state.
-    - In the Finch run used to review this exercise, Finch reported the CNI firewall plugin version as unknown and warned that it could not confirm bridge-network isolation. Treat the named network as a connectivity fixture, not a security boundary; keep this exercise to disposable images and do not use it for untrusted workloads.
+    - One Finch installation used to review this exercise reported an unknown CNI firewall plugin version and could not confirm bridge-network isolation. That diagnostic is specific to that installation; it does not mean container-name resolution or TCP connectivity is designed to fail. The security guidance remains general: do not treat a local bridge network as a security boundary for untrusted workloads.
     - The exercise is local and self-reviewed. Container Atlas does not receive command output or independently verify competency.
   tested_with:
     - Finch a7d1a28055983643f2c9f3362d02f3868274fe11 on Linux/amd64, nerdctl 2.0.3, containerd 2.4.2, runc 1.5.3

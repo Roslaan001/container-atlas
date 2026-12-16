@@ -67,6 +67,8 @@ Finch:
 finch compose -f labs/forge-codespaces/container-security/compose.yaml up --build --force-recreate -d
 ```
 
+Finch support depends on the installed Finch and host versions. If `finch compose` panics or the OCI hook fails while publishing this loopback port, record the Finch version and error, then use Docker Compose or Podman Compose for the build and host-port check. The image scan and runtime-control checks can still be run through Finch using the image archive as described above. This is a runtime installation limitation; it does not show that the Compose file or the security controls are invalid. Do not work around a failure by changing host firewall rules or exposing the port on all interfaces.
+
 ## Verify the new image and runtime
 
 Run the scan again, then verify identity, container controls, and application behavior:

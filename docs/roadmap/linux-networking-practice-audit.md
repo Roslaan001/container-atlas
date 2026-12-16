@@ -42,7 +42,7 @@ The Kubernetes lesson remains responsible for CNI, Service dataplane and Network
 - Cleanup removes only the two named containers and one named network; it does not use global pruning.
 - Finch on macOS/Windows runs Linux containers in a managed Linux VM. Its VM is not a security boundary for untrusted workloads, and workstation network interfaces do not show the VM/container dataplane.
 - Local name resolution and TCP tests do not prove which bridge, veth, iptables/nftables rules, CNI, eBPF program or Kubernetes Service implementation handled a packet. The learner must report this limit.
-- During the Finch run, Finch reported the CNI firewall plugin version as unknown and warned it could not confirm bridge-network isolation. The exercise's network is treated only as a connectivity fixture.
+- During one Finch run, that installation reported an unknown CNI firewall plugin version and could not confirm bridge-network isolation. This diagnostic is specific to the tested installation; it does not indicate a designed connectivity failure. The broader security constraint remains: this exercise does not establish a local bridge network as an isolation boundary, so it is only a connectivity fixture.
 
 ## Validation status
 
@@ -52,7 +52,7 @@ Ran the complete exercise on Finch a7d1a28055983643f2c9f3362d02f3868274fe11 (ner
 - The two containers showed distinct network namespace identifiers and both had a default route through `10.4.1.1`.
 - The BusyBox probe fetched nginx by container name; requesting port 81 resolved the same address and returned `Connection refused`.
 - Both containers and the named network were removed; follow-up `finch ps --all` and `finch network ls` showed no exercise resources.
-- Finch emitted a warning that the CNI firewall plugin version was unknown and bridge-network isolation could not be confirmed. This warning is carried into the practice page. The page remains `draft`; no verification attribution or security-boundary claim is made.
+- Finch emitted an installation-specific warning that its CNI firewall plugin version was unknown and bridge-network isolation could not be confirmed. The practice page identifies the warning's scope and retains the general security limitation. The page remains `draft`; no verification attribution or security-boundary claim is made.
 - Website tests passed: 296 tests, 62 suites. The static build completed with 203 pages. It emitted existing non-blocking warnings for a large client chunk, an empty `i18n` collection, and the `/404` route conflict.
 - Modified frontmatter parsed as YAML, all three competency IDs resolved, and `git diff --check` passed.
 
