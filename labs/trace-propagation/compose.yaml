@@ -1,0 +1,33 @@
+services:
+  jaeger:
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    ports:
+      - "127.0.0.1:16686:16686"
+    networks: [trace-lab]
+
+  inventory:
+    build: .
+    image: atlas-otel-trace-lab:local
+    environment:
+      SERVICE_NAME: inventory
+      OTEL_SERVICE_NAME: inventory
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    depends_on: [jaeger]
+    networks: [trace-lab]
+
+  checkout:
+    build: .
+    image: atlas-otel-trace-lab:local
+    environment:
+      SERVICE_NAME: checkout
+      OTEL_SERVICE_NAME: checkout
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      INVENTORY_URL: http://inventory:8080
+    ports:
+      - "127.0.0.1:18080:8080"
+    depends_on: [inventory]
+    networks: [trace-lab]
+
+networks:
+  trace-lab:
+    internal: true
