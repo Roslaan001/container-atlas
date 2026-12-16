@@ -1,0 +1,29 @@
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: atlas-trusted-images
+spec:
+  # TODO: make a failed signature check deny admission.
+  validationActions: []
+  # TODO: choose fail-closed webhook behavior.
+  failurePolicy: Ignore
+  webhookConfiguration:
+    timeoutSeconds: 15
+  # TODO: cover Pod CREATE and UPDATE requests.
+  matchConstraints:
+    resourceRules: []
+  # TODO: scope only to the Kyverno public Cosign fixture repository.
+  matchImageReferences: []
+  attestors:
+    - name: atlasFixtureKey
+      cosign:
+        key:
+          data: |-
+            -----BEGIN PUBLIC KEY-----
+            MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEPEDZl3iOJwr77T2bS9vgonwzERmG
+            PKd/xnmHKfvkbLquVC6NnH8dgPVq8p0H45H2H9CqzqGv+rn99xAWGLE30A==
+            -----END PUBLIC KEY-----
+  validations:
+    # TODO: use verifyImageSignatures for every extracted container image.
+    - expression: "false"
+      message: "image must be signed by the trusted training key"

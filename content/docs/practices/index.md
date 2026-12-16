@@ -49,6 +49,7 @@ When evidence on a practice page differs from AWS documentation, the page says s
 | [Investigate a reliability budget burn](/practices/reliability-budget-burn/) | Cross-service reliability and observability |
 | [Build container images for ROSA restricted-v2 SCC](/practices/rosa-scc-compatible-images/) | ROSA |
 | [Verify an image inventory and release signature locally](/practices/supply-chain-verification/) | Local software supply-chain security |
+| [Enforce signed-image policy at Kubernetes admission](/practices/container-image-admission/) | Local Kubernetes policy enforcement |
 | [Measure container performance under bounded load](/practices/container-performance-load-test/) | Local performance engineering |
 
 ## Where the guidance comes from
