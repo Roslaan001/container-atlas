@@ -150,6 +150,15 @@ export function runCommand(s: Scenario, run: Run, raw: string): string {
 	return out(`Command not available in this simulated environment. Try "help" to see supported commands.\nNo host commands are executed.`);
 }
 
+export function updateVerification(s: Scenario, run: Run, raw: string): boolean {
+	if (s.id === 'container-security') {
+		run.verified = run.fixed && run.securityScanVerified && run.securityRuntimeVerified && run.securityHealthVerified;
+	} else if (run.fixed && (s.id === 'k8s-storage' ? /kubectl exec|kubectl get pods/i.test(raw) : /kubectl get pods|aws ecs describe-services|aws elbv2 describe-target-health|atlas metrics memory/i.test(raw) && (s.id !== 'resource-exhaustion' || /atlas metrics memory/i.test(raw)))) {
+		run.verified = true;
+	}
+	return run.verified;
+}
+
 export type Submission = { diagnosis: string; evidence: string[]; remediation: string; explanation: string };
 export function evaluate(s: Scenario, run: Run, submission: Submission) {
 	const diagnosis = submission.diagnosis === s.diagnosisOptions[0];

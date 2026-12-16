@@ -53,7 +53,7 @@ import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
 		</header>
 		<div id="forge-app" aria-live="polite"></div>
 		<script>
-			import { scenarios, freshRun, runCommand, evaluate, type Scenario, type ScenarioId, type Run } from '../../forge/scenarios';
+			import { scenarios, freshRun, runCommand, updateVerification, evaluate, type Scenario, type ScenarioId, type Run } from '../../forge/scenarios';
 			import { realLabs } from '../../forge/real-labs';
 
 			type Progress = Record<string, { completed: boolean; score: number; attempts: number }>;
@@ -236,8 +236,7 @@ import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
 				if (raw.trim().toLowerCase() === 'hint') { if (run.hints < active.hint.length) run.hints++; workspace(); return; }
 				run.output = runCommand(active, run, raw);
 				run.outputs.push(run.output);
-				if (active.id === 'container-security') run.verified = run.fixed && run.securityScanVerified && run.securityRuntimeVerified && run.securityHealthVerified;
-				else if (run.fixed && (active.id === 'k8s-storage' ? /kubectl exec|kubectl get pods/i.test(raw) : /kubectl get pods|aws ecs describe-services|aws elbv2 describe-target-health|atlas metrics memory/i.test(raw) && (active.id !== 'resource-exhaustion' || /atlas metrics memory/i.test(raw)))) run.verified = true;
+				updateVerification(active, run, raw);
 				workspace();
 			}
 			function report() {
