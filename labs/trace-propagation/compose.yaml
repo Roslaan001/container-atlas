@@ -13,6 +13,11 @@ services:
       OTEL_SERVICE_NAME: inventory
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
     depends_on: [jaeger]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 1s
+      timeout: 1s
+      retries: 15
     networks: [trace-lab]
 
   checkout:
@@ -25,7 +30,9 @@ services:
       INVENTORY_URL: http://inventory:8080
     ports:
       - "127.0.0.1:18080:8080"
-    depends_on: [inventory]
+    depends_on:
+      inventory:
+        condition: service_healthy
     networks: [trace-lab]
 
 networks:
