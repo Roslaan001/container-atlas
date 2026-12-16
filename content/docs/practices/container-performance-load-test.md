@@ -21,11 +21,13 @@ atlas:
       url: https://nodejs.org/api/crypto.html
     - title: Control Group v2 CPU controller
       url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+  tested_with:
+    - Finch a7d1a28055983643f2f9c3362d02f3868274fe11, nerdctl 2.0.3, BuildKit 0.34.2, containerd 2.4.3, and runc 1.5.3 on Fedora Linux 45 x86_64
+    - Node.js 24.21.0 load generator on the host; fixture built from docker.io/library/node:22-alpine
   known_limitations:
     - The synthetic endpoint performs repeated SHA-256 operations; it is a CPU-bound fixture, not a representative application or a calibrated capacity benchmark.
     - Timing varies with host load, CPU model, Finch VM settings and runtime. Repeat runs and compare within the same environment; do not infer production capacity or an AWS sizing target.
     - The load generator allows only localhost targets, up to four concurrent requests, ten seconds, and 20,000 hash iterations per request. It creates no AWS resources and runs no user-supplied code.
-    - The initial review host could not access its Finch BuildKit socket and could not pull the Node base image; only the direct Node localhost run was validated there. These are host/daemon and registry-access limits, not limits imposed by the exercise design. The container CPU-quota comparison still needs to be run on a working Finch, Docker or Podman installation before claiming it was verified.
     - This practice is self-assessed. Container Atlas does not receive the output or independently verify competency.
   assessment:
     mode: practical
