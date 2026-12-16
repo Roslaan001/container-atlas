@@ -108,4 +108,36 @@ export const realLabs: Record<ScenarioId, RealLab> = {
 		],
 		reset: ['kubectl delete namespace forge-storage-lab --ignore-not-found'],
 	},
+	'container-security': {
+		title: 'Container image security and runtime hardening',
+		platform: 'Docker or Finch · local OCI image',
+		description: 'Scan a local image archive with Trivy, inspect its runtime identity and filesystem controls, then rebuild on a maintained Node LTS base and apply least-privilege runtime settings.',
+		note: 'Uses Docker or Finch locally and creates no AWS resources. The Trivy container scans a read-only image archive without mounting the container engine socket. Finch users can replace `docker compose` with `finch compose`, `docker inspect` with `finch inspect`, and `docker exec` with `finch exec`.',
+		start: [
+			'docker compose -f labs/forge-codespaces/container-security/compose.yaml build',
+			'docker compose -f labs/forge-codespaces/container-security/compose.yaml up -d',
+		],
+		inspect: [
+			'CONTAINER_ENGINE=docker sh labs/forge-codespaces/container-security/scan-image.sh',
+			'docker exec atlas-container-security id -u',
+			`docker inspect --format 'readOnly={{.HostConfig.ReadonlyRootfs}} capDrop={{json .HostConfig.CapDrop}} securityOpt={{json .HostConfig.SecurityOpt}}' atlas-container-security`,
+			'curl -fsS http://127.0.0.1:8088/healthz',
+		],
+		fix: [
+			'# Edit Dockerfile: use node:26-alpine and add USER node before CMD.',
+			'# Edit compose.yaml: set read_only: true; mount /tmp as bounded tmpfs; drop ALL capabilities; enable no-new-privileges; set pids_limit and mem_limit.',
+			'docker compose -f labs/forge-codespaces/container-security/compose.yaml up --build --force-recreate -d',
+		],
+		verify: [
+			'CONTAINER_ENGINE=docker sh labs/forge-codespaces/container-security/scan-image.sh',
+			'docker exec atlas-container-security id -u',
+			`docker inspect --format 'readOnly={{.HostConfig.ReadonlyRootfs}} capDrop={{json .HostConfig.CapDrop}} securityOpt={{json .HostConfig.SecurityOpt}}' atlas-container-security`,
+			'curl -fsS http://127.0.0.1:8088/healthz',
+		],
+		reset: [
+			'docker compose -f labs/forge-codespaces/container-security/compose.yaml down --remove-orphans',
+			'docker image rm atlas-container-security:local',
+			'rm -rf labs/forge-codespaces/container-security/.trivy-cache',
+		],
+	},
 };

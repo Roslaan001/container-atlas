@@ -1,4 +1,4 @@
-export type ScenarioId = 'k8s-crashloop' | 'ecs-health-check' | 'resource-exhaustion' | 'k8s-storage';
+export type ScenarioId = 'k8s-crashloop' | 'ecs-health-check' | 'resource-exhaustion' | 'k8s-storage' | 'container-security';
 export type Scenario = {
 	id: ScenarioId;
 	title: string;
@@ -71,16 +71,48 @@ export const scenarios: Scenario[] = [
 		remediationOptions: ['Set the volumeMount readOnly field to false, then verify data survives a pod restart', 'Create a second PVC with a larger capacity', 'Raise the container memory limit', 'Change the container image pull policy'],
 		commands: ['kubectl get pvc', 'kubectl get pods', 'kubectl describe pod', 'kubectl logs', 'kubectl get events', 'kubectl exec'],
 	},
+	{
+		id: 'container-security', title: 'The image that should not ship', category: 'Container security', platform: 'Docker or Finch · OCI image', level: 'Intermediate', minutes: 30,
+		description: 'A release candidate has known image findings and starts with broad default privileges. Review the image and runtime evidence before approving deployment.',
+		competencies: ['Image vulnerability analysis', 'Non-root container runtime', 'Linux capability hardening'],
+		mission: ['Review the image scan and base image support status', 'Inspect the running identity and filesystem controls', 'Apply a safer image and runtime configuration, then rescan and verify the application'],
+		hint: ['Read each finding with its package, installed version, fixed version, and severity. Also inspect the container UID and root filesystem setting.', 'The image uses an end-of-life Node 18 base and runs as root with a writable root filesystem and default capabilities.'],
+		rootCause: 'The release candidate uses an end-of-life Node 18 Alpine base with known package findings and runs as root without a read-only root filesystem or dropped capabilities.',
+		fix: 'Use a maintained Node LTS base, run as its non-root node user, make the root filesystem read-only, drop all unneeded capabilities, enable no-new-privileges, and provide only a bounded temporary filesystem for writes.',
+		diagnosisOptions: ['The base image is end of life and the runtime keeps unnecessary root privileges and writable filesystem access', 'The image tag is mutable, which is the only issue', 'The application port is not published', 'The scanner database is stale, so all findings can be ignored'],
+		evidenceOptions: ['The scanner reports findings in packages from the old base image', 'The running process has UID 0', 'The root filesystem is writable and the default capability set remains', 'The application health endpoint returns HTTP 200', 'The image contains no application dependency lockfile'],
+		remediationOptions: ['Move to a maintained Node base and apply non-root, read-only filesystem, dropped capabilities, no-new-privileges, and bounded tmpfs controls', 'Suppress all scanner findings and keep the current base', 'Run the container in privileged mode to avoid permission errors', 'Disable scanning and rely only on the image tag'],
+		commands: ['trivy image atlas-container-security:local', 'docker inspect atlas-container-security', 'curl -fsS http://127.0.0.1:8088/healthz', 'finch inspect atlas-container-security', 'docker compose ps'],
+	},
 ];
 
-export type Run = { fixed: boolean; verified: boolean; commands: string[]; outputs: string[]; output: string; hints: number; completed: boolean; score?: number };
-export function freshRun(): Run { return { fixed: false, verified: false, commands: [], outputs: [], output: '', hints: 0, completed: false }; }
+export type Run = { fixed: boolean; verified: boolean; securityScanVerified: boolean; securityRuntimeVerified: boolean; securityHealthVerified: boolean; commands: string[]; outputs: string[]; output: string; hints: number; completed: boolean; score?: number };
+export function freshRun(): Run { return { fixed: false, verified: false, securityScanVerified: false, securityRuntimeVerified: false, securityHealthVerified: false, commands: [], outputs: [], output: '', hints: 0, completed: false }; }
 
 export function runCommand(s: Scenario, run: Run, raw: string): string {
 	const cmd = raw.trim().toLowerCase().replace(/\s+/g, ' ');
 	if (!cmd) return 'Enter a command to inspect the simulated environment.';
 	const fixed = run.fixed;
 	const out = (value: string) => { run.commands.push(raw.trim()); return value; };
+	if (s.id === 'container-security') {
+		if (/^(trivy image|.*scan-image\.sh)/.test(cmd)) {
+			if (fixed) run.securityScanVerified = true;
+			return out(fixed
+				? `SIMULATED SAMPLE SCAN\nTarget: atlas-container-security:local\nHIGH/CRITICAL findings: none in this sample database snapshot\nResults vary with the live vulnerability database; review any remaining findings.`
+				: `SIMULATED SAMPLE SCAN\nTarget: atlas-container-security:local\nBase: node:18-alpine3.18\nHIGH and CRITICAL package findings detected\nReview package names, installed versions, fixed versions, and severity; the live scan result varies by database date.`);
+		}
+		if (/^(docker|finch) inspect/.test(cmd)) {
+			if (fixed) run.securityRuntimeVerified = true;
+			return out(fixed
+				? `SIMULATED RUNTIME INSPECTION\nuser=node (uid 1000)\nreadOnlyRootfs=true\ncapDrop=[ALL]\nnoNewPrivileges=true\nWritable tmpfs: /tmp (16 MiB)`
+				: `SIMULATED RUNTIME INSPECTION\nuser=root (uid 0)\nreadOnlyRootfs=false\ncapDrop=[]\nnoNewPrivileges=false`);
+		}
+		if (/^(docker|finch) compose ps/.test(cmd)) return out(`NAME                      SERVICE   STATUS\natlas-container-security   api       ${fixed ? 'Up (healthy)' : 'Up'}`);
+		if (/^curl .*127\.0\.0\.1:8088\/healthz/.test(cmd)) {
+			if (fixed) run.securityHealthVerified = true;
+			return out(fixed ? `{"status":"ok","uid":1000,"tmpWritable":true}` : `{"status":"ok","uid":0,"tmpWritable":true}`);
+		}
+	}
 	if (s.id === 'k8s-storage') {
 		if (/^kubectl get pvc/.test(cmd)) return out(`NAME        STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   AGE\natlas-data  Bound    pvc-2abbd4e1-9272-4f76-9b01-3cc43a739d54   1Gi        RWO            standard       18m`);
 		if (/^kubectl get pods/.test(cmd)) return out(fixed ? `NAME                          READY   STATUS    RESTARTS   AGE\ndata-writer-7bd8d5f67c-m7q2p   1/1     Running   0          4m` : `NAME                          READY   STATUS             RESTARTS   AGE\ndata-writer-7bd8d5f67c-m7q2p   0/1     CrashLoopBackOff   5          2m`);

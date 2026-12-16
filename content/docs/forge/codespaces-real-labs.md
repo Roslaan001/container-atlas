@@ -20,6 +20,7 @@ The real lab manifests and Compose files are in `labs/forge-codespaces/`:
 - **Health check failure:** inspect a real Docker health check using the wrong HTTP path, correct it and verify the container becomes healthy. This teaches an ECS health-check failure pattern; it does not create an Amazon ECS service.
 - **Resource exhaustion:** run a real Docker worker with a 128 MiB memory limit, observe its OOM restart, raise the limit and verify the bounded burst completes.
 - **Kubernetes persistent storage:** diagnose a PVC that requests a missing StorageClass, recover it with Minikube's local `standard` class, then fix a read-only volume mount and verify data survives a pod restart. This is a local hostPath exercise; it does not test EKS or EBS CSI.
+- **Container image security:** scan an exported local image archive with Trivy, investigate package findings and runtime identity, then use a maintained Node LTS base and least-privilege controls. The lab supports Docker and Finch; scanner results vary with the advisory database and no AWS resources are created.
 
 Each exercise lists start, investigate, fix, verify and cleanup commands in Forge. Run the cleanup command before stopping the Codespace.
 

@@ -92,6 +92,10 @@ docker compose -f labs/forge-codespaces/resource-exhaustion/compose.yaml down --
 
 Use a local Minikube PVC to diagnose a missing StorageClass and a read-only volume mount. Follow the [complete exercise](storage-troubleshooting/README.md) for investigation, recovery, persistence verification, and namespace cleanup. This uses local hostPath storage and creates no AWS resources.
 
+## Container image security
+
+Scan a local image archive, investigate the base image findings, and harden its runtime as a non-root process with a read-only root filesystem. Follow the [complete exercise](container-security/README.md). Docker and Finch are supported; no AWS resources are created.
+
 ## Scope
 
 These are real local container and Kubernetes workloads, not an AWS account. Real ECS service deployments require the hosted AWS sandbox; that service is currently returning Cloudflare error 1042 and its checked-in configuration still needs valid account and database IDs.

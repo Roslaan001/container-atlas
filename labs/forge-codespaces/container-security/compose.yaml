@@ -1,0 +1,7 @@
+services:
+  api:
+    build: .
+    image: atlas-container-security:local
+    container_name: atlas-container-security
+    ports:
+      - "127.0.0.1:8088:8080"
