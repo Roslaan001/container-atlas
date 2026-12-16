@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scenarios, freshRun, runCommand, evaluate } from '../src/forge/scenarios.ts';
+import { scenarios, freshRun, runCommand, updateVerification, evaluate } from '../src/forge/scenarios.ts';
 
 test('each Forge scenario has a distinct failure and deterministic recovery output', () => {
 	assert.equal(scenarios.length, 5);
@@ -81,4 +81,41 @@ test('assessment requires diagnosis, evidence, remediation, explanation, and ver
 		diagnosis: scenario.diagnosisOptions[0]!, evidence: scenario.evidenceOptions.slice(0, 2),
 		remediation: scenario.remediationOptions[0]!, explanation: 'The invalid mode makes startup validation fail and the process exit.',
 	}).score, 90);
+});
+
+test('container security recovery requires all three post-fix evidence checks', () => {
+	const scenario = scenarios.find(item => item.id === 'container-security')!;
+	const run = freshRun();
+	const scan = 'CONTAINER_ENGINE=finch sh labs/forge-codespaces/container-security/scan-image.sh';
+	const inspect = 'finch inspect atlas-container-security';
+	const health = 'curl -fsS http://127.0.0.1:8088/healthz';
+
+	for (const command of [scan, inspect, health]) {
+		runCommand(scenario, run, command);
+		assert.equal(updateVerification(scenario, run, command), false);
+	}
+	assert.equal(run.securityScanVerified, false, 'pre-fix scans must not count');
+	assert.equal(run.securityRuntimeVerified, false, 'pre-fix inspection must not count');
+	assert.equal(run.securityHealthVerified, false, 'pre-fix health checks must not count');
+
+	run.fixed = true;
+	runCommand(scenario, run, scan);
+	assert.equal(updateVerification(scenario, run, scan), false, 'scan alone must not verify recovery');
+	runCommand(scenario, run, inspect);
+	assert.equal(updateVerification(scenario, run, inspect), false, 'scan and runtime inspection are not enough');
+	runCommand(scenario, run, health);
+	assert.equal(updateVerification(scenario, run, health), true, 'all three post-fix checks verify recovery');
+
+	for (const key of ['securityScanVerified', 'securityRuntimeVerified', 'securityHealthVerified'] as const) {
+		run[key] = false;
+		assert.equal(updateVerification(scenario, run, health), false, `${key} is required`);
+		run[key] = true;
+	}
+	assert.equal(updateVerification(scenario, run, health), true);
+	assert.equal(evaluate(scenario, run, {
+		diagnosis: scenario.diagnosisOptions[0]!,
+		evidence: scenario.evidenceOptions.slice(0, 2),
+		remediation: scenario.remediationOptions[0]!,
+		explanation: 'The unsupported base and excessive runtime permissions increase image and container risk.',
+	}).verification, true);
 });
