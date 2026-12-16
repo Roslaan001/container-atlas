@@ -35,6 +35,23 @@ test('each Forge scenario has a distinct failure and deterministic recovery outp
 	assert.match(runCommand(storage, storageRun, 'kubectl describe pod'), /\(rw\)/);
 	assert.match(runCommand(storage, storageRun, 'kubectl logs'), /write check passed/);
 	assert.match(runCommand(storage, storageRun, 'kubectl exec'), /persistent-state-ok/);
+
+	const security = scenarios[4]!;
+	const securityRun = freshRun();
+	assert.equal(security.id, 'container-security');
+	assert.match(runCommand(security, securityRun, 'trivy image atlas-container-security:local'), /node:18-alpine3\.18/);
+	assert.match(runCommand(security, securityRun, 'docker inspect atlas-container-security'), /uid 0/);
+	assert.match(runCommand(security, securityRun, 'curl -fsS http://127.0.0.1:8088/healthz'), /"uid":0/);
+	assert.equal(securityRun.securityScanVerified, false);
+	assert.equal(securityRun.securityRuntimeVerified, false);
+	assert.equal(securityRun.securityHealthVerified, false);
+	securityRun.fixed = true;
+	assert.match(runCommand(security, securityRun, 'trivy image atlas-container-security:local'), /none in this sample/);
+	assert.match(runCommand(security, securityRun, 'docker inspect atlas-container-security'), /readOnlyRootfs=true/);
+	assert.match(runCommand(security, securityRun, 'curl -fsS http://127.0.0.1:8088/healthz'), /"uid":1000/);
+	assert.equal(securityRun.securityScanVerified, true);
+	assert.equal(securityRun.securityRuntimeVerified, true);
+	assert.equal(securityRun.securityHealthVerified, true);
 });
 
 test('simulated shell rejects host commands and unsupported commands clearly', () => {

@@ -3,7 +3,7 @@ set -eu
 
 engine=${CONTAINER_ENGINE:-docker}
 image=${1:-atlas-container-security:local}
-script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 cache_dir="$script_dir/.trivy-cache"
 work_dir=$(mktemp -d "${TMPDIR:-/tmp}/container-atlas-scan.XXXXXX")
 archive="$work_dir/image.tar"

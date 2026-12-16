@@ -82,7 +82,7 @@ export const scenarios: Scenario[] = [
 		diagnosisOptions: ['The base image is end of life and the runtime keeps unnecessary root privileges and writable filesystem access', 'The image tag is mutable, which is the only issue', 'The application port is not published', 'The scanner database is stale, so all findings can be ignored'],
 		evidenceOptions: ['The scanner reports findings in packages from the old base image', 'The running process has UID 0', 'The root filesystem is writable and the default capability set remains', 'The application health endpoint returns HTTP 200', 'The image contains no application dependency lockfile'],
 		remediationOptions: ['Move to a maintained Node base and apply non-root, read-only filesystem, dropped capabilities, no-new-privileges, and bounded tmpfs controls', 'Suppress all scanner findings and keep the current base', 'Run the container in privileged mode to avoid permission errors', 'Disable scanning and rely only on the image tag'],
-		commands: ['trivy image atlas-container-security:local', 'docker inspect atlas-container-security', 'finch inspect atlas-container-security', 'docker compose ps', 'curl -fsS http://127.0.0.1:8088/healthz'],
+		commands: ['trivy image atlas-container-security:local', 'docker inspect atlas-container-security', 'curl -fsS http://127.0.0.1:8088/healthz', 'finch inspect atlas-container-security', 'docker compose ps'],
 	},
 ];
 
