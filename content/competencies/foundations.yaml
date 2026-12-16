@@ -163,6 +163,22 @@
   roles: [developer, devops, sre, platform, finops]
   requires: [foundations.resources.memory-limits]
 
+- id: foundations.performance.load-testing
+  title: Measure workload performance under bounded load
+  outcome: Run a repeatable, bounded load test against a containerized service, calculate throughput and latency percentiles, and use resource and error signals to identify a bottleneck without treating one local run as a production capacity guarantee.
+  domain: foundations
+  level: intermediate
+  roles: [developer, devops, sre, platform, finops]
+  requires: [foundations.application.architecture, foundations.resources.cpu-throttling]
+  related_lessons: [foundations/cpu-limits]
+  related_paths: [developer, devops, sre, platform, finops]
+  related_labs: [docker/container-performance]
+  assessment_criteria:
+    - Record the test duration, concurrency, workload, container CPU setting, runtime version, throughput, p50, p95 and p99 latency, and error count.
+    - Compare an unbounded-by-quota baseline with a CPU-limited run while keeping the request workload and test duration the same.
+    - Use a measured signal such as CPU use, cgroup throttling, latency or errors to support a bottleneck hypothesis and name at least one alternative explanation.
+    - State why results from a short local synthetic workload cannot be used directly as a production capacity target.
+
 - id: foundations.networking.basics
   title: Debug container connectivity
   outcome: Tell a DNS failure, a refused connection and a timeout apart, and map each one to its likely cause in a VPC or a cluster.

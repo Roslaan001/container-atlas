@@ -1,0 +1,108 @@
+---
+title: Measure container performance under bounded load
+description: Run the same short local workload with and without a CPU quota, compare throughput and tail latency, and support a bottleneck hypothesis with runtime evidence.
+sidebar:
+  order: 25
+atlas:
+  type: practice
+  status: draft
+  last_reviewed: 2026-12-16
+  level: intermediate
+  environment: local
+  competencies:
+    - foundations.performance.load-testing
+    - foundations.resources.cpu-throttling
+  references:
+    - title: Finch CLI reference
+      url: https://runfinch.com/docs/cli-reference/finch/
+    - title: Node.js HTTP API
+      url: https://nodejs.org/api/http.html
+    - title: Node.js crypto API
+      url: https://nodejs.org/api/crypto.html
+    - title: Control Group v2 CPU controller
+      url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+  known_limitations:
+    - The synthetic endpoint performs repeated SHA-256 operations; it is a CPU-bound fixture, not a representative application or a calibrated capacity benchmark.
+    - Timing varies with host load, CPU model, Finch VM settings and runtime. Repeat runs and compare within the same environment; do not infer production capacity or an AWS sizing target.
+    - The load generator allows only localhost targets, up to four concurrent requests, ten seconds, and 20,000 hash iterations per request. It creates no AWS resources and runs no user-supplied code.
+    - In this review environment, Finch's build daemon could not be reached and the Node base image was unavailable locally; the fixture was exercised directly with Node on localhost, not inside Finch. Run it in Finch and record your runtime before relying on container-level comparisons.
+    - This practice is self-assessed. Container Atlas does not receive the output or independently verify competency.
+  assessment:
+    mode: practical
+    objective: Compare a repeatable local service workload under two CPU configurations and explain the limits of the resulting evidence.
+    task: |
+      Build and run the disposable container fixture with Finch. Run the bounded load generator once without an explicit CPU quota and once with a 0.5 CPU quota. Keep the duration, concurrency, and iterations identical. Record throughput, p50/p95/p99 latency and errors; inspect the runtime CPU setting and, where available, the container's cgroup throttling counters. Explain what the comparison supports, what could confound it, and why the numbers cannot size a production service.
+    acceptance_criteria:
+      - Record Finch and Node versions, image build command, exact runtime CPU setting, and identical workload parameters for both runs.
+      - Include request count, throughput, p50, p95, p99 and error count from each generated JSON result.
+      - Inspect container CPU usage and, where available, cgroup CPU quota and throttling counters; label unavailable signals rather than inventing them.
+      - Support a bottleneck explanation with at least two observations and name one plausible alternative explanation such as host contention or warm-up.
+      - Explain why a synthetic CPU-bound fixture, short run and local runtime cannot establish production or AWS capacity.
+      - Remove only the named exercise container and image after the run; do not publish a port beyond loopback or target a non-local service.
+    evidence: command-output
+    evaluation: self-assessed
+---
+
+## Scope and safety
+
+This exercise runs a small synthetic CPU-bound HTTP service in a disposable Finch container. It creates **US$0 in AWS resources** and sends no traffic outside your own machine. The load generator accepts only `localhost`, starts requests for at most 10 seconds, allows at most four concurrent requests, and caps the work per request. It may spend up to three additional seconds draining in-flight requests. Keep the published port bound to `127.0.0.1`. Do not point the generator at a production service or change these limits to create a stress test.
+
+The fixture measures relative behavior in your current local environment. Host CPU contention, VM CPU allocation, thermal limits and runtime differences can affect results. The numbers are not a production capacity target.
+
+## Build and run
+
+From the repository root, record versions and build the fixture:
+
+~~~console
+$ finch version
+$ node --version
+$ finch build -t atlas-container-performance:local -f labs/container-performance/Dockerfile labs/container-performance
+~~~
+
+Start the container, publishing only on the loopback interface:
+
+~~~console
+$ finch run --detach --name atlas-performance-baseline --publish 127.0.0.1:8080:8080 atlas-container-performance:local
+$ curl --fail http://127.0.0.1:8080/work?iterations=5000
+~~~
+
+Run a five-second load with two concurrent requests:
+
+~~~console
+$ node labs/container-performance/load.mjs --duration=5 --concurrency=2 --iterations=5000
+~~~
+
+The output is JSON with the load window, total wall time including request drain, completed request count, throughput during the load window, errors, and p50/p95/p99 latency. Save it outside the repository if you want a comparison record.
+
+## Compare a CPU quota
+
+Remove the baseline container, then start the same image with a half-CPU quota:
+
+~~~console
+$ finch rm --force atlas-performance-baseline
+$ finch run --detach --name atlas-performance-limited --cpus=0.5 --publish 127.0.0.1:8080:8080 atlas-container-performance:local
+$ node labs/container-performance/load.mjs --duration=5 --concurrency=2 --iterations=5000
+~~~
+
+Keep workload arguments unchanged. Inspect the selected runtime's CPU statistics. For a Linux container with cgroup v2, `finch exec atlas-performance-limited cat /sys/fs/cgroup/cpu.max` reports the quota and period, while `cpu.stat` reports throttling counters. The path and fields vary by cgroup version and runtime; unavailable container paths are not evidence of zero throttling. `finch stats atlas-performance-limited` provides a runtime-level CPU view where supported.
+
+Repeat each run once if the first comparison is noisy. Record the exact outputs rather than copying example values from another machine.
+
+## Analyze the evidence
+
+Compare both generated reports. Did throughput fall, did p95/p99 rise, or did errors appear? Does the runtime CPU view or cgroup counter support CPU saturation or throttling? Consider at least one competing explanation, such as startup warm-up or other host work. State which observation would help distinguish it.
+
+The fixture is deliberately CPU-bound, so it cannot represent an application's network, storage, garbage collection, dependency, or request-mix behavior. A production test also needs an agreed workload model, representative environment, safety limits, user-impact guardrails and a stop plan. This short local exercise provides none of those production guarantees.
+
+## Clean up
+
+Remove the named exercise container and image after confirming the names:
+
+~~~console
+$ finch ps --all
+$ finch rm --force atlas-performance-limited
+$ finch rmi atlas-container-performance:local
+$ finch ps --all
+~~~
+
+If the limited container was not created or was already removed, skip that container removal. Do not remove other containers or images. No AWS resource cleanup is required.

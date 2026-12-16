@@ -16,7 +16,7 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/performance.html
 ---
 
-**Each practice is based on official AWS documentation and links to the relevant section. Container Atlas adds measured evidence, trade-offs, and checks.**
+**AWS practices are based on official AWS documentation and link to the relevant section. Local practices use the applicable project or tool documentation. Container Atlas adds measured evidence, trade-offs, and checks.**
 
 AWS maintains the guidance and updates it when the services change. Container Atlas adds what a guidance page usually can't:
 
@@ -49,6 +49,7 @@ When evidence on a practice page differs from AWS documentation, the page says s
 | [Investigate a reliability budget burn](/practices/reliability-budget-burn/) | Cross-service reliability and observability |
 | [Build container images for ROSA restricted-v2 SCC](/practices/rosa-scc-compatible-images/) | ROSA |
 | [Verify an image inventory and release signature locally](/practices/supply-chain-verification/) | Local software supply-chain security |
+| [Measure container performance under bounded load](/practices/container-performance-load-test/) | Local performance engineering |
 
 ## Where the guidance comes from
 
