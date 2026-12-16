@@ -39,7 +39,7 @@ trap 'exit 143' TERM
 compose up --build --detach
 
 ready=0
-for attempt in $(seq 1 45); do
+for ((attempt = 1; attempt <= 45; attempt += 1)); do
   if curl --silent --fail "$BASE_URL/health" >/dev/null; then
     ready=1
     break
