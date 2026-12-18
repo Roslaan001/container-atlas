@@ -52,7 +52,7 @@ if ((${#dockerfiles[@]})); then
 	if command -v hadolint >/dev/null 2>&1; then
 		hadolint --failure-threshold warning "${dockerfiles[@]}"
 	else
-		run_in_image hadolint/hadolint:v2.16.1-alpine --failure-threshold warning "${dockerfiles[@]}"
+		run_in_image hadolint/hadolint:v2.16.1-alpine hadolint --failure-threshold warning "${dockerfiles[@]}"
 	fi
 fi
 

@@ -47,3 +47,20 @@
     - Calculate the allowed bad-request count, consumed budget and remaining budget from the supplied request counts.
     - Correlate user-impact metrics, a distributed trace, application logs and a release event without treating correlation alone as proof of causation.
     - Recommend a safe recovery and a follow-up action, and state what evidence would verify both.
+
+- id: observability.tracing.propagate-context
+  title: Trace a request across containerized services
+  outcome: Instrument service boundaries with OpenTelemetry, propagate W3C trace context across HTTP calls, and use related spans and trace-correlated logs to localize a failure while avoiding sensitive or high-cardinality attributes.
+  domain: observability
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [observability.logs.find, foundations.networking.model]
+  related_paths: [developer, devops, sre, platform]
+  related_lessons: [observability/distributed-tracing]
+  related_labs: [practices/trace-propagation]
+  assessment_criteria:
+    - Configure the OpenTelemetry SDK and OTLP exporter before application modules load.
+    - Verify that HTTP client and server spans for one request share a trace ID and have the expected parent-child relationship.
+    - Correlate a structured application log with its active trace ID without logging credentials, payloads, or personal data.
+    - Use span timing and status to identify the slow or failed service boundary, and state what evidence is missing.
+    - Explain sampling, attribute cardinality, exporter failure, and backend security limits relevant to production deployment.
