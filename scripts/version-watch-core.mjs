@@ -29,14 +29,20 @@ export function validateVersionWatch(watch) {
 		errors.push('repository must use owner/repository form');
 	}
 	if (!parseReleaseVersion(watch.tested_version)) errors.push('tested_version must be a stable x.y.z version (optional v prefix)');
+	if (watch.tag_prefix !== undefined && (typeof watch.tag_prefix !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/.test(watch.tag_prefix))) {
+		errors.push('tag_prefix must be a short literal prefix used before a stable x.y.z release tag');
+	}
 	return errors;
 }
 
 export async function fetchLatestRelease(
 	repository,
+{
 	fetchImpl = fetch,
 	sleepImpl = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 	token = process.env.GITHUB_TOKEN,
+	tagPrefix = '',
+} = {},
 ) {
 	const url = `https://api.github.com/repos/${repository}/releases/latest`;
 	const headers = {
@@ -68,8 +74,12 @@ export async function fetchLatestRelease(
 		}
 		const release = await response.json();
 		if (typeof release?.tag_name !== 'string') throw new Error('GitHub release response has no tag_name');
-		if (!parseReleaseVersion(release.tag_name)) throw new Error(`latest tag "${release.tag_name}" is not a stable x.y.z version`);
-		return release.tag_name;
+		if (tagPrefix && !release.tag_name.startsWith(tagPrefix)) {
+			throw new Error(`latest tag "${release.tag_name}" does not start with configured prefix "${tagPrefix}"`);
+		}
+		const version = tagPrefix ? release.tag_name.slice(tagPrefix.length) : release.tag_name;
+		if (!parseReleaseVersion(version)) throw new Error(`latest tag "${release.tag_name}" is not a stable x.y.z version after removing its configured prefix`);
+		return version;
 	}
 	throw new Error(`Could not fetch ${url}`);
 }
