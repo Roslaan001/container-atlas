@@ -12,8 +12,6 @@ atlas:
   environment: local
   competencies:
     - security.supply-chain.verify
-    - security.images.scan
-    - security.images.pin
     - docker.build.images
   references:
     - title: Syft supported scan targets

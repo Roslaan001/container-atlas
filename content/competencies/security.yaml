@@ -7,6 +7,10 @@
   level: beginner
   roles: [developer, devops, security]
   requires: [foundations.images.layers]
+  assessment_criteria:
+    - Identify the exact image digest, scan type, and scan time represented by an ECR result; distinguish basic scanning from enhanced scanning.
+    - Inspect a finding or a clean result and explain which operating-system and language-package data the configured scan covers.
+    - Explain why no findings does not prove an image is vulnerability-free, including the effects of incomplete package data or stale findings.
 
 - id: security.images.pin
   title: Make what you deploy unchangeable
@@ -15,6 +19,10 @@
   level: beginner
   roles: [developer, devops, platform, security]
   requires: [foundations.images.layers]
+  assessment_criteria:
+    - Configure a private ECR repository's tag-mutability setting and demonstrate that an attempt to overwrite a protected tag is rejected.
+    - Deploy or describe a workload using the repository digest and show that the referenced digest is the one resolved for the workload.
+    - Explain the operational effect of mutable-tag exclusions and why pull-through cache repositories may need different behavior.
 
 - id: security.supply-chain.verify
   title: Verify a container release's inventory and signature
@@ -32,6 +40,22 @@
     - Verify a signature over a release statement that binds the image identifier to the SBOM's cryptographic digest.
     - Explain how trust in the signing identity, build provenance and deployment enforcement must be established separately.
 
+- id: security.supply-chain.enforce
+  title: Enforce signed-image policy at Kubernetes admission
+  outcome: Configure an admission policy that accepts container images signed by an explicitly trusted identity and rejects unsigned or incorrectly signed images, then explain the policy's failure behavior and coverage boundaries.
+  domain: security
+  level: advanced
+  roles: [devops, platform, security, architect]
+  requires: [security.supply-chain.verify, kubernetes.security.rbac]
+  related_lessons: [security/supply-chain-integrity, kubernetes/security-and-rbac]
+  related_paths: [platform, security, architect]
+  related_labs: [practices/container-image-admission]
+  assessment_criteria:
+    - Configure an admission policy with an explicit image-reference scope, trusted signing key or identity, and deny behavior for missing or invalid signatures.
+    - Show a server-side Pod create request accepted for a correctly signed image and rejected for an unsigned or incorrectly signed image; retain the policy decision evidence.
+    - Inspect and explain the webhook failure policy, covered resources and registries, and any workload submission paths outside the policy's scope.
+    - Distinguish local policy-mechanics evidence from AWS Signer, ECR, production publisher trust, build provenance, and cluster-wide enforcement.
+
 - id: security.iam.workload-roles
   title: Separate what a workload can do from what starts it
   outcome: Give a container a role with only the permissions its code needs, kept apart from the role the platform uses to pull images and write logs, and diagnose a failure caused by either.
@@ -39,6 +63,10 @@
   level: intermediate
   roles: [developer, devops, platform, security]
   requires: [ecs.concepts.task-definition]
+  assessment_criteria:
+    - Trace image-pull, log-delivery, secret-fetch, and application API permissions to the execution role or task role that needs them.
+    - Demonstrate one required action with a narrowly scoped workload permission and identify an unrelated action that remains denied.
+    - Diagnose an authorization failure using the principal and denied action while keeping credentials and secret values out of submitted evidence.
 
 - id: security.iam.platform-roles
   title: Review the roles a managed platform asks for
@@ -47,6 +75,10 @@
   level: intermediate
   roles: [devops, platform, security]
   requires: [security.iam.workload-roles]
+  assessment_criteria:
+    - Inventory the service, cluster, host or node, and workload identities used by the selected managed platform and state which component assumes each role.
+    - Compare each role's attached permissions with its documented responsibility and identify one unnecessary permission or policy scope to review.
+    - Explain why a managed platform's service role, node role, task execution role, and application role are not interchangeable.
 
 - id: security.hosts.imdsv2
   title: Require IMDSv2 on container hosts
@@ -55,6 +87,9 @@
   level: intermediate
   roles: [devops, platform, security]
   requires: [foundations.container.explain]
+  assessment_criteria:
+    - Inspect the container-host instance metadata options and show that IMDSv2 tokens are required.
+    - Explain the hop-limit and host-network implications for container workloads without retrieving or exposing instance-role credentials.
 
 - id: security.secrets.inject
   title: Give containers secrets without baking them in
@@ -63,6 +98,10 @@
   level: intermediate
   roles: [developer, devops, security]
   requires: [ecs.concepts.task-definition]
+  assessment_criteria:
+    - Reference a secret from Secrets Manager or Parameter Store and show that the task definition contains a reference rather than the secret value.
+    - Identify the execution-role permissions used to fetch the secret and keep them separate from application permissions in the task role.
+    - Demonstrate or explain how rotation affects a running task versus a newly started task, using only redacted output or fingerprints as evidence.
 
 - id: security.runtime.non-root
   title: Run containers as a non-root user
@@ -71,3 +110,7 @@
   level: intermediate
   roles: [developer, devops, platform, security]
   requires: [foundations.container.explain]
+  assessment_criteria:
+    - Verify the effective runtime UID is non-zero and demonstrate that writes to the read-only root filesystem fail while an explicitly mounted writable path works.
+    - Select a non-privileged listening port and state the permissions or platform mapping needed to expose it.
+    - Explain how OpenShift's arbitrary UID model affects image file ownership and why a fixed non-root UID alone may not be sufficient.
