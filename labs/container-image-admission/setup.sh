@@ -6,7 +6,7 @@ CONTEXT="kind-atlas-image-admission"
 NODE_IMAGE="kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
 KYVERNO_VERSION="v1.20.0"
 KYVERNO_SHA256="a93cbe980ce77142f6a5b2c0fdee72a2aaa7b1d0434116d2adbed1909dc9483"
-KYVERNO_URL="https://github.com/kyverno/kyverno/releases/download/v1.20.0/install.yaml"
+KYVERNO_URL="https://github.com/kyverno/kyverno/releases/download/${KYVERNO_VERSION}/install.yaml"
 
 for command in kind kubectl curl sha256sum; do
 	if ! command -v "$command" >/dev/null 2>&1; then
