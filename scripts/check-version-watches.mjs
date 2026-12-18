@@ -61,10 +61,11 @@ if (!validateOnly) {
 	const latestByRepository = new Map();
 	for (const record of records) {
 		try {
-			if (!latestByRepository.has(record.repository)) {
-				latestByRepository.set(record.repository, await fetchLatestRelease(record.repository));
+			const releaseKey = `${record.repository}\0${record.tag_prefix ?? ''}`;
+			if (!latestByRepository.has(releaseKey)) {
+				latestByRepository.set(releaseKey, await fetchLatestRelease(record.repository, { tagPrefix: record.tag_prefix ?? '' }));
 			}
-			record.latestVersion = latestByRepository.get(record.repository);
+			record.latestVersion = latestByRepository.get(releaseKey);
 			record.reviewRecommended = compareReleaseVersions(record.latestVersion, record.tested_version) > 0;
 		} catch (error) {
 			record.error = error.message;

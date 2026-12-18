@@ -1,4 +1,5 @@
-# Release watches are review signals for content that records a pinned tool version.
+# Release watches are review signals for content that records a tested tool version.
+# Use tag_prefix when an upstream repository prefixes stable SemVer release tags.
 # A newer release never changes the page's trust status automatically.
 watches:
   - page: docs/practices/supply-chain-verification.md
@@ -9,3 +10,25 @@ watches:
     product: Cosign
     repository: sigstore/cosign
     tested_version: 3.1.6
+  - page: docs/ecs/ecr-to-fargate-first-service.mdx
+    product: Finch
+    repository: runfinch/finch
+    tested_version: 1.19.0
+  - page: docs/lambda/container-first-function.mdx
+    product: Docker
+    repository: moby/moby
+    tested_version: 29.10.0
+    tag_prefix: docker-v
+  - page: docs/lambda/container-first-function.mdx
+    product: Buildx
+    repository: docker/buildx
+    tested_version: 0.39.1
+  - page: docs/lambda/architecture.md
+    product: Docker
+    repository: moby/moby
+    tested_version: 29.10.0
+    tag_prefix: docker-v
+  - page: docs/lambda/architecture.md
+    product: Buildx
+    repository: docker/buildx
+    tested_version: 0.39.1
