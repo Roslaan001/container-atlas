@@ -9,7 +9,7 @@ Container Atlas helps engineers move from container fundamentals to designing, o
 
 **Read it at [container-atlas.abdulsomad005.workers.dev](https://container-atlas.abdulsomad005.workers.dev/).**
 
-The [source repository](https://github.com/Roslaan001/container-atlas) is the place to fork the project, report a problem, or propose a change. If Container Atlas is useful, a GitHub star helps others find it.
+The [source repository](https://github.com/Roslaan001/container-atlas) is the place to fork the project, report a problem, or propose an evidence-backed incident for maintainer review. If Container Atlas is useful, a GitHub star helps others find it.
 
 ## What makes it different
 
@@ -65,7 +65,9 @@ Live site: https://container-atlas.abdulsomad005.workers.dev
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Corrections to technical content are the most valuable contribution of all. New here? Start with an issue labelled [good first issue](https://github.com/Roslaan001/container-atlas/labels/good%20first%20issue), or [propose a page or competency](https://github.com/Roslaan001/container-atlas/issues/new?template=propose-content.yml), [reproducible incident](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml), or [hands-on lab](https://github.com/Roslaan001/container-atlas/issues/new?template=lab-submission.yml) before writing one.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the current contribution scope. The maintainer selectively reviews evidence-backed incident proposals. Report software or content problems through GitHub Issues; ask before starting other content, lab, or feature work.
+
+The repository currently has one listed maintainer. Proposals are reviewed case by case, and response times depend on availability.
 
 ## Licence
 
