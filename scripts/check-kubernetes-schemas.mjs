@@ -1,12 +1,10 @@
 #!/usr/bin/env node
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { parseAllDocuments, parseDocument } from 'yaml';
 
-const inventoryPath = 'content/kubernetes-custom-resource-schemas.yaml';
-const inventoryDoc = parseDocument(await readFile(inventoryPath, 'utf8'), { uniqueKeys: true });
-const errors = inventoryDoc.errors.map((error) => `${inventoryPath}: ${error.message}`);
-const inventory = inventoryDoc.toJS();
+const inventoryPath = 'content/kubernetes-custom-resource-schemas.json';
+const inventory = JSON.parse(await readFile(inventoryPath, 'utf8'));
+const errors = [];
 const coreGroups = new Set(inventory?.core_api_groups ?? []);
 const registered = new Map();
 
@@ -51,22 +49,39 @@ async function walk(directory) {
 for (const root of ['labs', 'evidence']) await walk(root);
 
 const found = new Map();
+// Extract only top-level GVK scalars; Kubeconform remains responsible for YAML syntax and schema validation.
+function topLevelScalar(line, field) {
+	const match = line.match(new RegExp(`^${field}:\\s*(.*?)\\s*(?:#.*)?$`));
+	if (!match) return undefined;
+	const value = match[1].trim();
+	const quoted = value.match(/^(['"])(.*)\1$/);
+	return (quoted ? quoted[2] : value) || undefined;
+}
+
 for (const file of manifestFiles.sort()) {
-	const docs = parseAllDocuments(await readFile(file, 'utf8'), { uniqueKeys: true });
-	for (const document of docs) {
-		if (document.errors.length) {
-			for (const error of document.errors) errors.push(`${file}: ${error.message}`);
-			continue;
-		}
-		const resource = document.toJS();
-		if (!resource || typeof resource !== 'object' || typeof resource.apiVersion !== 'string' || typeof resource.kind !== 'string') continue;
+	const documentText = await readFile(file, 'utf8');
+	let resource = {};
+	const collect = () => {
+		if (typeof resource.apiVersion !== 'string' || typeof resource.kind !== 'string') return;
 		const [group] = resource.apiVersion.split('/');
-		if (!resource.apiVersion.includes('/') || coreGroups.has(group)) continue;
+		if (!resource.apiVersion.includes('/') || coreGroups.has(group)) return;
 		const resourceKey = key(resource.apiVersion, resource.kind);
 		if (!found.has(resourceKey)) found.set(resourceKey, new Set());
 		found.get(resourceKey).add(file);
 		if (!registered.has(resourceKey)) errors.push(`${file}: unregistered non-core API resource ${resourceKey}; add a schema or a reviewed exclusion to ${inventoryPath}.`);
+	};
+	for (const line of documentText.split(/\r?\n/)) {
+		if (/^---\s*(?:#.*)?$/.test(line) || /^\.\.\.\s*(?:#.*)?$/.test(line)) {
+			collect();
+			resource = {};
+			continue;
+		}
+		const apiVersion = topLevelScalar(line, 'apiVersion');
+		const kind = topLevelScalar(line, 'kind');
+		if (apiVersion !== undefined) resource.apiVersion = apiVersion;
+		if (kind !== undefined) resource.kind = kind;
 	}
+	collect();
 }
 
 for (const resourceKey of registered.keys()) {
