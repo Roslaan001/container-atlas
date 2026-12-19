@@ -3,7 +3,7 @@ title: Container Atlas
 description: The open-source field guide to container engineering on AWS.
 template: splash
 hero:
-  tagline: "The open-source field guide to container engineering on AWS. Learn. Build. Break. Diagnose. Master."
+  tagline: "The open-source guide to container engineering on AWS, with learning paths, labs, and evidence-labelled incident investigations."
   actions:
     - text: Start here
       link: /paths/
@@ -21,6 +21,10 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 import RecentlyUpdated from '../../apps/website/src/components/RecentlyUpdated.astro';
 
 Container Atlas covers containers on AWS from first principles to production: **Amazon ECS, Amazon EKS, AWS Fargate, Lambda container images, AWS Batch, Elastic Beanstalk, ROSA and Amazon ECR**. Each page shows its [status](/about/content-status/) and last review date. Check its environment and status to see whether its guidance is conceptual, locally tested or AWS verified. Incident pages also identify whether their evidence was reproduced locally, reproduced in AWS or taken from documentation; an example on one platform may not behave the same way on another.
+
+## How the resources fit together
+
+The roadmap describes **competencies** as skills you can demonstrate. **Lessons** explain concepts and procedures; **knowledge assessments** check understanding; **practices** give operational guidance; **incidents** let you investigate a failure from labelled evidence; and **labs** guide work in a local environment, a browser simulation, or AWS. Forge includes both browser simulations and separate real local labs in Codespaces; a simulation score is practice feedback, not proof of production experience.
 
 ## Where to start
 
@@ -65,6 +69,16 @@ Container Atlas covers containers on AWS from first principles to production: **
 	<a href="/about/lab-safety/">Lab safety</a>
 	<a href="/news/">AWS container news</a>
 </nav>
+
+## Open-source project
+
+The repository contains the website, learning content, labs, and validation tools. Use or fork the project, suggest a correction, or contribute a change. Content and software have separate licenses; see the repository for details. The current contributor record is on the [contributors page](/about/contributors/).
+
+<CardGrid>
+	<LinkCard title="Source repository" description="Browse the code and content, fork the project, or star it on GitHub." href="https://github.com/Roslaan001/container-atlas" />
+	<LinkCard title="Contribute" description="Read the quick start, contribution rules, content schemas, and verification requirements." href="https://github.com/Roslaan001/container-atlas/blob/main/CONTRIBUTING.md" />
+	<LinkCard title="Report a software problem" description="File a bug report with the affected page or feature and steps to reproduce it." href="https://github.com/Roslaan001/container-atlas/issues/new?template=bug_report.yml" />
+</CardGrid>
 
 ## Recently updated
 
