@@ -1,13 +1,15 @@
 # Container Atlas
 
 **The open-source field guide to container engineering on AWS.**
-Learn. Build. Break. Diagnose. Master.
+Learn the concepts, practice the work, and investigate the failures.
 
 Container Atlas is a free, open-source learning and engineering platform for container workloads on Amazon ECS, Amazon EKS, AWS Fargate, Lambda container images, AWS Batch, Elastic Beanstalk, Red Hat OpenShift Service on AWS (ROSA), and Amazon ECR. The public learning site does not require a Container Atlas account; progress is stored in the browser. Optional Codespaces and hosted sandbox activities have their own sign-in and usage requirements. Learning follows one cycle:
 
 > **Understand → Build → Break → Investigate → Resolve → Improve**
 
 **Read it at [container-atlas.abdulsomad005.workers.dev](https://container-atlas.abdulsomad005.workers.dev/).**
+
+The [source repository](https://github.com/Roslaan001/container-atlas) is the place to fork the project, report a problem, or propose an evidence-backed incident for maintainer review. If Container Atlas is useful, a GitHub star helps others find it.
 
 ## What makes it different
 

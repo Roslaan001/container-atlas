@@ -1,0 +1,45 @@
+name: Software bug report
+description: Report a problem with the website, a tool, or a repository workflow.
+title: "Bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a problem with technical learning content, use the Problem with a page form instead. Remove account IDs, credentials, and other sensitive data from examples and logs.
+  - type: input
+    id: area
+    attributes:
+      label: Affected feature or file
+      placeholder: Roadmap progress export, Forge search, or path/to/file
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: 1. Open… 2. Select… 3. Observe…
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Browser and version, operating system, Node.js version, or CI run URL
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant error or output
+      render: text
