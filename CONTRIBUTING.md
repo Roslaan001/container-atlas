@@ -2,11 +2,11 @@
 
 Accuracy matters more than volume here: a clear, verified correction to an existing page or behavior is worth more than a speculative page.
 
-**Where to start:** issues reporting AWS behavior changes, broken links, reproduction errors, or outdated API parameters are prioritized. Any technical modification should identify the original claim, the vendor documentation or reproduction evidence, affected files, and verification steps.
+**Current scope:** the maintainer selectively reviews evidence-backed proposals for container engineering incidents. Reports of broken links, technical errors, or other problems are also welcome. New lessons, competencies, labs, and general feature proposals are not currently being solicited; ask before starting work outside the current scope.
 
 ## First contribution
 
-Small corrections to existing documentation or code can go straight into a pull request; an issue is not required first. For a new lab or incident, use its proposal form so the scope, evidence, cost, and maintenance needs can be reviewed before work begins. The repository is currently maintained by one listed maintainer, so review and response times depend on availability.
+Start an incident contribution with the [incident proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml). The repository has one listed maintainer, who decides whether a proposal fits the project and can be reviewed. An issue or pull request is a proposal, not a commitment to accept or publish it; response times depend on availability.
 
 From a local checkout, use Node.js 22.18 or later:
 
@@ -25,13 +25,13 @@ For changes to scripts, Dockerfiles, Compose files, Kubernetes manifests, or wor
 4. **Don't copy AWS documentation or AWS best-practice guides.** Link to them and add what they don't give: why, evidence, trade-offs, how to check.
 5. **State your scope.** Under `known_limitations` (shown on the page as "Testing scope and limitations"), say where and how you tested, and what you didn't. Write it as scope, not apology, and never fill a gap with a cause you didn't measure or source: investigate, or say plainly that it's unexplained.
 
-## Community submissions
+## Incident proposals
 
-Use the [incident submission form](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml) for reproducible failures with sanitized evidence, a supported root cause, a recovery check, and prevention guidance. Use the [lab proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=lab-submission.yml) before building a new lab so the maintainer can review prerequisites, cost, permissions, validation, cleanup, and maintenance scope.
+Use the [incident submission form](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml) for reproducible failures with sanitized evidence, a supported root cause, a recovery check, and prevention guidance. The maintainer reviews proposals selectively and may decline submissions that lack evidence or fall outside the project's current scope.
 
-An issue is a proposal for review, not an automatic publication. Maintainers may ask for a small pull request after agreeing on scope. Technical review checks correctness against primary references, reproduction evidence, security, clarity, version assumptions, cost disclosure, and cleanup. Do not upload private infrastructure artifacts or credentials; public repository issues are visible to everyone.
+After a proposal is accepted for work, the maintainer may ask for a focused pull request. Technical review checks correctness against primary references, reproduction evidence, security, clarity, and version assumptions. Do not upload private infrastructure artifacts or credentials; public repository issues are visible to everyone.
 
-The repository checks that lab proposals keep required questions about validation and cleanup, cost, security, and evidence; incident proposals keep required environment, symptom, evidence, root-cause, remediation, reproduction, and source questions. Run `npm run check:yaml` and `npm run test:contribution-forms` when changing an issue form.
+Incident proposals must include the environment, symptom, evidence, root cause, remediation, reproduction steps, and sources. Run `npm run check:yaml` and `npm run test:contribution-forms` when changing an issue form.
 
 ## Page metadata
 
@@ -102,12 +102,12 @@ Every AWS lab must meet the [lab safety standard](content/docs/about/lab-safety.
 
 ### Credit
 
-Contributors are credited on the pages they work on and on the [Contributors](content/docs/about/contributors.mdx) page:
+Contributors whose work is accepted are credited on the relevant pages and on the [Contributors](content/docs/about/contributors.mdx) page:
 
 - **Written by** comes from Git history automatically.
 - **Reviewed by** and **Verified by** come from the page's frontmatter. Add your GitHub login when you check a page against its references (`reviewed_by`) or run it in AWS or locally (`verified_by`). Status `reviewed` requires `reviewed_by`, and `aws-verified` and `locally-tested` require `verified_by`. A reviewer must be someone other than the page's authors.
 
-Add yourself to `content/contributors.yaml` to be named in those fields, to link your commits to your GitHub profile (list the author names you commit with in `git_names`; commits from your GitHub noreply address are matched without it), or to record contributions Git can't see, such as reporting an AWS change, in `notes`. To opt out of being named anywhere, add `hidden: true`. Never put an email address in that file; `npm run check` rejects it.
+For accepted work, add a record to `content/contributors.yaml` to be named in those fields, link your commits to your GitHub profile (list the author names you commit with in `git_names`; commits from your GitHub noreply address are matched without it), or record contributions Git can't see, such as reporting an AWS change, in `notes`. To opt out of being named anywhere, add `hidden: true`. Never put an email address in that file; `npm run check` rejects it.
 
 ### Images
 

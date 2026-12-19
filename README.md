@@ -65,9 +65,9 @@ Live site: https://container-atlas.abdulsomad005.workers.dev
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Corrections to technical content are the most valuable contribution of all. New here? Start with an issue labelled [good first issue](https://github.com/Roslaan001/container-atlas/labels/good%20first%20issue), or [propose a page or competency](https://github.com/Roslaan001/container-atlas/issues/new?template=propose-content.yml), [reproducible incident](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml), or [hands-on lab](https://github.com/Roslaan001/container-atlas/issues/new?template=lab-submission.yml) before writing one.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the current contribution scope. The maintainer selectively reviews evidence-backed incident proposals. Report software or content problems through GitHub Issues; other content, lab, or feature work should be discussed with the maintainer before starting.
 
-The repository is currently maintained by one listed maintainer. Contributions are welcome; the project does not claim an established contributor community.
+The repository currently has one listed maintainer. Proposals are reviewed case by case, and response times depend on availability.
 
 ## Licence
 
