@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { sha256, validateSchemaSource } from './schema-freshness-core.mjs';
 
 const inventoryPath = 'content/kubernetes-custom-resource-schemas.json';
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const inventory = JSON.parse(await readFile(inventoryPath, 'utf8'));
 const errors = [];
 const coreGroups = new Set(inventory?.core_api_groups ?? []);
@@ -27,12 +30,23 @@ for (const resource of inventory?.resources ?? []) {
 		errors.push(`${inventoryPath}: ${resourceKey} needs an exclusion_reason for review-only status.`);
 	}
 	if (resource.validation === 'schema') {
-		if (!resource.schema || !resource.source) errors.push(`${inventoryPath}: ${resourceKey} needs schema and source paths.`);
-		else {
+		if (typeof resource.schema !== 'string' || !resource.schema.startsWith('schemas/kubernetes/')) {
+			errors.push(`${inventoryPath}: ${resourceKey} schema must be under schemas/kubernetes/.`);
+		}
+		for (const error of validateSchemaSource(resource.source)) errors.push(`${inventoryPath}: ${resourceKey}: ${error}.`);
+		const schemaPath = typeof resource.schema === 'string' ? resolve(ROOT, resource.schema) : '';
+		const schemaRelativePath = schemaPath ? relative(ROOT, schemaPath) : '';
+		if (schemaPath && (schemaRelativePath.startsWith('..') || isAbsolute(schemaRelativePath))) {
+			errors.push(`${inventoryPath}: ${resourceKey} schema path must remain inside the repository.`);
+		} else if (typeof resource.schema === 'string') {
 			try {
-				JSON.parse(await readFile(resource.schema, 'utf8'));
-			} catch {
-				errors.push(`${inventoryPath}: schema file is missing or invalid JSON for ${resourceKey}: ${resource.schema}.`);
+				const schemaBytes = await readFile(schemaPath);
+				JSON.parse(schemaBytes.toString('utf8'));
+				if (resource.source?.sha256 && sha256(schemaBytes) !== resource.source.sha256) {
+					errors.push(`${inventoryPath}: ${resourceKey} checksum mismatch for ${resource.schema}; update the schema and its recorded source checksum together.`);
+				}
+			} catch (error) {
+				errors.push(`${inventoryPath}: schema file is missing or invalid JSON for ${resourceKey}: ${resource.schema} (${error.message}).`);
 			}
 		}
 	}
