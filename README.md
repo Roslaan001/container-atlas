@@ -3,7 +3,7 @@
 **The open-source field guide to container engineering on AWS.**
 Learn the concepts, practice the work, and investigate the failures.
 
-Container Atlas helps engineers move from container fundamentals to designing, operating and troubleshooting production container workloads on Amazon ECS, Amazon EKS, Lambda container images, AWS Batch and Elastic Beanstalk. It is free, has no accounts, and is built around one cycle:
+Container Atlas is a free, open-source learning and engineering platform for container workloads on Amazon ECS, Amazon EKS, AWS Fargate, Lambda container images, AWS Batch, Elastic Beanstalk, Red Hat OpenShift Service on AWS (ROSA), and Amazon ECR. The public learning site does not require a Container Atlas account; progress is stored in the browser. Optional Codespaces and hosted sandbox activities have their own sign-in and usage requirements. Learning follows one cycle:
 
 > **Understand → Build → Break → Investigate → Resolve → Improve**
 
@@ -14,9 +14,9 @@ The [source repository](https://github.com/Roslaan001/container-atlas) is the pl
 ## What makes it different
 
 - **Competencies, not pages.** The roadmap is a graph of things you can *do*, with role-based views over the same material.
-- **An Incident Library built from real evidence.** Every log line and error in an incident was reproduced, and the page says where.
+- **An Incident Library with traceable evidence.** Each incident states whether its evidence was reproduced locally, reproduced in AWS, or taken from documentation.
 - **Honest trust labels.** Each page shows whether it is a draft, locally tested or AWS verified, and when it was last reviewed.
-- **Safe AWS labs.** Cost, cleanup and recovery are first-class parts of every lab. Container Atlas never asks for access to your AWS account ([why](docs/adr/0002-no-hosted-account-connection.md)).
+- **AWS labs with cost and cleanup guidance.** Standard labs run in an account you control. The public site does not request credentials for your AWS account; a separate, optional sandbox provides isolated AWS sessions for supported labs ([architecture](docs/adr/0002-no-hosted-account-connection.md), [sandbox design](docs/adr/0004-hosted-sandbox.md)).
 
 ## Repository layout
 
@@ -25,6 +25,8 @@ content/                 All learning content (CC BY 4.0)
   competencies/*.yaml    The competency graph that drives the roadmap
   docs/                  Lessons, practices, incidents, labs (Markdown/MDX)
 apps/website/            Astro + Starlight site that renders content/
+apps/sandbox-broker/     Separate Cloudflare Worker for optional hosted sandbox sessions
+sandbox/                 AWS organization templates and sandbox cleanup function
 scripts/                 Content and link checks used by CI
 evidence/                Scripts that reproduce incident evidence, locally and in AWS
 labs/                    CloudFormation, cleanup and verification scripts for AWS labs
@@ -33,7 +35,7 @@ docs/adr/                Architecture decision records
 
 ## Run locally
 
-Requires Node.js 22 or later.
+Requires Node.js 22.18 or later.
 
 ```console
 npm install
@@ -65,7 +67,7 @@ Live site: https://container-atlas.abdulsomad005.workers.dev
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the current contribution scope. The maintainer selectively reviews evidence-backed incident proposals. Report software or content problems through GitHub Issues; ask before starting other content, lab, or feature work.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the current contribution scope. The maintainer selectively reviews evidence-backed incident proposals. Report software or content problems through GitHub Issues; other content, lab, or feature work should be discussed with the maintainer before starting.
 
 The repository currently has one listed maintainer. Proposals are reviewed case by case, and response times depend on availability.
 

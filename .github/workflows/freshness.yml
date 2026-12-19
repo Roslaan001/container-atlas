@@ -35,6 +35,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: npm run check:version-watches
+      - name: Review vendored Kubernetes schema sources
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run check:schema-freshness
 
   external-links:
     runs-on: codebuild-container-atlas-ci-${{ github.run_id }}-${{ github.run_attempt }}
