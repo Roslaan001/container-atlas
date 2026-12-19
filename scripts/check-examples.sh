@@ -65,10 +65,13 @@ fi
 
 mapfile -t manifests < <(rg -l '^apiVersion:' labs evidence -g '*.yaml' -g '*.yml' | sort)
 if ((${#manifests[@]})); then
+	node scripts/check-kubernetes-schemas.mjs
+	custom_schema_location="file://${ROOT}/schemas/kubernetes/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
+	container_custom_schema_location='file:///workspace/schemas/kubernetes/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 	if command -v kubeconform >/dev/null 2>&1; then
-		kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.37.0 "${manifests[@]}"
+		kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.37.0 -schema-location "$custom_schema_location" -schema-location default "${manifests[@]}"
 	else
-		run_in_image ghcr.io/yannh/kubeconform:v0.8.0-alpine -strict -summary -ignore-missing-schemas -kubernetes-version 1.37.0 "${manifests[@]}"
+		run_in_image ghcr.io/yannh/kubeconform:v0.8.0-alpine -strict -summary -ignore-missing-schemas -kubernetes-version 1.37.0 -schema-location "$container_custom_schema_location" -schema-location default "${manifests[@]}"
 	fi
 fi
 

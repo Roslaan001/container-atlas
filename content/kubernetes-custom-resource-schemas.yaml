@@ -1,0 +1,28 @@
+# Custom Kubernetes API groups used by maintained labs and evidence manifests.
+# Unknown non-core API groups fail the inventory check until they are reviewed here.
+core_api_groups:
+  - apps
+  - batch
+  - networking.k8s.io
+  - rbac.authorization.k8s.io
+  - storage.k8s.io
+resources:
+  - api_version: eks.amazonaws.com/v1
+    kind: IngressClassParams
+    schema: schemas/kubernetes/eks.amazonaws.com/ingressclassparams_v1.json
+    source: https://github.com/datreeio/CRDs-catalog/tree/3b743852b824013b4c6f16fbe7668882adb3e9af/eks.amazonaws.com
+    validation: schema
+  - api_version: karpenter.sh/v1
+    kind: NodePool
+    schema: schemas/kubernetes/karpenter.sh/nodepool_v1.json
+    source: https://github.com/datreeio/CRDs-catalog/tree/3b743852b824013b4c6f16fbe7668882adb3e9af/karpenter.sh
+    validation: schema
+  - api_version: policies.kyverno.io/v1
+    kind: ImageValidatingPolicy
+    schema: schemas/kubernetes/policies.kyverno.io/imagevalidatingpolicy_v1.json
+    source: https://github.com/datreeio/CRDs-catalog/tree/3b743852b824013b4c6f16fbe7668882adb3e9af/policies.kyverno.io
+    validation: schema
+  - api_version: route.openshift.io/v1
+    kind: Route
+    validation: review-only
+    exclusion_reason: No compatible OpenShift 4.22 JSON schema is available in the pinned Kubeconform or Datree schema sources. Keep this GVK visible as skipped until a version-matched schema is sourced.
