@@ -13,7 +13,7 @@
     "test:built": "node --test 'test/built/*.test.ts'"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.1",
+    "@astrojs/starlight": "^0.43.3",
     "astro": "^7.3.6",
     "astro-mermaid": "^2.2.1",
     "mermaid": "^12.4.1",
