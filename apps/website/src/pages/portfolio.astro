@@ -29,9 +29,15 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 		<input id="portfolio-github" name="githubProfile" type="url" inputmode="url" placeholder="https://github.com/username" />
 
 		<fieldset>
-			<legend>Choose what to include</legend>
-			<label class="choice"><input type="checkbox" name="includeCompetencies" /> Competency progress recorded in this browser</label>
-			<label class="choice"><input type="checkbox" name="includeAttempts" /> Knowledge-assessment attempt summaries recorded in this browser</label>
+			<legend>Select competency progress</legend>
+			<p>Choose individual entries to include. They are self-reported; no entries are selected for you.</p>
+			<div id="portfolio-competency-selection" class="selection-list"></div>
+		</fieldset>
+
+		<fieldset>
+			<legend>Select knowledge-assessment summaries</legend>
+			<p>Choose individual attempts to include. Answer choices and explanations are never part of the portfolio.</p>
+			<div id="portfolio-attempt-selection" class="selection-list"></div>
 		</fieldset>
 
 		<label for="portfolio-evidence">Public evidence links (one per line: <code>Label | https://example.com/project</code>)</label>
@@ -68,6 +74,11 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 	fieldset { margin-block: 1.25rem; border: 1px solid var(--sl-color-gray-5); border-radius: 0.4rem; padding: 0.9rem; }
 	.choice { display: flex; align-items: flex-start; gap: 0.55rem; margin-block: 0.65rem; }
 	.choice input { margin-block-start: 0.25rem; flex: 0 0 auto; }
+	.selection-list { display: grid; gap: 0.4rem; }
+	.selection-option { padding: 0.55rem; border-radius: 0.35rem; }
+	.selection-option:hover { background: var(--sl-color-gray-6); }
+	.selection-option span { display: grid; gap: 0.15rem; }
+	.selection-option small { color: var(--sl-color-gray-3); overflow-wrap: anywhere; }
 	.consent { margin-block: 1.25rem; }
 	button { font: inherit; padding: 0.55rem 0.9rem; border: 1px solid var(--sl-color-gray-4); border-radius: 0.35rem; cursor: pointer; }
 	button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 3px; }
@@ -79,8 +90,8 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 
 <script>
 	import { getAttempts } from '../assessment-attempts';
-	import { getAll, type State } from '../progress';
-	import { createPortfolioSnapshot, parsePortfolioLinks, portfolioHtml, portfolioMarkdown } from '../portfolio';
+	import { getAll, STATE_LABEL, type State } from '../progress';
+	import { createPortfolioSnapshot, parsePortfolioLinks, portfolioHtml, portfolioMarkdown, selectPortfolioItems } from '../portfolio';
 
 	type Catalog = { competencies: { id: string; title: string }[]; assessments: { id: string; title: string }[] };
 	const catalogNode = document.getElementById('portfolio-catalog');
@@ -91,7 +102,53 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 	const htmlPreview = document.querySelector<HTMLIFrameElement>('#portfolio-html-preview');
 	const status = document.querySelector<HTMLElement>('#portfolio-status');
 	const summary = document.querySelector<HTMLElement>('#portfolio-summary');
+	const competencySelection = document.querySelector<HTMLElement>('#portfolio-competency-selection');
+	const attemptSelection = document.querySelector<HTMLElement>('#portfolio-attempt-selection');
+	const progressById = getAll();
+	const attemptHistory = getAttempts();
+	const titleByAssessment = new Map(catalog.assessments.map((item) => [item.id, item.title]));
 	let prepared: { json: string; markdown: string; html: string } | null = null;
+
+	function addSelection(container: HTMLElement | null, name: string, value: string, title: string, detail: string, id: string) {
+		if (!container) return;
+		const label = document.createElement('label');
+		label.className = 'choice selection-option';
+		const input = document.createElement('input');
+		input.type = 'checkbox';
+		input.name = name;
+		input.value = value;
+		input.id = id;
+		const text = document.createElement('span');
+		const titleNode = document.createElement('strong');
+		titleNode.textContent = title;
+		const detailNode = document.createElement('small');
+		detailNode.textContent = detail;
+		text.append(titleNode, detailNode);
+		label.append(input, text);
+		container.append(label);
+	}
+
+	const savedCompetencies = catalog.competencies.filter((item) => progressById[item.id]);
+	if (savedCompetencies.length) {
+		for (const [index, item] of savedCompetencies.entries()) {
+			const state = progressById[item.id];
+			if (!state) continue;
+			addSelection(competencySelection, 'portfolioCompetency', item.id, item.title, `${item.id} · ${STATE_LABEL[state]}`, `portfolio-competency-${index}`);
+		}
+	} else if (competencySelection) {
+		competencySelection.textContent = 'No competency progress is recorded in this browser.';
+	}
+
+	if (attemptHistory.length) {
+		for (const [index, attempt] of attemptHistory.entries()) {
+			const title = titleByAssessment.get(attempt.assessmentId) ?? attempt.assessmentId;
+			const key = JSON.stringify([attempt.assessmentId, attempt.submittedAt, attempt.version]);
+			const detail = `${attempt.score}% · ${attempt.passed ? 'passed' : 'not passed'} · ${attempt.submittedAt.slice(0, 10)} · version ${attempt.version}`;
+			addSelection(attemptSelection, 'portfolioAttempt', key, title, detail, `portfolio-attempt-${index}`);
+		}
+	} else if (attemptSelection) {
+		attemptSelection.textContent = 'No knowledge-assessment summaries are recorded in this browser.';
+	}
 
 	const download = (filename: string, content: string, type: string) => {
 		const url = URL.createObjectURL(new Blob([content], { type }));
@@ -113,24 +170,19 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 		event.preventDefault();
 		if (!form.reportValidity() || !status || !preview || !previewText || !htmlPreview || !summary) return;
 		const values = new FormData(form);
-		const includeCompetencies = values.has('includeCompetencies');
-		const includeAttempts = values.has('includeAttempts');
+		const selectedCompetencies = new Set(values.getAll('portfolioCompetency').map(String));
+		const selectedAttempts = new Set(values.getAll('portfolioAttempt').map(String));
 		const links = parsePortfolioLinks(String(values.get('evidence') ?? ''));
 		if (links.errors.length) {
 			status.textContent = links.errors.join(' ');
 			return;
 		}
-		const stateById = getAll();
-		const competencyRows = includeCompetencies
-			? catalog.competencies.flatMap((item) => {
-				const state = stateById[item.id];
-				return state ? [{ ...item, state: state as State }] : [];
-			})
-			: [];
-		const titleByAssessment = new Map(catalog.assessments.map((item) => [item.id, item.title]));
-		const attemptRows = includeAttempts
-			? getAttempts().map((attempt) => ({ ...attempt, title: titleByAssessment.get(attempt.assessmentId) ?? attempt.assessmentId }))
-			: [];
+		const competencyRows = selectPortfolioItems(savedCompetencies, selectedCompetencies, (item) => item.id).flatMap((item) => {
+			const state = progressById[item.id];
+			return state && selectedCompetencies.has(item.id) ? [{ ...item, state: state as State }] : [];
+		});
+		const attemptRows = selectPortfolioItems(attemptHistory, selectedAttempts, (attempt) => JSON.stringify([attempt.assessmentId, attempt.submittedAt, attempt.version]))
+			.map((attempt) => ({ ...attempt, title: titleByAssessment.get(attempt.assessmentId) ?? attempt.assessmentId }));
 		try {
 			const snapshot = createPortfolioSnapshot({
 				displayName: String(values.get('displayName') ?? ''),
@@ -143,7 +195,7 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 			prepared = { json: `${JSON.stringify(snapshot, null, 2)}\n`, markdown: portfolioMarkdown(snapshot), html: portfolioHtml(snapshot) };
 			htmlPreview.srcdoc = prepared.html;
 			previewText.textContent = prepared.markdown.slice(0, 24000) + (prepared.markdown.length > 24000 ? '\n… Preview shortened. The downloaded file contains the complete export.' : '');
-			summary.textContent = `${snapshot.competencies.length} competency entries, ${snapshot.knowledgeAssessmentAttempts.length} assessment attempts, and ${snapshot.evidenceLinks.length} evidence links. This data exists in the prepared file only after you download it.`;
+			summary.textContent = `${snapshot.competencies.length} selected competency entries, ${snapshot.knowledgeAssessmentAttempts.length} selected assessment summaries, and ${snapshot.evidenceLinks.length} evidence links. Nothing is uploaded; only the file you choose to download contains this selection.`;
 			preview.hidden = false;
 			status.textContent = 'Portfolio prepared locally. Review the preview before downloading.';
 			preview.scrollIntoView({ block: 'start' });
