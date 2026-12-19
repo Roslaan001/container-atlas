@@ -29,7 +29,7 @@ Examples of unacceptable behavior include:
 
 The project maintainer is responsible for clarifying and enforcing these standards in project spaces, and may take fair corrective action in response to behavior considered inappropriate, threatening, offensive, or harmful.
 
-Community leaders have the right and responsibility to remove, edit, or reject comments, commits, code, wiki edits, issues, and other contributions that are not aligned to this Code of Conduct, and will communicate reasons for moderation decisions when appropriate.
+The project maintainer may remove, edit, or reject comments, commits, code, issues, or other contributions that violate this Code of Conduct, and will communicate reasons for moderation decisions when appropriate.
 
 ## Scope
 
@@ -43,7 +43,7 @@ The maintainer will respect the privacy and security of people who make reports.
 
 ## Enforcement Guidelines
 
-Community leaders will follow these Community Impact Guidelines in determining the consequences for any action they deem in violation of this Code of Conduct:
+The project maintainer will use these Community Impact Guidelines when deciding how to respond to conduct that violates this Code of Conduct:
 
 ### 1. Correction
 
