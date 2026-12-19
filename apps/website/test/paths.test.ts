@@ -19,6 +19,7 @@ for (const doc of publishedDocs) {
 			title: doc.fm.title ?? doc.file,
 			href: doc.url,
 			type: doc.fm.atlas?.type ?? 'unknown',
+				status: doc.fm.atlas?.status,
 			order: doc.fm.sidebar?.order ?? 999,
 		});
 		pagesByCompetency.set(refId, list);
@@ -51,6 +52,26 @@ describe('classifyCompetency logic', () => {
 		assert.equal(res.isLessonBacked, true);
 		assert.equal(res.isPlanned, false);
 		assert.equal(res.primaryPage?.href, '/eks/workloads/');
+	});
+
+	test('draft-only coverage is labelled as draft rather than a finished lesson', () => {
+		const res = classifyCompetency([
+			{ title: 'Draft lesson', href: '/draft/', type: 'lesson', status: 'draft' },
+		]);
+		assert.equal(res.type, 'draft');
+		assert.equal(res.badge, 'Draft content');
+		assert.equal(res.primaryPage?.href, '/draft/');
+		assert.equal(res.isLessonBacked, false);
+	});
+
+	test('a reviewed lesson remains primary when draft pages cover the same competency', () => {
+		const res = classifyCompetency([
+			{ title: 'Draft lesson', href: '/draft/', type: 'lesson', status: 'draft' },
+			{ title: 'Reviewed practice', href: '/practice/', type: 'practice', status: 'reviewed' },
+		]);
+		assert.equal(res.type, 'practice');
+		assert.equal(res.primaryPage?.href, '/practice/');
+		assert.equal(res.allPages.length, 2);
 	});
 
 	test('competency with both a lesson and an incident prefers lesson', () => {
@@ -153,12 +174,13 @@ describe('EKS competencies coverage integrity', () => {
 		}
 	});
 
-	test('eks.deploy.auto-first retains its lab backing alongside lesson coverage', () => {
+	test('eks.deploy.auto-first retains verified lab backing without counting its draft lesson', () => {
 		const pages = pagesByCompetency.get('eks.deploy.auto-first') ?? [];
 		const status = classifyCompetency(pages);
 		assert.equal(status.isLabBacked, true);
-		assert.equal(status.isLessonBacked, true);
+		assert.equal(status.isLessonBacked, false);
 		assert.ok(pages.some((page) => page.href === '/eks/auto-mode-first-deployment/' && page.type === 'lab'));
+		assert.ok(pages.some((page) => page.href === '/eks/first-deployment-and-sizing/' && page.status === 'draft'));
 	});
 
 	test('eks.auto-mode.nodepools is backed by both a dedicated lesson and diagnostic incident', () => {

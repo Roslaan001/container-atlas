@@ -7,12 +7,14 @@ export type CoverageType =
 	| 'reference'
 	| 'decision-guide'
 	| 'case-study'
+	| 'draft'
 	| 'planned';
 
 export interface CompetencyPage {
 	title: string;
 	href: string;
 	type: string;
+	status?: string;
 	order?: number;
 }
 
@@ -52,7 +54,23 @@ export function classifyCompetency(pages: CompetencyPage[] = []): CompetencyStat
 		};
 	}
 
-	const types = new Set(pages.map((p) => p.type));
+	const draftPages = pages.filter((page) => page.status === 'draft');
+	const usablePages = pages.filter((page) => page.status !== 'draft');
+	if (usablePages.length === 0 && draftPages.length > 0) {
+		const orderedDrafts = [...draftPages].sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+		return {
+			type: 'draft',
+			label: 'draft content',
+			badge: 'Draft content',
+			primaryPage: orderedDrafts[0],
+			allPages: orderedDrafts,
+			isLessonBacked: false,
+			isLabBacked: false,
+			isIncidentOnly: false,
+			isPlanned: false,
+		};
+	}
+	const types = new Set(usablePages.map((p) => p.type));
 
 	// Order of preference for selecting the primary instructional page:
 	// lesson -> lab -> practice -> incident -> concept -> decision-guide -> case-study -> reference
@@ -68,7 +86,7 @@ export function classifyCompetency(pages: CompetencyPage[] = []): CompetencyStat
 		'meta',
 	];
 
-	const sortedPages = [...pages].sort((a, b) => {
+	const sortedPages = [...usablePages].sort((a, b) => {
 		const aIdx = TYPE_PREFERENCE.indexOf(a.type);
 		const bIdx = TYPE_PREFERENCE.indexOf(b.type);
 		const typeDiff = (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
@@ -85,7 +103,7 @@ export function classifyCompetency(pages: CompetencyPage[] = []): CompetencyStat
 			label: 'lesson',
 			badge: 'Lesson',
 			primaryPage,
-			allPages: sortedPages,
+			allPages: [...sortedPages, ...draftPages],
 			isLessonBacked: true,
 			isLabBacked: types.has('lab'),
 			isIncidentOnly: false,
@@ -100,7 +118,7 @@ export function classifyCompetency(pages: CompetencyPage[] = []): CompetencyStat
 			label: 'practical lab',
 			badge: 'Lab',
 			primaryPage,
-			allPages: sortedPages,
+			allPages: [...sortedPages, ...draftPages],
 			isLessonBacked: false,
 			isLabBacked: true,
 			isIncidentOnly: false,
@@ -115,7 +133,7 @@ export function classifyCompetency(pages: CompetencyPage[] = []): CompetencyStat
 			label: 'incident-based (partial)',
 			badge: 'Incident-based',
 			primaryPage,
-			allPages: sortedPages,
+			allPages: [...sortedPages, ...draftPages],
 			isLessonBacked: false,
 			isLabBacked: false,
 			isIncidentOnly: true,
@@ -130,7 +148,7 @@ export function classifyCompetency(pages: CompetencyPage[] = []): CompetencyStat
 			label: types.has('incident') ? 'practice & incident' : 'practice',
 			badge: 'Practice',
 			primaryPage,
-			allPages: sortedPages,
+			allPages: [...sortedPages, ...draftPages],
 			isLessonBacked: false,
 			isLabBacked: false,
 			isIncidentOnly: false,
@@ -145,7 +163,7 @@ export function classifyCompetency(pages: CompetencyPage[] = []): CompetencyStat
 			label: 'concept',
 			badge: 'Concept',
 			primaryPage,
-			allPages: sortedPages,
+			allPages: [...sortedPages, ...draftPages],
 			isLessonBacked: false,
 			isLabBacked: false,
 			isIncidentOnly: false,
@@ -158,7 +176,7 @@ export function classifyCompetency(pages: CompetencyPage[] = []): CompetencyStat
 		label: primaryPage.type,
 		badge: primaryPage.type.charAt(0).toUpperCase() + primaryPage.type.slice(1),
 		primaryPage,
-		allPages: sortedPages,
+		allPages: [...sortedPages, ...draftPages],
 		isLessonBacked: false,
 		isLabBacked: false,
 		isIncidentOnly: false,
