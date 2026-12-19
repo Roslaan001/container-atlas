@@ -14,7 +14,7 @@ AWS services change constantly, so every page carries a status that tells you ho
 | Status | Meaning |
 |---|---|
 | **Draft** | Written but not yet reviewed. It may contain mistakes. |
-| **Reviewed** | Checked against the referenced documentation by the person named on the page. Not run. A solo maintainer may review their own page. |
+| **Reviewed** | Checked against the referenced documentation by someone other than the page's authors. Not run. The reviewer is named on the page. |
 | **Locally tested** | Every command and every piece of output was produced on a local machine, with the versions listed on the page. The page names who ran it. |
 | **AWS verified** | Exercised in a real AWS account, in the listed Region, on the listed date. The page names who ran it. |
 | **Needs revalidation** | Was trusted once, but its review date has passed or a relevant AWS change was announced. |
