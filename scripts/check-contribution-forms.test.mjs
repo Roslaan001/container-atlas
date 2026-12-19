@@ -8,24 +8,11 @@ import { validateContributionForm } from './contribution-form-validation.mjs';
 
 const TEMPLATES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../.github/ISSUE_TEMPLATE');
 
-test('all repository lab, incident, and content proposal forms retain required review questions', async () => {
-	for (const fileName of ['lab-submission.yml', 'incident-submission.yml', 'propose-content.yml']) {
+test('the incident proposal form retains its required review questions', async () => {
+	for (const fileName of ['incident-submission.yml']) {
 		const form = parse(await readFile(resolve(TEMPLATES_DIR, fileName), 'utf8'));
 		assert.deepEqual(validateContributionForm(fileName, form), [], fileName);
 	}
-});
-
-test('lab proposals require cost, security, evidence, and validation questions', () => {
-	const body = ['title', 'problem', 'environment', 'outline', 'validation', 'cost', 'security', 'evidence']
-		.map((id) => ({ id, type: 'textarea', validations: { required: true } }));
-	assert.deepEqual(validateContributionForm('lab-submission.yml', { body }), []);
-	const weakened = body.filter((field) => field.id !== 'cost').map((field) =>
-		field.id === 'security' ? { ...field, validations: { required: false } } : field,
-	);
-	assert.deepEqual(validateContributionForm('lab-submission.yml', { body: weakened }), [
-		'missing required question "cost"',
-		'question "security" must be required',
-	]);
 });
 
 test('incident proposals require evidence, root cause, remediation, and reproduction questions', () => {
@@ -34,18 +21,6 @@ test('incident proposals require evidence, root cause, remediation, and reproduc
 	assert.deepEqual(validateContributionForm('incident-submission.yml', { body }), []);
 	const errors = validateContributionForm('incident-submission.yml', { body: body.filter((field) => field.id !== 'evidence') });
 	assert.ok(errors.some((error) => error.includes('evidence')));
-});
-
-test('proposal confirmation checkboxes must each be required', () => {
-	const form = {
-		body: [
-			{ id: 'kind', type: 'dropdown', validations: { required: true } },
-			{ id: 'outcome', type: 'textarea', validations: { required: true } },
-			{ id: 'evidence', type: 'textarea', validations: { required: true } },
-			{ id: 'checks', type: 'checkboxes', attributes: { options: [{ required: true }, { required: false }] } },
-		],
-	};
-	assert.deepEqual(validateContributionForm('propose-content.yml', form), ['question "checks" must require every confirmation checkbox']);
 });
 
 test('unrelated issue forms are not subject to submission-specific requirements', () => {

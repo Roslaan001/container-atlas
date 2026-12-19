@@ -1,10 +1,8 @@
 const REQUIRED_FIELDS = {
-	'lab-submission.yml': ['title', 'problem', 'environment', 'outline', 'validation', 'cost', 'security', 'evidence'],
 	'incident-submission.yml': ['title', 'environment', 'symptoms', 'evidence', 'root_cause', 'remediation', 'reproduction', 'sources'],
-	'propose-content.yml': ['kind', 'outcome', 'evidence', 'checks'],
 };
 
-/** Check the contributor questions that keep lab and incident proposals reviewable and safe. */
+/** Check the required questions that make incident proposals reviewable and safe. */
 export function validateContributionForm(fileName, form) {
 	const requiredIds = REQUIRED_FIELDS[fileName];
 	if (!requiredIds) return [];

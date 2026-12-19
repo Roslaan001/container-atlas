@@ -68,6 +68,8 @@ See [Content status and trust](content/docs/about/content-status.md) for what ea
 
 ## Adding things
 
+The sections below document repository schemas and review standards. New lessons, competencies, practices, labs, and general features are outside the current contribution scope unless the maintainer requests them.
+
 | You want to add | Where | Start from |
 |---|---|---|
 | A competency | `content/competencies/<domain>.yaml` | An existing entry. Write the outcome as something a learner can *do*. |
@@ -98,7 +100,7 @@ An incident teaches investigation, not memorisation. Include: briefing, impact, 
 
 ### AWS labs
 
-Every AWS lab must meet the [lab safety standard](content/docs/about/lab-safety.md), and the build enforces the metadata part of it: a priced cost disclosure, a resource inventory, the permissions needed, and a cleanup verification command. Start from `labs/ecs-express-first-deployment/`, which has a CloudFormation stack, `cleanup.sh`, a read-only `verify-cleanup.sh`, and a `lab-test.sh` that runs the whole lab end to end so it can be re-verified. `labs/beanstalk-cluster-first-environment/` shows the patterns for harder cases: resources that AWS deletes on its own schedule (cleanup waits, and treats a failed AWS call as "still there", never as "gone"), a minimum AWS CLI version check, and `START_AT` to resume a long run after a failure. Open an issue before starting a new lab, because labs are expensive to maintain. CI lints every `labs/*/stack.yaml` and `evidence/*/stack.yaml` with [cfn-lint](https://github.com/aws-cloudformation/cfn-lint); run `pip install cfn-lint && cfn-lint labs/*/stack.yaml evidence/*/stack.yaml` before you push.
+Every existing AWS lab follows the [lab safety standard](content/docs/about/lab-safety.md), and the build checks its metadata: priced cost disclosure, resource inventory, required permissions, and cleanup verification. New labs are outside the current contribution scope unless requested by the maintainer. CI lints every `labs/*/stack.yaml` and `evidence/*/stack.yaml` with [cfn-lint](https://github.com/aws-cloudformation/cfn-lint); run `pip install cfn-lint && cfn-lint labs/*/stack.yaml evidence/*/stack.yaml` before you push.
 
 ### Credit
 
