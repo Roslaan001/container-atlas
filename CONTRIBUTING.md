@@ -4,6 +4,19 @@ Accuracy matters more than volume here: a clear, verified correction to an exist
 
 **Where to start:** issues reporting AWS behavior changes, broken links, reproduction errors, or outdated API parameters are prioritized. Any technical modification should identify the original claim, the vendor documentation or reproduction evidence, affected files, and verification steps.
 
+## First contribution
+
+Small corrections to existing documentation or code can go straight into a pull request; an issue is not required first. For a new lab or incident, use its proposal form so the scope, evidence, cost, and maintenance needs can be reviewed before work begins. The repository is currently maintained by one listed maintainer, so review and response times depend on availability.
+
+From a local checkout, use Node.js 22.18 or later:
+
+```console
+npm ci
+npm run check
+```
+
+For changes to scripts, Dockerfiles, Compose files, Kubernetes manifests, or workflows, also run `npm run check:examples`. The dev container provides the additional tools used by the examples.
+
 ## Ground rules
 
 1. **Never invent technical evidence.** Commands, output, logs, error messages and events must come from something you actually ran. Say where it came from (`environment`, `tested_with`, and `evidence_source` for incidents).
@@ -14,7 +27,7 @@ Accuracy matters more than volume here: a clear, verified correction to an exist
 
 ## Community submissions
 
-Use the [incident submission form](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml) for reproducible failures with sanitized evidence, a supported root cause, a recovery check, and prevention guidance. Use the [lab proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=lab-submission.yml) before building a new lab so maintainers can review prerequisites, cost, permissions, validation, cleanup, and maintenance scope.
+Use the [incident submission form](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml) for reproducible failures with sanitized evidence, a supported root cause, a recovery check, and prevention guidance. Use the [lab proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=lab-submission.yml) before building a new lab so the maintainer can review prerequisites, cost, permissions, validation, cleanup, and maintenance scope.
 
 An issue is a proposal for review, not an automatic publication. Maintainers may ask for a small pull request after agreeing on scope. Technical review checks correctness against primary references, reproduction evidence, security, clarity, version assumptions, cost disclosure, and cleanup. Do not upload private infrastructure artifacts or credentials; public repository issues are visible to everyone.
 

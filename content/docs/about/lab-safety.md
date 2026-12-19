@@ -1,13 +1,13 @@
 ---
 title: Lab safety standard
-description: The rules every Container Atlas lab follows so that learning in your own AWS account never ends in a surprise bill or a mess you can't clean up.
+description: The cost, permissions, resource inventory, and cleanup checks provided for Container Atlas AWS labs.
 atlas:
   type: meta
   status: draft
   last_reviewed: 2026-11-19
 ---
 
-Labs run in **your** AWS account and spend **your** money. These rules exist so that you always know what a lab will create, what it costs, and how to prove it's gone. The site's build rejects any AWS lab that doesn't declare the required parts.
+AWS labs may create billable resources in an account you control. Each lab lists its expected resources, cost estimate, permissions, and cleanup checks to help you plan and confirm cleanup. These controls reduce the chance of unexpected costs; they cannot guarantee that AWS charges will match an estimate or that cleanup will succeed on the first attempt. The site build rejects AWS labs that omit required safety metadata.
 
 ## Before you start any AWS lab
 

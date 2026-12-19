@@ -1,6 +1,6 @@
 # Security Policy
 
-Container Atlas takes the security of our platform, educational infrastructure, and user community seriously. This policy outlines how to report vulnerabilities and what you can expect in return.
+This policy covers security reports for Container Atlas and its educational infrastructure. The repository currently has one listed maintainer; response times depend on availability and are not guaranteed.
 
 ## Supported Components
 
@@ -19,15 +19,15 @@ Security updates and fixes are applied to the active `main` branch.
 
 Instead, please report security issues through one of the following private channels:
 
-1. **GitHub Private Vulnerability Reporting (Preferred):**  
-   Submit a report via [GitHub Security Advisories](https://github.com/Roslaan001/container-atlas/security/advisories/new). This allows collaborative triage in a private workspace.
+1. **GitHub Private Vulnerability Reporting:**
+   If private vulnerability reporting is enabled for this repository, submit a report through [GitHub Security Advisories](https://github.com/Roslaan001/container-atlas/security/advisories/new).
 
-2. **Direct Security Contact:**  
-   If you cannot use GitHub Advisories, contact the maintainers with vulnerability details via GitHub private channels.
+2. **GitHub Support:**
+   If private vulnerability reporting is unavailable, use [GitHub's security and abuse reporting options](https://support.github.com/contact) rather than posting details publicly.
 
 ### Information to Include in Your Report
 
-To help us triage and resolve the issue quickly, please provide:
+Include the following details when available:
 
 - A clear description of the vulnerability and its potential impact.
 - The affected component, file, or CloudFormation template.
@@ -36,11 +36,7 @@ To help us triage and resolve the issue quickly, please provide:
 
 ## Response Timelines
 
-When you report a vulnerability:
-
-- **Initial Response:** Within 48 hours, confirming receipt of your report.
-- **Assessment & Triage:** Within 5 business days, confirming whether the vulnerability is validated and its assigned severity.
-- **Fix & Disclosure:** We will work to release a fix promptly, coordinating public disclosure with the reporter once remediations are deployed.
+Reports are reviewed as soon as the maintainer is available. For validated issues, remediation and disclosure timing will be coordinated with the reporter where practical.
 
 ## Scope & Safe Harbor
 
