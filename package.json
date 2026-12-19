@@ -13,14 +13,17 @@
     "check:content": "node scripts/check-content.mjs",
     "check:yaml": "node scripts/check-yaml.mjs",
     "check:kubernetes-schemas": "node scripts/check-kubernetes-schemas.mjs",
+    "check:schema-freshness": "node scripts/check-schema-freshness.mjs",
+    "check:schema-freshness:offline": "node scripts/check-schema-freshness.mjs --validate-only",
     "check:version-watches": "node scripts/check-version-watches.mjs",
     "check:version-watches:offline": "node scripts/check-version-watches.mjs --validate-only",
     "check:examples": "bash scripts/check-examples.sh",
     "check:links": "node scripts/check-links.mjs",
-    "check": "npm run check:content && npm run check:yaml && npm run check:kubernetes-schemas && npm run test:contribution-forms && npm run check:version-watches:offline && npm run test:version-watches && npm test -w @container-atlas/website && npm run build && npm run check:links && npm run test:built -w @container-atlas/website",
+    "check": "npm run check:content && npm run check:yaml && npm run check:kubernetes-schemas && npm run check:schema-freshness:offline && npm run test:schema-freshness && npm run test:contribution-forms && npm run check:version-watches:offline && npm run test:version-watches && npm test -w @container-atlas/website && npm run build && npm run check:links && npm run test:built -w @container-atlas/website",
     "test:built": "npm run test:built -w @container-atlas/website",
     "test:contribution-forms": "node scripts/check-contribution-forms.test.mjs",
     "test:version-watches": "node scripts/check-version-watches.test.mjs",
+    "test:schema-freshness": "node --test scripts/schema-freshness-core.test.mjs",
     "test": "npm test --workspaces --if-present"
   },
   "devDependencies": {
