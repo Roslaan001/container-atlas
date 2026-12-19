@@ -35,12 +35,12 @@ const LEVEL_LABEL: Record<string, string> = { beginner: 'Beginner', intermediate
 const TYPE_ORDER = ['lesson', 'lab', 'concept', 'practice', 'incident', 'decision-guide', 'case-study', 'reference', 'meta'];
 
 // The best page for each competency: a lesson or lab first, then anything else that covers it.
-const pagesFor = new Map<string, { title: string; href: string; type: string }[]>();
+const pagesFor = new Map<string, { title: string; href: string; type: string; status?: string; order?: number }[]>();
 for (const d of docs) {
 	for (const ref of d.data.atlas?.competencies ?? []) {
 		const refId = typeof ref === 'string' ? ref : ref.id;
 		const list = pagesFor.get(refId) ?? [];
-		list.push({ title: d.data.title, href: `/${d.id}/`, type: d.data.atlas!.type, order: d.data.sidebar?.order ?? 999 });
+		list.push({ title: d.data.title, href: `/${d.id}/`, type: d.data.atlas!.type, status: d.data.atlas!.status, order: d.data.sidebar?.order ?? 999 });
 		pagesFor.set(refId, list);
 	}
 }

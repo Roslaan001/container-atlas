@@ -102,6 +102,33 @@ describe('roadmap', () => {
 	test('every competency has a progress selector', () => {
 		for (const c of comps) assert.ok(html.includes(`data-competency="${c.id}"`), `${c.id} has no progress selector`);
 	});
+	test('draft-only coverage is identified as draft content', () => {
+		const draftRefs = new Set(all.filter(published).filter((p) => p.fm.atlas?.status === 'draft').flatMap((p) => p.fm.atlas?.competencies ?? []));
+		const draftOnly = [...draftRefs].filter((id) => {
+			const pages = live.filter((p) => (p.fm.atlas?.competencies ?? []).includes(id));
+			return pages.length > 0 && pages.every((p) => p.fm.atlas?.status === 'draft');
+		});
+		assert.ok(draftOnly.length > 0, 'fixture should include draft-only competency coverage');
+		for (const id of draftOnly) {
+			const block = blocks.get(id)!;
+			assert.ok(block.includes('Draft content'), `${id} is covered only by draft pages but is not labelled draft`);
+		}
+	});
+});
+
+describe('Forge evidence tabs', () => {
+	test('built Forge controls expose tab-panel relationships and keyboard navigation', () => {
+		const html = built('/forge/');
+		const scriptPath = html.match(/<script type="module" src="([^"]*astro_type_script[^"]*)"/)?.[1];
+		assert.ok(scriptPath, 'Forge client script is linked from the page');
+		const script = readFileSync(join(DIST, scriptPath!.replace(/^\//, '')), 'utf8');
+		assert.match(script, /aria-controls="evidence-panel"/);
+		assert.match(script, /role="tabpanel"/);
+		assert.match(script, /ArrowRight/);
+		assert.match(script, /ArrowLeft/);
+		assert.match(script, /\.key===`Home`/);
+		assert.match(script, /\.key===`End`/);
+	});
 });
 
 describe('learning paths', () => {

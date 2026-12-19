@@ -39,11 +39,11 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 // Which pages teach or exercise each competency.
-const coverage = new Map<string, { title: string; href: string; type: string }[]>();
+const coverage = new Map<string, { title: string; href: string; type: string; status?: string }[]>();
 for (const doc of docs) {
 	for (const ref of doc.data.atlas?.competencies ?? []) {
 		const list = coverage.get(ref.id) ?? [];
-		list.push({ title: doc.data.title, href: `/${doc.id}/`, type: doc.data.atlas!.type });
+		list.push({ title: doc.data.title, href: `/${doc.id}/`, type: doc.data.atlas!.type, status: doc.data.atlas!.status });
 		coverage.set(ref.id, list);
 	}
 }
@@ -56,6 +56,7 @@ const otherLinked = total - lessonBacked - planned;
 const coverageLabel = (id: string) => {
 	const status = coverageOf(id);
 	if (status.isPlanned) return 'Planned';
+	if (status.type === 'draft') return 'Draft content';
 	if (status.isLessonBacked && status.isLabBacked) return 'Lesson + lab';
 	if (status.isLessonBacked) return 'Lesson';
 	if (status.isLabBacked) return 'Lab only';
