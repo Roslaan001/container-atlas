@@ -200,6 +200,8 @@ const atlasMeta = z
 		lab: labMeta.optional(),
 		/** Structured assessment contract; public content is not a secure examination. */
 		assessment: assessmentMeta.optional(),
+		/** Optional self-assessment rubric attached to a lesson; it does not produce a scored attempt. */
+		practice_rubric: assessmentMeta.optional(),
 	})
 	.superRefine((m, ctx) => {
 		if (m.type === 'lab' && !m.lab) {
