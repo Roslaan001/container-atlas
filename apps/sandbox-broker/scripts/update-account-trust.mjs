@@ -22,9 +22,9 @@ const iam = new IAMClient({
 });
 
 const additions = [
-	`arn:aws:iam::${managementAccountId}:role/atlas-sandbox-broker-lambda`,
+	`arn:aws:iam::${managementAccountId}:role/atlas-sandbox-broker-lambda-eu-west-2`,
 ];
-for (const roleName of ['AtlasLearner', 'AtlasBroker']) {
+for (const roleName of ['AtlasLearner-eu-west-2', 'AtlasBroker-eu-west-2']) {
 	let current;
 	try {
 		current = await iam.send(new GetRoleCommand({ RoleName: roleName }));

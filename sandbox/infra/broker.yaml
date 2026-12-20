@@ -12,6 +12,9 @@ Parameters:
     AllowedPattern: '^ou-[a-z0-9]{4,32}-[a-z0-9]{8,32}$'
   SandboxRegion:
     Type: String
+    Default: eu-west-2
+  ManagementRegion:
+    Type: String
     Default: eu-west-1
   ManagementAccountId:
     Type: String
@@ -91,7 +94,7 @@ Resources:
   BrokerRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: atlas-sandbox-broker-lambda
+      RoleName: atlas-sandbox-broker-lambda-eu-west-2
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -113,13 +116,13 @@ Resources:
                   - !Sub '${BrokerLeases.Arn}/index/*'
               - Effect: Allow
                 Action: sts:AssumeRole
-                Resource: ['arn:aws:iam::*:role/AtlasLearner', 'arn:aws:iam::*:role/AtlasBroker']
+                Resource: ['arn:aws:iam::*:role/AtlasLearner-eu-west-2', 'arn:aws:iam::*:role/AtlasBroker-eu-west-2']
                 Condition:
                   StringEquals: { 'aws:ResourceOrgID': !Ref OrganizationId }
                   ForAnyValue:StringLike: { 'aws:ResourceOrgPaths': !Sub '${OrganizationId}/*/${SandboxOuId}/*' }
               - Effect: Allow
                 Action: lambda:InvokeFunction
-                Resource: !Sub 'arn:aws:lambda:${AWS::Region}:${ManagementAccountId}:function:${CleanupFunctionName}'
+                Resource: !Sub 'arn:aws:lambda:${ManagementRegion}:${ManagementAccountId}:function:${CleanupFunctionName}'
               - Effect: Allow
                 Action: budgets:ViewBudget
                 Resource: !Sub 'arn:aws:budgets::${ManagementAccountId}:budget/atlas-sandbox'
@@ -138,6 +141,7 @@ Resources:
       Environment:
         Variables:
           SANDBOX_REGION: !Ref SandboxRegion
+          MANAGEMENT_REGION: !Ref ManagementRegion
           MANAGEMENT_ACCOUNT_ID: !Ref ManagementAccountId
           CLEANUP_FUNCTION: !Ref CleanupFunctionName
           BUDGET_NAME: atlas-sandbox

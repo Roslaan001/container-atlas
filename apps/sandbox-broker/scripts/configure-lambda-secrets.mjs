@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const region = process.env.SANDBOX_REGION ?? 'eu-west-1';
+const region = process.env.SANDBOX_REGION ?? 'eu-west-2';
 const names = ['GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'SESSION_SECRET'];
 for (const name of names) {
 	if (!process.env[name]) throw new Error(`Set ${name} in the current shell before configuring the Lambda.`);

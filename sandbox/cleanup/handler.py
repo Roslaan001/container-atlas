@@ -25,7 +25,8 @@ from datetime import datetime, timezone
 import boto3
 from botocore.exceptions import ClientError
 
-REGION = os.environ.get("SANDBOX_REGION", "eu-west-1")
+REGION = os.environ.get("SANDBOX_REGION", "eu-west-2")
+DDB_REGION = os.environ.get("DDB_REGION", REGION)
 
 # Watchdog limits. Generous for every lab, useless for mining.
 MAX_TASK_CPU = 1024  # CPU units (1 vCPU)
@@ -39,13 +40,13 @@ ENDPOINT_TAG = "AtlasManaged"
 ENDPOINT_SERVICES = ("ecr.api", "ecr.dkr", "logs", "ssmmessages")
 
 PUBLIC_ALB_GROUP = "atlas-alb-public"
-LEARNER_ROLE = "AtlasLearner"
+LEARNER_ROLE = "AtlasLearner-eu-west-2"
 REVOKE_POLICY = "AtlasRevokeOlderSessions"
 
 
 def session_for(account_id):
     creds = boto3.client("sts").assume_role(
-        RoleArn=f"arn:aws:iam::{account_id}:role/AtlasCleanup",
+        RoleArn=f"arn:aws:iam::{account_id}:role/AtlasCleanup-eu-west-2",
         RoleSessionName="atlas-cleanup",
         DurationSeconds=3600,
     )["Credentials"]
@@ -425,7 +426,7 @@ def report(account_id, lease_id, status, detail):
 
 def report_to_dynamodb(prefix, account_id, lease_id, status, detail):
     """Mirror cleanup state into the AWS broker tables during the cutover window."""
-    ddb = boto3.resource("dynamodb")
+    ddb = boto3.resource("dynamodb", region_name=DDB_REGION)
     accounts = ddb.Table(f"{prefix}-accounts")
     leases = ddb.Table(f"{prefix}-leases")
     lease_key = {"pk": f"LEASE#{lease_id}", "sk": "META"}

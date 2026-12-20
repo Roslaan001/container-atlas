@@ -12,7 +12,7 @@ export interface Lease {
 	client_ip?: string | null; account_status?: string; account_note?: string | null;
 }
 
-const region = process.env.SANDBOX_REGION ?? 'eu-west-1';
+const region = process.env.SANDBOX_REGION ?? 'eu-west-2';
 const prefix = process.env.DDB_TABLE_PREFIX ?? 'atlas-sandbox';
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({ region }), { marshallOptions: { removeUndefinedValues: true } });
 const accountsTable = `${prefix}-accounts`;

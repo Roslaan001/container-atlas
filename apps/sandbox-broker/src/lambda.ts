@@ -10,7 +10,8 @@ const SESSION_COOKIE = 'atlas_session';
 const STATE_COOKIE = 'atlas_oauth';
 
 const env = process.env;
-const region = env.SANDBOX_REGION ?? 'eu-west-1';
+const region = env.SANDBOX_REGION ?? 'eu-west-2';
+const managementRegion = env.MANAGEMENT_REGION ?? 'eu-west-1';
 const redirect = (to: string, headers: Record<string, string> = {}) => new Response(null, { status: 303, headers: { location: to, ...headers } });
 const clientIp = (req: Request) => (req.headers.get('x-forwarded-for') ?? '').split(',').map((ip) => ip.trim()).filter(Boolean).at(-1) ?? '';
 
@@ -26,8 +27,8 @@ async function currentUser(req: Request): Promise<User | null> {
 	return verify<User>(readCookie(req.headers.get('cookie'), SESSION_COOKIE), config('SESSION_SECRET'));
 }
 
-function learnerRole(accountId: string) { return `arn:aws:iam::${accountId}:role/AtlasLearner`; }
-function brokerRole(accountId: string) { return `arn:aws:iam::${accountId}:role/AtlasBroker`; }
+function learnerRole(accountId: string) { return `arn:aws:iam::${accountId}:role/AtlasLearner-eu-west-2`; }
+function brokerRole(accountId: string) { return `arn:aws:iam::${accountId}:role/AtlasBroker-eu-west-2`; }
 const learnerCredentials = (lease: Lease, now = Date.now()) => assumeRole(undefined, region, { roleArn: learnerRole(lease.account_id), sessionName: roleSessionName(lease.github_login), seconds: credentialSeconds(now, lease.expires_at), sourceIdentity: `github-${lease.github_id}` });
 
 async function allowIp(lease: Lease, ip: string) {
@@ -42,7 +43,7 @@ async function allowIp(lease: Lease, ip: string) {
 
 async function endLease(lease: Lease, reason: string, now = Date.now()) {
 	await finishLease(lease, reason, now);
-	await invokeCleanup(undefined, region, config('CLEANUP_FUNCTION'), { mode: 'clean', account_id: lease.account_id, lease_id: lease.id });
+	await invokeCleanup(undefined, managementRegion, config('CLEANUP_FUNCTION'), { mode: 'clean', account_id: lease.account_id, lease_id: lease.id });
 }
 
 async function home(req: Request, notice = '') {
@@ -59,14 +60,14 @@ ${msg}${RULES}<p><a class="btn" href="/login">Sign in with GitHub</a></p>
 <form method="post" action="/start"><button type="submit">Start a 60-minute session</button></form>
 <p class="muted">Then follow a lab: <a href="${esc(siteUrl)}/sandbox/">the sandbox labs on Container Atlas</a>.</p>`, siteUrl);
 	return page('Your session', `<h1>Your sandbox session</h1>
-<p>Account <code>${esc(lease.account_id)}</code> in Europe (Ireland), eu-west-1. Signed in as <strong>${esc(user.login)}</strong>.</p>${msg}
+<p>Account <code>${esc(lease.account_id)}</code> in Europe (London), eu-west-2. Signed in as <strong>${esc(user.login)}</strong>.</p>${msg}
 ${lease.account_note === 'preparing' ? `<div class="box warn"><strong>Preparing your private lab network…</strong><p>This usually takes a few minutes. Your 60-minute session starts when setup completes.</p><p><a href="/">Check status</a></p></div><script>setTimeout(() => location.reload(), 8000)</script>` : ''}
 ${lease.account_note === 'preparing' ? '' : `${countdown(lease.expires_at)}
 <h2>Open the console</h2><div class="actions"><a class="btn" href="/console?to=cloudshell" target="_blank" rel="noopener">CloudShell</a><a class="btn secondary" href="/console?to=ecs" target="_blank" rel="noopener">ECS console</a><a class="btn secondary" href="/console?to=lambda" target="_blank" rel="noopener">Lambda console</a></div>
 <p class="muted">Each link signs you in again, so open it from here if the console asks you to sign in.</p>
 <h2>Use the AWS CLI on your own machine</h2><p><a href="/credentials">Show temporary credentials</a> for Session Manager port forwarding and other commands from your laptop. They stop working when the session ends.</p>
 <h2>Public load balancer access</h2><p>A load balancer that uses the <code>atlas-alb-public</code> security group answers only <strong>${esc(lease.client_ip ?? 'no address yet')}</strong>.</p><form method="post" action="/refresh-ip"><button type="submit" class="secondary">Use my current address (${esc(clientIp(req))})</button></form>
-<h2>What's in the account</h2><ul><li>VPC <code>atlas-sandbox</code> with subnets <code>atlas-sandbox-a</code> and <code>atlas-sandbox-b</code>.</li><li>Security groups: <code>atlas-tasks</code>, <code>atlas-alb-internal</code>, <code>atlas-alb-public</code>, and <code>atlas-cloudshell</code>.</li><li>Roles to pass: <code>atlas-ecs-task-execution</code>, <code>atlas-ecs-task</code> (allows ECS Exec), <code>atlas-lambda</code>.</li></ul>
+<h2>What's in the account</h2><ul><li>VPC <code>atlas-sandbox</code> with subnets <code>atlas-sandbox-a</code> and <code>atlas-sandbox-b</code>.</li><li>Security groups: <code>atlas-tasks</code>, <code>atlas-alb-internal</code>, <code>atlas-alb-public</code>, and <code>atlas-cloudshell</code>.</li><li>Roles to pass: <code>atlas-ecs-task-execution-eu-west-2</code>, <code>atlas-ecs-task-eu-west-2</code> (allows ECS Exec), <code>atlas-lambda-eu-west-2</code>.</li></ul>
 <h2>Finished early?</h2><form method="post" action="/end"><button type="submit" class="secondary">End the session and delete everything</button></form>`}`, siteUrl);
 }
 
@@ -116,7 +117,7 @@ async function route(req: Request) {
 			try {
 				await learnerCredentials(lease, now);
 				await allowIp(lease, clientIp(req));
-				await invokeCleanup(undefined, region, config('CLEANUP_FUNCTION'), { mode: 'provision', account_id: lease.account_id, lease_id: lease.id });
+				await invokeCleanup(undefined, managementRegion, config('CLEANUP_FUNCTION'), { mode: 'provision', account_id: lease.account_id, lease_id: lease.id });
 			} catch (error) {
 				console.error('start failed', lease.account_id, (error as Error).message);
 				await endLease(lease, 'error').catch(() => {});

@@ -26,7 +26,7 @@ The sandbox is new. Limits may change, and it runs on a fixed monthly budget: if
 | [Lab: a private web service on ECS, reached three ways](/sandbox/ecs-private-service/) | A Fargate service behind an internal load balancer, reached from CloudShell inside the VPC, through ECS Exec and port forwarding, and through a load balancer only you can reach | About 40 minutes |
 | [Lab: a Lambda function from a container image](/sandbox/lambda-container/) | A function built from your own image, invoked directly and through a function URL that requires AWS sign-in | About 25 minutes |
 
-Before running any commands that create resources, follow the credential check at the start of the lab and confirm that the AWS CLI is using the sandbox's `AtlasLearner` role. Do not continue if it reports a different role or account.
+Before running any commands that create resources, follow the credential check at the start of the lab and confirm that the AWS CLI is using the sandbox's `AtlasLearner-eu-west-2` role. Do not continue if it reports a different role or account.
 
 ## The rules
 

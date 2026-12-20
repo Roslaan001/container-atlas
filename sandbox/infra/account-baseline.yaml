@@ -8,6 +8,10 @@ Parameters:
   ManagementAccountId:
     Type: String
     AllowedPattern: '^\d{12}$'
+  RoleSuffix:
+    Type: String
+    Default: ''
+    AllowedPattern: '^(|-eu-west-2)$'
 
 Mappings:
   Net:
@@ -16,6 +20,7 @@ Mappings:
     SubnetB: { Cidr: 10.42.16.0/20 }
   AwsManagedPrefixLists:
     eu-west-1: { S3: pl-6da54004 }
+    eu-west-2: { S3: pl-7ca54015 }
 
 Resources:
   Vpc:
@@ -128,7 +133,7 @@ Resources:
   LearnerRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: AtlasLearner
+      RoleName: !Sub 'AtlasLearner${RoleSuffix}'
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -137,7 +142,7 @@ Resources:
             Principal:
               AWS:
                 - !Sub 'arn:aws:iam::${ManagementAccountId}:user/atlas-sandbox-broker'
-                - !Sub 'arn:aws:iam::${ManagementAccountId}:role/atlas-sandbox-broker-lambda'
+                - !Sub 'arn:aws:iam::${ManagementAccountId}:role/atlas-sandbox-broker-lambda-eu-west-2'
             Action: ['sts:AssumeRole', 'sts:TagSession', 'sts:SetSourceIdentity']
       Policies:
         - PolicyName: lab
@@ -216,7 +221,7 @@ Resources:
   BrokerRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: AtlasBroker
+      RoleName: !Sub 'AtlasBroker${RoleSuffix}'
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -225,7 +230,7 @@ Resources:
             Principal:
               AWS:
                 - !Sub 'arn:aws:iam::${ManagementAccountId}:user/atlas-sandbox-broker'
-                - !Sub 'arn:aws:iam::${ManagementAccountId}:role/atlas-sandbox-broker-lambda'
+                - !Sub 'arn:aws:iam::${ManagementAccountId}:role/atlas-sandbox-broker-lambda-eu-west-2'
             Action: sts:AssumeRole
       Policies:
         - PolicyName: learner-ip
@@ -242,7 +247,7 @@ Resources:
   CleanupRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: AtlasCleanup
+      RoleName: !Sub 'AtlasCleanup${RoleSuffix}'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -282,7 +287,7 @@ Resources:
   TaskExecutionRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: atlas-ecs-task-execution
+      RoleName: !Sub 'atlas-ecs-task-execution${RoleSuffix}'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -295,7 +300,7 @@ Resources:
   TaskRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: atlas-ecs-task
+      RoleName: !Sub 'atlas-ecs-task${RoleSuffix}'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -318,7 +323,7 @@ Resources:
   FunctionRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: atlas-lambda
+      RoleName: !Sub 'atlas-lambda${RoleSuffix}'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:

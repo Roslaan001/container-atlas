@@ -3,7 +3,7 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { BatchWriteCommand, DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 
 const database = process.env.D1_DATABASE_NAME ?? 'atlas-sandbox';
-const region = process.env.SANDBOX_REGION ?? 'eu-west-1';
+const region = process.env.SANDBOX_REGION ?? 'eu-west-2';
 const prefix = process.env.DDB_TABLE_PREFIX ?? 'atlas-sandbox';
 
 function exportRows(sql) {

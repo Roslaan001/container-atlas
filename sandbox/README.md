@@ -11,15 +11,13 @@
 
 ## Broker migration status
 
-The AWS broker stack is deployed in `eu-west-1`. Run `./sandbox/deploy.sh broker-infra` to update its code and cleanup mirroring after changes. The current API endpoint is `https://5weyms36g2.execute-api.eu-west-1.amazonaws.com`. It is not ready to serve learners yet: the Lambda OAuth/session secrets have not been configured, D1 history has not been imported, and the current Sandbox OU account does not have the `AtlasLearner` or `AtlasBroker` baseline roles. The organization policy currently blocks the baseline StackSet's CloudFormation `DescribeStacks` call in `eu-west-1`; resolve that before opening sandbox accounts or cutting over.
+The AWS broker and sandbox baseline are deployed in `eu-west-2`. The API endpoint is `https://s57ba0y18k.execute-api.eu-west-2.amazonaws.com`, and account `459510994582` has a successful baseline StackSet instance with the `-eu-west-2` IAM roles. The organization region policy exempts only the Sandbox OU; its own SCP allows sandbox workloads in `eu-west-2` only, while other member accounts retain their existing region access. The cleanup controller remains in the management account in `eu-west-1` and calls the broker's DynamoDB tables in `eu-west-2`. OAuth and session secrets are configured on the EUW2 broker. D1 history was not imported because it has no important data and the Cloudflare account API was unavailable during migration. The Cloudflare Worker is still active; learner traffic has not been cut over.
 
-After the account baseline is available and has been verified, use this order:
+To finish learner cutover, use this order:
 
-1. Set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and a random `SESSION_SECRET` of at least 32 characters in the local shell. The values are read directly from the shell and are not printed by the deployment script.
-2. Run `./sandbox/deploy.sh broker-pause`, then wait for every session to end and every account cleanup to finish.
-3. Run `./sandbox/deploy.sh broker-import` to copy D1 account and lease history. The importer refuses to proceed while any lease is active or any account is leased or cleaning.
-4. Change the GitHub OAuth app callback URL to `https://5weyms36g2.execute-api.eu-west-1.amazonaws.com/callback`, then run `./sandbox/deploy.sh broker-secrets`.
-5. Update the broker link in the sandbox site/docs, exercise login, lease start/end, cleanup, expiry, quotas and learner credentials, then direct learners to the AWS endpoint. Keep the Worker paused for rollback until the AWS broker is verified.
+1. Pause the Cloudflare Worker with `./sandbox/deploy.sh broker-pause`, then wait for every session to end and every account cleanup to finish. Existing D1 history will not be imported.
+2. Change the GitHub OAuth app callback URL to `https://s57ba0y18k.execute-api.eu-west-2.amazonaws.com/callback`. OAuth and session secrets are already configured on the AWS broker.
+3. Update the broker link in the sandbox site/docs, exercise login, lease start/end, cleanup, expiry, quotas and learner credentials, then direct learners to the AWS endpoint. Keep the Worker paused for rollback until the AWS broker is verified.
 
 To resume the legacy Worker during rollback, run `./sandbox/deploy.sh broker-resume` and restore the GitHub OAuth callback. AWS secrets are not fetched from Cloudflare; enter the OAuth values when `broker-secrets` prompts.
 
@@ -73,7 +71,7 @@ The owner needs a budget notification email, a unique email address for each new
    openssl rand -hex 32 | npx wrangler secret put SESSION_SECRET
    npx wrangler deploy
    ```
-7. **Check the quotas** in one sandbox account (Service Quotas, eu-west-1): *Fargate On-Demand vCPU resource count* and Lambda *Concurrent executions*. New accounts start low, which is what we want. Note the values in `docs/adr/0004-hosted-sandbox.md`.
+7. **Check the quotas** in one sandbox account (Service Quotas, eu-west-2): *Fargate On-Demand vCPU resource count* and Lambda *Concurrent executions*. New accounts start low, which is what we want. Note the values in `docs/adr/0004-hosted-sandbox.md`.
 8. **Run the end-to-end test** below before linking the sandbox from the site.
 9. **Go live.** Remove `draft: true` from the pages in `content/docs/sandbox/`, set each lab's status and `environment: aws` to what the end-to-end run showed, add `{ label: 'Hosted sandbox (beta)', collapsed: true, items: section('sandbox') }` to the *Library* group in `apps/website/astro.config.mjs`, and link it from the homepage.
 
