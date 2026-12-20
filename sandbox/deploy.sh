@@ -139,7 +139,13 @@ broker_import() {
 broker_secrets() {
 	guard
 	echo "== Updating GitHub OAuth and session secrets on the AWS broker"
+	read -r -p "GitHub OAuth client ID: " GITHUB_CLIENT_ID
+	read -r -s -p "GitHub OAuth client secret: " GITHUB_CLIENT_SECRET
+	printf '\n'
+	SESSION_SECRET="$(openssl rand -hex 32)"
+	export GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET SESSION_SECRET
 	( cd "$HERE/.." && SANDBOX_REGION="$REGION" npm run configure:lambda-secrets --workspace=@container-atlas/sandbox-broker )
+	unset GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET SESSION_SECRET
 }
 
 broker_pause() {

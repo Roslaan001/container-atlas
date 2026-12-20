@@ -21,7 +21,7 @@ After the account baseline is available and has been verified, use this order:
 4. Change the GitHub OAuth app callback URL to `https://5weyms36g2.execute-api.eu-west-1.amazonaws.com/callback`, then run `./sandbox/deploy.sh broker-secrets`.
 5. Update the broker link in the sandbox site/docs, exercise login, lease start/end, cleanup, expiry, quotas and learner credentials, then direct learners to the AWS endpoint. Keep the Worker paused for rollback until the AWS broker is verified.
 
-To resume the legacy Worker during rollback, run `./sandbox/deploy.sh broker-resume` and restore the GitHub OAuth callback. AWS secrets are not fetched from Cloudflare; configure them locally as environment variables before running `broker-secrets`.
+To resume the legacy Worker during rollback, run `./sandbox/deploy.sh broker-resume` and restore the GitHub OAuth callback. AWS secrets are not fetched from Cloudflare; enter the OAuth values when `broker-secrets` prompts.
 
 ## Beta settings
 
