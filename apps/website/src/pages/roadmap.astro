@@ -112,7 +112,7 @@ const groups = DOMAINS.map((domain) => ({
 		<summary>Track your progress <span class="progress-total" aria-live="polite"></span></summary>
 		<p>
 			Mark each competency as you go. Opening a page doesn't count: a competency is about what you can <em>do</em>,
-			so you decide where you are against its outcome. These states are your self-reported progress; none is an independent assessment or verified credential. Progress stays in this browser. Export a backup to carry it to
+			so you decide where you are against its outcome. These states are your self-reported progress; none is an independent assessment or verified credential. Progress is kept in this browser unless you choose to sync it to your Container Atlas account. Export a backup to carry it to
 			another device or browser; importing merges it and keeps the more advanced state when both have the same competency.
 		</p>
 		<dl>
@@ -126,8 +126,22 @@ const groups = DOMAINS.map((domain) => ({
 		<div class="progress-tools">
 			<button type="button" class="progress-export">Export progress</button>
 			<label class="progress-import">Import progress<input class="progress-file" type="file" accept="application/json,.json" /></label>
-			<button type="button" class="progress-reset">Clear my progress</button>
+			<button type="button" class="progress-reset">Clear browser progress</button>
 		</div>
+		<section class="account-sync" aria-labelledby="account-sync-title">
+			<h2 id="account-sync-title">Sync across devices</h2>
+			<p>Sign in with GitHub to sync competency progress. Container Atlas requests no scopes or private repository access and uses GitHub only to look up your public account identity. It stores your GitHub account ID and competency states.</p>
+			<a class="sync-sign-in" href="/api/auth/login">Sign in with GitHub</a>
+			<div class="sync-controls" hidden>
+				<p class="sync-account"></p>
+				<div class="progress-tools">
+					<button type="button" class="sync-now">Sync now</button>
+					<button type="button" class="sync-delete">Delete synced progress</button>
+					<button type="button" class="sync-sign-out">Sign out</button>
+				</div>
+			</div>
+			<p class="sync-message" role="status" aria-live="polite"></p>
+		</section>
 		<p class="progress-message" role="status" aria-live="polite"><span class="progress-msg"></span></p>
 	</details>
 
@@ -197,7 +211,7 @@ const groups = DOMAINS.map((domain) => ({
 </StarlightPage>
 
 <script>
-	import { clear, exportProgress, getAll, importProgress, set, watch, STATE_LABEL, type State } from '../progress';
+	import { clear, exportProgress, getAll, importProgress, mergeProgressMaps, replaceProgress, set, watch, STATE_LABEL, type State } from '../progress';
 
 	// Progress: one selector per competency, saved in this browser.
 	const selects = document.querySelectorAll<HTMLSelectElement>('select[data-competency]');
@@ -213,6 +227,133 @@ const groups = DOMAINS.map((domain) => ({
 		const started = Object.keys(all).length;
 		if (total) total.textContent = started ? `(${done} of ${selects.length} self-reported as demonstrated, ${started} started)` : '';
 	});
+
+	// Account sync is opt-in. The browser remains the working copy, and the server stores only
+	// competency states. A revision check prevents one device silently replacing another's update.
+	const syncSignIn = document.querySelector<HTMLAnchorElement>('.sync-sign-in');
+	const syncControls = document.querySelector<HTMLElement>('.sync-controls');
+	const syncAccount = document.querySelector<HTMLElement>('.sync-account');
+	const syncMessage = document.querySelector<HTMLElement>('.sync-message');
+	const syncNow = document.querySelector<HTMLButtonElement>('.sync-now');
+	const syncDelete = document.querySelector<HTMLButtonElement>('.sync-delete');
+	const syncSignOut = document.querySelector<HTMLButtonElement>('.sync-sign-out');
+	const validIds = new Set(Array.from(selects, (select) => select.dataset.competency!));
+	const SYNC_KEY = 'atlas.progress.sync.enabled';
+	let syncing = false;
+	let accountReady = false;
+	let syncAgain = false;
+	let replacingLocal = false;
+	let debounce: number | undefined;
+
+	function setSyncMessage(text: string) {
+		if (syncMessage) syncMessage.textContent = text;
+	}
+	function syncEnabled() {
+		try { return localStorage.getItem(SYNC_KEY) === '1'; } catch { return false; }
+	}
+	function setSyncEnabled(enabled: boolean) {
+		try {
+			if (enabled) localStorage.setItem(SYNC_KEY, '1');
+			else localStorage.removeItem(SYNC_KEY);
+			return true;
+		} catch { return false; }
+	}
+	async function api<T>(path: string, init?: RequestInit): Promise<T> {
+		const response = await fetch(path, { cache: 'no-store', credentials: 'same-origin', ...init });
+		const body = await response.json().catch(() => ({}));
+		if (!response.ok) throw new Error(body.error ?? `Account request failed (${response.status}).`);
+		return body as T;
+	}
+	function equalProgress(a: Record<string, State>, b: Record<string, State>) {
+		const keys = Object.keys(a);
+		return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
+	}
+	async function syncProgress(automatic = false) {
+		if (syncing) return;
+		syncing = true;
+		syncAgain = false;
+		if (syncNow) syncNow.disabled = true;
+		try {
+			const account = await api<{ progress: Record<string, State>; revision: number }>('/api/progress');
+			const local = getAll();
+			const merged = mergeProgressMaps(local, account.progress, validIds);
+			if (!equalProgress(merged, account.progress)) {
+				await api<{ revision: number }>('/api/progress', {
+					method: 'PUT', headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ expectedRevision: account.revision, progress: merged }),
+				});
+			}
+			const latest = mergeProgressMaps(getAll(), merged, validIds);
+			if (!equalProgress(latest, merged)) syncAgain = true;
+			replacingLocal = true;
+			const locallySaved = replaceProgress(latest, validIds);
+			replacingLocal = false;
+			if (!locallySaved) throw new Error('This browser could not save the synced progress locally.');
+			const preferenceSaved = setSyncEnabled(true);
+			setSyncMessage(preferenceSaved
+				? (automatic ? 'Progress synced across devices.' : 'Progress synced. Future changes will sync automatically.')
+				: 'Progress synced. This browser cannot save the auto-sync preference, so select Sync now after future changes.');
+		} catch (error) {
+			if (error instanceof Error && /changed on another device/i.test(error.message)) {
+				setSyncEnabled(false);
+				setSyncMessage('Progress changed on another device. Select Sync now to merge the latest changes.');
+			} else setSyncMessage(error instanceof Error ? error.message : 'Progress could not be synced.');
+		} finally {
+			syncing = false;
+			replacingLocal = false;
+			if (syncNow) syncNow.disabled = false;
+			if (syncAgain) window.setTimeout(() => void syncProgress(true), 0);
+		}
+	}
+	async function loadAccount() {
+		try {
+			const status = await api<{ available: boolean }>('/api/auth/status');
+			if (!status.available) {
+				if (syncSignIn) syncSignIn.hidden = true;
+				setSyncMessage('Account sync is not configured on this deployment yet. Browser progress and export backups remain available.');
+				return;
+			}
+			const session = await api<{ authenticated: boolean; login?: string }>('/api/auth/session');
+			if (!session.authenticated) return;
+			accountReady = true;
+			if (syncSignIn) syncSignIn.hidden = true;
+			if (syncControls) syncControls.hidden = false;
+			if (syncAccount) syncAccount.textContent = `Signed in as @${session.login}.`;
+			const optedIn = syncEnabled();
+			if (optedIn) await syncProgress(true);
+			else if (new URL(location.href).searchParams.has('account')) setSyncMessage('Signed in. Select Sync now to combine this browser’s progress with your account.');
+		} catch (error) {
+			setSyncMessage(error instanceof Error ? error.message : 'Account status could not be loaded.');
+		}
+	}
+	syncNow?.addEventListener('click', () => void syncProgress());
+	syncDelete?.addEventListener('click', async () => {
+		if (!confirm('Delete the progress stored with your Container Atlas account? Progress in this browser will remain.')) return;
+		try {
+			await api('/api/progress', { method: 'DELETE' });
+			setSyncEnabled(false);
+			setSyncMessage('Synced account progress deleted. Browser progress remains on this device.');
+		} catch (error) { setSyncMessage(error instanceof Error ? error.message : 'Synced progress could not be deleted.'); }
+	});
+	syncSignOut?.addEventListener('click', async () => {
+		try {
+			await api('/api/auth/logout', { method: 'POST' });
+			setSyncEnabled(false);
+			if (syncControls) syncControls.hidden = true;
+			if (syncSignIn) syncSignIn.hidden = false;
+			setSyncMessage('Signed out. Browser progress remains on this device.');
+		} catch (error) { setSyncMessage(error instanceof Error ? error.message : 'Could not sign out.'); }
+	});
+	watch(() => {
+		if (syncing) {
+			if (!replacingLocal) syncAgain = true;
+			return;
+		}
+		if (!accountReady || !syncEnabled()) return;
+		window.clearTimeout(debounce);
+		debounce = window.setTimeout(() => void syncProgress(true), 500);
+	});
+	void loadAccount();
 	selects.forEach((s) =>
 		s.addEventListener('change', () => {
 			if (!set(s.dataset.competency!, s.value as State) && msg) msg.textContent = 'This browser won’t save progress (storage is blocked).';
@@ -242,8 +383,8 @@ const groups = DOMAINS.map((domain) => ({
 		progressFile.value = '';
 	});
 	document.querySelector('.progress-reset')?.addEventListener('click', () => {
-		if (!confirm('Clear your progress on every competency? This can’t be undone.')) return;
-		if (msg) msg.textContent = clear() ? 'Progress cleared.' : 'This browser won’t save progress (storage is blocked).';
+		if (!confirm('Clear progress saved in this browser? Account progress remains and can return the next time you sync.')) return;
+		if (msg) msg.textContent = clear() ? 'Browser progress cleared.' : 'This browser won’t save progress (storage is blocked).';
 	});
 
 	const buttons = document.querySelectorAll<HTMLButtonElement>('.roles button');
@@ -343,6 +484,25 @@ const groups = DOMAINS.map((domain) => ({
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.5rem;
+	}
+	.account-sync {
+		border-top: 1px solid var(--sl-color-gray-5);
+		margin-top: 1rem;
+		padding-top: 0.5rem;
+	}
+	.account-sync h2 {
+		font-size: var(--sl-text-lg);
+		margin-block: 0.5rem;
+	}
+	.account-sync [hidden] {
+		display: none;
+	}
+	.sync-sign-in {
+		display: inline-block;
+		font-weight: 600;
+	}
+	.sync-message {
+		margin-block: 0.5rem 0;
 	}
 	.progress-tools button,
 	.progress-import {

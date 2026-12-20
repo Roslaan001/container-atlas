@@ -2,7 +2,7 @@
 // storage that throws, and the cross-tab "storage" event. Browser storage is never assumed to work.
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import { STATES, STATE_LABEL, STATE_MEANING, clear, get, getAll, set, watch, type State } from '../src/progress.ts';
+import { STATES, STATE_LABEL, STATE_MEANING, clear, get, getAll, mergeProgressMaps, replaceProgress, set, watch, type State } from '../src/progress.ts';
 
 const KEY = 'atlas.progress.v1';
 
@@ -89,6 +89,19 @@ describe('persistence', () => {
 		store.setItem(KEY, saved);
 		useStorage(store);
 		assert.deepEqual(getAll(), { a: 'learning', b: 'demonstrated' });
+	});
+	test('account snapshots replace only recognized competency states', () => {
+		set('old', 'demonstrated');
+		assert.equal(replaceProgress({ known: 'learning', unknown: 'practised', invalid: 'mastered' }, new Set(['known', 'invalid'])), true);
+		assert.deepEqual(getAll(), { known: 'learning' });
+		assert.deepEqual(events, ['atlas-progress', 'atlas-progress']);
+	});
+	test('account merge keeps the more advanced report for each recognized competency', () => {
+		assert.deepEqual(mergeProgressMaps(
+			{ first: 'practised', second: 'learning', unknown: 'demonstrated' },
+			{ first: 'learning', second: 'demonstrated', third: 'learning' },
+			new Set(['first', 'second', 'third']),
+		), { first: 'practised', second: 'demonstrated', third: 'learning' });
 	});
 	test('clearing removes everything', () => {
 		set('a', 'practised');
