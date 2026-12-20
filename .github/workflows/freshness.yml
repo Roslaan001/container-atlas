@@ -44,7 +44,7 @@ jobs:
     runs-on: codebuild-container-atlas-ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: lycheeverse/lychee-action@f613c4a64e50d792e0b31ec34bbcbba12263c6a6 # v2.3.0
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           # Red Hat blocks the hosted checker with 403s; the sandbox endpoint is deployment-specific.
           args: --no-progress --max-concurrency 4 --exclude 'repost\.aws' --exclude 'docs\.openshift\.com/container-platform/4\.16/' --exclude 'docs\.redhat\.com/en/documentation/red_hat_openshift_service_on_aws/4/epub/' --exclude 'container-atlas-sandbox\.abdulsomad005\.workers\.dev' 'content/**/*.md' 'content/**/*.mdx'
