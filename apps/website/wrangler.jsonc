@@ -8,5 +8,12 @@
 		"binding": "ASSETS",
 		"run_worker_first": ["/api/*"],
 		"not_found_handling": "404-page"
-	}
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "container-atlas-progress",
+			"database_id": "16b5d65a-a8f7-44e3-adb1-7e2e54146a0f"
+		}
+	]
 }

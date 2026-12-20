@@ -1,6 +1,6 @@
 # GitHub account progress sync
 
-**Status:** Accepted; implementation is feature gated until the production Worker has its D1 binding and OAuth secrets.
+**Status:** Accepted; the D1 database and schema are provisioned. Worker activation still needs the GitHub OAuth app and Worker secrets.
 
 ## Context
 
@@ -24,19 +24,10 @@ The Worker currently holds the no-scope GitHub access token only in memory while
 ## Deployment setup
 
 1. Create a GitHub OAuth App with callback `https://container-atlas.abdulsomad005.workers.dev/api/auth/callback`. Request no scopes.
-2. Create D1 database `container-atlas-progress`, then add its returned ID to `apps/website/wrangler.jsonc`:
-
-   ```jsonc
-   "d1_databases": [{
-     "binding": "DB",
-     "database_name": "container-atlas-progress",
-     "database_id": "<database-id>"
-   }]
-   ```
-
+2. The dedicated D1 database `container-atlas-progress` is provisioned in the Worker’s Cloudflare account and bound as `DB` in `apps/website/wrangler.jsonc`.
 3. From `apps/website`, apply `wrangler d1 migrations apply container-atlas-progress --remote`.
 4. Set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and `SESSION_SECRET` as Worker secrets with `wrangler secret put`. Generate the session secret out of band with at least 32 random characters. Never put these values in source control or browser storage.
-5. Deploy with the existing `npm run deploy -w @container-atlas/website` workflow. Until steps 1–4 are complete, account sync remains unavailable by design.
+5. Deploy with the existing `npm run deploy -w @container-atlas/website` workflow. Until the OAuth app and secrets are configured, account sync remains unavailable by design.
 
 ## Costs and operational limits
 
