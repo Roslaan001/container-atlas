@@ -141,21 +141,23 @@ by another actor, stop and do not overwrite it.
 
 ## Push a disposable image and verify its digest
 
-Build the small local fixture in `labs/ecr-managed-signing/` with Finch or
-Podman. The image source is deliberately minimal; this activity tests signing
-identity, not image security or application behavior.
+Build and push the small local fixture in `labs/ecr-managed-signing/` with one
+container engine. Keep the same engine for build, login, tag and push so its
+local image store is used throughout. The image source is deliberately minimal;
+this activity tests signing identity, not image security or application
+behavior.
 
 ```bash
-finch build -t atlas-ecr-signing:local labs/ecr-managed-signing
-# If the Finch BuildKit socket is not accessible, Podman can build the same fixture:
-# podman build -t atlas-ecr-signing:local labs/ecr-managed-signing
+CONTAINER_ENGINE=finch
+# If using Podman instead, set this to podman before continuing.
+"$CONTAINER_ENGINE" build -t atlas-ecr-signing:local labs/ecr-managed-signing
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 REGISTRY="$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
 IMAGE="$REGISTRY/$REPOSITORY:exercise-1"
 aws ecr get-login-password --region "$AWS_REGION" | \
-  finch login --username AWS --password-stdin "$REGISTRY"
-finch tag atlas-ecr-signing:local "$IMAGE"
-finch push "$IMAGE"
+  "$CONTAINER_ENGINE" login --username AWS --password-stdin "$REGISTRY"
+"$CONTAINER_ENGINE" tag atlas-ecr-signing:local "$IMAGE"
+"$CONTAINER_ENGINE" push "$IMAGE"
 aws ecr describe-images --repository-name "$REPOSITORY" --region "$AWS_REGION" \
   --image-ids imageTag=exercise-1 \
   --query 'imageDetails[0].[imageDigest,imagePushedAt]' --output table
@@ -202,9 +204,7 @@ do not remove the configuration manually; ask the account owner to review the
 changed account-level state. Remove the local image and temporary JSON file:
 
 ```bash
-finch rmi atlas-ecr-signing:local
-# or, if Podman was used:
-# podman rmi atlas-ecr-signing:local
+"$CONTAINER_ENGINE" rmi atlas-ecr-signing:local
 rm -f /tmp/atlas-ecr-signing-config.json
 ```
 

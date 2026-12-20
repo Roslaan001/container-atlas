@@ -47,32 +47,54 @@ matches_expected_config() {
 	jq -e --argjson expected "$EXPECTED" '.signingConfiguration == $expected' >/dev/null
 }
 
-CURRENT="$(read_current_config)" || die "could not read current ECR signing configuration"
-printf '%s\n' "$CURRENT" | matches_expected_config || \
-	die "current signing configuration differs from this lab's one-rule configuration; no changes made"
-
-# Re-read immediately before deletion. This protects changes that happened
-# during earlier identity and resource checks. The ECR API has no conditional
-# delete, so another writer must not be changing this account/Region concurrently.
-CURRENT="$(read_current_config)" || die "could not re-read current ECR signing configuration"
-printf '%s\n' "$CURRENT" | matches_expected_config || \
-	die "signing configuration changed during cleanup; no changes made"
-
-printf 'Removing the verified lab-only ECR signing configuration in %s (%s).\n' "$AWS_REGION" "$ACCOUNT_ID"
-aws ecr delete-signing-configuration --region "$AWS_REGION" >/dev/null
-
-# Verify the registry-level configuration is gone before touching exercise
-# resources. If another actor created a new configuration, preserve everything.
 CONFIG_ERROR="$(mktemp)"
 trap 'rm -f "$CONFIG_ERROR"' EXIT
+
+# Accept an already-absent configuration so a retry can finish cleanup after
+# an earlier run deleted the rule but failed while deleting the repository or
+# canceling the profile. Any remaining configuration must still be exactly the
+# lab's one-rule configuration before it can be removed.
+CONFIG_PRESENT=0
 if CURRENT="$(read_current_config 2>"$CONFIG_ERROR")"; then
-	jq -e '.signingConfiguration.rules | length == 0' <<<"$CURRENT" >/dev/null || \
-		die "a signing configuration still exists after deletion; repository and profile preserved"
+	if printf '%s\n' "$CURRENT" | matches_expected_config; then
+		CONFIG_PRESENT=1
+	elif ! jq -e '(.signingConfiguration.rules // []) | length == 0' <<<"$CURRENT" >/dev/null; then
+		die "current signing configuration differs from this lab's one-rule configuration; no changes made"
+	fi
 elif ! grep -q 'SigningConfigurationNotFoundException' "$CONFIG_ERROR"; then
-	die "could not confirm registry signing configuration removal; repository and profile preserved"
+	die "could not read current ECR signing configuration; no changes made"
 fi
 
-aws ecr delete-repository --repository-name "$REPOSITORY" --force --region "$AWS_REGION"
+if [[ "$CONFIG_PRESENT" == 1 ]]; then
+	# Re-read immediately before deletion. ECR has no conditional delete/ETag, so
+	# no other writer may change this account/Region during cleanup.
+	CURRENT="$(read_current_config)" || die "could not re-read current ECR signing configuration"
+	printf '%s\n' "$CURRENT" | matches_expected_config || \
+		die "signing configuration changed during cleanup; no changes made"
+
+	printf 'Removing the verified lab-only ECR signing configuration in %s (%s).\n' "$AWS_REGION" "$ACCOUNT_ID"
+	aws ecr delete-signing-configuration --region "$AWS_REGION" >/dev/null
+
+	# Verify removal before touching exercise resources. If another actor created
+	# a new configuration, preserve the repository and profile.
+	if CURRENT="$(read_current_config 2>"$CONFIG_ERROR")"; then
+		jq -e '(.signingConfiguration.rules // []) | length == 0' <<<"$CURRENT" >/dev/null || \
+			die "a signing configuration still exists after deletion; repository and profile preserved"
+	elif ! grep -q 'SigningConfigurationNotFoundException' "$CONFIG_ERROR"; then
+		die "could not confirm registry signing configuration removal; repository and profile preserved"
+	fi
+else
+	printf 'Signing configuration is already absent; continuing exercise resource cleanup.\n'
+fi
+
+if aws ecr describe-repositories --repository-names "$REPOSITORY" \
+	--region "$AWS_REGION" >/dev/null 2>"$CONFIG_ERROR"; then
+	aws ecr delete-repository --repository-name "$REPOSITORY" --force --region "$AWS_REGION"
+elif grep -q 'RepositoryNotFoundException' "$CONFIG_ERROR"; then
+	printf 'Exercise repository is already absent; continuing profile cleanup.\n'
+else
+	die "could not inspect the exercise repository; signing profile preserved"
+fi
 
 PROFILE_STATUS="$(aws signer get-signing-profile --profile-name "$PROFILE_NAME" \
 	--region "$AWS_REGION" --query status --output text 2>/dev/null || true)"
