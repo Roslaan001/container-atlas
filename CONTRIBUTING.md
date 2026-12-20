@@ -2,11 +2,11 @@
 
 Accuracy matters more than volume here: a clear, verified correction to an existing page or behavior is worth more than a speculative page.
 
-**Current scope:** the maintainer selectively reviews evidence-backed proposals for container engineering incidents and safe, reproducible hands-on labs. Reports of broken links, technical errors, or other problems are also welcome. New lessons, competencies, and general feature proposals are not currently being solicited; ask before starting work outside the current scope.
+**Current scope:** the maintainer selectively reviews evidence-backed proposals for container engineering incidents and safe, reproducible hands-on labs. Focused proposals are also welcome for documentation, learning paths and curriculum, competency mapping, Forge scenarios, tests and quality automation, bug fixes, and infrastructure or CI automation. Reports of broken links and technical errors are welcome. Submit a proposal before starting substantial work; acceptance is not guaranteed.
 
 ## First contribution
 
-Start an incident contribution with the [incident proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml), or a lab with the [lab proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=lab-submission.yml). The repository has one listed maintainer, who decides whether a proposal fits the project and can be reviewed. An issue or pull request is a proposal, not a commitment to accept or publish it; response times depend on availability.
+Start an incident contribution with the [incident proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml), a lab with the [lab proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=lab-submission.yml), or another focused change with the [general contribution proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=contribution-proposal.yml). Use the existing bug report and page problem forms for straightforward defects and corrections. The repository has one listed maintainer, who decides whether a proposal fits the project and can be reviewed. An issue or pull request is a proposal, not a commitment to accept or publish it; response times depend on availability.
 
 From a local checkout, use Node.js 22.18 or later:
 
@@ -31,7 +31,16 @@ Use the [incident submission form](https://github.com/Roslaan001/container-atlas
 
 After a proposal is accepted for work, the maintainer may ask for a focused pull request. Technical review checks correctness against primary references, reproduction evidence, security, clarity, and version assumptions. Do not upload private infrastructure artifacts or credentials; public repository issues are visible to everyone.
 
-Incident proposals must include the environment, symptom, evidence, root cause, remediation, reproduction steps, and sources. Run `npm run check:yaml` and `npm run test:contribution-forms` when changing an issue form.
+Incident proposals must include the environment, symptom, evidence, root cause, remediation, reproduction steps, and sources. General proposals must name the affected area, learner or engineering problem, narrow scope, observable acceptance criteria, evidence and sources, security/privacy/cost implications, and a validation plan. Map work to existing competency IDs where possible; explain why a new outcome is needed rather than creating duplicate competencies.
+
+### Contribution review flow
+
+1. **Triage the proposal.** Check project fit, duplication, scope, evidence, and whether the work can be reviewed safely. Reply with a clear outcome: accept for a focused PR, request specific missing information, or decline with a short reason. An accepted proposal authorizes work on the proposed scope only; AWS provisioning still needs explicit authorization.
+2. **Open a focused PR.** Link the proposal, state what changed and how it was validated, and complete the contributor checklist. Keep one coherent contribution per PR so reviewers can trace evidence and tests.
+3. **Review the change.** Record findings in PR review comments. Check technical correctness and primary references, evidence and reproducibility, security/privacy and permissions, learner clarity and accessibility, version assumptions, duplication and competency mapping, tests, and cost/cleanup where relevant. For labs, use every item in the [lab safety standard](content/docs/about/lab-safety.md).
+4. **Set trust status after evidence review.** CI success is not technical verification. Keep content `draft` until an independent technical review; use `locally-tested` or `aws-verified` only after the stated environment was actually run and recorded. Reviewers add their own login only when they performed that review. If no independent reviewer is available, leave the content in draft.
+
+Run `npm run check:yaml` and `npm run test:contribution-forms` when changing an issue form.
 
 ## Lab proposals
 
@@ -74,7 +83,7 @@ See [Content status and trust](content/docs/about/content-status.md) for what ea
 
 ## Adding things
 
-The sections below document repository schemas and review standards. New lessons, competencies, practices, and general features are outside the current contribution scope unless the maintainer requests them. Lab proposals use the form and review requirements above.
+The sections below document repository schemas and review standards. Lessons, competencies, practices, and general features may be proposed through the general contribution form; wait for maintainer agreement before starting substantial work. Lab proposals use the dedicated form and review requirements above.
 
 | You want to add | Where | Start from |
 |---|---|---|

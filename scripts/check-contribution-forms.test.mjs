@@ -15,6 +15,24 @@ test('incident and lab proposal forms retain their required review questions', a
 	}
 });
 
+test('general contribution proposals cover the supported contribution pathways and review inputs', async () => {
+	const form = parse(await readFile(resolve(TEMPLATES_DIR, 'contribution-proposal.yml'), 'utf8'));
+	assert.deepEqual(validateContributionForm('contribution-proposal.yml', form), []);
+	const contributionType = form.body.find((field) => field.id === 'contribution_type');
+	assert.deepEqual(contributionType.attributes.options, [
+		'Documentation or reference correction',
+		'Learning path or curriculum',
+		'Competency map',
+		'Container Atlas Forge scenario',
+		'Tests or quality automation',
+		'Bug fix',
+		'Infrastructure or CI automation',
+		'Other focused improvement',
+	]);
+	const withoutSecurity = { ...form, body: form.body.filter((field) => field.id !== 'security_cost') };
+	assert.ok(validateContributionForm('contribution-proposal.yml', withoutSecurity).some((error) => error.includes('security_cost')));
+});
+
 test('incident proposals require evidence, root cause, remediation, and reproduction questions', () => {
 	const body = ['title', 'environment', 'symptoms', 'evidence', 'root_cause', 'remediation', 'reproduction', 'sources']
 		.map((id) => ({ id, type: 'textarea', validations: { required: true } }));
