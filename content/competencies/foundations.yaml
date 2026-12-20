@@ -84,6 +84,13 @@
   level: beginner
   roles: [developer, devops, sre, platform, finops]
   requires: [foundations.container.explain]
+  related_lessons: [foundations/what-is-a-container, ecs/task-memory]
+  related_paths: [beginner, developer, devops, sre, platform, finops]
+  related_labs: [ecs/task-sizing-lab, eks/kubernetes-competency-practice]
+  assessment_criteria:
+    - Set a container memory limit and verify the effective cgroup limit or platform-reported value.
+    - Distinguish a memory-limit termination from an application exit using runtime state, events, and logs.
+    - Explain how the request and limit affect scheduling, runtime enforcement, and cost in the selected platform.
 
 - id: foundations.exit-codes.interpret
   title: Interpret container exit codes
@@ -162,6 +169,13 @@
   level: intermediate
   roles: [developer, devops, sre, platform, finops]
   requires: [foundations.resources.memory-limits]
+  related_lessons: [foundations/cpu-limits]
+  related_paths: [developer, devops, sre, platform, finops]
+  related_labs: [docker/container-performance]
+  assessment_criteria:
+    - Record the configured CPU quota and the applicable cgroup quota and period.
+    - Compare workload latency or throughput with throttling counters and explain the relationship without treating correlation as proof by itself.
+    - Name one alternative cause of slow execution and one observation that would help distinguish it from throttling.
 
 - id: foundations.performance.load-testing
   title: Measure workload performance under bounded load

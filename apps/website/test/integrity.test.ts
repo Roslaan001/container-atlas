@@ -62,6 +62,38 @@ describe('competencies', () => {
 		assert.equal(practice?.fm.atlas?.environment, 'local');
 		assert.match(practice?.body ?? '', /does not change a competency to independently demonstrated/i);
 	});
+	test('resource and scaling competencies map to practical content and observable criteria', () => {
+		const activityById: Record<string, string[]> = {
+			'foundations.resources.memory-limits': ['/practices/eks-requests-limits/'],
+			'foundations.resources.cpu-throttling': ['/practices/container-performance-load-test/', '/practices/eks-requests-limits/'],
+			'foundations.performance.load-testing': ['/practices/container-performance-load-test/'],
+			'ecs.resources.task-memory': ['/ecs/task-memory/', '/fargate/task-sizing-lab/'],
+			'ecs.autoscaling.target-tracking': ['/practices/ecs-service-autoscaling/'],
+			'ecs.capacity.ec2-providers': ['/ecs/ec2-capacity-provider-lab/'],
+			'ecs.capacity.placement-strategies': ['/ecs/ec2-capacity-provider-lab/'],
+			'eks.resources.requests-limits': ['/practices/eks-requests-limits/'],
+			'eks.autoscaling.pods': ['/practices/eks-hpa-autoscaling/'],
+			'finops.rightsizing.defaults': ['/ecs/task-memory/'],
+		};
+		const pageList = pages();
+		for (const [id, urls] of Object.entries(activityById)) {
+			const competency = comps.find((candidate) => candidate.id === id);
+			assert.ok(competency, `${id} exists`);
+			assert.ok(competency.related_lessons?.length, `${id} has a lesson mapping`);
+			assert.ok(competency.assessment_criteria?.length, `${id} has observable assessment criteria`);
+			for (const url of urls) {
+				const activity = pageList.find((page) => page.url === url);
+				assert.ok(activity, `${id} points to existing activity ${url}`);
+				assert.ok(activity.fm.atlas?.competencies.includes(id), `${url} maps back to ${id}`);
+			}
+		}
+		const ecsPractice = pageList.find((page) => page.url === '/practices/ecs-service-autoscaling/');
+		const eksPractice = pageList.find((page) => page.url === '/practices/eks-hpa-autoscaling/');
+		assert.equal(ecsPractice?.fm.atlas?.status, 'draft', 'untested AWS activity stays a draft');
+		assert.equal(eksPractice?.fm.atlas?.status, 'draft', 'untested AWS activity stays a draft');
+		assert.equal(ecsPractice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
+		assert.equal(eksPractice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
+	});
 	test('every lesson is connected to at least one competency', () => {
 		for (const p of pages().filter((p) => p.fm.atlas?.type === 'lesson')) {
 			assert.ok((p.fm.atlas.competencies ?? []).length > 0, `${p.file} is not connected to the competency graph`);

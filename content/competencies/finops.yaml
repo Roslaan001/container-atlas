@@ -31,6 +31,13 @@
   level: intermediate
   roles: [developer, devops, sre, finops]
   requires: [ecs.resources.task-memory]
+  related_lessons: [ecs/task-memory, eks/first-deployment-and-sizing]
+  related_paths: [devops, sre, platform, finops]
+  related_labs: []
+  assessment_criteria:
+    - Compare configured task or Pod requests and limits with measured use over a stated observation window.
+    - Propose a size change with headroom and explain its impact on scheduling, reliability, and cost.
+    - Identify what additional representative load or longer observation is needed before adopting the change in production.
 
 - id: finops.quotas.plan
   title: Plan around service quotas
