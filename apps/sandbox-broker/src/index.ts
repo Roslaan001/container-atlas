@@ -30,6 +30,8 @@ export interface Env {
 	/** Comma-separated GitHub logins for a closed beta. Empty or unset: open to everyone eligible. */
 	BETA_TESTERS?: string;
 	SITE_URL: string;
+	/** When true, stop learner traffic but keep the cleanup callback available during D1 export. */
+	MIGRATING?: string;
 }
 
 interface User { id: number; login: string }
@@ -344,6 +346,9 @@ async function sweep(env: Env): Promise<void> {
 export default {
 	async fetch(req: Request, env: Env): Promise<Response> {
 		try {
+			if (env.MIGRATING === 'true' && new URL(req.url).pathname !== '/internal/cleanup-result') {
+				return new Response('Sandbox maintenance is in progress. Please try again shortly.', { status: 503, headers: { 'retry-after': '60', 'cache-control': 'no-store' } });
+			}
 			return await route(req, env);
 		} catch (e) {
 			console.error((e as Error).stack ?? e);

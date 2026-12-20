@@ -134,7 +134,10 @@ Resources:
         Version: '2012-10-17'
         Statement:
           - Effect: Allow
-            Principal: { AWS: !Sub 'arn:aws:iam::${ManagementAccountId}:user/atlas-sandbox-broker' }
+            Principal:
+              AWS:
+                - !Sub 'arn:aws:iam::${ManagementAccountId}:user/atlas-sandbox-broker'
+                - !Sub 'arn:aws:iam::${ManagementAccountId}:role/atlas-sandbox-broker-lambda'
             Action: ['sts:AssumeRole', 'sts:TagSession', 'sts:SetSourceIdentity']
       Policies:
         - PolicyName: lab
@@ -219,7 +222,10 @@ Resources:
         Version: '2012-10-17'
         Statement:
           - Effect: Allow
-            Principal: { AWS: !Sub 'arn:aws:iam::${ManagementAccountId}:user/atlas-sandbox-broker' }
+            Principal:
+              AWS:
+                - !Sub 'arn:aws:iam::${ManagementAccountId}:user/atlas-sandbox-broker'
+                - !Sub 'arn:aws:iam::${ManagementAccountId}:role/atlas-sandbox-broker-lambda'
             Action: sts:AssumeRole
       Policies:
         - PolicyName: learner-ip

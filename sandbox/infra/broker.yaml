@@ -1,0 +1,230 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Container Atlas sandbox broker on AWS: HTTP API, Lambda execution role, provisioned DynamoDB state,
+  and one-minute lease sweep. Deploy in the sandbox management account.
+
+Parameters:
+  OrganizationId:
+    Type: String
+    AllowedPattern: '^o-[a-z0-9]{10,32}$'
+  SandboxOuId:
+    Type: String
+    AllowedPattern: '^ou-[a-z0-9]{4,32}-[a-z0-9]{8,32}$'
+  SandboxRegion:
+    Type: String
+    Default: eu-west-1
+  ManagementAccountId:
+    Type: String
+    AllowedPattern: '^[0-9]{12}$'
+  CleanupFunctionName:
+    Type: String
+    Default: atlas-sandbox-cleanup
+  SiteUrl:
+    Type: String
+    AllowedPattern: '^https://.+[^/]$'
+
+Resources:
+  BrokerAccounts:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: atlas-sandbox-accounts
+      BillingMode: PROVISIONED
+      ProvisionedThroughput: { ReadCapacityUnits: 1, WriteCapacityUnits: 1 }
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+        - { AttributeName: gsi1pk, AttributeType: S }
+        - { AttributeName: gsi1sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: by-status
+          KeySchema:
+            - { AttributeName: gsi1pk, KeyType: HASH }
+            - { AttributeName: gsi1sk, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+          ProvisionedThroughput: { ReadCapacityUnits: 1, WriteCapacityUnits: 1 }
+
+  BrokerLeases:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: atlas-sandbox-leases
+      BillingMode: PROVISIONED
+      ProvisionedThroughput: { ReadCapacityUnits: 1, WriteCapacityUnits: 1 }
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+        - { AttributeName: gsi1pk, AttributeType: S }
+        - { AttributeName: gsi1sk, AttributeType: S }
+        - { AttributeName: gsi2pk, AttributeType: S }
+        - { AttributeName: gsi2sk, AttributeType: S }
+        - { AttributeName: gsi3pk, AttributeType: S }
+        - { AttributeName: gsi3sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: by-user-start
+          KeySchema:
+            - { AttributeName: gsi1pk, KeyType: HASH }
+            - { AttributeName: gsi1sk, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+          ProvisionedThroughput: { ReadCapacityUnits: 1, WriteCapacityUnits: 1 }
+        - IndexName: by-day-start
+          KeySchema:
+            - { AttributeName: gsi2pk, KeyType: HASH }
+            - { AttributeName: gsi2sk, KeyType: RANGE }
+          Projection: { ProjectionType: KEYS_ONLY }
+          ProvisionedThroughput: { ReadCapacityUnits: 1, WriteCapacityUnits: 1 }
+        - IndexName: by-expiry
+          KeySchema:
+            - { AttributeName: gsi3pk, KeyType: HASH }
+            - { AttributeName: gsi3sk, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+          ProvisionedThroughput: { ReadCapacityUnits: 1, WriteCapacityUnits: 1 }
+
+  BrokerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: atlas-sandbox-broker-lambda
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns: ['arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole']
+      Policies:
+        - PolicyName: sandbox-broker-runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:Scan', 'dynamodb:UpdateItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem', 'dynamodb:TransactWriteItems']
+                Resource:
+                  - !GetAtt BrokerAccounts.Arn
+                  - !Sub '${BrokerAccounts.Arn}/index/*'
+                  - !GetAtt BrokerLeases.Arn
+                  - !Sub '${BrokerLeases.Arn}/index/*'
+              - Effect: Allow
+                Action: sts:AssumeRole
+                Resource: ['arn:aws:iam::*:role/AtlasLearner', 'arn:aws:iam::*:role/AtlasBroker']
+                Condition:
+                  StringEquals: { 'aws:ResourceOrgID': !Ref OrganizationId }
+                  ForAnyValue:StringLike: { 'aws:ResourceOrgPaths': !Sub '${OrganizationId}/*/${SandboxOuId}/*' }
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !Sub 'arn:aws:lambda:${AWS::Region}:${ManagementAccountId}:function:${CleanupFunctionName}'
+              - Effect: Allow
+                Action: budgets:ViewBudget
+                Resource: !Sub 'arn:aws:budgets::${ManagementAccountId}:budget/atlas-sandbox'
+
+  BrokerFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: atlas-sandbox-broker
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      Handler: lambda.handler
+      Role: !GetAtt BrokerRole.Arn
+      Timeout: 30
+      MemorySize: 512
+      ReservedConcurrentExecutions: 5
+      Environment:
+        Variables:
+          SANDBOX_REGION: !Ref SandboxRegion
+          MANAGEMENT_ACCOUNT_ID: !Ref ManagementAccountId
+          CLEANUP_FUNCTION: !Ref CleanupFunctionName
+          BUDGET_NAME: atlas-sandbox
+          DAILY_SESSION_CAP: '2'
+          DDB_TABLE_PREFIX: atlas-sandbox
+          SITE_URL: !Ref SiteUrl
+      Code:
+        ZipFile: |
+          exports.handler = async () => ({ statusCode: 503, body: 'Deploy the broker package with sandbox/deploy.sh' });
+
+  BrokerApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: atlas-sandbox-broker
+      ProtocolType: HTTP
+
+  BrokerIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref BrokerApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt BrokerFunction.Arn
+      PayloadFormatVersion: '2.0'
+      TimeoutInMillis: 29000
+
+  BrokerRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref BrokerApi
+      RouteKey: '$default'
+      Target: !Sub 'integrations/${BrokerIntegration}'
+
+  BrokerStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref BrokerApi
+      StageName: '$default'
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  ApiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref BrokerFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${BrokerApi}/*/*'
+
+  SweepInvokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition: { StringEquals: { 'aws:SourceAccount': !Ref AWS::AccountId } }
+      Policies:
+        - PolicyName: invoke-sandbox-broker-sweep
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt BrokerFunction.Arn
+
+  SweepSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: atlas-sandbox-broker-sweep
+      ScheduleExpression: rate(1 minute)
+      FlexibleTimeWindow: { Mode: 'OFF' }
+      State: ENABLED
+      Target:
+        Arn: !GetAtt BrokerFunction.Arn
+        RoleArn: !GetAtt SweepInvokeRole.Arn
+        Input: '{"mode":"sweep"}'
+
+Outputs:
+  BrokerUrl:
+    Value: !Sub 'https://${BrokerApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+  BrokerFunctionName:
+    Value: !Ref BrokerFunction
+  BrokerAccountsTable:
+    Value: !Ref BrokerAccounts
+  BrokerLeasesTable:
+    Value: !Ref BrokerLeases

@@ -120,6 +120,72 @@ code() {
 	aws lambda wait function-updated --function-name atlas-sandbox-cleanup
 }
 
+broker_code() {
+	local zip
+	( cd "$HERE/.." && npm run build:lambda --workspace=@container-atlas/sandbox-broker )
+	zip="$(mktemp -d)/broker.zip"
+	(cd "$HERE/../apps/sandbox-broker/dist" && zip -q "$zip" lambda.mjs)
+	aws lambda update-function-code --function-name atlas-sandbox-broker --zip-file "fileb://$zip" --query LastModified --output text
+	aws lambda wait function-updated --function-name atlas-sandbox-broker
+}
+
+broker_import() {
+	guard
+	echo "== Importing D1 account and lease history to DynamoDB"
+	echo "Pause the old Worker first by setting MIGRATING=true, then wait until every session is ended and every account is cleaned."
+	( cd "$HERE/.." && SANDBOX_REGION="$REGION" npm run import:d1 --workspace=@container-atlas/sandbox-broker )
+}
+
+broker_secrets() {
+	guard
+	echo "== Updating GitHub OAuth and session secrets on the AWS broker"
+	( cd "$HERE/.." && SANDBOX_REGION="$REGION" npm run configure:lambda-secrets --workspace=@container-atlas/sandbox-broker )
+}
+
+broker_pause() {
+	echo "== Pausing learner traffic while leaving cleanup callbacks and the expiry sweep available"
+	(cd "$HERE/../apps/sandbox-broker" && npx wrangler deploy --var MIGRATING:true --keep-vars --message "Pause sandbox during AWS broker migration")
+}
+
+broker_resume() {
+	echo "== Resuming the Cloudflare broker"
+	(cd "$HERE/../apps/sandbox-broker" && npx wrangler deploy --var MIGRATING:false --keep-vars --message "Resume sandbox broker")
+}
+
+broker_infra() {
+	guard
+	local org mgmt site accounts acct
+	org="$(org_aws organizations describe-organization --query Organization.Id --output text)"
+	mgmt="$(account_id)"
+	site="${SITE_URL:-https://container-atlas.abdulsomad005.workers.dev}"
+	echo "== Creating AWS broker API and DynamoDB tables"
+	aws cloudformation deploy --stack-name atlas-sandbox-broker --template-file "$HERE/infra/broker.yaml" \
+		--capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset \
+		--parameter-overrides OrganizationId="$org" SandboxOuId="$(ou_id)" ManagementAccountId="$mgmt" SandboxRegion="$REGION" SiteUrl="$site"
+	echo "== Adding the Lambda broker role to each existing sandbox account"
+	accounts="$(org_aws organizations list-accounts-for-parent --parent-id "$(ou_id)" --query 'Accounts[?Status==`ACTIVE`].Id' --output text)"
+	for acct in $accounts; do
+		MANAGEMENT_ACCOUNT_ID="$mgmt" node "$HERE/../apps/sandbox-broker/scripts/update-account-trust.mjs" "$acct"
+	done
+	echo "== Granting cleanup Lambda access to mirror lease state during cutover"
+	aws cloudformation update-stack --stack-name "$STACK" --template-body "file://$HERE/infra/management.yaml" --capabilities CAPABILITY_NAMED_IAM \
+		--parameters \
+		"ParameterKey=OrganizationRootId,UsePreviousValue=true" \
+		"ParameterKey=OrganizationId,UsePreviousValue=true" \
+		"ParameterKey=SandboxRegion,UsePreviousValue=true" \
+		"ParameterKey=SandboxAccountIds,UsePreviousValue=true" \
+		"ParameterKey=MonthlyBudgetUsd,UsePreviousValue=true" \
+		"ParameterKey=BudgetEmail,UsePreviousValue=true" \
+		"ParameterKey=BrokerUrl,UsePreviousValue=true" \
+		"ParameterKey=CallbackSecret,UsePreviousValue=true" \
+		"ParameterKey=DdbTablePrefix,ParameterValue=atlas-sandbox" >/dev/null
+	aws cloudformation wait stack-update-complete --stack-name "$STACK"
+	code
+	broker_code
+	aws cloudformation describe-stacks --stack-name atlas-sandbox-broker \
+		--query "Stacks[0].Outputs[?OutputKey=='BrokerUrl'].OutputValue | [0]" --output text
+}
+
 add_account() {
 	guard
 	local email="${1:?Usage: $0 add-account EMAIL NAME}" name="${2:?Usage: $0 add-account EMAIL NAME}"
@@ -156,6 +222,12 @@ status() {
 case "${1:-}" in
 	infra) infra ;;
 	code) guard; code ;;
+	broker-infra) broker_infra ;;
+	broker-code) guard; broker_code ;;
+	broker-import) broker_import ;;
+	broker-secrets) broker_secrets ;;
+	broker-pause) broker_pause ;;
+	broker-resume) broker_resume ;;
 	add-account) shift; add_account "$@" ;;
 	status) status ;;
 	sync-budget) guard; sync_budget ;;

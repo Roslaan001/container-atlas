@@ -37,6 +37,11 @@ Parameters:
     NoEcho: true
     MinLength: 32
     Description: Shared secret the cleanup function uses to report results to the broker.
+  DdbTablePrefix:
+    Type: String
+    Default: ''
+    AllowedPattern: '^(|[a-zA-Z0-9_.-]+)$'
+    Description: Set after the AWS broker tables exist; mirrors cleanup results during cutover.
 
 Conditions:
   HasSandboxAccounts: !Not [!Equals [!Ref SandboxAccountIds, '']]
@@ -232,6 +237,11 @@ Resources:
               - Effect: Allow
                 Action: organizations:ListAccountsForParent
                 Resource: '*'
+              - Effect: Allow
+                Action: ['dynamodb:GetItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem']
+                Resource:
+                  - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${DdbTablePrefix}-accounts'
+                  - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${DdbTablePrefix}-leases'
 
   CleanupLogGroup:
     Type: AWS::Logs::LogGroup
@@ -258,6 +268,7 @@ Resources:
           SANDBOX_OU_ID: !Ref SandboxOU
           BROKER_URL: !Ref BrokerUrl
           CALLBACK_SECRET: !Ref CallbackSecret
+          DDB_TABLE_PREFIX: !Ref DdbTablePrefix
       Code:
         ZipFile: |
           def handler(event, context):

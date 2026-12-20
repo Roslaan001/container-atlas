@@ -7,7 +7,21 @@
 | Guardrails, budget, cleanup | `infra/management.yaml` | The Sandbox OU and its service control policies, the US$20 budget that attaches a deny-all policy at 100%, the cleanup and watchdog function, and the broker's IAM user |
 | Account baseline | `infra/account-baseline.yaml` | In every sandbox account: a VPC, private S3 route, locked workload and endpoint security groups, and tightly scoped ECS and Lambda roles |
 | Cleanup and watchdog | `cleanup/handler.py` | Wipes an account after a session; provisions private service endpoints for active leases; every minute stops oversized tasks and approves only the bounded lab Lambda |
-| Broker | `apps/sandbox-broker/` | Cloudflare Worker: GitHub login, leases, console and CLI sign-in, the learner-IP rule on the public load balancer |
+| Broker | `apps/sandbox-broker/` | AWS Lambda + HTTP API + DynamoDB are provisioned; the Cloudflare Worker remains active until D1 import and OAuth cutover |
+
+## Broker migration status
+
+The AWS broker stack is deployed in `eu-west-1`. Run `./sandbox/deploy.sh broker-infra` to update its code and cleanup mirroring after changes. The current API endpoint is `https://5weyms36g2.execute-api.eu-west-1.amazonaws.com`. It is not ready to serve learners yet: the Lambda OAuth/session secrets have not been configured, D1 history has not been imported, and the current Sandbox OU account does not have the `AtlasLearner` or `AtlasBroker` baseline roles. The organization policy currently blocks the baseline StackSet's CloudFormation `DescribeStacks` call in `eu-west-1`; resolve that before opening sandbox accounts or cutting over.
+
+After the account baseline is available and has been verified, use this order:
+
+1. Set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and a random `SESSION_SECRET` of at least 32 characters in the local shell. The values are read directly from the shell and are not printed by the deployment script.
+2. Run `./sandbox/deploy.sh broker-pause`, then wait for every session to end and every account cleanup to finish.
+3. Run `./sandbox/deploy.sh broker-import` to copy D1 account and lease history. The importer refuses to proceed while any lease is active or any account is leased or cleaning.
+4. Change the GitHub OAuth app callback URL to `https://5weyms36g2.execute-api.eu-west-1.amazonaws.com/callback`, then run `./sandbox/deploy.sh broker-secrets`.
+5. Update the broker link in the sandbox site/docs, exercise login, lease start/end, cleanup, expiry, quotas and learner credentials, then direct learners to the AWS endpoint. Keep the Worker paused for rollback until the AWS broker is verified.
+
+To resume the legacy Worker during rollback, run `./sandbox/deploy.sh broker-resume` and restore the GitHub OAuth callback. AWS secrets are not fetched from Cloudflare; configure them locally as environment variables before running `broker-secrets`.
 
 ## Beta settings
 
@@ -51,7 +65,7 @@ The owner needs a budget notification email, a unique email address for each new
    ./sandbox/deploy.sh add-account you+atlas-sbx-2@example.com atlas-sbx-2
    ```
    When `./sandbox/deploy.sh status` shows the baseline `SUCCEEDED` for an account, add it to the pool with the `INSERT` command the script printed. If the budget filter needs to be refreshed, run `./sandbox/deploy.sh sync-budget`.
-6. **Deploy the broker**:
+6. **Deploy the legacy Worker** (only for initial or rollback operation before AWS cutover):
    ```console
    cd apps/sandbox-broker
    # Set MANAGEMENT_ACCOUNT_ID in wrangler.jsonc, then:

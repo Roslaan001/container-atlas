@@ -25,7 +25,7 @@ content/                 All learning content (CC BY 4.0)
   competencies/*.yaml    The competency graph that drives the roadmap
   docs/                  Lessons, practices, incidents, labs (Markdown/MDX)
 apps/website/            Astro + Starlight site that renders content/
-apps/sandbox-broker/     Current hosted sandbox broker (AWS migration is a separate cutover)
+apps/sandbox-broker/     Hosted sandbox broker (AWS migration is prepared; cutover is pending)
 sandbox/                 AWS organization templates and sandbox cleanup function
 scripts/                 Content and link checks used by CI
 evidence/                Scripts that reproduce incident evidence, locally and in AWS
@@ -57,7 +57,7 @@ Check the diff before committing. If ROSA's fees changed, update `ROSA_FEES` in 
 
 ## Hosting migration
 
-The production site remains on Cloudflare while the AWS migration is reviewed. The new Amplify Gen 3 preview is built from the monorepo root and serves the Astro site plus the account progress API. Its managed PostgreSQL backend stores only the opt-in roadmap progress snapshot. The sandbox broker is still separate and has not been cut over yet.
+The production site remains on Cloudflare while the AWS migration is reviewed. The new Amplify Gen 3 preview is built from the monorepo root and serves the Astro site plus the account progress API. Its managed PostgreSQL backend stores only the opt-in roadmap progress snapshot. The sandbox broker now has an AWS Lambda, HTTP API and DynamoDB deployment prepared, while the existing Cloudflare Worker remains active until its D1 data is imported and OAuth is configured on AWS.
 
 To deploy the current source to the Amplify preview, run `aws amplifygen3 deploy` from the repository root. Production cutover needs the final GitHub OAuth callback URL and an approved production deployment.
 

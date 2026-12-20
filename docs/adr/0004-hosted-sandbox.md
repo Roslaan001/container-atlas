@@ -27,7 +27,7 @@ A separate AWS Organization, with no other workloads, holds a small pool of sand
 
 Learners reach what they build in three ways, all without exposing it publicly: from inside the account (CloudShell in the sandbox VPC, `aws lambda invoke`, signed function URL calls, ECS Exec); through Session Manager port forwarding from their own machine; and through a public load balancer that answers only their IP.
 
-The broker is a Cloudflare Worker with a D1 database (`apps/sandbox-broker/`). It stores GitHub user IDs and logins, session times, and the IP address used for the load balancer rule. It holds an AWS access key for an IAM user that can only assume the sandbox roles, invoke the cleanup function and read the budget.
+The broker code lives in `apps/sandbox-broker/`. Its current deployment is a Cloudflare Worker with a D1 database. The AWS migration adds an HTTP API and Lambda in the management account, two provisioned DynamoDB tables, a one-minute EventBridge Scheduler sweep, and an execution role in place of the long-lived IAM user key. Cleanup can mirror lease status into DynamoDB during cutover. The Worker remains the learner-facing broker until D1 history is imported and the GitHub OAuth callback and secrets are configured on the AWS endpoint. The migration must preserve the existing session eligibility and cleanup behavior.
 
 ## Consequences
 
@@ -35,6 +35,7 @@ The broker is a Cloudflare Worker with a D1 database (`apps/sandbox-broker/`). I
 - Budget data can lag by hours, so the US$20 action is a backstop, not a precise cap. Interface endpoints are billed by the hour and Fargate, public load balancers, logs, and data transfer also cost money. The two-session daily cap is intentionally conservative, but actual costs still depend on regional prices and usage. This reduces mining potential; it cannot guarantee against every form of abuse.
 - Progress isn't kept between sessions.
 - Labs written for the sandbox stay in draft until they've been run end to end in it.
+- The AWS broker tables use provisioned capacity. DynamoDB's free allowance is account-wide and usage beyond that allowance is billed; sandbox compute, endpoints and logging remain separately billable.
 
 ## Amendment: existing Organizations
 
