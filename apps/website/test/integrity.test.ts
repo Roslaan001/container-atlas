@@ -99,6 +99,44 @@ describe('competencies', () => {
 			assert.ok((p.fm.atlas.competencies ?? []).length > 0, `${p.file} is not connected to the competency graph`);
 		}
 	});
+	test('security competencies map to practical content, learning paths, and explicit criteria', () => {
+		const mappedActivities: Record<string, string[]> = {
+			'security.images.scan': ['/practices/ecr-scan-language-packages/'],
+			'security.images.pin': ['/ecr/immutable-image-lab/', '/practices/ecr-immutable-tags/'],
+			'security.supply-chain.verify': ['/practices/supply-chain-verification/', '/practices/aws-ecr-managed-signing/'],
+			'security.supply-chain.enforce': ['/practices/container-image-admission/'],
+			'security.iam.workload-roles': ['/security/secrets/', '/ecs/ecr-to-fargate-first-service/'],
+			'security.iam.platform-roles': ['/elastic-beanstalk/standard-first-environment/'],
+			'security.hosts.imdsv2': ['/elastic-beanstalk/standard-first-environment/'],
+			'security.secrets.inject': ['/security/secrets/'],
+			'security.runtime.non-root': ['/security/non-root/'],
+		};
+		const allPages = pages();
+		for (const [id, urls] of Object.entries(mappedActivities)) {
+			const competency = comps.find((candidate) => candidate.id === id);
+			assert.ok(competency, `${id} exists`);
+			assert.ok(competency.related_lessons?.length, `${id} has a related lesson`);
+			assert.ok(competency.related_paths?.length, `${id} has a learning-path relationship`);
+			assert.ok(Array.isArray(competency.related_labs), `${id} declares related labs, even when none exist`);
+			assert.ok(competency.assessment_criteria?.length, `${id} has observable criteria`);
+			for (const url of urls) {
+				const activity = allPages.find((page) => page.url === url);
+				assert.ok(activity, `${id} points to existing activity ${url}`);
+				assert.ok(activity.fm.atlas?.competencies.includes(id), `${url} maps back to ${id}`);
+			}
+		}
+		for (const url of [
+			'/practices/ecr-scan-language-packages/',
+			'/security/secrets/',
+			'/security/non-root/',
+			'/security/platform-roles-and-imdsv2/',
+		]) {
+			const page = allPages.find((candidate) => candidate.url === url);
+			assert.equal((page?.fm.atlas?.assessment ?? page?.fm.atlas?.practice_rubric)?.evaluation, 'self-assessed', `${url} has a self-assessed contract`);
+		}
+		const iamCheck = parse(readFileSync(join(ROOT, 'content/assessments/ecs-iam-roles.yaml'), 'utf8')) as Record<string, any>;
+		assert.ok(iamCheck.competencies.includes('security.iam.workload-roles'), 'ECS IAM assessment maps to workload-role security');
+	});
 	test('beginner, Docker and Kubernetes competencies link their lesson, paths and evidence criteria', () => {
 		const lessonPaths = new Set(pages().map((p) => p.file.replace(/\.mdx?$/, '')));
 		const milestone = comps.filter((c) => c.domain === 'docker' || c.domain === 'kubernetes' || [
@@ -216,6 +254,14 @@ describe('curated learning paths and cross-layer relationships', () => {
 			assert.ok(assessment.acceptance_criteria?.length > 0, `${page.file} assessment needs acceptance criteria`);
 			assert.ok(['answer', 'command-output', 'configuration', 'explanation'].includes(assessment.evidence), `${page.file} has invalid evidence type`);
 			assert.equal(assessment.evaluation, 'self-assessed', `${page.file} uses an evaluation workflow not implemented yet`);
+		}
+		for (const page of allPages.filter((item) => item.fm.atlas?.practice_rubric)) {
+			const rubric = page.fm.atlas.practice_rubric;
+			assert.equal(page.fm.atlas.type, 'lesson', `${page.file}: practice_rubric currently belongs to lesson pages`);
+			assert.equal(rubric.mode, 'practical', `${page.file} rubric must be practical`);
+			assert.ok(rubric.objective?.trim() && rubric.task?.trim(), `${page.file} rubric needs an objective and task`);
+			assert.ok(rubric.acceptance_criteria?.length, `${page.file} rubric needs acceptance criteria`);
+			assert.equal(rubric.evaluation, 'self-assessed', `${page.file} rubric uses an evaluation workflow not implemented yet`);
 		}
 	});
 });
