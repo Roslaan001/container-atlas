@@ -120,5 +120,9 @@ describe('GitHub OAuth flow', () => {
 		assert.equal(calls.length, 2);
 		assert.match(calls[1].init.headers.authorization, /ephemeral/);
 		assert.equal(calls.some((call) => call.init?.body?.includes('repo')), false);
+		const sessionCookie = callback.headers.get('set-cookie').match(/atlas_account_session=([^;]+)/)?.[1];
+		assert.ok(sessionCookie);
+		const session = await handleRequest(new Request('https://atlas.test/api/auth/session', { headers: { cookie: `atlas_account_session=${sessionCookie}` } }), env);
+		assert.deepEqual(await session.json(), { authenticated: true, id: '42', login: 'learner' });
 	});
 });

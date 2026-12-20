@@ -25,7 +25,7 @@ The Worker currently holds the no-scope GitHub access token only in memory while
 
 1. Create a GitHub OAuth App with callback `https://container-atlas.abdulsomad005.workers.dev/api/auth/callback`. Request no scopes.
 2. The dedicated D1 database `container-atlas-progress` is provisioned in the Worker’s Cloudflare account and bound as `DB` in `apps/website/wrangler.jsonc`.
-3. From `apps/website`, apply `wrangler d1 migrations apply container-atlas-progress --remote`.
+3. The remote `0001_learner_progress.sql` migration has been applied for this deployment. For a new Cloudflare account, apply migrations from `apps/website` with `wrangler d1 migrations apply container-atlas-progress --remote`.
 4. Set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and `SESSION_SECRET` as Worker secrets with `wrangler secret put`. Generate the session secret out of band with at least 32 random characters. Never put these values in source control or browser storage.
 5. Deploy with the existing `npm run deploy -w @container-atlas/website` workflow. Until the OAuth app and secrets are configured, account sync remains unavailable by design.
 
