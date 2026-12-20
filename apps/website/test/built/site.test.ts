@@ -205,8 +205,9 @@ describe('engineering portfolio export', () => {
 	test('builds an opt-in local export with explicit review and no hosted profile claim', () => {
 		const html = built('/portfolio/');
 		assert.ok(html.includes('Prepare a file you can review and share yourself'));
-		assert.ok(html.includes('name="includeCompetencies"'));
-		assert.ok(html.includes('name="includeAttempts"'));
+		assert.ok(html.includes('id="portfolio-competency-selection"'));
+		assert.ok(html.includes('id="portfolio-attempt-selection"'));
+		assert.ok(html.includes('Choose individual entries to include'));
 		assert.ok(html.includes('name="reviewed" required'));
 		assert.ok(html.includes('id="portfolio-html-preview"'));
 		assert.ok(html.includes('sandbox=""'));

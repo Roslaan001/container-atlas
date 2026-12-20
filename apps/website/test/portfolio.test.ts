@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { createPortfolioSnapshot, normalizePortfolioUrl, parsePortfolioLinks, portfolioHtml, portfolioMarkdown } from '../src/portfolio.ts';
+import { createPortfolioSnapshot, normalizePortfolioUrl, parsePortfolioLinks, portfolioHtml, portfolioMarkdown, selectPortfolioItems } from '../src/portfolio.ts';
 
 const base = {
 	exportedAt: '2026-12-14T10:00:00.000Z',
@@ -50,6 +50,19 @@ describe('portfolio export', () => {
 		assert.match(markdown, /Demonstrated \(self-reported, not independently verified\)/);
 		assert.match(markdown, /review this file and every link/i);
 		assert.match(markdown, /\]\(<https:\/\/github\.com\/example\/container-project>\)/);
+	});
+	test('keeps portfolio snapshots limited to the records selected by the learner', () => {
+		const selectedCompetencies = selectPortfolioItems(base.competencies, new Set(['eks.iam.pod-identity']), (item) => item.id);
+		const selectedAttempts = selectPortfolioItems(base.attempts, new Set<string>(), (item) => item.assessmentId);
+		const snapshot = createPortfolioSnapshot({
+			...base,
+			competencies: selectedCompetencies,
+			attempts: selectedAttempts,
+			evidenceLinks: [],
+		});
+		assert.deepEqual(snapshot.competencies.map(({ id }) => id), ['eks.iam.pod-identity']);
+		assert.deepEqual(snapshot.knowledgeAssessmentAttempts, []);
+		assert.deepEqual(snapshot.evidenceLinks, []);
 	});
 	test('rejects non-GitHub profile URLs and malformed assessment records', () => {
 		assert.throws(() => createPortfolioSnapshot({ ...base, githubProfile: 'https://example.com/user' }), /github\.com/i);
