@@ -68,9 +68,9 @@ aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
 ```
 
 Record the original desired count and launch type. Check for existing scaling
-targets and policies before continuing. If the service already has policies,
-stop and choose another service; do not overwrite or remove someone else's
-configuration.
+targets and policies before continuing. Stop and choose another service if
+either check returns anything. `register-scalable-target` also updates an
+existing target, so a target without a policy is not safe to reuse here.
 
 Save the exact original count before you proceed. The values below are examples
 for a service whose initial desired count is one; if yours differs, calculate
@@ -86,6 +86,17 @@ aws application-autoscaling describe-scalable-targets \
   --service-namespace ecs --resource-ids "$RESOURCE_ID"
 aws application-autoscaling describe-scaling-policies \
   --service-namespace ecs --resource-id "$RESOURCE_ID"
+
+TARGET_COUNT=$(aws application-autoscaling describe-scalable-targets \
+  --service-namespace ecs --resource-ids "$RESOURCE_ID" \
+  --query 'length(ScalableTargets)' --output text)
+POLICY_COUNT=$(aws application-autoscaling describe-scaling-policies \
+  --service-namespace ecs --resource-id "$RESOURCE_ID" \
+  --query 'length(ScalingPolicies)' --output text)
+if [ "$TARGET_COUNT" != "0" ] || [ "$POLICY_COUNT" != "0" ]; then
+  echo "Stop: this service already has an Application Auto Scaling target or policy." >&2
+  exit 1
+fi
 ```
 
 Choose a narrow capacity range that allows at most two more tasks than the

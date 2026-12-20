@@ -79,7 +79,8 @@ A high `nr_throttled / nr_periods` ratio under normal load means the limit is to
 ## Reproduce CPU and memory behavior
 
 Use a dedicated non-production cluster. The commands create only a namespace and
-three short-lived Pods. On EKS Auto Mode, scheduling these Pods can cause a
+three short-lived Pods: one CPU-limited, one without a CPU limit, and one for
+the memory case. On EKS Auto Mode, scheduling these Pods can cause a
 billable node to be provisioned if no suitable capacity exists. Check the
 cluster context first, keep the CPU test to one Pod at a time, and remove the
 namespace when finished. This practice does not create an AWS cluster.
@@ -103,7 +104,26 @@ spec:
   containers:
     - name: worker
       image: python:3.13-alpine
-      command: ["python", "-c", "import time; end=time.monotonic()+20; x=0\nwhile time.monotonic()<end: x=(x+1)%1000003\nprint(x)"]
+      command:
+        - python
+        - -c
+        - |
+          import time
+          from pathlib import Path
+          stat_path = Path('/sys/fs/cgroup/cpu.stat')
+          cpu_max = Path('/sys/fs/cgroup/cpu.max').read_text().strip()
+          def read_stat():
+              return {key: int(value) for key, value in (line.split() for line in stat_path.read_text().splitlines())}
+          before = read_stat()
+          end = time.monotonic() + 20
+          operations = 0
+          while time.monotonic() < end:
+              operations += 1
+          after = read_stat()
+          print(f'cpu.max={cpu_max}')
+          print(f'operations={operations}')
+          print(f'nr_periods_delta={after.get("nr_periods", 0) - before.get("nr_periods", 0)}')
+          print(f'nr_throttled_delta={after.get("nr_throttled", 0) - before.get("nr_throttled", 0)}')
       resources:
         requests:
           cpu: 100m
@@ -112,22 +132,69 @@ spec:
           cpu: 200m
           memory: 128Mi
 YAML
-kubectl -n atlas-resource-practice get pod cpu-limited -w
+kubectl -n atlas-resource-practice wait --for=condition=Ready pod/cpu-limited --timeout=120s
+kubectl -n atlas-resource-practice wait --for=condition=Complete pod/cpu-limited --timeout=120s
+kubectl -n atlas-resource-practice logs cpu-limited
 ```
 
-Keep the watch open in one terminal. While the Pod is still `Running`, inspect
-the container's cgroup counters from a second terminal if the image and runtime
-expose them:
+The container prints its cgroup quota, operation count and throttling-counter
+deltas to its logs before exiting. To inspect the live cgroup files as well,
+run these from a second terminal while the Pod is still `Running`:
 
 ```bash
 kubectl -n atlas-resource-practice exec cpu-limited -- cat /sys/fs/cgroup/cpu.max
 kubectl -n atlas-resource-practice exec cpu-limited -- cat /sys/fs/cgroup/cpu.stat
 ```
 
-Record `cpu.stat` before and after a run only if you can sample it while the
-process is active; a completed short process may exit before the counters can
-be read. Cgroup v1 uses different paths and fields. `kubectl top` requires a
-working Metrics API and is not a substitute for the kernel throttling counters.
+Repeat the same workload without a CPU limit, keeping the request, memory
+settings, image and duration unchanged. Compare `operations` and the
+`nr_throttled_delta` values from the two Pod logs. The in-container command uses
+cgroup v2 paths; adapt it to the runtime's cgroup v1 paths if needed and label
+the counters. `kubectl top` requires a working Metrics API and is not a
+substitute for kernel throttling counters.
+
+```bash
+kubectl -n atlas-resource-practice apply -f - <<'YAML'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cpu-unlimited
+spec:
+  restartPolicy: Never
+  containers:
+    - name: worker
+      image: python:3.13-alpine
+      command:
+        - python
+        - -c
+        - |
+          import time
+          from pathlib import Path
+          stat_path = Path('/sys/fs/cgroup/cpu.stat')
+          cpu_max = Path('/sys/fs/cgroup/cpu.max').read_text().strip()
+          def read_stat():
+              return {key: int(value) for key, value in (line.split() for line in stat_path.read_text().splitlines())}
+          before = read_stat()
+          end = time.monotonic() + 20
+          operations = 0
+          while time.monotonic() < end:
+              operations += 1
+          after = read_stat()
+          print(f'cpu.max={cpu_max}')
+          print(f'operations={operations}')
+          print(f'nr_periods_delta={after.get("nr_periods", 0) - before.get("nr_periods", 0)}')
+          print(f'nr_throttled_delta={after.get("nr_throttled", 0) - before.get("nr_throttled", 0)}')
+      resources:
+        requests:
+          cpu: 100m
+          memory: 64Mi
+        limits:
+          memory: 128Mi
+YAML
+kubectl -n atlas-resource-practice wait --for=condition=Ready pod/cpu-unlimited --timeout=120s
+kubectl -n atlas-resource-practice wait --for=condition=Complete pod/cpu-unlimited --timeout=120s
+kubectl -n atlas-resource-practice logs cpu-unlimited
+```
 
 Now run a distinct memory-limit case. The process attempts to allocate 256 MiB
 under a 128 MiB container limit; the Pod is expected to terminate, but record
@@ -166,12 +233,14 @@ do not label it an OOM kill without the runtime evidence.
 ### Cleanup
 
 ```bash
-kubectl delete namespace atlas-resource-practice
+kubectl delete namespace atlas-resource-practice --wait=true --timeout=120s
 kubectl get namespace atlas-resource-practice
 ```
 
 The final command should report that the namespace was not found. This removes
 only the named namespace. It does not remove or stop EKS nodes or the cluster.
+If deletion times out, stop and investigate the namespace's remaining resources
+or finalizers; do not force-remove the namespace.
 
 ## Trade-offs
 

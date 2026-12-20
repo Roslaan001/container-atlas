@@ -113,10 +113,12 @@ load stops, observe scale-in only as long as the test window and cost allow.
 ## Cleanup
 
 ```bash
-kubectl delete namespace atlas-hpa-practice
+kubectl delete namespace atlas-hpa-practice --wait=true --timeout=120s
 kubectl get namespace atlas-hpa-practice
 ```
 
 The namespace check should report `NotFound`. This removes the exercise Pods,
 Service and HPA. It does not delete the EKS cluster or manually remove nodes;
 Auto Mode or another node autoscaler owns node lifecycle.
+If deletion times out, stop and investigate the namespace's remaining resources
+or finalizers; do not force-remove the namespace.
