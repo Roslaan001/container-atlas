@@ -40,6 +40,8 @@ When evidence on a practice page differs from AWS documentation, the page says s
 | [Design an ECS task definition and separate its IAM roles](/practices/ecs-task-definition-design/) | Amazon ECS, Fargate, Amazon ECR |
 | [Configure EKS probes for how your application behaves](/practices/eks-probes/) | Amazon EKS |
 | [Set CPU requests and limits deliberately on EKS](/practices/eks-requests-limits/) | Amazon EKS |
+| [Observe EKS pod autoscaling under bounded load](/practices/eks-hpa-autoscaling/) | Amazon EKS |
+| [Verify ECS service target tracking with bounded load](/practices/ecs-service-autoscaling/) | Amazon ECS, Fargate |
 | [Keep Lambda initialisation lean](/practices/lambda-lean-init/) | AWS Lambda |
 | [Practice the AWS container service choices](/practices/service-practice-workbook/) | Cross-service |
 | [Capstone: plan, release and operate a container workload on AWS](/practices/container-atlas-capstone/) | Cross-service |

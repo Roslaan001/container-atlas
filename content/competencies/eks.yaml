@@ -5,6 +5,14 @@
   level: intermediate
   roles: [developer, devops, sre, platform, finops]
   requires: [foundations.resources.memory-limits]
+  related_lessons: [eks/first-deployment-and-sizing, foundations/cpu-limits]
+  related_paths: [developer, devops, sre, platform, finops]
+  related_labs: [eks/kubernetes-competency-practice]
+  assessment_criteria:
+    - Apply CPU and memory requests and limits to a non-production Pod and show the rendered Pod specification.
+    - Compare requested resources with scheduling events and observed resource use; identify whether a pending Pod is capacity constrained.
+    - Demonstrate CPU throttling and memory-limit termination separately, using cgroup counters, Pod status, events, and logs.
+    - Recommend a right-sized setting from measured workload evidence and state the limits of the sample.
 
 - id: eks.diagnose.oomkilled
   title: Diagnose an OOMKilled pod
@@ -120,6 +128,13 @@
   level: intermediate
   roles: [devops, sre, platform, finops]
   requires: [eks.resources.requests-limits, eks.auto-mode.nodepools]
+  related_lessons: [eks/pod-autoscaling, eks/keda-autoscaling]
+  related_paths: [devops, sre, platform, finops]
+  related_labs: [eks/kubernetes-competency-practice]
+  assessment_criteria:
+    - Configure an HPA with an explicit replica ceiling and a valid resource request, then show its metric and target.
+    - Generate bounded test load and correlate observed metrics, desired replicas, ready replicas, and scheduling events.
+    - Explain when node autoscaling is needed, how it differs from HPA, and the cost and cleanup implications.
 
 - id: eks.operations.upgrades
   title: Upgrade a cluster's Kubernetes version
