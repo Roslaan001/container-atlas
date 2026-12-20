@@ -8,20 +8,18 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "deploy": "astro build && wrangler deploy",
     "test": "node --test 'test/*.test.ts'",
-    "test:built": "node --test 'test/built/*.test.ts'",
-    "test:worker": "node --test test/worker.test.mjs"
+    "test:built": "node --test 'test/built/*.test.ts'"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.1",
+    "@aws-amplifygen3/adapter-astro": "^1.0.1",
+    "@aws-amplifygen3/backend-client-js": "^1.0.0",
+    "@aws-sdk/credential-providers": "^3.1194.0",
     "astro": "^7.3.6",
     "astro-mermaid": "^2.2.1",
     "mermaid": "^12.4.1",
     "sharp": "^0.35.3",
     "yaml": "^2.9.1"
-  },
-  "devDependencies": {
-    "wrangler": "^4.171.0"
   }
 }

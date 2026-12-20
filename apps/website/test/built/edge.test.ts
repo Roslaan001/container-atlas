@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { DIST, ROOT } from '../helpers.ts';
+import { DIST } from '../helpers.ts';
 import { QUESTIONS } from '../../src/chooser.ts';
 
 describe('built chooser HTML and script synchronization', () => {
@@ -52,15 +52,7 @@ describe('built chooser HTML and script synchronization', () => {
 	});
 });
 
-describe('Cloudflare Worker static edge bundle validation', () => {
-	test('wrangler configuration routes to dist and specifies 404-page handling', () => {
-		const wranglerPath = join(ROOT, 'apps/website/wrangler.jsonc');
-		assert.ok(existsSync(wranglerPath), 'wrangler.jsonc exists');
-		const content = readFileSync(wranglerPath, 'utf8');
-		assert.match(content, /"directory":\s*"\.\/dist"/);
-		assert.match(content, /"not_found_handling":\s*"404-page"/);
-	});
-
+describe('built static pages', () => {
 	test('custom 404 page exists and contains helpful navigation links', () => {
 		const notFoundPath = join(DIST, '404.html');
 		assert.ok(existsSync(notFoundPath), '404.html exists in dist/');

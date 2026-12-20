@@ -1,58 +1,14 @@
-name: Deploy
+name: Production deploy (paused for AWS migration)
 
-# Deploys the site to Cloudflare after the same checks CI runs. Needs two repository secrets:
-#   CLOUDFLARE_API_TOKEN  - a token limited to "Workers Scripts: Edit" on the target account
-#   CLOUDFLARE_ACCOUNT_ID - the Cloudflare account ID
 on:
-  push:
-    branches: [main]
-  # Daily rebuild so the AWS container news page (/news/) stays current.
-  schedule:
-    - cron: '30 5 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: deploy
-  cancel-in-progress: false
-
 jobs:
-  deploy:
-    runs-on: codebuild-container-atlas-ci-${{ github.run_id }}-${{ github.run_attempt }}
-    environment: production
+  paused:
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          fetch-depth: 0   # full history: the homepage lists pages by their last commit date
-      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run check
-      - name: Ensure ripgrep is installed
-        run: |
-          if ! command -v rg >/dev/null 2>&1; then
-            apt-get update -qq && apt-get install -y -qq ripgrep
-          fi
-      - name: Static technical example validation
-        run: bash scripts/check-examples.sh
-      - name: Deploy to Cloudflare
-        working-directory: apps/website
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          # Fail loudly: a skipped deploy that reports success leaves the live site silently stale.
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID must both be set as repository secrets."
-            exit 1
-          fi
-          # The Cloudflare API sometimes answers 429; retry a few times with a growing delay.
-          for i in 1 2 3 4; do
-            npx wrangler deploy && exit 0
-            sleep $((i * 30))
-          done
-          exit 1
+      - name: Report migration status
+        run: echo "Production publishing is paused while the Amplify migration is reviewed. Deploy the source-upload preview with aws amplifygen3 deploy from the repository root."

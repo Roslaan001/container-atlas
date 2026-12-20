@@ -25,7 +25,7 @@ content/                 All learning content (CC BY 4.0)
   competencies/*.yaml    The competency graph that drives the roadmap
   docs/                  Lessons, practices, incidents, labs (Markdown/MDX)
 apps/website/            Astro + Starlight site that renders content/
-apps/sandbox-broker/     Separate Cloudflare Worker for optional hosted sandbox sessions
+apps/sandbox-broker/     Current hosted sandbox broker (AWS migration is a separate cutover)
 sandbox/                 AWS organization templates and sandbox cleanup function
 scripts/                 Content and link checks used by CI
 evidence/                Scripts that reproduce incident evidence, locally and in AWS
@@ -55,15 +55,13 @@ node scripts/update-prices.mjs
 
 Check the diff before committing. If ROSA's fees changed, update `ROSA_FEES` in the script from the ROSA pricing page.
 
-## Deploy
+## Hosting migration
 
-The site is deployed to Cloudflare as static assets only, with no Worker code. The configuration is in `apps/website/wrangler.jsonc`.
+The production site remains on Cloudflare while the AWS migration is reviewed. The new Amplify Gen 3 preview is built from the monorepo root and serves the Astro site plus the account progress API. Its managed PostgreSQL backend stores only the opt-in roadmap progress snapshot. The sandbox broker is still separate and has not been cut over yet.
 
-```console
-npm run deploy -w @container-atlas/website   # needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
-```
+To deploy the current source to the Amplify preview, run `aws amplifygen3 deploy` from the repository root. Production cutover needs the final GitHub OAuth callback URL and an approved production deployment.
 
-Live site: https://container-atlas.abdulsomad005.workers.dev
+Live production site: https://container-atlas.abdulsomad005.workers.dev
 
 ## Contributing
 
