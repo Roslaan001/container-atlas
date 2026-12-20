@@ -4,6 +4,7 @@ import { z } from 'astro/zod';
 import { fileURLToPath } from 'node:url';
 import { docsSchema } from '@astrojs/starlight/schema';
 import { competencyLoader } from './loaders/competencies';
+import { CONTRIBUTOR_WORK_KINDS } from './contributor-work';
 
 // All content lives in the top-level `content/` directory so contributors never
 // need to touch the website app. See docs/adr/0003-competency-graph.md.
@@ -260,6 +261,12 @@ export const collections = {
 			role: z.string().optional(),
 			/** Contributions Git doesn't record, such as reporting an AWS change. */
 			notes: z.array(z.string()).default([]),
+			/** Accepted non-page contributions, each linked to its public merged PR or issue. */
+			contributions: z.array(z.object({
+				kind: z.enum(CONTRIBUTOR_WORK_KINDS),
+				summary: z.string().trim().min(1).max(200),
+				evidence_url: z.string().url().regex(/^https:\/\/github\.com\/Roslaan001\/container-atlas\/(?:pull|issues)\/\d+$/, 'link a public Container Atlas PR or issue'),
+			})).default([]),
 			/** Opt out: never shown on the site. */
 			hidden: z.boolean().default(false),
 		}),

@@ -3,7 +3,8 @@
 #   - link your commits to your GitHub profile (list the author names you commit with in git_names;
 #     commits from your GitHub noreply address are matched without this),
 #   - be named in reviewed_by or verified_by on a page,
-#   - record contributions Git can't see (notes), or opt out entirely (hidden: true).
+#   - record accepted non-page work under contributions, with a public merged PR or issue URL;
+#   - use notes only for contributions without a public PR/issue, or opt out entirely (hidden: true).
 # Never add email addresses here.
 
 - id: Roslaan001

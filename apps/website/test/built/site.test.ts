@@ -23,6 +23,16 @@ describe('draft pages', () => {
 	});
 });
 
+describe('contributors', () => {
+	test('shows accepted non-page work alongside page, review, and verification records', () => {
+		const html = built('/about/contributors/');
+		assert.match(html, /Other accepted work/);
+		assert.match(html, /Pages written/);
+		assert.match(html, /Reviewed/);
+		assert.match(html, /Verified/);
+	});
+});
+
 describe('service chooser', () => {
 	test('the lab data embedded in the page is exactly what the lab pages say', () => {
 		const html = built('/architecture/choosing-a-service/');
