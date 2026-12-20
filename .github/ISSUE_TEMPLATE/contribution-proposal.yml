@@ -1,0 +1,86 @@
+name: Propose a contribution
+description: Propose a focused documentation, curriculum, Forge, testing, bug-fix, or infrastructure contribution.
+title: "Contribution proposal: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is an intake proposal, not a promise that the work will be accepted. For reproducible incidents or hands-on labs, use their dedicated forms instead.
+        Do not include credentials, private infrastructure details, or customer data. Do not create billable AWS resources to prepare a proposal.
+  - type: dropdown
+    id: contribution_type
+    attributes:
+      label: Contribution area
+      options:
+        - Documentation or reference correction
+        - Learning path or curriculum
+        - Competency map
+        - Container Atlas Forge scenario
+        - Tests or quality automation
+        - Bug fix
+        - Infrastructure or CI automation
+        - Other focused improvement
+    validations:
+      required: true
+  - type: input
+    id: affected_area
+    attributes:
+      label: Affected pages, files, features, or competency IDs
+      description: Link the closest existing content and name the relevant files or IDs when known.
+      placeholder: /security/supply-chain-integrity/; security.supply-chain.verify
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or learner need
+      description: Describe what is missing, wrong, difficult to use, or unsafe. Include who encounters it.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change and scope
+      description: Explain the smallest useful change. Note related work already checked to avoid duplicate content or competencies.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance criteria
+      description: State observable conditions reviewers can check before accepting the contribution.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and technical references
+      description: Separate what you observed or ran from assumptions. Link primary sources and redact sensitive details.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: security_cost
+    attributes:
+      label: Security, privacy, cost, and permissions
+      description: State what data, credentials, network access, permissions, or billable resources are involved. Say "none" where applicable. A proposal is not authorization to provision AWS resources.
+    validations:
+      required: true
+  - type: textarea
+    id: validation_plan
+    attributes:
+      label: Validation plan
+      description: List tests, tools, versions, reproductions, accessibility checks, or review steps that would show the change works.
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribution_terms
+    attributes:
+      label: Safety and contribution terms
+      options:
+        - label: I removed credentials, secrets, customer data, and private infrastructure identifiers.
+          required: true
+        - label: I have not created billable resources solely to prepare this proposal.
+          required: true
+        - label: I understand accepted contributions use the licenses described in CONTRIBUTING.md.
+          required: true
