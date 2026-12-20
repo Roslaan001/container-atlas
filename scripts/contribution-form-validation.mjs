@@ -1,8 +1,12 @@
 const REQUIRED_FIELDS = {
 	'incident-submission.yml': ['title', 'environment', 'symptoms', 'evidence', 'root_cause', 'remediation', 'reproduction', 'sources'],
+	'lab-submission.yml': [
+		'title', 'lab_type', 'learning_objectives', 'competencies', 'prerequisites', 'environment', 'cost',
+		'permissions_resources', 'setup', 'challenge', 'validation', 'cleanup', 'troubleshooting', 'evidence', 'sources', 'safety_and_license',
+	],
 };
 
-/** Check the required questions that make incident proposals reviewable and safe. */
+/** Check the required questions that make incident and lab proposals reviewable and safe. */
 export function validateContributionForm(fileName, form) {
 	const requiredIds = REQUIRED_FIELDS[fileName];
 	if (!requiredIds) return [];
