@@ -8,8 +8,8 @@ import { validateContributionForm } from './contribution-form-validation.mjs';
 
 const TEMPLATES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../.github/ISSUE_TEMPLATE');
 
-test('the incident proposal form retains its required review questions', async () => {
-	for (const fileName of ['incident-submission.yml']) {
+test('incident and lab proposal forms retain their required review questions', async () => {
+	for (const fileName of ['incident-submission.yml', 'lab-submission.yml']) {
 		const form = parse(await readFile(resolve(TEMPLATES_DIR, fileName), 'utf8'));
 		assert.deepEqual(validateContributionForm(fileName, form), [], fileName);
 	}
@@ -21,6 +21,27 @@ test('incident proposals require evidence, root cause, remediation, and reproduc
 	assert.deepEqual(validateContributionForm('incident-submission.yml', { body }), []);
 	const errors = validateContributionForm('incident-submission.yml', { body: body.filter((field) => field.id !== 'evidence') });
 	assert.ok(errors.some((error) => error.includes('evidence')));
+});
+
+test('lab proposals require cost, safety, reproducibility, validation, and cleanup details', () => {
+	const required = [
+		'title', 'lab_type', 'learning_objectives', 'competencies', 'prerequisites', 'environment', 'cost',
+		'permissions_resources', 'setup', 'challenge', 'validation', 'cleanup', 'troubleshooting', 'evidence', 'sources', 'safety_and_license',
+	];
+	const body = required.map((id) => id === 'safety_and_license'
+		? { id, type: 'checkboxes', attributes: { options: [{ required: true }] } }
+		: { id, type: 'textarea', validations: { required: true } });
+	assert.deepEqual(validateContributionForm('lab-submission.yml', { body }), []);
+	const errors = validateContributionForm('lab-submission.yml', { body: body.filter((field) => field.id !== 'cost') });
+	assert.ok(errors.some((error) => error.includes('cost')));
+});
+
+test('lab safety and license confirmations cannot be optional', () => {
+	const body = [
+		{ id: 'safety_and_license', type: 'checkboxes', attributes: { options: [{ required: true }, { required: false }] } },
+	];
+	const errors = validateContributionForm('lab-submission.yml', { body });
+	assert.ok(errors.some((error) => error.includes('safety_and_license')));
 });
 
 test('unrelated issue forms are not subject to submission-specific requirements', () => {

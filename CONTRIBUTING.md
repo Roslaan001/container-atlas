@@ -2,11 +2,11 @@
 
 Accuracy matters more than volume here: a clear, verified correction to an existing page or behavior is worth more than a speculative page.
 
-**Current scope:** the maintainer selectively reviews evidence-backed proposals for container engineering incidents. Reports of broken links, technical errors, or other problems are also welcome. New lessons, competencies, labs, and general feature proposals are not currently being solicited; ask before starting work outside the current scope.
+**Current scope:** the maintainer selectively reviews evidence-backed proposals for container engineering incidents and safe, reproducible hands-on labs. Reports of broken links, technical errors, or other problems are also welcome. New lessons, competencies, and general feature proposals are not currently being solicited; ask before starting work outside the current scope.
 
 ## First contribution
 
-Start an incident contribution with the [incident proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml). The repository has one listed maintainer, who decides whether a proposal fits the project and can be reviewed. An issue or pull request is a proposal, not a commitment to accept or publish it; response times depend on availability.
+Start an incident contribution with the [incident proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml), or a lab with the [lab proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=lab-submission.yml). The repository has one listed maintainer, who decides whether a proposal fits the project and can be reviewed. An issue or pull request is a proposal, not a commitment to accept or publish it; response times depend on availability.
 
 From a local checkout, use Node.js 22.18 or later:
 
@@ -32,6 +32,12 @@ Use the [incident submission form](https://github.com/Roslaan001/container-atlas
 After a proposal is accepted for work, the maintainer may ask for a focused pull request. Technical review checks correctness against primary references, reproduction evidence, security, clarity, and version assumptions. Do not upload private infrastructure artifacts or credentials; public repository issues are visible to everyone.
 
 Incident proposals must include the environment, symptom, evidence, root cause, remediation, reproduction steps, and sources. Run `npm run check:yaml` and `npm run test:contribution-forms` when changing an issue form.
+
+## Lab proposals
+
+Use the [lab proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=lab-submission.yml) to propose a local, Kubernetes, or AWS exercise. Include learner objectives, mapped competencies, prerequisites, tested versions, required permissions, resource inventory, cost, setup, task prompt, acceptance checks, failure-path cleanup, evidence, and primary references. A proposal is not permission to provision AWS resources; do not create billable infrastructure to complete an issue. If accepted for implementation, use the repository’s lab safety standard and provide cleanup verification before the lab can be published.
+
+Keep the learner challenge independent: don’t disclose a complete solution in the prompt. Distinguish planned environments from those actually tested. Only claim local or AWS execution when you captured the evidence yourself, and do not mark a lab verified from lint results alone.
 
 ## Page metadata
 
@@ -68,7 +74,7 @@ See [Content status and trust](content/docs/about/content-status.md) for what ea
 
 ## Adding things
 
-The sections below document repository schemas and review standards. New lessons, competencies, practices, labs, and general features are outside the current contribution scope unless the maintainer requests them.
+The sections below document repository schemas and review standards. New lessons, competencies, practices, and general features are outside the current contribution scope unless the maintainer requests them. Lab proposals use the form and review requirements above.
 
 | You want to add | Where | Start from |
 |---|---|---|
@@ -76,7 +82,7 @@ The sections below document repository schemas and review standards. New lessons
 | A lesson or concept | `content/docs/<area>/` | `foundations/what-is-a-container.md` |
 | A best practice | `content/docs/practices/` | `practices/handle-sigterm.md` |
 | An incident | `content/docs/incidents/` | `incidents/exit-code-137.mdx` |
-| An AWS lab | `content/docs/<service>/` and `labs/<lab>/` | `ecs/express-first-deployment.mdx` |
+| A lab | `content/docs/<service>/` and `labs/<lab>/` | `ecs/express-first-deployment.mdx` |
 
 Some pages are **generated from this metadata**, so you don't edit them by hand:
 
@@ -98,9 +104,9 @@ Keep lesson status at `draft` until an independent reviewer checks claims agains
 
 An incident teaches investigation, not memorisation. Include: briefing, impact, evidence, questions to answer before the hints, progressive hints in `<details>`, root cause, a tested resolution, prevention, lessons learned and a senior engineer challenge. A good incident contains a plausible wrong answer, like the teammate's "both are OOM" in the exit 137 incident.
 
-### AWS labs
+### Labs
 
-Every existing AWS lab follows the [lab safety standard](content/docs/about/lab-safety.md), and the build checks its metadata: priced cost disclosure, resource inventory, required permissions, and cleanup verification. New labs are outside the current contribution scope unless requested by the maintainer. CI lints every `labs/*/stack.yaml` and `evidence/*/stack.yaml` with [cfn-lint](https://github.com/aws-cloudformation/cfn-lint); run `pip install cfn-lint && cfn-lint labs/*/stack.yaml evidence/*/stack.yaml` before you push.
+Every AWS lab follows the [lab safety standard](content/docs/about/lab-safety.md), and the build checks its metadata: priced cost disclosure, resource inventory, required permissions, and cleanup verification. Local labs must also document prerequisites, environment assumptions, validation, and cleanup. CI lints every `labs/*/stack.yaml` and `evidence/*/stack.yaml` with [cfn-lint](https://github.com/aws-cloudformation/cfn-lint); run `pip install cfn-lint && cfn-lint labs/*/stack.yaml evidence/*/stack.yaml` before you push.
 
 ### Credit
 
