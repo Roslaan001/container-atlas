@@ -238,8 +238,9 @@ const groups = DOMAINS.map((domain) => ({
 	const syncDelete = document.querySelector<HTMLButtonElement>('.sync-delete');
 	const syncSignOut = document.querySelector<HTMLButtonElement>('.sync-sign-out');
 	const validIds = new Set(Array.from(selects, (select) => select.dataset.competency!));
-	const SYNC_KEY = 'atlas.progress.sync.enabled';
+	let syncKey: string | undefined;
 	let syncing = false;
+	let deleting = false;
 	let accountReady = false;
 	let syncAgain = false;
 	let replacingLocal = false;
@@ -249,12 +250,13 @@ const groups = DOMAINS.map((domain) => ({
 		if (syncMessage) syncMessage.textContent = text;
 	}
 	function syncEnabled() {
-		try { return localStorage.getItem(SYNC_KEY) === '1'; } catch { return false; }
+		try { return !!syncKey && localStorage.getItem(syncKey) === '1'; } catch { return false; }
 	}
 	function setSyncEnabled(enabled: boolean) {
+		if (!syncKey) return false;
 		try {
-			if (enabled) localStorage.setItem(SYNC_KEY, '1');
-			else localStorage.removeItem(SYNC_KEY);
+			if (enabled) localStorage.setItem(syncKey, '1');
+			else localStorage.removeItem(syncKey);
 			return true;
 		} catch { return false; }
 	}
@@ -269,10 +271,11 @@ const groups = DOMAINS.map((domain) => ({
 		return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
 	}
 	async function syncProgress(automatic = false) {
-		if (syncing) return;
+		if (syncing || deleting || (automatic && (!accountReady || !syncEnabled()))) return;
 		syncing = true;
 		syncAgain = false;
 		if (syncNow) syncNow.disabled = true;
+		if (syncDelete) syncDelete.disabled = true;
 		try {
 			const account = await api<{ progress: Record<string, State>; revision: number }>('/api/progress');
 			const local = getAll();
@@ -301,7 +304,8 @@ const groups = DOMAINS.map((domain) => ({
 		} finally {
 			syncing = false;
 			replacingLocal = false;
-			if (syncNow) syncNow.disabled = false;
+			if (syncNow) syncNow.disabled = deleting;
+			if (syncDelete) syncDelete.disabled = deleting;
 			if (syncAgain) window.setTimeout(() => void syncProgress(true), 0);
 		}
 	}
@@ -313,8 +317,10 @@ const groups = DOMAINS.map((domain) => ({
 				setSyncMessage('Account sync is not configured on this deployment yet. Browser progress and export backups remain available.');
 				return;
 			}
-			const session = await api<{ authenticated: boolean; login?: string }>('/api/auth/session');
+			const session = await api<{ authenticated: boolean; id?: string; login?: string }>('/api/auth/session');
 			if (!session.authenticated) return;
+			if (!session.id || !/^\d{1,24}$/.test(session.id)) throw new Error('The signed-in account could not be identified.');
+			syncKey = `atlas.progress.sync.enabled:${session.id}`;
 			accountReady = true;
 			if (syncSignIn) syncSignIn.hidden = true;
 			if (syncControls) syncControls.hidden = false;
@@ -328,12 +334,23 @@ const groups = DOMAINS.map((domain) => ({
 	}
 	syncNow?.addEventListener('click', () => void syncProgress());
 	syncDelete?.addEventListener('click', async () => {
+		if (syncing || deleting) return;
 		if (!confirm('Delete the progress stored with your Container Atlas account? Progress in this browser will remain.')) return;
+		deleting = true;
+		window.clearTimeout(debounce);
+		syncAgain = false;
+		if (syncNow) syncNow.disabled = true;
+		if (syncDelete) syncDelete.disabled = true;
 		try {
 			await api('/api/progress', { method: 'DELETE' });
 			setSyncEnabled(false);
 			setSyncMessage('Synced account progress deleted. Browser progress remains on this device.');
 		} catch (error) { setSyncMessage(error instanceof Error ? error.message : 'Synced progress could not be deleted.'); }
+		finally {
+			deleting = false;
+			if (syncNow) syncNow.disabled = false;
+			if (syncDelete) syncDelete.disabled = false;
+		}
 	});
 	syncSignOut?.addEventListener('click', async () => {
 		try {
@@ -345,8 +362,8 @@ const groups = DOMAINS.map((domain) => ({
 		} catch (error) { setSyncMessage(error instanceof Error ? error.message : 'Could not sign out.'); }
 	});
 	watch(() => {
-		if (syncing) {
-			if (!replacingLocal) syncAgain = true;
+		if (syncing || deleting) {
+			if (syncing && !replacingLocal) syncAgain = true;
 			return;
 		}
 		if (!accountReady || !syncEnabled()) return;

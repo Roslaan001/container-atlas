@@ -143,7 +143,7 @@ async function api(request, env, fetchImpl, now) {
 	}
 	if (url.pathname === '/api/auth/session' && request.method === 'GET') {
 		const session = await readSession(request, env.SESSION_SECRET, now);
-		return json(session ? { authenticated: true, login: session.login } : { authenticated: false });
+		return json(session ? { authenticated: true, id: session.id, login: session.login } : { authenticated: false });
 	}
 	if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
 		if (!sameOrigin(request)) return json({ error: 'Request origin is not allowed.' }, 403);
