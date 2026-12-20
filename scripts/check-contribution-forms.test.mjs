@@ -26,3 +26,17 @@ test('incident proposals require evidence, root cause, remediation, and reproduc
 test('unrelated issue forms are not subject to submission-specific requirements', () => {
 	assert.deepEqual(validateContributionForm('problem-with-page.yml', { body: [] }), []);
 });
+
+test('pull request template keeps the contributor and maintainer review gates visible', async () => {
+	const template = await readFile(resolve(TEMPLATES_DIR, '../pull_request_template.md'), 'utf8');
+	assert.match(template, /npm run check:examples/);
+	assert.match(template, /## Maintainer review checklist/);
+	for (const requirement of [
+		/agreed proposal and has clear acceptance criteria/i,
+		/version assumptions.*primary sources/i,
+		/evidence is traceable to the stated environment/i,
+		/resource inventory, cost, setup, validation, cleanup/i,
+		/CI lint results are not treated as a local or AWS run/i,
+		/reviewer is independent of the page authors/i,
+	]) assert.match(template, requirement);
+});
