@@ -56,8 +56,8 @@ const TOPICS = [
 const groups = (list) => list.map(([label, dir]) => ({ label, collapsed: true, items: section(dir) }));
 
 export default defineConfig({
-	// Keep the current canonical URL until the Amplify preview has a verified URL.
-	site: 'https://container-atlas.abdulsomad005.workers.dev',
+	// Amplify sets SITE_URL per environment so canonical links point at the deployed site.
+	site: process.env.SITE_URL ?? 'https://preview-n45x--container-atlas.amplify.app',
 	output: 'static',
 	adapter: amplify(),
 	integrations: [
@@ -103,7 +103,7 @@ export default defineConfig({
 						}
 					})();`,
 				},
-				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://container-atlas.abdulsomad005.workers.dev/og.png' } },
+				{ tag: 'meta', attrs: { property: 'og:image', content: `${process.env.SITE_URL ?? 'https://preview-n45x--container-atlas.amplify.app'}/og.png` } },
 				{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
 				{ tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
 				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'Container Atlas: the open-source field guide to container engineering on AWS' } },

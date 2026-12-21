@@ -7,7 +7,7 @@ Container Atlas is a free, open-source learning and engineering platform for con
 
 > **Understand → Build → Break → Investigate → Resolve → Improve**
 
-**Read it at [container-atlas.abdulsomad005.workers.dev](https://container-atlas.abdulsomad005.workers.dev/).**
+**Read it at [container-atlas.amplify.app](https://container-atlas.amplify.app/).**
 
 The [source repository](https://github.com/Roslaan001/container-atlas) is the place to fork the project, report a problem, or propose an evidence-backed incident for maintainer review. If Container Atlas is useful, a GitHub star helps others find it.
 
@@ -47,7 +47,7 @@ Or skip the setup: the repository has a dev container (`.devcontainer/`) with No
 
 ### Update prices
 
-The [cost estimator](https://container-atlas.abdulsomad005.workers.dev/pricing/) reads `content/pricing/prices.json`, a dated snapshot of the AWS Price List. To refresh it (needs the AWS CLI with any credentials, for EC2 prices):
+The [cost estimator](https://container-atlas.amplify.app/pricing/) reads `content/pricing/prices.json`, a dated snapshot of the AWS Price List. To refresh it (needs the AWS CLI with any credentials, for EC2 prices):
 
 ```console
 node scripts/update-prices.mjs
@@ -57,11 +57,11 @@ Check the diff before committing. If ROSA's fees changed, update `ROSA_FEES` in 
 
 ## Hosting migration
 
-The production site remains on Cloudflare while the AWS migration is reviewed. The new Amplify Gen 3 preview is built from the monorepo root and serves the Astro site plus the account progress API. Its managed PostgreSQL backend stores only the opt-in roadmap progress snapshot. The sandbox broker now has an AWS Lambda, HTTP API and DynamoDB deployment prepared, while the existing Cloudflare Worker remains active until its D1 data is imported and OAuth is configured on AWS.
+The production site is hosted by AWS Amplify Gen 3 at https://container-atlas.amplify.app. The sandbox broker runs on AWS Lambda, API Gateway and DynamoDB in eu-west-2. The old D1 history was not imported because it contains no important data. The optional signed-in roadmap progress sync still needs its own GitHub OAuth app before it can be enabled.
 
-To deploy the current source to the Amplify preview, run `aws amplifygen3 deploy` from the repository root. Production cutover needs the final GitHub OAuth callback URL and an approved production deployment.
+To deploy the current source to Amplify, run `aws amplifygen3 deploy` from the repository root. The sandbox OAuth callback still needs to be switched to the AWS broker before learner sign-in can move off the legacy Worker.
 
-Live production site: https://container-atlas.abdulsomad005.workers.dev
+Live production site: https://container-atlas.amplify.app
 
 ## Contributing
 

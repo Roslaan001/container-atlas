@@ -2,10 +2,10 @@
 	"name": "@container-atlas/sandbox-broker",
 	"private": true,
 	"type": "module",
-	"description": "AWS Lambda sandbox broker. The Cloudflare Worker remains available during migration.",
+	"description": "AWS Lambda sandbox broker.",
 	"scripts": {
 		"test": "node --test test/*.test.ts",
-		"build:lambda": "esbuild src/lambda.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/lambda.mjs",
+		"build:lambda": "esbuild src/lambda.ts --bundle --platform=node --target=node24 --format=esm --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outfile=dist/lambda.mjs",
 		"import:d1": "node scripts/import-d1-to-dynamodb.mjs",
 		"configure:lambda-secrets": "node scripts/configure-lambda-secrets.mjs",
 		"copy:lambda-secrets": "node scripts/copy-lambda-secrets.mjs",

@@ -82,6 +82,7 @@ async function route(req: Request) {
 	const post = req.method === 'POST';
 	if (post && url.pathname !== '/internal/cleanup-result' && req.headers.get('origin') !== url.origin) return new Response('Forbidden', { status: 403 });
 	switch (`${req.method} ${url.pathname}`) {
+		case 'GET /health': return new Response('ok', { headers: { 'cache-control': 'no-store' } });
 		case 'GET /': return home(req);
 		case 'GET /login': {
 			const state = crypto.randomUUID();

@@ -31,8 +31,9 @@ Parameters:
     Description: Where budget alerts go.
   BrokerUrl:
     Type: String
-    AllowedPattern: '^https://.+[^/]$'
-    Description: The broker Worker's URL, without a trailing slash.
+    Default: ''
+    AllowedPattern: '^(|https://.+[^/])$'
+    Description: Optional cleanup callback URL. Leave empty when cleanup status is mirrored to DynamoDB.
   CallbackSecret:
     Type: String
     NoEcho: true

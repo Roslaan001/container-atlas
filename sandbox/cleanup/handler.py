@@ -403,14 +403,14 @@ def sandbox_accounts():
 # --- Broker callback ---------------------------------------------------------------------------
 
 def report(account_id, lease_id, status, detail):
-    # During migration, keep the existing Worker callback working while mirroring
-    # cleanup state into DynamoDB for the AWS broker.
+    # DynamoDB is the AWS broker's authoritative state store. Keep an optional
+    # callback for rollback, but the mirror update above works without Cloudflare.
     ddb_prefix = os.environ.get("DDB_TABLE_PREFIX")
     if ddb_prefix:
         try:
             report_to_dynamodb(ddb_prefix, account_id, lease_id, status, detail)
         except Exception as e:
-            # The old Worker remains authoritative until the AWS endpoint is cut over.
+            # Cleanup must continue even if the broker mirror is temporarily unavailable.
             print(f"DynamoDB cleanup mirror failed for lease {lease_id}: {e}")
 
     url = os.environ.get("BROKER_URL")

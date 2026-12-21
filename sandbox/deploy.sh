@@ -14,7 +14,7 @@ MANAGEMENT_REGION="${MANAGEMENT_REGION:-eu-west-1}"
 SANDBOX_REGION="${SANDBOX_REGION:-eu-west-2}"
 STACK=atlas-sandbox
 STACKSET=atlas-sandbox-baseline-eu-west-2
-BROKER_URL="${BROKER_URL:-https://container-atlas-sandbox.abdulsomad005.workers.dev}"
+BROKER_URL="${BROKER_URL:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 aws() { command aws --region "$MANAGEMENT_REGION" "$@"; }
 sandbox_aws() { command aws --region "$SANDBOX_REGION" "$@"; }
@@ -47,7 +47,7 @@ sync_budget() {
 		"ParameterKey=SandboxRegion,UsePreviousValue=true" \
 		"ParameterKey=MonthlyBudgetUsd,UsePreviousValue=true" \
 		"ParameterKey=BudgetEmail,UsePreviousValue=true" \
-		"ParameterKey=BrokerUrl,UsePreviousValue=true" \
+		"ParameterKey=BrokerUrl,ParameterValue=$BROKER_URL" \
 		"ParameterKey=CallbackSecret,UsePreviousValue=true" \
 		"ParameterKey=SandboxAccountIds,ParameterValue=$ids" >/dev/null
 	aws cloudformation wait stack-update-complete --stack-name "$STACK"
@@ -166,7 +166,7 @@ broker_infra() {
 	local org mgmt site accounts acct operation instance_regions operation_state update_output
 	org="$(org_aws organizations describe-organization --query Organization.Id --output text)"
 	mgmt="$(account_id)"
-	site="${SITE_URL:-https://container-atlas.abdulsomad005.workers.dev}"
+	site="${SITE_URL:-https://container-atlas.amplify.app}"
 	echo "== Creating AWS broker API and DynamoDB tables"
 	sandbox_aws cloudformation deploy --stack-name atlas-sandbox-broker --template-file "$HERE/infra/broker.yaml" \
 		--capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset \
@@ -182,7 +182,7 @@ broker_infra() {
 		"ParameterKey=SandboxAccountIds,UsePreviousValue=true" \
 		"ParameterKey=MonthlyBudgetUsd,UsePreviousValue=true" \
 		"ParameterKey=BudgetEmail,UsePreviousValue=true" \
-		"ParameterKey=BrokerUrl,UsePreviousValue=true" \
+		"ParameterKey=BrokerUrl,ParameterValue=$BROKER_URL" \
 		"ParameterKey=CallbackSecret,UsePreviousValue=true" \
 		"ParameterKey=DdbTablePrefix,ParameterValue=atlas-sandbox" 2>&1)"; then
 		if [[ "$update_output" != *"No updates are to be performed"* ]]; then
@@ -192,7 +192,7 @@ broker_infra() {
 	fi
 	aws cloudformation wait stack-update-complete --stack-name "$STACK"
 	echo "== Creating or updating the eu-west-2 sandbox baseline StackSet"
-	if ! update_output="$(aws cloudformation update-stack-set --stack-set-name "$STACKSET" --template-body "file://$HERE/infra/account-baseline.yaml" \
+	if ! update_output="$(aws cloudformation update-stack-set --stack-set-name "$STACKSET" --use-previous-template \
 		--capabilities CAPABILITY_NAMED_IAM --parameters "ParameterKey=ManagementAccountId,ParameterValue=$mgmt" "ParameterKey=RoleSuffix,ParameterValue=-eu-west-2" \
 		--permission-model SERVICE_MANAGED --auto-deployment Enabled=true,RetainStacksOnAccountRemoval=false \
 		--query OperationId --output text 2>&1)"; then
@@ -224,7 +224,8 @@ broker_infra() {
 			--operation-preferences FailureToleranceCount=0,MaxConcurrentCount=1 \
 			--query OperationId --output text)"
 	else
-		operation="$(aws cloudformation update-stack-set --stack-set-name "$STACKSET" \
+		operation="$(aws cloudformation update-stack-set --stack-set-name "$STACKSET" --use-previous-template \
+			--capabilities CAPABILITY_NAMED_IAM \
 			--deployment-targets "OrganizationalUnitIds=$(ou_id)" --regions "$SANDBOX_REGION" \
 			--operation-preferences FailureToleranceCount=0,MaxConcurrentCount=1 \
 			--query OperationId --output text)"

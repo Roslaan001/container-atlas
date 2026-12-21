@@ -18,7 +18,7 @@
 		"DAILY_SESSION_CAP": "2",
 		// Closed beta: comma-separated GitHub logins. Leave empty to open the beta to everyone eligible.
 		"BETA_TESTERS": "",
-		"SITE_URL": "https://container-atlas.abdulsomad005.workers.dev",
+		"SITE_URL": "https://container-atlas.amplify.app",
 		"MIGRATING": "false"
 	},
 	"observability": { "enabled": true }
