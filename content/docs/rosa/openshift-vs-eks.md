@@ -6,8 +6,7 @@ sidebar:
   label: ROSA compared with EKS
 atlas:
   type: concept
-  status: reviewed
-  reviewed_by: [Roslaan001]
+  status: draft
   last_reviewed: 2026-12-14
   level: beginner
   environment: conceptual

@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { reviewersWhoAuthoredPage } from './content-review-validation.mjs';
+
+test('matches a GitHub noreply author to the reviewer login', () => {
+	assert.deepEqual(
+		reviewersWhoAuthoredPage(['roslaan001'], [{ name: 'Author', email: '12345+Roslaan001@users.noreply.github.com' }], []),
+		['roslaan001'],
+	);
+});
+
+test('matches a registered Git author name to its contributor login', () => {
+	assert.deepEqual(
+		reviewersWhoAuthoredPage(['reviewer'], [{ name: 'Known Commit Name', email: 'private@example.test' }], [
+			{ id: 'Reviewer', git_names: ['Known Commit Name'] },
+		]),
+		['reviewer'],
+	);
+});
+
+test('allows a different registered reviewer and ignores unknown author aliases', () => {
+	assert.deepEqual(
+		reviewersWhoAuthoredPage(['reviewer'], [{ name: 'Unmapped Author', email: 'author@example.test' }], [
+			{ id: 'reviewer', git_names: ['Reviewer Commit Name'] },
+		]),
+		[],
+	);
+});
+
+test('does not expose or return Git author email addresses', () => {
+	assert.deepEqual(
+		reviewersWhoAuthoredPage(['reviewer'], [{ name: 'Reviewer Name', email: 'reviewer@example.test' }], [
+			{ id: 'reviewer', git_names: ['Reviewer Name'] },
+		]),
+		['reviewer'],
+	);
+});
