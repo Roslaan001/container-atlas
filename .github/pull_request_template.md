@@ -17,7 +17,7 @@ Closes #
 
 ## Maintainer review checklist
 
-Maintainers complete this section during technical review. See [Reviewing a page](https://github.com/Roslaan001/container-atlas/blob/main/CONTRIBUTING.md#reviewing-a-page) and the [lab safety standard](https://github.com/Roslaan001/container-atlas/blob/main/content/docs/about/lab-safety.md).
+Maintainers complete this section during technical review. Follow the [proposal review workflow](https://github.com/Roslaan001/container-atlas/blob/main/docs/community/contribution-review.md) for accepted scope and issue closeout. See [Reviewing a page](https://github.com/Roslaan001/container-atlas/blob/main/CONTRIBUTING.md#reviewing-a-page) and the [lab safety standard](https://github.com/Roslaan001/container-atlas/blob/main/content/docs/about/lab-safety.md).
 
 - [ ] The change matches the agreed proposal and has clear acceptance criteria.
 - [ ] Technical claims, version assumptions, and references have been checked against primary sources.

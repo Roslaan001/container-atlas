@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Share an incident you can support with reproducible evidence. The maintainer reviews each claim before publication.
+        Share an incident you can support with reproducible evidence. The maintainer records a triage decision on the issue: needs information, accepted for a focused PR, or declined. See the [proposal review workflow](https://github.com/Roslaan001/container-atlas/blob/main/docs/community/contribution-review.md). Acceptance is not a promise to merge or publish.
         Remove account IDs, private hostnames, customer data, tokens, and other secrets before submitting.
   - type: input
     id: title

@@ -79,3 +79,19 @@ test('pull request template keeps the contributor and maintainer review gates vi
 		/reviewer is independent of the page authors/i,
 	]) assert.match(template, requirement);
 });
+
+test('proposal forms and PR template point to a consistent issue review lifecycle', async () => {
+	const workflow = await readFile(resolve(TEMPLATES_DIR, '../../docs/community/contribution-review.md'), 'utf8');
+	for (const state of ['Needs triage', 'Needs information', 'Accepted for a focused PR', 'Declined', 'Withdrawn or superseded']) {
+		assert.ok(workflow.includes(state), `workflow includes ${state}`);
+	}
+	assert.match(workflow, /Use `Closes #<issue>` only when the PR implements the agreed scope/);
+	assert.match(workflow, /does not authorize billable AWS resources/);
+	for (const fileName of ['incident-submission.yml', 'lab-submission.yml', 'contribution-proposal.yml']) {
+		const form = await readFile(resolve(TEMPLATES_DIR, fileName), 'utf8');
+		assert.match(form, /docs\/community\/contribution-review\.md/, fileName);
+		assert.match(form, /accepted for a focused PR/, fileName);
+	}
+	const template = await readFile(resolve(TEMPLATES_DIR, '../pull_request_template.md'), 'utf8');
+	assert.match(template, /docs\/community\/contribution-review\.md/);
+});
