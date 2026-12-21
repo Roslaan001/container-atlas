@@ -24,7 +24,11 @@ atlas:
     - Amazon EKS Metrics Server add-on v0.9.2-eksbuild.1
     - kubectl v1.37.0; commands worked, but this client is two minor versions ahead of the 1.35 server and outside the supported version-skew window
   known_limitations:
-    - The 2026-12-21 run found and corrected two command defects: the generated container is named hpa-example, and a completed Pod must be waited on by status.phase=Succeeded rather than a Complete condition. Keep this page in draft until the corrected steps are rerun with a supported kubectl version.
+    - >-
+      The 2026-12-21 run found and corrected two command defects: the generated
+      container is named hpa-example, and a completed Pod must be waited on by
+      status.phase=Succeeded rather than a Complete condition. Keep this page in
+      draft until the corrected steps are rerun with a supported kubectl version.
     - The HPA maximum limits application replicas, not node count or hourly AWS charges. EKS Auto Mode may provision billable nodes if existing capacity cannot schedule the Pods.
     - The example web image and BusyBox load-generator image are fetched from public registries. Check image policy and registry access before applying them.
     - The example image reference is not digest-pinned. Capture the resolved Pod image ID with the assessment evidence.
