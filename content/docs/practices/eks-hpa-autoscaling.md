@@ -5,7 +5,7 @@ atlas:
   type: practice
   services: [EKS]
   status: draft
-  last_reviewed: 2026-12-21
+  last_reviewed: 2026-12-22
   level: intermediate
   environment: aws
   competencies:
@@ -20,19 +20,19 @@ atlas:
       url: https://docs.aws.amazon.com/eks/latest/best-practices/automode.html
   aws_region: eu-west-2
   tested_with:
-    - Amazon EKS 1.35.9 with EKS Auto Mode; system nodes c6g.large and general-purpose node c6a.large
+    - Amazon EKS 1.37.1 with EKS Auto Mode; system nodes c6g.large and general-purpose node c6a.large
     - Amazon EKS Metrics Server add-on v0.9.2-eksbuild.1
-    - kubectl v1.37.0; commands worked, but this client is two minor versions ahead of the 1.35 server and outside the supported version-skew window
+    - kubectl v1.37.0
   known_limitations:
     - >-
-      The 2026-12-21 run found and corrected two command defects: the generated
+      The initial run found and corrected two command defects: the generated
       container is named hpa-example, and a completed Pod must be waited on by
-      status.phase=Succeeded rather than a Complete condition. Keep this page in
-      draft until the corrected steps are rerun with a supported kubectl version.
+      status.phase=Succeeded rather than a Complete condition. Both corrected
+      commands were rerun on EKS 1.37 with kubectl 1.37 on 2026-12-22.
     - The HPA maximum limits application replicas, not node count or hourly AWS charges. EKS Auto Mode may provision billable nodes if existing capacity cannot schedule the Pods.
     - The example web image and BusyBox load-generator image are fetched from public registries. Check image policy and registry access before applying them.
     - The example image reference is not digest-pinned. Capture the resolved Pod image ID with the assessment evidence.
-    - In the recorded run, the workload scaled to three replicas on existing general-purpose capacity; it did not cause another node to be provisioned during the load window.
+    - In the recorded run, the workload scaled to three replicas on existing general-purpose capacity; it did not cause another node to be provisioned during the load window. Auto Mode later removed one idle system node, so its node lifecycle is distinct from the HPA replica change.
   assessment:
     mode: practical
     objective: Explain the HPA feedback loop and distinguish pod replica scaling from EKS node provisioning.
@@ -134,16 +134,17 @@ or finalizers; do not force-remove the namespace.
 
 ## Recorded AWS run
 
-The 2026-12-21 run used an isolated EKS Auto Mode cluster and the AWS-managed
-Metrics Server add-on as a cluster prerequisite. The corrected patch created
-the Deployment with a 200m CPU request and 500m limit. The HPA reported a
-numeric metric before load, rose to 183% and 220% of the 50% target during the
-finite request burst, and increased the Deployment from one to three replicas.
-The three replicas scheduled on an existing general-purpose node. After load
-ended, CPU returned to 0% and HPA scaled back to one replica after its
-stabilization window. The run did not demonstrate an additional node scale-out.
+The 2026-12-22 run used an isolated EKS 1.37 Auto Mode cluster and the
+AWS-managed Metrics Server add-on as a cluster prerequisite. The corrected
+patch created the Deployment with a 200m CPU request and 500m limit. The HPA
+reported a numeric metric before load, rose to 134% and 249% of the 50% target
+during the finite request burst, and increased the Deployment from one to three
+replicas. The three replicas scheduled on an existing general-purpose node.
+After load ended, CPU returned to 0% and HPA scaled back to one replica after
+its stabilization window. The burst did not require another node; Auto Mode
+later removed one idle system node independently of the HPA change.
 
-See [the captured run notes](../../../evidence/eks-hpa-autoscaling/README.md) for versions,
-image digests, observed node state and cleanup results. The page remains draft
-because the published commands were corrected based on this run and need a
-clean rerun with a kubectl client inside the supported version-skew window.
+See [the captured run notes](../../../evidence/eks-hpa-autoscaling/README.md) for
+versions, image digests, observed node state and cleanup results. This is a
+bounded synthetic exercise and does not demonstrate production capacity or
+force node scale-out.
