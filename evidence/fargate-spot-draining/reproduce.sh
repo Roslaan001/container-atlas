@@ -89,6 +89,7 @@ if [ "$MODE" = "--aws" ]; then
   PINNED=false
   echo "Finding an ALB stickiness cookie for FARGATE_SPOT task $SPOT_TASK_ID..."
   for attempt in $(seq 1 40); do
+    echo "ALB stickiness selection attempt $attempt/40"
     : > "$COOKIE"
     curl --fail --silent --show-error --connect-timeout 3 --max-time 5 \
       -D "$HEADERS" -c "$COOKIE" -o /dev/null "http://$ALB_DNS/healthz"
