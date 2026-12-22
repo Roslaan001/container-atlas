@@ -1,6 +1,7 @@
 // @ts-check
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import amplify from '@aws-amplifygen3/adapter-astro';
 import mermaid from 'astro-mermaid';
@@ -61,6 +62,7 @@ export default defineConfig({
 	output: 'static',
 	adapter: amplify(),
 	integrations: [
+		sitemap(),
 		// Register before Starlight so Mermaid fences become diagrams instead of highlighted code.
 		mermaid({ theme: 'neutral', autoTheme: true }),
 		starlight({
