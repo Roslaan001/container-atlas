@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { reviewersWhoAuthoredPage } from './content-review-validation.mjs';
+import { hasUnmappedAuthor, reviewersWhoAuthoredPage } from './content-review-validation.mjs';
 
 test('matches a GitHub noreply author to the reviewer login', () => {
 	assert.deepEqual(
@@ -34,4 +34,12 @@ test('does not expose or return Git author email addresses', () => {
 		]),
 		['reviewer'],
 	);
+});
+
+test('requires private-email Git authors to have a registered name before review can be confirmed', () => {
+	assert.equal(hasUnmappedAuthor([{ name: 'Unknown Author', email: 'private@example.test' }], []), true);
+	assert.equal(hasUnmappedAuthor([{ name: 'Known Author', email: 'private@example.test' }], [
+		{ id: 'contributor', git_names: ['Known Author'] },
+	]), false);
+	assert.equal(hasUnmappedAuthor([{ name: 'Unknown Author', email: '123+known-user@users.noreply.github.com' }], []), false);
 });

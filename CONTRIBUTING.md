@@ -124,7 +124,7 @@ Contributors whose work is accepted are credited on the relevant pages and on th
 - **Written by** comes from Git history automatically.
 - **Reviewed by** and **Verified by** come from the page's frontmatter. Add your GitHub login when you check a page against its references (`reviewed_by`) or run it in AWS or locally (`verified_by`). Status `reviewed` requires `reviewed_by`, and `aws-verified` and `locally-tested` require `verified_by`. A reviewer must be someone other than the page's authors.
 
-For accepted page work, add a record to `content/contributors.yaml` so Git authorship, review, and verification can be attributed. For accepted non-page work such as a Forge scenario, testing, infrastructure, or community support, add a short `contributions` record with a category, summary, and public merged PR or issue URL. Add records only for accepted work and with the contributor's consent; proposals and unmerged PRs are not contribution credits. `hidden: true` opts out of all public credit. Git-only author names can be linked through `git_names`; commits from a GitHub noreply address are matched without it. Use `notes` only for contributions without a public PR or issue. Never put an email address in that file; `npm run check` rejects it. The contributor page shows these records without aggregating them into a score or leaderboard.
+For accepted page work, add a record to `content/contributors.yaml` so Git authorship, review, and verification can be attributed. For accepted non-page work such as a Forge scenario, testing, infrastructure, or community support, add a short `contributions` record with a category, summary, and public merged PR or issue URL. Add records only for accepted work and with the contributor's consent; proposals and unmerged PRs are not contribution credits. `hidden: true` opts out of all public credit. Git-only author names can be linked through `git_names`; commits from a GitHub noreply address are matched without it. A page with `reviewed_by` must have every Git author identifiable through one of these methods, or the check cannot confirm independent review. Use `notes` only for contributions without a public PR or issue. Never put an email address in that file; `npm run check` rejects it. The contributor page shows these records without aggregating them into a score or leaderboard.
 
 ### Images
 
@@ -148,7 +148,7 @@ Incidents and labs that show AWS output keep the script that produced it in `evi
 
 ## Reviewing a page
 
-A page moves from `draft` to `reviewed` when someone other than its author has checked it, and that person adds their GitHub login to `reviewed_by` (the check refuses a page reviewed only by its own authors). A review is a check of the claims, not of the writing style:
+A page moves from `draft` to `reviewed` when someone other than its author has checked it, and that person adds their GitHub login to `reviewed_by` (the check rejects matching authors and reviewers, and rejects unmapped Git authors when it cannot confirm independence). A review is a check of the claims, not of the writing style:
 
 1. **Every technical claim has a source.** Follow each reference link and confirm it says what the page says, today. Note the date you checked.
 2. **Every command, log and error came from a run.** For `locally-tested` and `aws-verified` pages, find the evidence: `tested_with`, and for incidents and labs the script in `evidence/` or `labs/`. If you can, run it. A page that shows output nobody produced can't pass review.

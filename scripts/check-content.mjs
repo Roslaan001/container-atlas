@@ -19,7 +19,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { parse } from 'yaml';
 import { SERVICE_MENTION, SERVICE_OF_SECTION } from '../apps/website/src/lab-services.ts';
-import { reviewersWhoAuthoredPage } from './content-review-validation.mjs';
+import { hasUnmappedAuthor, reviewersWhoAuthoredPage } from './content-review-validation.mjs';
 
 // ATLAS_DOCS_DIR points the checks at another copy of content/docs (the regression tests use it).
 const ROOT = process.env.ATLAS_DOCS_DIR ? resolve(process.env.ATLAS_DOCS_DIR) + '/' : new URL('../content/docs/', import.meta.url).pathname;
@@ -197,7 +197,11 @@ for await (const file of walk(ROOT)) {
 		if (!byLogin.has(String(login).toLowerCase())) errors.push(`${rel}: "${login}" isn't in content/contributors.yaml`);
 	}
 	const reviewers = fm.atlas?.reviewed_by ?? [];
-	const conflicts = reviewers.length ? reviewersWhoAuthoredPage(reviewers, gitAuthors(file), people) : [];
+	const authors = reviewers.length ? gitAuthors(file) : [];
+	if (reviewers.length && hasUnmappedAuthor(authors, people)) {
+		errors.push(`${rel}: cannot confirm independent review because a Git author is not mapped in content/contributors.yaml; add the author's git_names or keep this page in draft`);
+	}
+	const conflicts = reviewers.length ? reviewersWhoAuthoredPage(reviewers, authors, people) : [];
 	for (const login of conflicts) {
 		errors.push(`${rel}: reviewer "${login}" is also a Git author; an independent reviewer is required`);
 	}
