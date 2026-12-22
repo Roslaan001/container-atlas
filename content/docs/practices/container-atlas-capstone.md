@@ -110,13 +110,14 @@ Before applying or evaluating a scaling change, record:
   exposes them.
 
 For an AWS run, use a dedicated non-production environment and the guardrails
-and cleanup from the linked practice. Never create billable infrastructure or
-increase a service's capacity automatically as part of this capstone. If you
-cannot safely run the scaling practice, use its documentation to write the
-expected evidence plan and label the result **not run**; reading it is not
-evidence of a successful scaling decision. Keep Fargate task scaling, ECS EC2
-capacity-provider scaling, EKS Pod scaling, and EKS node scaling as separate
-claims.
+and cleanup from the linked practice. Do not create billable infrastructure
+outside that practice or change scaling settings on a shared or production
+service. Any test that can increase capacity must have an explicit cost ceiling,
+bounded scaling limits, and a cleanup path. If those safeguards are unavailable,
+use the practice documentation to write the expected evidence plan and label
+the result **not run**; reading it is not evidence of a successful scaling
+decision. Keep Fargate task scaling, ECS EC2 capacity-provider scaling, EKS Pod
+scaling, and EKS node scaling as separate claims.
 
 ### 5. Investigate one failure
 
