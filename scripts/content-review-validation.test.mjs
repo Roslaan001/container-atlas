@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hasUnmappedAuthor, reviewersWhoAuthoredPage } from './content-review-validation.mjs';
+import { hasUnmappedAuthor, isSoleMaintainerReview, reviewersWhoAuthoredPage } from './content-review-validation.mjs';
 
 test('matches a GitHub noreply author to the reviewer login', () => {
 	assert.deepEqual(
@@ -42,4 +42,14 @@ test('requires private-email Git authors to have a registered name before review
 		{ id: 'contributor', git_names: ['Known Author'] },
 	]), false);
 	assert.equal(hasUnmappedAuthor([{ name: 'Unknown Author', email: '123+known-user@users.noreply.github.com' }], []), false);
+});
+
+test('allows maintainer-reviewed status only for the sole registered maintainer', () => {
+	const contributors = [{ id: 'Roslaan001', role: 'Maintainer' }];
+	assert.equal(isSoleMaintainerReview(['roslaan001'], contributors), true);
+	assert.equal(isSoleMaintainerReview(['another-user'], contributors), false);
+	assert.equal(isSoleMaintainerReview(['Roslaan001'], [
+		...contributors,
+		{ id: 'second-maintainer', role: 'Maintainer' },
+	]), false);
 });

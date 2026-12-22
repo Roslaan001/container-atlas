@@ -34,3 +34,10 @@ export function hasUnmappedAuthor(authors, contributors) {
 		return !gitNames.has(String(author.name ?? '').toLocaleLowerCase());
 	});
 }
+
+/** Allow a clearly labelled maintainer review only when the registry has one maintainer. */
+export function isSoleMaintainerReview(reviewedBy, contributors) {
+	const maintainers = contributors.filter((person) => String(person.role ?? '').toLowerCase() === 'maintainer');
+	return maintainers.length === 1 && reviewedBy.length === 1 &&
+		String(reviewedBy[0]).toLowerCase() === String(maintainers[0].id).toLowerCase();
+}
