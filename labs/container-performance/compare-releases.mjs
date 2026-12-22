@@ -1,6 +1,3 @@
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-
 const args = new Map(process.argv.slice(2).map((arg) => {
 	const [key, value] = arg.replace(/^--/, '').split('=');
 	return [key, value];
@@ -30,29 +27,81 @@ if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 4) throw 
 if (!Number.isInteger(iterations) || iterations < 1 || iterations > 20000) throw new Error('--iterations must be an integer from 1 to 20000');
 if (!Number.isFinite(threshold) || threshold < 5 || threshold > 50) throw new Error('--threshold-percent must be from 5 to 50');
 
-const loadScript = fileURLToPath(new URL('./load.mjs', import.meta.url));
-function load(url, seconds) {
-	const result = spawnSync(process.execPath, [
-		loadScript,
-		`--duration=${seconds}`,
-		`--concurrency=${concurrency}`,
-		`--iterations=${iterations}`,
-		`--url=${url}/work`,
-	], { encoding: 'utf8', timeout: (seconds + 5) * 1000 });
-	if (result.error) throw result.error;
-	if (result.status !== 0) throw new Error(`load run failed for ${url}: ${result.stderr || result.stdout}`);
-	return JSON.parse(result.stdout);
+async function identifyRelease(url) {
+	const target = new URL('/work', url);
+	target.searchParams.set('iterations', String(iterations));
+	const response = await fetch(target, { signal: AbortSignal.timeout(3000) });
+	if (!response.ok) throw new Error(`release preflight failed for ${url}: HTTP ${response.status}`);
+	const result = await response.json();
+	if (typeof result.release !== 'string' || !Number.isFinite(result.work_factor)) {
+		throw new Error(`release preflight for ${url} did not return the fixture release label and work factor`);
+	}
+	return { release: result.release, work_factor: result.work_factor };
+}
+
+const releases = {
+	baseline: await identifyRelease(baselineUrl),
+	candidate: await identifyRelease(candidateUrl),
+};
+if (releases.baseline.release === releases.candidate.release) {
+	throw new Error('baseline and candidate must return distinct ATLAS_RELEASE labels');
+}
+
+async function load(url, seconds) {
+	const target = new URL('/work', url);
+	target.searchParams.set('iterations', String(iterations));
+	const latencies = [];
+	let errors = 0;
+	const startedAt = Date.now();
+	const deadline = startedAt + seconds * 1000;
+	async function worker() {
+		while (Date.now() < deadline && latencies.length + errors < 50000) {
+			const requestStarted = performance.now();
+			try {
+				const response = await fetch(target, { signal: AbortSignal.timeout(3000) });
+				if (!response.ok) throw new Error(`HTTP ${response.status}`);
+				await response.arrayBuffer();
+				latencies.push(performance.now() - requestStarted);
+			} catch {
+				errors += 1;
+			}
+		}
+	}
+	await Promise.all(Array.from({ length: concurrency }, worker));
+	if (errors > 0 || latencies.length === 0) {
+		throw new Error(`load run for ${url} completed with ${errors} errors and ${latencies.length} successful requests`);
+	}
+	function percentile(values, fraction) {
+		if (!values.length) return null;
+		const sorted = [...values].sort((left, right) => left - right);
+		return sorted[Math.min(sorted.length - 1, Math.ceil(fraction * sorted.length) - 1)];
+	}
+	const wallElapsedSeconds = (Date.now() - startedAt) / 1000;
+	return {
+		target: target.href,
+		load_window_seconds: seconds,
+		wall_elapsed_seconds: Number(wallElapsedSeconds.toFixed(2)),
+		concurrency,
+		iterations_per_request: iterations,
+		requests: latencies.length + errors,
+		throughput_requests_per_second: wallElapsedSeconds > 0 ? Number((latencies.length / wallElapsedSeconds).toFixed(2)) : 0,
+		errors,
+		latency_ms: Object.fromEntries([['p50', 0.5], ['p95', 0.95], ['p99', 0.99]].map(([name, fraction]) => [
+			name,
+			Number((percentile(latencies, fraction) ?? 0).toFixed(2)),
+		])),
+	};
 }
 
 const warmup = {
-	baseline: load(baselineUrl, 1),
-	candidate: load(candidateUrl, 1),
+	baseline: await load(baselineUrl, 1),
+	candidate: await load(candidateUrl, 1),
 };
 const samples = { baseline: [], candidate: [] };
 for (let run = 0; run < runs; run += 1) {
 	const order = run % 2 === 0 ? ['baseline', 'candidate'] : ['candidate', 'baseline'];
 	for (const version of order) {
-		samples[version].push(load(version === 'baseline' ? baselineUrl : candidateUrl, duration));
+		samples[version].push(await load(version === 'baseline' ? baselineUrl : candidateUrl, duration));
 	}
 }
 
@@ -62,12 +111,12 @@ function median(values) {
 	return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 function summary(results, key) {
-	const values = results.map((result) => key === 'p95' ? result.latency_ms.p95 : result[key]);
+	const values = results.map((result) => key === 'p95' ? result.latency_ms.p95 : result.throughput_requests_per_second);
 	return { median: Number(median(values).toFixed(2)), min: Number(Math.min(...values).toFixed(2)), max: Number(Math.max(...values).toFixed(2)) };
 }
 
-const baselineMetrics = { throughput: summary(samples.baseline, 'throughput_requests_per_second'), p95: summary(samples.baseline, 'p95') };
-const candidateMetrics = { throughput: summary(samples.candidate, 'throughput_requests_per_second'), p95: summary(samples.candidate, 'p95') };
+const baselineMetrics = { throughput: summary(samples.baseline, 'throughput'), p95: summary(samples.baseline, 'p95') };
+const candidateMetrics = { throughput: summary(samples.candidate, 'throughput'), p95: summary(samples.candidate, 'p95') };
 const p95ChangePercent = ((candidateMetrics.p95.median - baselineMetrics.p95.median) / baselineMetrics.p95.median) * 100;
 const throughputDropPercent = ((baselineMetrics.throughput.median - candidateMetrics.throughput.median) / baselineMetrics.throughput.median) * 100;
 const p95Signal = p95ChangePercent >= threshold && candidateMetrics.p95.median > baselineMetrics.p95.max;
@@ -76,6 +125,7 @@ const stableNoSignal = Math.abs(p95ChangePercent) < threshold && Math.abs(throug
 	candidateMetrics.p95.median <= baselineMetrics.p95.max && candidateMetrics.throughput.median >= baselineMetrics.throughput.min;
 
 console.log(JSON.stringify({
+	releases,
 	workload: { duration_seconds: duration, concurrency, iterations_per_request: iterations, runs_per_version: runs },
 	threshold_percent: threshold,
 	warmup,
