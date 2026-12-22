@@ -26,6 +26,12 @@ atlas:
       url: https://docs.aws.amazon.com/rosa/latest/userguide/getting-started.html
     - title: Deploy a sample application with ROSA
       url: https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/4/epub/tutorials/getting-started-with-rosa
+    - title: ROSA pricing
+      url: https://aws.amazon.com/rosa/pricing/
+    - title: Amazon EC2 On-Demand pricing
+      url: https://aws.amazon.com/ec2/pricing/on-demand/
+    - title: Amazon VPC pricing
+      url: https://aws.amazon.com/vpc/pricing/
   known_limitations:
     - This lab targets an existing ROSA cluster and does not create or delete the cluster.
     - The AWS run used a ROSA HCP cluster with two m5.xlarge workers in eu-west-2. The cluster, workers, and NAT gateway remain billable after the lab project is removed.
@@ -37,12 +43,13 @@ atlas:
       - Available worker capacity in the cluster's Region
     duration_minutes: 20
     cost:
-      estimate: The application lab created no AWS infrastructure. Its AWS verification used an existing ROSA HCP cluster with two m5.xlarge workers. ROSA service, worker, and VPC NAT charges continue until those resources are deleted. An autoscaler scale-out adds worker-node charges.
-      hourly_if_left_running_usd: 0
+      estimate: The application lab created no AWS infrastructure. Its AWS verification used an existing ROSA HCP cluster with two m5.xlarge workers. The baseline is about US$1.09 per hour for two on-demand m5.xlarge workers, ROSA HCP worker and cluster fees, one NAT gateway, and its public IPv4 address. EBS storage, NAT data processing, data transfer, taxes, and account discounts can change the total. Charges continue until those resources are deleted. An autoscaler scale-out adds worker-node charges.
+      hourly_if_left_running_usd: 1.09
       region: eu-west-2
       priced_on: 2026-12-22
       drivers:
         - Existing ROSA cluster, worker nodes, and VPC NAT gateway remain billable independently of this lab
+        - The hourly baseline uses Linux on-demand m5.xlarge pricing, two 4-vCPU ROSA worker fees, the HCP cluster fee, one eu-west-2 NAT gateway, and one public IPv4 address; EBS and data charges are additional
         - A small pod uses existing worker capacity; autoscaler-triggered worker additions are billed at the account's EC2 and ROSA rates
         - The OpenShift Route uses the cluster's existing ingress controller
     permissions:
