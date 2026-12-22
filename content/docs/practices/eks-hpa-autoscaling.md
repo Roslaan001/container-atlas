@@ -4,7 +4,8 @@ description: Configure a capped Horizontal Pod Autoscaler, generate a finite req
 atlas:
   type: practice
   services: [EKS]
-  status: draft
+  status: aws-verified
+  verified_by: [Container Atlas maintainers]
   last_reviewed: 2026-12-22
   level: intermediate
   environment: aws
