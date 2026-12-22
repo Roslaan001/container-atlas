@@ -48,6 +48,13 @@ for (const doc of docs) {
 	}
 }
 const titleOf = new Map(competencies.map((c) => [c.id, c.data.title]));
+const evidenceCatalog = Object.fromEntries(competencies.map((c) => [
+	c.id,
+	Object.fromEntries((coverage.get(c.id) ?? [])
+		.filter((page) => ['practice', 'lab', 'incident'].includes(page.type))
+		.map((page) => [page.href, { title: page.title, criteria: c.data.assessment_criteria }])),
+]));
+const safeEvidenceCatalog = JSON.stringify(evidenceCatalog).replaceAll('<', '\\u003c');
 const coverageOf = (id: string) => classifyCompetency(coverage.get(id) ?? []);
 const lessonBacked = competencies.filter((c) => coverageOf(c.id).isLessonBacked).length;
 const planned = competencies.filter((c) => coverageOf(c.id).isPlanned).length;
@@ -123,6 +130,30 @@ const groups = DOMAINS.map((domain) => ({
 				</>
 			))}
 		</dl>
+		<section class="activity-evidence" aria-labelledby="activity-evidence-title">
+			<h2 id="activity-evidence-title">Record practical activity evidence</h2>
+			<p>Record an activity you completed and the competency criteria it helped you practise. This is your report, stored in this browser. It is not included in account sync yet. Use its separate export and import controls to move these records between browsers. Container Atlas does not verify that the activity ran or that an artifact is yours. Do not enter secrets or private infrastructure details, and add only artifact links you intend to share.</p>
+			<form class="evidence-form">
+				<label for="evidence-competency">Competency</label>
+				<select id="evidence-competency" required><option value="">Choose a competency</option>{competencies.map((c) => <option value={c.id}>{c.data.title}</option>)}</select>
+				<label for="evidence-activity">Practical activity</label>
+				<select id="evidence-activity" required disabled><option value="">Choose a competency first</option></select>
+				<fieldset class="evidence-criteria" hidden><legend>Criteria you practised</legend><div class="evidence-criteria-options"></div></fieldset>
+				<label for="evidence-note">What did you do or observe? <span>(optional, up to 1,000 characters)</span></label>
+				<textarea id="evidence-note" rows="3" maxlength="1000"></textarea>
+				<label for="evidence-url">Public artifact URL <span>(optional, HTTPS only)</span></label>
+				<input id="evidence-url" type="url" maxlength="2048" placeholder="https://github.com/you/project" />
+				<label class="evidence-confirm"><input type="checkbox" required /> I completed this activity myself and understand this record is learner-reported.</label>
+				<button type="submit">Save activity record</button>
+				<p class="evidence-message" role="status" aria-live="polite"></p>
+			</form>
+			<div class="evidence-records" aria-live="polite"></div>
+			<div class="progress-tools evidence-tools">
+				<button type="button" class="evidence-export">Export activity evidence</button>
+				<label class="progress-import">Import activity evidence<input class="evidence-file" type="file" accept="application/json,.json" /></label>
+				<button type="button" class="evidence-clear">Clear activity evidence</button>
+			</div>
+		</section>
 		<div class="progress-tools">
 			<button type="button" class="progress-export">Export progress</button>
 			<label class="progress-import">Import progress<input class="progress-file" type="file" accept="application/json,.json" /></label>
@@ -210,13 +241,124 @@ const groups = DOMAINS.map((domain) => ({
 	<p class="empty" hidden>No competencies for this role yet.</p>
 </StarlightPage>
 
+<script type="application/json" id="activity-evidence-catalog" set:html={safeEvidenceCatalog} />
+
+<style>
+	.activity-evidence { margin-block: 1.5rem; padding: 1rem; border: 1px solid var(--sl-color-gray-5); border-radius: 0.5rem; }
+	.activity-evidence h2 { margin-block-start: 0; }
+	.evidence-form { display: grid; gap: 0.55rem; max-width: 48rem; }
+	.evidence-form > label { font-weight: 600; }
+	.evidence-form label span { color: var(--sl-color-gray-3); font-weight: 400; }
+	.evidence-form select, .evidence-form input[type='url'], .evidence-form textarea { box-sizing: border-box; width: 100%; max-width: 100%; padding: 0.55rem; font: inherit; }
+	.evidence-form fieldset { border: 1px solid var(--sl-color-gray-5); border-radius: 0.35rem; }
+	.evidence-criteria-options { display: grid; gap: 0.4rem; }
+	.evidence-confirm { display: flex; gap: 0.5rem; align-items: flex-start; }
+	.evidence-records li { margin-block: 1rem; }
+	.evidence-records p { margin-block: 0.25rem; }
+	.evidence-records button { margin-block-start: 0.35rem; }
+	.evidence-form :focus-visible, .evidence-tools :focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 3px; }
+</style>
+
 <script>
+	import { addActivityEvidence, clearActivityEvidence, exportActivityEvidence, getActivityEvidence, importActivityEvidence, removeActivityEvidence, watchActivityEvidence, type EvidenceCatalog } from '../activity-evidence';
 	import { clear, exportProgress, getAll, importProgress, mergeProgressMaps, replaceProgress, set, watch, STATE_LABEL, type State } from '../progress';
 
 	// Progress: one selector per competency, saved in this browser.
 	const selects = document.querySelectorAll<HTMLSelectElement>('select[data-competency]');
 	const msg = document.querySelector<HTMLElement>('.progress-msg');
 	const total = document.querySelector<HTMLElement>('.progress-total');
+	const evidenceNode = document.getElementById('activity-evidence-catalog');
+	const evidenceCatalog = evidenceNode?.textContent ? JSON.parse(evidenceNode.textContent) as EvidenceCatalog : {};
+	const evidenceCompetency = document.querySelector<HTMLSelectElement>('#evidence-competency');
+	const evidenceActivity = document.querySelector<HTMLSelectElement>('#evidence-activity');
+	const evidenceCriteria = document.querySelector<HTMLElement>('.evidence-criteria');
+	const evidenceCriteriaOptions = document.querySelector<HTMLElement>('.evidence-criteria-options');
+	const evidenceForm = document.querySelector<HTMLFormElement>('.evidence-form');
+	const evidenceMessage = document.querySelector<HTMLElement>('.evidence-message');
+	const evidenceRecords = document.querySelector<HTMLElement>('.evidence-records');
+	const evidenceNote = document.querySelector<HTMLTextAreaElement>('#evidence-note');
+	const evidenceUrl = document.querySelector<HTMLInputElement>('#evidence-url');
+
+	function refreshEvidence() {
+		if (!evidenceRecords) return;
+		const all = getActivityEvidence();
+		if (!all.length) { evidenceRecords.textContent = 'No practical activity records are saved in this browser.'; return; }
+		const list = document.createElement('ul');
+		for (const record of all) {
+			const item = document.createElement('li');
+			const competency = selects.length ? Array.from(selects).find((select) => select.dataset.competency === record.competencyId)?.closest('.competency')?.querySelector('.head strong')?.textContent : '';
+			const activity = evidenceCatalog[record.competencyId]?.[record.activityPath];
+			const title = document.createElement('strong');
+			title.textContent = `${competency || record.competencyId} · ${activity?.title || record.activityPath}`;
+			const provenance = document.createElement('p');
+			provenance.textContent = `Learner-reported · ${new Date(record.recordedAt).toLocaleDateString()}`;
+			item.append(title, provenance);
+			if (record.criteria.length && activity) {
+				const criteria = document.createElement('p');
+				criteria.textContent = `Criteria: ${record.criteria.join('; ')}`;
+				item.append(criteria);
+			}
+			if (record.note) { const note = document.createElement('p'); note.textContent = record.note; item.append(note); }
+			if (record.publicUrl) { const link = document.createElement('a'); link.href = record.publicUrl; link.textContent = 'Open public artifact'; link.target = '_blank'; link.rel = 'noopener noreferrer'; item.append(link); }
+			const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Remove record'; remove.addEventListener('click', () => { removeActivityEvidence(record.id); refreshEvidence(); });
+			item.append(' ', remove);
+			list.append(item);
+		}
+		evidenceRecords.replaceChildren(list);
+	}
+
+	evidenceCompetency?.addEventListener('change', () => {
+		const activities = evidenceCatalog[evidenceCompetency.value] ?? {};
+		evidenceActivity?.replaceChildren(new Option(activities && Object.keys(activities).length ? 'Choose a practical activity' : 'No mapped practical activity is available', ''));
+		for (const [path, activity] of Object.entries(activities)) evidenceActivity?.add(new Option(activity.title, path));
+		if (evidenceActivity) evidenceActivity.disabled = !Object.keys(activities).length;
+		evidenceCriteria?.setAttribute('hidden', '');
+	});
+	evidenceActivity?.addEventListener('change', () => {
+		const activity = evidenceCatalog[evidenceCompetency?.value ?? '']?.[evidenceActivity.value];
+		if (!evidenceCriteriaOptions || !evidenceCriteria) return;
+		evidenceCriteriaOptions.replaceChildren();
+		(activity?.criteria ?? []).forEach((criterion) => {
+			const label = document.createElement('label');
+			const checkbox = document.createElement('input');
+			checkbox.type = 'checkbox'; checkbox.value = criterion; checkbox.name = 'evidenceCriteria';
+			label.append(checkbox, document.createTextNode(` ${criterion}`)); evidenceCriteriaOptions.append(label);
+		});
+		if (activity?.criteria.length) evidenceCriteria.removeAttribute('hidden'); else evidenceCriteria.setAttribute('hidden', '');
+	});
+	evidenceForm?.addEventListener('submit', (event) => {
+		event.preventDefault();
+		if (!evidenceCompetency || !evidenceActivity || !evidenceNote || !evidenceUrl || !evidenceMessage || !evidenceForm.reportValidity()) return;
+		const result = addActivityEvidence({ competencyId: evidenceCompetency.value, activityPath: evidenceActivity.value, criteria: Array.from(evidenceForm.querySelectorAll<HTMLInputElement>('input[name="evidenceCriteria"]:checked'), (input) => input.value), note: evidenceNote.value, publicUrl: evidenceUrl.value }, evidenceCatalog);
+		if (!result.record) { evidenceMessage.textContent = result.error ?? 'Evidence could not be saved.'; return; }
+		const current = get(result.record.competencyId);
+		const progressSaved = current === 'practised' || current === 'demonstrated' || set(result.record.competencyId, 'practised');
+		evidenceMessage.textContent = progressSaved
+			? 'Activity record saved as learner-reported. Practised progress was updated where it was not already more advanced.'
+			: 'Activity record saved as learner-reported, but this browser could not update competency progress.';
+		evidenceNote.value = ''; evidenceUrl.value = ''; evidenceForm.reset();
+		if (evidenceActivity) { evidenceActivity.disabled = true; evidenceActivity.replaceChildren(new Option('Choose a competency first', '')); }
+		evidenceCriteria?.setAttribute('hidden', '');
+		refreshEvidence();
+	});
+	document.querySelector('.evidence-export')?.addEventListener('click', () => {
+		const file = new Blob([exportActivityEvidence()], { type: 'application/json' });
+		const url = URL.createObjectURL(file); const link = document.createElement('a'); link.href = url; link.download = `container-atlas-activity-evidence-${new Date().toISOString().slice(0, 10)}.json`; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+	});
+	document.querySelector<HTMLInputElement>('.evidence-file')?.addEventListener('change', async (event) => {
+		const input = event.currentTarget as HTMLInputElement; const file = input.files?.[0]; if (!file) return;
+		if (file.size > 1_000_000) { if (evidenceMessage) evidenceMessage.textContent = 'That activity evidence file is larger than the 1 MB limit.'; input.value = ''; return; }
+		const result = importActivityEvidence(await file.text(), evidenceCatalog);
+		if (evidenceMessage) evidenceMessage.textContent = result.error || `Imported ${result.imported} activity records; ${result.ignored} invalid, duplicate or unrecognized records skipped.`;
+		input.value = ''; refreshEvidence();
+	});
+	document.querySelector('.evidence-clear')?.addEventListener('click', () => {
+		if (!confirm('Clear all activity evidence saved in this browser? Competency progress and account progress remain.')) return;
+		const cleared = clearActivityEvidence();
+		if (evidenceMessage) evidenceMessage.textContent = cleared ? 'Activity evidence cleared from this browser.' : 'This browser could not clear activity evidence.';
+		refreshEvidence();
+	});
+	watchActivityEvidence(refreshEvidence);
 	watch(() => {
 		const all = getAll();
 		selects.forEach((s) => {
