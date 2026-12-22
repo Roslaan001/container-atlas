@@ -89,7 +89,9 @@ describe('competencies', () => {
 		}
 		const rightsizingPractice = pageList.find((page) => page.url === '/practices/container-rightsizing/');
 		assert.equal(rightsizingPractice?.fm.atlas?.environment, 'simulated');
-		assert.equal(rightsizingPractice?.fm.atlas?.status, 'draft');
+		assert.equal(rightsizingPractice?.fm.atlas?.status, 'reviewed');
+		assert.equal(rightsizingPractice?.fm.atlas?.review_mode, 'sole-maintainer');
+		assert.deepEqual(rightsizingPractice?.fm.atlas?.reviewed_by, ['Roslaan001']);
 		assert.equal(rightsizingPractice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
 		assert.match(rightsizingPractice?.body ?? '', /fictional planning index/i);
 		assert.match(rightsizingPractice?.body ?? '', /creates no cloud resources/i);
