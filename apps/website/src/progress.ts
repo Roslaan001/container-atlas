@@ -24,6 +24,7 @@ const KEY = 'atlas.progress.v1';
 const EVENT = 'atlas-progress';
 const EXPORT_FORMAT = 'container-atlas-progress';
 const EXPORT_VERSION = 1;
+const STATE_RANK: Record<State, number> = { 'not-started': 0, learning: 1, practised: 2, demonstrated: 3 };
 
 function read(): Record<string, State> {
 	try {
@@ -112,6 +113,34 @@ export function set(id: string, state: State): boolean {
 	else all[id] = state;
 	try {
 		localStorage.setItem(KEY, JSON.stringify(all));
+	} catch {
+		return false;
+	}
+	window.dispatchEvent(new CustomEvent(EVENT));
+	return true;
+}
+
+/** Merge two self-reported snapshots without downgrading either one. */
+export function mergeProgressMaps(local: Readonly<Record<string, State>>, account: Readonly<Record<string, State>>, validIds: ReadonlySet<string>) {
+	const merged: Record<string, State> = {};
+	for (const source of [local, account]) {
+		for (const [id, value] of Object.entries(source)) {
+			if (!validIds.has(id) || !(STATES as readonly string[]).includes(value)) continue;
+			if (STATE_RANK[value] > STATE_RANK[merged[id] ?? 'not-started']) merged[id] = value;
+		}
+	}
+	return merged;
+}
+
+/** Replace this browser's progress with a validated account snapshot. */
+export function replaceProgress(progress: Readonly<Record<string, unknown>>, validIds: ReadonlySet<string>): boolean {
+	const next: Record<string, State> = {};
+	for (const [id, value] of Object.entries(progress)) {
+		if (validIds.has(id) && (STATES as readonly unknown[]).includes(value)) next[id] = value as State;
+	}
+	try {
+		if (Object.keys(next).length) localStorage.setItem(KEY, JSON.stringify(next));
+		else localStorage.removeItem(KEY);
 	} catch {
 		return false;
 	}

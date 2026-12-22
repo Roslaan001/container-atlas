@@ -10,7 +10,8 @@
     "astro": "astro",
     "deploy": "astro build && wrangler deploy",
     "test": "node --test 'test/*.test.ts'",
-    "test:built": "node --test 'test/built/*.test.ts'"
+    "test:built": "node --test 'test/built/*.test.ts'",
+    "test:worker": "node --test test/worker.test.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.3",

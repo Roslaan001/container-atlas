@@ -19,7 +19,7 @@
     "check:version-watches:offline": "node scripts/check-version-watches.mjs --validate-only",
     "check:examples": "bash scripts/check-examples.sh",
     "check:links": "node scripts/check-links.mjs",
-    "check": "npm run check:content && npm run check:yaml && npm run check:kubernetes-schemas && npm run check:schema-freshness:offline && npm run test:schema-freshness && npm run test:contribution-forms && npm run test:content-review && npm run check:version-watches:offline && npm run test:version-watches && npm test -w @container-atlas/website && npm run build && npm run check:links && npm run test:built -w @container-atlas/website",
+    "check": "npm run check:content && npm run check:yaml && npm run check:kubernetes-schemas && npm run check:schema-freshness:offline && npm run test:schema-freshness && npm run test:contribution-forms && npm run test:content-review && npm run check:version-watches:offline && npm run test:version-watches && npm test -w @container-atlas/website && npm run test:worker -w @container-atlas/website && npm run build && npm run check:links && npm run test:built -w @container-atlas/website",
     "test:built": "npm run test:built -w @container-atlas/website",
     "test:contribution-forms": "node scripts/check-contribution-forms.test.mjs",
     "test:content-review": "node --test scripts/content-review-validation.test.mjs",
