@@ -49,10 +49,10 @@ Everything happens in a [sandbox session](/sandbox/). Start one, then open **Clo
 Run this in each terminal you'll use for AWS CLI commands: CloudShell, or your own machine after exporting the session's temporary credentials. It only asks AWS who the current credentials belong to. Continue only when the ARN is the sandbox learner role; if it isn't, stop and reopen the terminal from your active sandbox session.
 
 ```bash
-export AWS_REGION=eu-west-1 AWS_DEFAULT_REGION=eu-west-1
+export AWS_REGION=eu-west-2 AWS_DEFAULT_REGION=eu-west-2
 ARN=$(aws sts get-caller-identity --query Arn --output text) || exit 1
 case "$ARN" in
-  arn:aws:sts::*:assumed-role/AtlasLearner/gh-*) printf 'Sandbox role confirmed: %s\n' "$ARN" ;;
+  arn:aws:sts::*:assumed-role/AtlasLearner-eu-west-2/gh-*) printf 'Sandbox role confirmed: %s\n' "$ARN" ;;
   *) printf 'STOP: these are not Container Atlas sandbox credentials: %s\n' "$ARN" >&2; exit 1 ;;
 esac
 ```
@@ -79,7 +79,7 @@ echo "$VPC | $SUBNETS | tasks $TASKS_SG | internal $INTERNAL_SG | public $PUBLIC
 The task security group allows traffic only to private AWS endpoints and S3. Build in the regular CloudShell tab, then push to the learner account's private ECR repository so Fargate can pull it through those endpoints:
 
 ```bash
-REGISTRY="$ACCOUNT.dkr.ecr.eu-west-1.amazonaws.com"
+REGISTRY="$ACCOUNT.dkr.ecr.eu-west-2.amazonaws.com"
 aws ecr create-repository --repository-name lab/web >/dev/null
 aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
 docker pull public.ecr.aws/nginx/nginx:stable
@@ -96,22 +96,22 @@ cat > web.json <<EOF
   "requiresCompatibilities": ["FARGATE"],
   "cpu": "256",
   "memory": "512",
-  "executionRoleArn": "arn:aws:iam::$ACCOUNT:role/atlas-ecs-task-execution",
-  "taskRoleArn": "arn:aws:iam::$ACCOUNT:role/atlas-ecs-task",
+  "executionRoleArn": "arn:aws:iam::$ACCOUNT:role/atlas-ecs-task-execution-eu-west-2",
+  "taskRoleArn": "arn:aws:iam::$ACCOUNT:role/atlas-ecs-task-eu-west-2",
   "containerDefinitions": [{
     "name": "web",
     "image": "$REGISTRY/lab/web:stable",
     "essential": true,
     "portMappings": [{ "containerPort": 80 }],
     "logConfiguration": { "logDriver": "awslogs", "options": {
-      "awslogs-group": "/ecs/web", "awslogs-region": "eu-west-1", "awslogs-stream-prefix": "web" } }
+      "awslogs-group": "/ecs/web", "awslogs-region": "eu-west-2", "awslogs-stream-prefix": "web" } }
   }]
 }
 EOF
 aws ecs register-task-definition --cli-input-json file://web.json --query 'taskDefinition.taskDefinitionArn'
 ```
 
-The **execution role** lets ECS pull the image and write logs. The **task role** is what your container runs as; `atlas-ecs-task` allows ECS Exec, which you'll use in step 5.
+The **execution role** lets ECS pull the image and write logs. The **task role** is what your container runs as; `atlas-ecs-task-eu-west-2` allows ECS Exec, which you'll use in step 5.
 
 ## 3. Create an internal load balancer
 

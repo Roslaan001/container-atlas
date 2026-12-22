@@ -60,7 +60,7 @@ export const RULES = `
 	<li><strong>60 minutes</strong> per session, no extensions. Everything is deleted when it ends.</li>
 	<li>Up to <strong>3 sessions a day and 5 every 30 days</strong> during the beta, one at a time.</li>
 	<li>The beta is capped at <strong>2 sessions per day across all learners</strong>.</li>
-	<li>Only <strong>ECS, ECR, Lambda, CloudWatch, load balancers, CloudShell and ECS Exec</strong>, in Europe (Ireland), eu-west-1.</li>
+	<li>Only <strong>ECS, ECR, Lambda, CloudWatch, load balancers, CloudShell and ECS Exec</strong>, in Europe (London), eu-west-2.</li>
 	<li>Nothing you build is reachable from the internet, except a public load balancer that answers only your IP address.</li>
 	<li>ECS tasks are limited to 1 vCPU and 4 GB, four across the account. Only the approved VPC-bound Lambda function can run; it is limited to 1,024 MB, 60 seconds and one concurrent invocation.</li>
 </ul>`;

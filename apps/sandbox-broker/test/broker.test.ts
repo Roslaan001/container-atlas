@@ -118,11 +118,11 @@ test('budget responses are parsed', () => {
 });
 
 test('the console link carries the token, issuer and destination', () => {
-	const u = new URL(loginUrl('tok', 'https://eu-west-1.console.aws.amazon.com/cloudshell/home?region=eu-west-1', 'https://broker.example'));
+	const u = new URL(loginUrl('tok', 'https://eu-west-2.console.aws.amazon.com/cloudshell/home?region=eu-west-2', 'https://broker.example'));
 	assert.equal(u.origin, 'https://signin.aws.amazon.com');
 	assert.equal(u.searchParams.get('Action'), 'login');
 	assert.equal(u.searchParams.get('SigninToken'), 'tok');
-	assert.equal(u.searchParams.get('Destination'), 'https://eu-west-1.console.aws.amazon.com/cloudshell/home?region=eu-west-1');
+	assert.equal(u.searchParams.get('Destination'), 'https://eu-west-2.console.aws.amazon.com/cloudshell/home?region=eu-west-2');
 });
 
 test('signed cookies round-trip, and reject tampering and expiry', async () => {
