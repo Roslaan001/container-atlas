@@ -97,7 +97,9 @@ describe('competencies', () => {
 		assert.match(rightsizingPractice?.body ?? '', /creates no cloud resources/i);
 		const ecsPractice = pageList.find((page) => page.url === '/practices/ecs-service-autoscaling/');
 		const eksPractice = pageList.find((page) => page.url === '/practices/eks-hpa-autoscaling/');
-		assert.equal(ecsPractice?.fm.atlas?.status, 'draft', 'untested AWS activity stays a draft');
+		assert.equal(ecsPractice?.fm.atlas?.status, 'aws-verified', 'the AWS-run practice records its verified status');
+		assert.deepEqual(ecsPractice?.fm.atlas?.verified_by, ['Roslaan001']);
+		assert.ok(ecsPractice?.fm.atlas?.tested_with?.length, 'the AWS-run practice records tested versions');
 		assert.equal(eksPractice?.fm.atlas?.status, 'aws-verified');
 		assert.ok(eksPractice?.fm.atlas?.verified_by?.includes('Roslaan001'));
 		assert.equal(ecsPractice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
