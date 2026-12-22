@@ -6,8 +6,8 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
-const DIST = new URL('../apps/website/dist/', import.meta.url).pathname;
-// Dynamic same-origin routes are served by the Cloudflare Worker, not generated as static files.
+const DIST = new URL('../apps/website/.amplify/static/', import.meta.url).pathname;
+// Dynamic same-origin API routes are served by Amplify compute, not generated as static files.
 const WORKER_ROUTES = new Set(['/api/auth/login', '/api/auth/callback', '/api/auth/session', '/api/auth/logout', '/api/auth/status', '/api/progress']);
 
 async function* walk(dir) {

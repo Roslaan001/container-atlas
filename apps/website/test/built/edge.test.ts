@@ -1,4 +1,4 @@
-// Post-build validation of the chooser HTML, script synchronization, and Cloudflare static assets edge bundle.
+// Post-build validation of the chooser HTML, script synchronization, and Amplify static assets.
 // Runs after `astro build` (in `npm run test:built`).
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
