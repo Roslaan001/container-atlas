@@ -1,12 +1,12 @@
 ---
 title: "Capstone: plan, release and operate a container workload on AWS"
-description: Choose a container service for a small workload, follow a release into AWS, investigate a failure, and present evidence of safe operation.
+description: Choose a container service, justify its capacity and scaling boundaries, follow a release, investigate a failure, and present evidence of safe operation.
 sidebar:
   order: 20
 atlas:
   type: practice
   status: draft
-  last_reviewed: 2026-12-05
+  last_reviewed: 2026-12-22
   level: intermediate
   environment: conceptual
   services: [ECR, ECS, EKS, Lambda, AWS Batch, Elastic Beanstalk, ROSA]
@@ -18,6 +18,9 @@ atlas:
     - observability.logs.find
     - observability.metrics.container
     - finops.compare.cost-shape
+    - finops.rightsizing.defaults
+    - ecs.autoscaling.target-tracking
+    - eks.autoscaling.pods
   references:
     - title: AWS Well-Architected Framework, Operational Excellence Pillar
       url: https://docs.aws.amazon.com/wellarchitected/latest/operational-excellence-pillar/welcome.html
@@ -30,7 +33,7 @@ atlas:
     - Some service choices have no dedicated end-to-end release lab in Container Atlas. The project asks learners to identify that boundary and use the linked lesson or an approved sandbox exercise; it does not imply equivalent lab coverage for every service.
 ---
 
-This project brings Container Atlas skills together around one question: **can you choose an AWS container service for a workload, release an image, operate it safely, and explain what you learned?** You will deploy one workload, not every service. The service decision and the evidence you collect matter more than the number of AWS resources you create.
+This project brings Container Atlas skills together around one question: **can you choose an AWS container service for a workload, justify its capacity and scaling boundaries, release an image, operate it safely, and explain what you learned?** You will deploy one workload, not every service. The service decision and the evidence you collect matter more than the number of AWS resources you create.
 
 If you are new to containers, first complete the local [container foundations](/foundations/what-is-a-container/) and [image foundations](/foundations/images-layers-platforms/). Before using AWS, follow [the first-lab safety guide](/foundations/first-aws-container-lab/) and read the cost, permission, cleanup and verification sections of the lab you choose. You can complete the planning and local evidence portions without an AWS account.
 
@@ -76,13 +79,52 @@ Complete the selected lab in a sandbox account, or use its documented local/conc
 
 Run only the one route you selected. Some labs create billable compute, load balancers or cluster control planes. Do not deploy several alternatives just to compare them; use the service chooser and the dated estimates in the labs for that comparison.
 
-### 4. Investigate one failure
+### 4. Make a capacity and scaling case
+
+Use the [container rightsizing practice](/practices/container-rightsizing/) to
+compare configured resources with workload evidence, explain headroom, and
+identify the limits of the evidence. State the source and time window for every
+measurement. The rightsizing practice's seven-day packet is fictional scenario
+data; label it as simulated if you use it. Do not present its capacity index as
+an AWS price, node count, or measured result for your selected workload.
+
+Choose the scaling control that fits the route you deployed. For a long-running
+ECS service, use the [ECS target-tracking practice](/practices/ecs-service-autoscaling/).
+For an EKS web workload, use the [EKS HPA practice](/practices/eks-hpa-autoscaling/).
+Complete only the route that matches your service; do not deploy both ECS and
+EKS just to compare them. If your selected route is Lambda, Batch, Beanstalk, or
+ROSA, describe its applicable scaling control from the linked service material
+and say which practice evidence is unavailable for that route.
+
+Before applying or evaluating a scaling change, record:
+
+- the workload evidence source and observation window, including whether it is
+  simulated, locally generated, or observed in AWS;
+- current per-task or per-Pod requests/reservations and limits, replica/task
+  count, and the headroom in your proposed setting;
+- the scaling metric and target, minimum and maximum tasks or replicas (or the
+  selected service's equivalent bound), and the cost ceiling for the exercise;
+- the user-facing success signals and the stop and rollback conditions; and
+- the scaling outcome: metric, desired and ready/running count, pending
+  placement, and node or capacity-provider state where the selected service
+  exposes them.
+
+For an AWS run, use a dedicated non-production environment and the guardrails
+and cleanup from the linked practice. Never create billable infrastructure or
+increase a service's capacity automatically as part of this capstone. If you
+cannot safely run the scaling practice, use its documentation to write the
+expected evidence plan and label the result **not run**; reading it is not
+evidence of a successful scaling decision. Keep Fargate task scaling, ECS EC2
+capacity-provider scaling, EKS Pod scaling, and EKS node scaling as separate
+claims.
+
+### 5. Investigate one failure
 
 Choose a failure that matches your workload and study its evidence before reading the resolution. For example, use [image pull failures](/incidents/image-pull-failures/) for ECR identity or networking, [a service that never becomes stable](/incidents/service-never-stable/) for health-check behavior, [exit code 137](/incidents/exit-code-137/) for memory or shutdown clues, or the [incident library](/incidents/) to find a service-specific case.
 
 Write a short diagnosis with the observed evidence, the likely failing layer (image, identity, network, runtime or application), the check that distinguishes it from another plausible cause, and the recovery. If you cannot safely inject the failure in your lab, investigate the incident's supplied evidence instead; do not intentionally break a shared or production environment.
 
-### 5. Review operations, security and cost
+### 6. Review operations, security and cost
 
 Use the selected service's production-readiness material and the shared [security](/security/), [observability](/observability/) and [cost](/cost/) guides. Your review should answer:
 
@@ -94,7 +136,7 @@ Use the selected service's production-readiness material and the shared [securit
 
 Separate what you observed in the lab from what you learned from documentation. A checklist item is not evidence that a control was enabled.
 
-### 6. Clean up and prove it
+### 7. Clean up and prove it
 
 Run the lab's cleanup command and its verification command. Record the verification result and the lab's remaining-cost guidance. If cleanup fails, follow that lab's recovery steps and confirm the named resources are gone before considering the project finished.
 
@@ -106,7 +148,9 @@ Keep a short project record that another engineer could review:
 2. Release evidence: image tag and digest, deployment result, and the safe rollback or retry path.
 3. One failure diagnosis grounded in logs, events or the incident page.
 4. Security, observability and cost review, with observed facts separated from assumptions.
-5. Cleanup verification and a note of any remaining uncertainty or uncovered lab step.
+5. A capacity and scaling record with its evidence source, observation window,
+   resource headroom, scaling bounds, cost ceiling, outcome and rollback plan.
+6. Cleanup verification and a note of any remaining uncertainty or uncovered lab step.
 
 Do not include credentials, account identifiers, public endpoints that are still active, or unredacted screenshots in a public portfolio.
 
@@ -116,6 +160,7 @@ Do not include credentials, account identifiers, public endpoints that are still
 |---|---|
 | Service choice | Explain why the selected service fits the workload and what would change the choice. |
 | Release | Identify the image digest and the distinct push, pull and application identities where applicable. |
+| Capacity and scaling | Explain the evidence source and headroom, state bounded scaling controls and cost limits, and distinguish task/Pod scaling from node or capacity-provider changes. |
 | Operations | Find the service's health state and logs, and use evidence to distinguish an application failure from an image, permission or network failure. |
 | Safety | State the cost drivers, follow the lab's cleanup path, and show its verification result. |
 | Communication | Hand another engineer a concise recommendation, failure diagnosis and list of known limits. |
