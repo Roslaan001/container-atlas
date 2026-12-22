@@ -121,3 +121,21 @@ test('container security recovery requires all three post-fix evidence checks', 
 		explanation: 'The unsupported base and excessive runtime permissions increase image and container risk.',
 	}).verification, true);
 });
+
+test('ECS incident assessment accepts a verified rollback as an alternative remediation', () => {
+	const ecs = scenarios.find((scenario) => scenario.id === 'ecs-health-check')!;
+	const run = freshRun();
+	const rollback = ecs.acceptedRemediations![1]!;
+	const result = evaluate(ecs, run, {
+		diagnosis: ecs.diagnosisOptions[0]!,
+		evidence: ecs.evidenceOptions.slice(0, 2),
+		remediation: rollback,
+		explanation: 'The target group reports a 404 because the configured path is not served by the running application.',
+	});
+	assert.equal(result.remediation, true);
+	assert.match(runCommand(ecs, run, 'aws ecs describe-task-definition orders-api:41'), /previous service steady state/);
+	run.appliedRemediation = rollback;
+	run.fixed = true;
+	assert.match(runCommand(ecs, run, 'aws ecs describe-services'), /taskDefinition=orders-api:41/);
+	assert.match(runCommand(ecs, run, 'aws ecs describe-deployment'), /rollback to orders-api:41 verified/);
+});
