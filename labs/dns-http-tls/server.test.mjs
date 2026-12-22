@@ -20,8 +20,9 @@ execFileSync('openssl', [
 	'-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost',
 ], { stdio: 'ignore' });
 
+let serverError = '';
 const server = spawn(process.execPath, [join(root, 'server.mjs')], {
-	stdio: 'ignore',
+	stdio: ['ignore', 'ignore', 'pipe'],
 	env: {
 		...process.env,
 		BIND_ADDRESS: '127.0.0.1',
@@ -31,6 +32,8 @@ const server = spawn(process.execPath, [join(root, 'server.mjs')], {
 		TLS_KEY_PATH: keyPath,
 	},
 });
+server.stderr.setEncoding('utf8');
+server.stderr.on('data', (chunk) => { serverError += chunk; });
 
 async function waitUntilReady() {
 	for (let attempt = 0; attempt < 40; attempt++) {
@@ -40,7 +43,7 @@ async function waitUntilReady() {
 		} catch {}
 		await new Promise((resolve) => setTimeout(resolve, 50));
 	}
-	throw new Error('fixture did not become ready');
+	throw new Error(`fixture did not become ready (exit ${server.exitCode ?? 'running'}): ${serverError}`);
 }
 
 function tlsRequest(hostname, ca) {
