@@ -4,10 +4,12 @@ description: Configure CPU target tracking on a disposable ECS service and corre
 atlas:
   type: practice
   services: [ECS, Fargate]
-  status: draft
-  last_reviewed: 2026-12-20
+  status: aws-verified
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-22
   level: intermediate
   environment: aws
+  aws_region: eu-west-2
   competencies:
     - ecs.autoscaling.target-tracking
     - observability.metrics.container
@@ -18,9 +20,12 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-autoscaling-targettracking.html
     - title: Application Auto Scaling scaling policy CLI reference
       url: https://docs.aws.amazon.com/cli/latest/reference/application-autoscaling/put-scaling-policy.html
+  tested_with:
+    - AWS CLI v2.43.5 in eu-west-2; ECS Fargate Linux platform version 1.4.0
+    - Node.js v24.21.0 for the bounded HTTP load generator
   known_limitations:
-    - This practice has not yet been run as written. It requires an existing disposable ECS service and suitable controlled load; it does not create or delete an AWS service.
-    - CloudWatch metric publication and service scaling are asynchronous. A short or low-load request burst may not cross the target or produce a scale-out.
+    - CloudWatch metric publication and service scaling are asynchronous. The verified run required three consecutive one-minute CPU datapoints above the target before scale-out appeared.
+    - This practice attaches to an existing disposable ECS service and does not create or delete the service. The validation environment was provisioned and removed separately.
     - ECS service desired-count scaling does not itself prove EC2 capacity-provider scaling. Fargate capacity is managed by AWS; ECS on EC2 requires separate capacity-provider evidence.
   assessment:
     mode: practical
@@ -48,6 +53,9 @@ load, and stop if unexpected tasks or costs appear.
 This practice covers ECS service-level task scaling. On EC2 launch type, record
 capacity-provider and instance changes separately; an increase in task desired
 count is not evidence that EC2 capacity successfully scaled.
+
+The [AWS validation record](../../../evidence/ecs-target-tracking/README.md)
+captures a disposable Fargate run, including the scale-out event and cleanup.
 
 ## Preflight and record the existing state
 
@@ -128,15 +136,13 @@ Create a target-tracking policy with a conservative CPU target:
 ```bash
 cat > /tmp/atlas-ecs-cpu-policy.json <<'JSON'
 {
-  "TargetTrackingScalingPolicyConfiguration": {
-    "TargetValue": 60.0,
-    "PredefinedMetricSpecification": {
-      "PredefinedMetricType": "ECSServiceAverageCPUUtilization"
-    },
-    "ScaleOutCooldown": 120,
-    "ScaleInCooldown": 300,
-    "DisableScaleIn": false
-  }
+  "TargetValue": 60.0,
+  "PredefinedMetricSpecification": {
+    "PredefinedMetricType": "ECSServiceAverageCPUUtilization"
+  },
+  "ScaleOutCooldown": 120,
+  "ScaleInCooldown": 300,
+  "DisableScaleIn": false
 }
 JSON
 aws application-autoscaling put-scaling-policy \
