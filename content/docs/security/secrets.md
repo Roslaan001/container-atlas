@@ -33,6 +33,19 @@ atlas:
   known_limitations:
     - Measured twice on Fargate in eu-west-2, on 2026-11-20 and 2026-11-21, with the same results (evidence/ecs-secrets-nonroot in the repository). The secret values were random and are never printed; the container prints only a short fingerprint of each.
     - 'The main runs used AWS managed keys. A separate run on 2026-11-21 used a customer managed KMS key (evidence/ecs-secrets-nonroot/cmk.sh): without kms:Decrypt on the key, the task stopped with ResourceInitializationError and "AccessDeniedException: Access to KMS is not allowed"; with it, the task received the secret.'
+  practice_rubric:
+    mode: practical
+    objective: Prove that ECS retrieves a secret through a narrowly scoped execution role without placing the value in the image or task definition.
+    task: |
+      In an AWS sandbox, run the repository's ECS secrets reproduction exercise from evidence/ecs-secrets-nonroot/reproduce-ecs.sh. Inspect the task definition, execution-role policy, task result and redacted application output. Compare the denied and permitted secret retrieval paths, then explain how rotation affects a running task. Never print, copy or submit the secret value.
+    acceptance_criteria:
+      - Show that the task definition contains secret references and not secret values.
+      - Identify the execution role and the exact secret or parameter actions and resource scope it needs.
+      - Distinguish a startup retrieval failure from an application task-role authorization failure.
+      - Demonstrate secret rotation using fingerprints or length only, with no value in logs or submitted evidence.
+      - Run the exercise cleanup and verify its stack, secrets, parameter, and task definitions are removed; retain the documented recovery steps for interruption.
+    evidence: command-output
+    evaluation: self-assessed
 ---
 
 A password in an image is visible to everyone who can pull the image. A password in a task definition's `environment` is visible to everyone who can read the task definition. ECS has a better way: the task definition holds a **reference**, and ECS fetches the value when the task starts.

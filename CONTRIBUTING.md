@@ -2,11 +2,11 @@
 
 Accuracy matters more than volume here: a clear, verified correction to an existing page or behavior is worth more than a speculative page.
 
-**Current scope:** the maintainer selectively reviews evidence-backed proposals for container engineering incidents. Reports of broken links, technical errors, or other problems are also welcome. New lessons, competencies, labs, and general feature proposals are not currently being solicited; ask before starting work outside the current scope.
+**Current scope:** the maintainer selectively reviews evidence-backed proposals for container engineering incidents and safe, reproducible hands-on labs. Focused proposals are also welcome for documentation, learning paths and curriculum, competency mapping, Forge scenarios, tests and quality automation, bug fixes, and infrastructure or CI automation. Reports of broken links and technical errors are welcome. Submit a proposal before starting substantial work; acceptance is not guaranteed.
 
 ## First contribution
 
-Start an incident contribution with the [incident proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml). The repository has one listed maintainer, who decides whether a proposal fits the project and can be reviewed. An issue or pull request is a proposal, not a commitment to accept or publish it; response times depend on availability.
+Start an incident contribution with the [incident proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml), a lab with the [lab proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=lab-submission.yml), or another focused change with the [general contribution proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=contribution-proposal.yml). Use the existing bug report and page problem forms for straightforward defects and corrections. The repository has one listed maintainer, who decides whether a proposal fits the project and can be reviewed. An issue or pull request is a proposal, not a commitment to accept or publish it; response times depend on availability.
 
 From a local checkout, use Node.js 22.18 or later:
 
@@ -31,7 +31,21 @@ Use the [incident submission form](https://github.com/Roslaan001/container-atlas
 
 After a proposal is accepted for work, the maintainer may ask for a focused pull request. Technical review checks correctness against primary references, reproduction evidence, security, clarity, and version assumptions. Do not upload private infrastructure artifacts or credentials; public repository issues are visible to everyone.
 
-Incident proposals must include the environment, symptom, evidence, root cause, remediation, reproduction steps, and sources. Run `npm run check:yaml` and `npm run test:contribution-forms` when changing an issue form.
+Incident proposals must include the environment, symptom, evidence, root cause, remediation, reproduction steps, and sources. General proposals must name the affected area, learner or engineering problem, narrow scope, observable acceptance criteria, evidence and sources, security/privacy/cost implications, and a validation plan. Map work to existing competency IDs where possible; explain why a new outcome is needed rather than creating duplicate competencies.
+
+### Contribution review flow
+
+Follow the [contribution proposal review workflow](docs/community/contribution-review.md) for issue states, decision comments, accepted scope, and closeout. The short version is: triage the issue; record whether it needs information, is accepted for a focused PR, or is declined; then link accepted work to a PR with observable acceptance criteria. Acceptance does not authorize AWS provisioning or guarantee merge or publication.
+
+Review findings belong in PR comments. Check technical correctness and primary references, evidence and reproducibility, security/privacy and permissions, learner clarity and accessibility, version assumptions, duplication and competency mapping, tests, and cost/cleanup where relevant. For labs, use every item in the [lab safety standard](content/docs/about/lab-safety.md). CI success is not technical verification. Use `reviewed` after an independent technical review. When the project's only registered maintainer has reviewed a page and no independent reviewer is available, set `review_mode: sole-maintainer`; the site labels this fallback separately. Use `locally-tested` or `aws-verified` only after the stated environment was actually run and recorded. Reviewers add their own login only when they performed that review.
+
+Run `npm run check:yaml` and `npm run test:contribution-forms` when changing an issue form.
+
+## Lab proposals
+
+Use the [lab proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=lab-submission.yml) to propose a local, Kubernetes, or AWS exercise. Include learner objectives, mapped competencies, prerequisites, tested versions, required permissions, resource inventory, cost, setup, task prompt, acceptance checks, failure-path cleanup, evidence, and primary references. A proposal is not permission to provision AWS resources; do not create billable infrastructure to complete an issue. If accepted for implementation, use the repository’s lab safety standard and provide cleanup verification before the lab can be published.
+
+Keep the learner challenge independent: don’t disclose a complete solution in the prompt. Distinguish planned environments from those actually tested. Only claim local or AWS execution when you captured the evidence yourself, and do not mark a lab verified from lint results alone.
 
 ## Page metadata
 
@@ -44,6 +58,7 @@ description: One sentence that says what the reader gets.
 atlas:
   type: incident          # concept | lesson | practice | incident | lab | case-study | reference | meta
   status: locally-tested  # draft | reviewed | locally-tested | aws-verified | needs-revalidation
+  review_mode: independent # independent | sole-maintainer; default: independent
   last_reviewed: 2026-11-19
   level: intermediate     # beginner | intermediate | advanced | expert
   environment: local      # conceptual | simulated | local | aws
@@ -68,7 +83,7 @@ See [Content status and trust](content/docs/about/content-status.md) for what ea
 
 ## Adding things
 
-The sections below document repository schemas and review standards. New lessons, competencies, practices, labs, and general features are outside the current contribution scope unless the maintainer requests them.
+The sections below document repository schemas and review standards. Lessons, competencies, practices, and general features may be proposed through the general contribution form; wait for maintainer agreement before starting substantial work. Lab proposals use the dedicated form and review requirements above.
 
 | You want to add | Where | Start from |
 |---|---|---|
@@ -76,7 +91,7 @@ The sections below document repository schemas and review standards. New lessons
 | A lesson or concept | `content/docs/<area>/` | `foundations/what-is-a-container.md` |
 | A best practice | `content/docs/practices/` | `practices/handle-sigterm.md` |
 | An incident | `content/docs/incidents/` | `incidents/exit-code-137.mdx` |
-| An AWS lab | `content/docs/<service>/` and `labs/<lab>/` | `ecs/express-first-deployment.mdx` |
+| A lab | `content/docs/<service>/` and `labs/<lab>/` | `ecs/express-first-deployment.mdx` |
 
 Some pages are **generated from this metadata**, so you don't edit them by hand:
 
@@ -92,15 +107,15 @@ Lessons are canonical Knowledge Layer content. Link them to one or more observab
 
 New competencies belong in `content/competencies/*.yaml`. Give each a unique dotted ID, observable outcome, domain, difficulty, relevant roles, prerequisite IDs and assessment criteria a learner can verify. Also record canonical `related_lessons`, `related_paths` and `related_labs` values; use an empty related-labs list where no lab exists yet, rather than inventing one. Prerequisites must form a directed acyclic graph. The roadmap and role paths use this graph, so add edges only when the earlier skill is genuinely needed.
 
-Keep lesson status at `draft` until an independent reviewer checks claims against the linked references. `reviewed` does not mean commands were run; use `locally-tested` only with a real local execution record and `aws-verified` only after execution in the declared AWS Region. State version-sensitive assumptions and known limitations explicitly.
+Keep lesson status at `draft` until an independent reviewer checks claims against the linked references. When the sole registered maintainer has done the review, use `review_mode: sole-maintainer` to disclose that fallback. A review status does not mean commands were run; use `locally-tested` only with a real local execution record and `aws-verified` only after execution in the declared AWS Region. State version-sensitive assumptions and known limitations explicitly.
 
 ### Incidents
 
 An incident teaches investigation, not memorisation. Include: briefing, impact, evidence, questions to answer before the hints, progressive hints in `<details>`, root cause, a tested resolution, prevention, lessons learned and a senior engineer challenge. A good incident contains a plausible wrong answer, like the teammate's "both are OOM" in the exit 137 incident.
 
-### AWS labs
+### Labs
 
-Every existing AWS lab follows the [lab safety standard](content/docs/about/lab-safety.md), and the build checks its metadata: priced cost disclosure, resource inventory, required permissions, and cleanup verification. New labs are outside the current contribution scope unless requested by the maintainer. CI lints every `labs/*/stack.yaml` and `evidence/*/stack.yaml` with [cfn-lint](https://github.com/aws-cloudformation/cfn-lint); run `pip install cfn-lint && cfn-lint labs/*/stack.yaml evidence/*/stack.yaml` before you push.
+Every AWS lab follows the [lab safety standard](content/docs/about/lab-safety.md), and the build checks its metadata: priced cost disclosure, resource inventory, required permissions, and cleanup verification. Local labs must also document prerequisites, environment assumptions, validation, and cleanup. CI lints every `labs/*/stack.yaml` and `evidence/*/stack.yaml` with [cfn-lint](https://github.com/aws-cloudformation/cfn-lint); run `pip install cfn-lint && cfn-lint labs/*/stack.yaml evidence/*/stack.yaml` before you push.
 
 ### Credit
 
@@ -109,7 +124,7 @@ Contributors whose work is accepted are credited on the relevant pages and on th
 - **Written by** comes from Git history automatically.
 - **Reviewed by** and **Verified by** come from the page's frontmatter. Add your GitHub login when you check a page against its references (`reviewed_by`) or run it in AWS or locally (`verified_by`). Status `reviewed` requires `reviewed_by`, and `aws-verified` and `locally-tested` require `verified_by`. A reviewer must be someone other than the page's authors.
 
-For accepted work, add a record to `content/contributors.yaml` to be named in those fields, link your commits to your GitHub profile (list the author names you commit with in `git_names`; commits from your GitHub noreply address are matched without it), or record contributions Git can't see, such as reporting an AWS change, in `notes`. To opt out of being named anywhere, add `hidden: true`. Never put an email address in that file; `npm run check` rejects it.
+For accepted page work, add a record to `content/contributors.yaml` so Git authorship, review, and verification can be attributed. For accepted non-page work such as a Forge scenario, testing, infrastructure, or community support, add a short `contributions` record with a category, summary, and public merged PR or issue URL. Add records only for accepted work and with the contributor's consent; proposals and unmerged PRs are not contribution credits. `hidden: true` opts out of all public credit. Git-only author names can be linked through `git_names`; commits from a GitHub noreply address are matched without it. A page with `reviewed_by` must have every Git author identifiable through one of these methods so the check can validate the review status. Use `notes` only for contributions without a public PR or issue. Never put an email address in that file; `npm run check` rejects it. The contributor page shows these records without aggregating them into a score or leaderboard.
 
 ### Images
 
@@ -133,7 +148,7 @@ Incidents and labs that show AWS output keep the script that produced it in `evi
 
 ## Reviewing a page
 
-A page moves from `draft` to `reviewed` when someone other than its author has checked it, and that person adds their GitHub login to `reviewed_by` (the check refuses a page reviewed only by its own authors). A review is a check of the claims, not of the writing style:
+A page moves from `draft` to `reviewed` when someone other than its author has checked it, and that person adds their GitHub login to `reviewed_by`. If the project has only one registered maintainer, that maintainer may set `review_mode: sole-maintainer` and add their own login until an independent reviewer is available. The site labels this fallback separately and the check permits it only for the sole registered maintainer. Map private-email Git author names in `content/contributors.yaml` so the check can establish authorship. A review is a check of the claims, not of the writing style:
 
 1. **Every technical claim has a source.** Follow each reference link and confirm it says what the page says, today. Note the date you checked.
 2. **Every command, log and error came from a run.** For `locally-tested` and `aws-verified` pages, find the evidence: `tested_with`, and for incidents and labs the script in `evidence/` or `labs/`. If you can, run it. A page that shows output nobody produced can't pass review.

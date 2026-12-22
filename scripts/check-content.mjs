@@ -15,9 +15,11 @@
 //   7. no page claims a service has no lab while one is published (lab availability is derived, not written).
 // Usage: node scripts/check-content.mjs [--fail-on-stale]
 import { readdir, readFile, stat } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { parse } from 'yaml';
 import { SERVICE_MENTION, SERVICE_OF_SECTION } from '../apps/website/src/lab-services.ts';
+import { hasUnmappedAuthor, isSoleMaintainerReview, reviewersWhoAuthoredPage } from './content-review-validation.mjs';
 
 // ATLAS_DOCS_DIR points the checks at another copy of content/docs (the regression tests use it).
 const ROOT = process.env.ATLAS_DOCS_DIR ? resolve(process.env.ATLAS_DOCS_DIR) + '/' : new URL('../content/docs/', import.meta.url).pathname;
@@ -43,6 +45,16 @@ async function* walk(dir) {
 const errors = [];
 const stale = [];
 const now = Date.now();
+const fixtureDocs = process.env.ATLAS_DOCS_DIR !== undefined;
+if (!fixtureDocs) {
+	try {
+		if (execFileSync('git', ['rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() === 'true') {
+			errors.push('independent reviewer validation requires full Git history; fetch the complete repository history');
+		}
+	} catch {
+		errors.push('independent reviewer validation requires an accessible Git repository');
+	}
+}
 
 const competencies = [];
 for (const f of (await readdir(COMPETENCIES)).filter((f) => f.endsWith('.yaml'))) {
@@ -158,11 +170,46 @@ if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(registryText.replace(/^\s*#.*$/gm, ''))) {
 }
 const people = parse(registryText) ?? [];
 const byLogin = new Map(people.map((p) => [String(p.id).toLowerCase(), p]));
+const gitAuthorsCache = new Map();
+function gitAuthors(file) {
+	const path = relative(process.cwd(), file);
+	if (gitAuthorsCache.has(path)) return gitAuthorsCache.get(path);
+	let authors = [];
+	try {
+		authors = execFileSync('git', ['log', '--follow', '--format=%aN%x09%aE', '--', path], { encoding: 'utf8' })
+			.trim()
+			.split('\n')
+			.filter(Boolean)
+			.map((line) => {
+				const [name, email = ''] = line.split('\t');
+				return { name, email };
+			});
+	} catch {
+		if (!fixtureDocs) errors.push(`${path}: could not read Git authors for independent review validation`);
+	}
+	gitAuthorsCache.set(path, authors);
+	return authors;
+}
 for await (const file of walk(ROOT)) {
 	const rel = relative(process.cwd(), file);
 	const fm = parse((await readFile(file, 'utf8')).match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '') ?? {};
 	for (const login of [...(fm.atlas?.reviewed_by ?? []), ...(fm.atlas?.verified_by ?? [])]) {
 		if (!byLogin.has(String(login).toLowerCase())) errors.push(`${rel}: "${login}" isn't in content/contributors.yaml`);
+	}
+	const reviewers = fm.atlas?.reviewed_by ?? [];
+	const authors = reviewers.length ? gitAuthors(file) : [];
+	const soleMaintainerReview = fm.atlas?.review_mode === 'sole-maintainer' && isSoleMaintainerReview(reviewers, people);
+	if (fm.atlas?.review_mode === 'sole-maintainer' && !soleMaintainerReview) {
+		errors.push(`${rel}: review_mode "sole-maintainer" requires the only registered maintainer in reviewed_by`);
+	}
+	if (reviewers.length && hasUnmappedAuthor(authors, people)) {
+		errors.push(`${rel}: review author identities are incomplete; add each private-email author's git_names to content/contributors.yaml`);
+	}
+	const conflicts = reviewers.length ? reviewersWhoAuthoredPage(reviewers, authors, people) : [];
+	if (!soleMaintainerReview) {
+		for (const login of conflicts) {
+			errors.push(`${rel}: reviewer "${login}" is also a Git author; use an independent review or the explicit sole-maintainer review mode`);
+		}
 	}
 }
 

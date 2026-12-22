@@ -11,6 +11,7 @@ prerequisites:
 competencies:
   - ecs.security.iam-roles
   - ecs.concepts.task-definition
+  - security.iam.workload-roles
 questions:
   - id: image-pull-role
     type: multiple-choice

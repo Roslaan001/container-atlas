@@ -7,6 +7,9 @@
   level: beginner
   roles: [developer, devops, security]
   requires: [foundations.images.layers]
+  related_lessons: [ecr/image-scanning-and-compliance]
+  related_paths: [developer, devops, security]
+  related_labs: []
   assessment_criteria:
     - Identify the exact image digest, scan type, and scan time represented by an ECR result; distinguish basic scanning from enhanced scanning.
     - Inspect a finding or a clean result and explain which operating-system and language-package data the configured scan covers.
@@ -19,6 +22,9 @@
   level: beginner
   roles: [developer, devops, platform, security]
   requires: [foundations.images.layers]
+  related_lessons: [ecr/image-pull-failures]
+  related_paths: [developer, devops, platform, security]
+  related_labs: [ecr/immutable-image-lab, eks/ecr-to-eks-release]
   assessment_criteria:
     - Configure a private ECR repository's tag-mutability setting and demonstrate that an attempt to overwrite a protected tag is rejected.
     - Deploy or describe a workload using the repository digest and show that the referenced digest is the one resolved for the workload.
@@ -33,7 +39,7 @@
   requires: [security.images.scan, security.images.pin, docker.build.images]
   related_lessons: [security/supply-chain-integrity]
   related_paths: [devops, platform, security, architect]
-  related_labs: []
+  related_labs: [practices/supply-chain-verification, practices/aws-ecr-managed-signing]
   assessment_criteria:
     - Generate an SBOM from the exported image archive and record the input image identifier and tool version.
     - Review the inventory for expected and unexpected components and state why an SBOM is not a vulnerability scan or proof of completeness.
@@ -63,6 +69,9 @@
   level: intermediate
   roles: [developer, devops, platform, security]
   requires: [ecs.concepts.task-definition]
+  related_lessons: [ecs/security-iam, security/secrets]
+  related_paths: [developer, devops, platform, security]
+  related_labs: [ecs/ecr-to-fargate-first-service]
   assessment_criteria:
     - Trace image-pull, log-delivery, secret-fetch, and application API permissions to the execution role or task role that needs them.
     - Demonstrate one required action with a narrowly scoped workload permission and identify an unrelated action that remains denied.
@@ -75,6 +84,9 @@
   level: intermediate
   roles: [devops, platform, security]
   requires: [security.iam.workload-roles]
+  related_lessons: [security/platform-roles-and-imdsv2]
+  related_paths: [devops, platform, security]
+  related_labs: [elastic-beanstalk/cluster-first-environment, elastic-beanstalk/standard-first-environment]
   assessment_criteria:
     - Inventory the service, cluster, host or node, and workload identities used by the selected managed platform and state which component assumes each role.
     - Compare each role's attached permissions with its documented responsibility and identify one unnecessary permission or policy scope to review.
@@ -87,6 +99,9 @@
   level: intermediate
   roles: [devops, platform, security]
   requires: [foundations.container.explain]
+  related_lessons: [security/platform-roles-and-imdsv2]
+  related_paths: [devops, platform, security]
+  related_labs: [elastic-beanstalk/standard-first-environment]
   assessment_criteria:
     - Inspect the container-host instance metadata options and show that IMDSv2 tokens are required.
     - Explain the hop-limit and host-network implications for container workloads without retrieving or exposing instance-role credentials.
@@ -98,6 +113,9 @@
   level: intermediate
   roles: [developer, devops, security]
   requires: [ecs.concepts.task-definition]
+  related_lessons: [security/secrets]
+  related_paths: [developer, devops, security]
+  related_labs: []
   assessment_criteria:
     - Reference a secret from Secrets Manager or Parameter Store and show that the task definition contains a reference rather than the secret value.
     - Identify the execution-role permissions used to fetch the secret and keep them separate from application permissions in the task role.
@@ -110,6 +128,9 @@
   level: intermediate
   roles: [developer, devops, platform, security]
   requires: [foundations.container.explain]
+  related_lessons: [security/non-root, docker/security-and-optimisation]
+  related_paths: [developer, devops, platform, security]
+  related_labs: [practices/container-isolation-controls, rosa/scc-and-networkpolicy-lab]
   assessment_criteria:
     - Verify the effective runtime UID is non-zero and demonstrate that writes to the read-only root filesystem fail while an explicitly mounted writable path works.
     - Select a non-privileged listening port and state the permissions or platform mapping needed to expose it.

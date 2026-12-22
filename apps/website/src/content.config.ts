@@ -4,6 +4,7 @@ import { z } from 'astro/zod';
 import { fileURLToPath } from 'node:url';
 import { docsSchema } from '@astrojs/starlight/schema';
 import { competencyLoader } from './loaders/competencies';
+import { CONTRIBUTOR_WORK_KINDS } from './contributor-work';
 
 // All content lives in the top-level `content/` directory so contributors never
 // need to touch the website app. See docs/adr/0003-competency-graph.md.
@@ -181,6 +182,8 @@ const atlasMeta = z
 		/** GitHub logins (listed in content/contributors.yaml) of who checked the page against its
 		 *  references. Required for status "reviewed". */
 		reviewed_by: z.array(z.string().regex(GITHUB_LOGIN, 'use a GitHub login')).default([]),
+		/** Independent review is preferred; sole-maintainer is an explicit fallback when only one maintainer is registered. */
+		review_mode: z.enum(['independent', 'sole-maintainer']).default('independent'),
 		/** GitHub logins of who ran it: in AWS for "aws-verified", locally for "locally-tested". Required for both. */
 		verified_by: z.array(z.string().regex(GITHUB_LOGIN, 'use a GitHub login')).default([]),
 		aws_region: z.string().optional(),
@@ -200,6 +203,8 @@ const atlasMeta = z
 		lab: labMeta.optional(),
 		/** Structured assessment contract; public content is not a secure examination. */
 		assessment: assessmentMeta.optional(),
+		/** Optional self-assessment rubric attached to a lesson; it does not produce a scored attempt. */
+		practice_rubric: assessmentMeta.optional(),
 	})
 	.superRefine((m, ctx) => {
 		if (m.type === 'lab' && !m.lab) {
@@ -216,6 +221,9 @@ const atlasMeta = z
 		}
 		if (m.status === 'reviewed' && m.reviewed_by.length === 0) {
 			ctx.addIssue({ code: 'custom', message: 'status "reviewed" requires reviewed_by: who checked it' });
+		}
+		if (m.review_mode === 'sole-maintainer' && m.status !== 'reviewed') {
+			ctx.addIssue({ code: 'custom', message: 'review_mode "sole-maintainer" requires status "reviewed"' });
 		}
 		if ((m.status === 'aws-verified' || m.status === 'locally-tested') && m.verified_by.length === 0) {
 			ctx.addIssue({ code: 'custom', message: `status "${m.status}" requires verified_by: who ran it` });
@@ -258,6 +266,12 @@ export const collections = {
 			role: z.string().optional(),
 			/** Contributions Git doesn't record, such as reporting an AWS change. */
 			notes: z.array(z.string()).default([]),
+			/** Accepted non-page contributions, each linked to its public merged PR or issue. */
+			contributions: z.array(z.object({
+				kind: z.enum(CONTRIBUTOR_WORK_KINDS),
+				summary: z.string().trim().min(1).max(200),
+				evidence_url: z.string().url().regex(/^https:\/\/github\.com\/Roslaan001\/container-atlas\/(?:pull|issues)\/\d+$/, 'link a public Container Atlas PR or issue'),
+			})).default([]),
 			/** Opt out: never shown on the site. */
 			hidden: z.boolean().default(false),
 		}),

@@ -213,4 +213,5 @@ Traditional Cluster Autoscaler relied on AWS EC2 Auto Scaling Groups with pre-de
 
 - [Kubernetes workloads: Pods, Deployments and Services](/eks/workloads/): foundational Deployment primitives.
 - [Set pod requests and limits](/practices/eks-requests-limits/): why accurate CPU and memory requests make HPA work.
+- [Observe EKS pod autoscaling under bounded load](/practices/eks-hpa-autoscaling/): exercise HPA scale-out and inspect whether node capacity follows.
 - [What EKS Auto Mode runs for you](/eks/auto-mode-components/): how Auto Mode handles node provisioning automatically.

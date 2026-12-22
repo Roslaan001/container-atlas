@@ -62,10 +62,94 @@ describe('competencies', () => {
 		assert.equal(practice?.fm.atlas?.environment, 'local');
 		assert.match(practice?.body ?? '', /does not change a competency to independently demonstrated/i);
 	});
+	test('resource and scaling competencies map to practical content and observable criteria', () => {
+		const activityById: Record<string, string[]> = {
+			'foundations.resources.memory-limits': ['/practices/eks-requests-limits/'],
+			'foundations.resources.cpu-throttling': ['/practices/container-performance-load-test/', '/practices/eks-requests-limits/'],
+			'foundations.performance.load-testing': ['/practices/container-performance-load-test/'],
+			'ecs.resources.task-memory': ['/ecs/task-memory/', '/fargate/task-sizing-lab/'],
+			'ecs.autoscaling.target-tracking': ['/practices/ecs-service-autoscaling/'],
+			'ecs.capacity.ec2-providers': ['/ecs/ec2-capacity-provider-lab/'],
+			'ecs.capacity.placement-strategies': ['/ecs/ec2-capacity-provider-lab/'],
+			'eks.resources.requests-limits': ['/practices/eks-requests-limits/'],
+			'eks.autoscaling.pods': ['/practices/eks-hpa-autoscaling/'],
+			'finops.rightsizing.defaults': ['/ecs/task-memory/', '/practices/container-rightsizing/'],
+		};
+		const pageList = pages();
+		for (const [id, urls] of Object.entries(activityById)) {
+			const competency = comps.find((candidate) => candidate.id === id);
+			assert.ok(competency, `${id} exists`);
+			assert.ok(competency.related_lessons?.length, `${id} has a lesson mapping`);
+			assert.ok(competency.assessment_criteria?.length, `${id} has observable assessment criteria`);
+			for (const url of urls) {
+				const activity = pageList.find((page) => page.url === url);
+				assert.ok(activity, `${id} points to existing activity ${url}`);
+				assert.ok(activity.fm.atlas?.competencies.includes(id), `${url} maps back to ${id}`);
+			}
+		}
+		const rightsizingPractice = pageList.find((page) => page.url === '/practices/container-rightsizing/');
+		assert.equal(rightsizingPractice?.fm.atlas?.environment, 'simulated');
+		assert.equal(rightsizingPractice?.fm.atlas?.status, 'reviewed');
+		assert.equal(rightsizingPractice?.fm.atlas?.review_mode, 'sole-maintainer');
+		assert.deepEqual(rightsizingPractice?.fm.atlas?.reviewed_by, ['Roslaan001']);
+		assert.equal(rightsizingPractice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
+		assert.match(rightsizingPractice?.body ?? '', /fictional planning index/i);
+		assert.match(rightsizingPractice?.body ?? '', /creates no cloud resources/i);
+		const ecsPractice = pageList.find((page) => page.url === '/practices/ecs-service-autoscaling/');
+		const eksPractice = pageList.find((page) => page.url === '/practices/eks-hpa-autoscaling/');
+		assert.equal(ecsPractice?.fm.atlas?.status, 'aws-verified', 'the AWS-run practice records its verified status');
+		assert.deepEqual(ecsPractice?.fm.atlas?.verified_by, ['Roslaan001']);
+		assert.ok(ecsPractice?.fm.atlas?.tested_with?.length, 'the AWS-run practice records tested versions');
+		assert.equal(eksPractice?.fm.atlas?.status, 'aws-verified');
+		assert.ok(eksPractice?.fm.atlas?.verified_by?.includes('Roslaan001'));
+		assert.equal(ecsPractice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
+		assert.equal(eksPractice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
+		assert.equal(eksPractice?.fm.atlas?.aws_region, 'eu-west-2');
+		assert.match(eksPractice?.body ?? '', /\{"name":"hpa-example","resources"/);
+		assert.match(eksPractice?.body ?? '', /status\.phase.*Succeeded/);
+	});
 	test('every lesson is connected to at least one competency', () => {
 		for (const p of pages().filter((p) => p.fm.atlas?.type === 'lesson')) {
 			assert.ok((p.fm.atlas.competencies ?? []).length > 0, `${p.file} is not connected to the competency graph`);
 		}
+	});
+	test('security competencies map to practical content, learning paths, and explicit criteria', () => {
+		const mappedActivities: Record<string, string[]> = {
+			'security.images.scan': ['/practices/ecr-scan-language-packages/'],
+			'security.images.pin': ['/ecr/immutable-image-lab/', '/practices/ecr-immutable-tags/'],
+			'security.supply-chain.verify': ['/practices/supply-chain-verification/', '/practices/aws-ecr-managed-signing/'],
+			'security.supply-chain.enforce': ['/practices/container-image-admission/'],
+			'security.iam.workload-roles': ['/security/secrets/', '/ecs/ecr-to-fargate-first-service/'],
+			'security.iam.platform-roles': ['/elastic-beanstalk/standard-first-environment/'],
+			'security.hosts.imdsv2': ['/elastic-beanstalk/standard-first-environment/'],
+			'security.secrets.inject': ['/security/secrets/'],
+			'security.runtime.non-root': ['/security/non-root/'],
+		};
+		const allPages = pages();
+		for (const [id, urls] of Object.entries(mappedActivities)) {
+			const competency = comps.find((candidate) => candidate.id === id);
+			assert.ok(competency, `${id} exists`);
+			assert.ok(competency.related_lessons?.length, `${id} has a related lesson`);
+			assert.ok(competency.related_paths?.length, `${id} has a learning-path relationship`);
+			assert.ok(Array.isArray(competency.related_labs), `${id} declares related labs, even when none exist`);
+			assert.ok(competency.assessment_criteria?.length, `${id} has observable criteria`);
+			for (const url of urls) {
+				const activity = allPages.find((page) => page.url === url);
+				assert.ok(activity, `${id} points to existing activity ${url}`);
+				assert.ok(activity.fm.atlas?.competencies.includes(id), `${url} maps back to ${id}`);
+			}
+		}
+		for (const url of [
+			'/practices/ecr-scan-language-packages/',
+			'/security/secrets/',
+			'/security/non-root/',
+			'/security/platform-roles-and-imdsv2/',
+		]) {
+			const page = allPages.find((candidate) => candidate.url === url);
+			assert.equal((page?.fm.atlas?.assessment ?? page?.fm.atlas?.practice_rubric)?.evaluation, 'self-assessed', `${url} has a self-assessed contract`);
+		}
+		const iamCheck = parse(readFileSync(join(ROOT, 'content/assessments/ecs-iam-roles.yaml'), 'utf8')) as Record<string, any>;
+		assert.ok(iamCheck.competencies.includes('security.iam.workload-roles'), 'ECS IAM assessment maps to workload-role security');
 	});
 	test('beginner, Docker and Kubernetes competencies link their lesson, paths and evidence criteria', () => {
 		const lessonPaths = new Set(pages().map((p) => p.file.replace(/\.mdx?$/, '')));
@@ -184,6 +268,14 @@ describe('curated learning paths and cross-layer relationships', () => {
 			assert.ok(assessment.acceptance_criteria?.length > 0, `${page.file} assessment needs acceptance criteria`);
 			assert.ok(['answer', 'command-output', 'configuration', 'explanation'].includes(assessment.evidence), `${page.file} has invalid evidence type`);
 			assert.equal(assessment.evaluation, 'self-assessed', `${page.file} uses an evaluation workflow not implemented yet`);
+		}
+		for (const page of allPages.filter((item) => item.fm.atlas?.practice_rubric)) {
+			const rubric = page.fm.atlas.practice_rubric;
+			assert.equal(page.fm.atlas.type, 'lesson', `${page.file}: practice_rubric currently belongs to lesson pages`);
+			assert.equal(rubric.mode, 'practical', `${page.file} rubric must be practical`);
+			assert.ok(rubric.objective?.trim() && rubric.task?.trim(), `${page.file} rubric needs an objective and task`);
+			assert.ok(rubric.acceptance_criteria?.length, `${page.file} rubric needs acceptance criteria`);
+			assert.equal(rubric.evaluation, 'self-assessed', `${page.file} rubric uses an evaluation workflow not implemented yet`);
 		}
 	});
 });

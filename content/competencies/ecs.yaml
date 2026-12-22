@@ -21,6 +21,13 @@
   level: intermediate
   roles: [developer, devops, sre, platform, finops]
   requires: [ecs.concepts.task-definition, foundations.resources.memory-limits]
+  related_lessons: [ecs/task-memory]
+  related_paths: [developer, devops, sre, platform, finops]
+  related_labs: [fargate/task-sizing-lab]
+  assessment_criteria:
+    - Distinguish the task memory ceiling from a container hard limit and soft reservation.
+    - Use task stop reason, container reason, exit code, and logs together when investigating memory exhaustion.
+    - Choose task and container values that fit the workload and a supported Fargate CPU-memory shape, explaining cost and headroom.
 
 - id: ecs.networking.modes
   title: Configure ECS network modes and service discovery
@@ -61,6 +68,13 @@
   level: intermediate
   roles: [devops, sre, platform, finops]
   requires: [ecs.concepts.task-definition, observability.metrics.container]
+  related_lessons: [ecs/autoscaling]
+  related_paths: [devops, sre, platform, finops]
+  related_labs: []
+  assessment_criteria:
+    - Register a bounded ECS service scalable target and configure one appropriate target-tracking metric.
+    - Produce a controlled load change and correlate the metric, scaling activity, desired count, and running count.
+    - Explain cooldown, scale-in protection, min/max capacity, and the cost and rollback boundaries of the exercise.
 
 - id: ecs.capacity.ec2-providers
   title: Manage EC2 capacity with ECS Capacity Providers
@@ -69,6 +83,13 @@
   level: advanced
   roles: [devops, platform, architect, finops]
   requires: [ecs.concepts.architecture]
+  related_lessons: [ecs/capacity-providers]
+  related_paths: [devops, platform, architect, finops]
+  related_labs: [ecs/ec2-capacity-provider-lab]
+  assessment_criteria:
+    - Explain how capacity-provider reservation drives managed scaling and identify the configured target capacity.
+    - Observe a task placement or capacity change and distinguish service desired-count scaling from EC2 capacity scaling.
+    - Verify draining and cleanup behavior, and state the resources and costs that remain if cleanup is incomplete.
 
 - id: ecs.capacity.placement-strategies
   title: Optimize task placement and avoid resource fragmentation
@@ -77,6 +98,13 @@
   level: advanced
   roles: [devops, platform, architect]
   requires: [ecs.capacity.ec2-providers]
+  related_lessons: [ecs/capacity-providers]
+  related_paths: [devops, platform, architect]
+  related_labs: [ecs/ec2-capacity-provider-lab]
+  assessment_criteria:
+    - Compare task placement before and after a placement strategy or constraint and show the task-to-instance evidence.
+    - Diagnose a placement failure using task requirements and registered instance capacity, including fragmentation where applicable.
+    - Explain the availability and cost trade-offs between spreading and binpacking.
 
 - id: ecs.diagnose.stopped-task
   title: Find why an ECS task stopped

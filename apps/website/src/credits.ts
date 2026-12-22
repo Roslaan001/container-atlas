@@ -3,6 +3,7 @@
 // recognise GitHub noreply addresses, and are never returned or rendered.
 import { execFileSync } from 'node:child_process';
 import { getCollection, type CollectionEntry } from 'astro:content';
+import type { ContributorWork } from './contributor-work';
 
 export interface Person {
 	/** Stable key: the GitHub login when known, otherwise the Git author name. */
@@ -11,6 +12,7 @@ export interface Person {
 	login?: string;
 	role?: string;
 	notes: string[];
+	contributions: ContributorWork[];
 }
 
 const BOT = /\[bot\]$|^(dependabot|github-actions|renovate)\b/i;
@@ -54,14 +56,14 @@ function gitAuthors(filePath: string | undefined): { name: string; email: string
 }
 
 function fromEntry(e: CollectionEntry<'contributors'>): Person {
-	return { key: e.id, name: e.data.name, login: e.id, role: e.data.role, notes: e.data.notes };
+	return { key: e.id, name: e.data.name, login: e.id, role: e.data.role, notes: e.data.notes, contributions: e.data.contributions };
 }
 
 /** A person from a GitHub login, or null if they've opted out. */
 export async function byLogin(login: string): Promise<Person | null> {
 	const e = (await contributors()).find((c) => c.id.toLowerCase() === login.toLowerCase());
 	if (e?.data.hidden) return null;
-	return e ? fromEntry(e) : { key: login, name: login, login, notes: [] };
+	return e ? fromEntry(e) : { key: login, name: login, login, notes: [], contributions: [] };
 }
 
 async function fromGit(a: { name: string; email: string }): Promise<Person | null> {
@@ -69,8 +71,8 @@ async function fromGit(a: { name: string; email: string }): Promise<Person | nul
 	const login = a.email.match(NOREPLY)?.[1];
 	const e = all.find((c) => (login && c.id.toLowerCase() === login.toLowerCase()) || c.data.git_names.includes(a.name));
 	if (e) return e.data.hidden ? null : fromEntry(e);
-	if (login) return { key: login, name: login, login, notes: [] };
-	return { key: a.name, name: a.name, notes: [] };
+	if (login) return { key: login, name: login, login, notes: [], contributions: [] };
+	return { key: a.name, name: a.name, notes: [], contributions: [] };
 }
 
 function unique(people: (Person | null)[]): Person[] {
