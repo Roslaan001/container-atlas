@@ -182,6 +182,8 @@ const atlasMeta = z
 		/** GitHub logins (listed in content/contributors.yaml) of who checked the page against its
 		 *  references. Required for status "reviewed". */
 		reviewed_by: z.array(z.string().regex(GITHUB_LOGIN, 'use a GitHub login')).default([]),
+		/** Independent review is preferred; sole-maintainer is an explicit fallback when only one maintainer is registered. */
+		review_mode: z.enum(['independent', 'sole-maintainer']).default('independent'),
 		/** GitHub logins of who ran it: in AWS for "aws-verified", locally for "locally-tested". Required for both. */
 		verified_by: z.array(z.string().regex(GITHUB_LOGIN, 'use a GitHub login')).default([]),
 		aws_region: z.string().optional(),
@@ -219,6 +221,9 @@ const atlasMeta = z
 		}
 		if (m.status === 'reviewed' && m.reviewed_by.length === 0) {
 			ctx.addIssue({ code: 'custom', message: 'status "reviewed" requires reviewed_by: who checked it' });
+		}
+		if (m.review_mode === 'sole-maintainer' && m.status !== 'reviewed') {
+			ctx.addIssue({ code: 'custom', message: 'review_mode "sole-maintainer" requires status "reviewed"' });
 		}
 		if ((m.status === 'aws-verified' || m.status === 'locally-tested') && m.verified_by.length === 0) {
 			ctx.addIssue({ code: 'custom', message: `status "${m.status}" requires verified_by: who ran it` });

@@ -13,6 +13,9 @@ const STATUS_LABEL: Record<string, string> = {
 	'aws-verified': 'AWS verified',
 	'needs-revalidation': 'Needs revalidation',
 };
+const statusLabel = atlas?.status === 'reviewed' && atlas.review_mode === 'sole-maintainer'
+	? 'Maintainer reviewed'
+	: STATUS_LABEL[atlas?.status ?? 'draft'];
 const ENV_LABEL: Record<string, string> = {
 	conceptual: 'Conceptual',
 	simulated: 'Simulation',
@@ -60,7 +63,7 @@ const searchTitle = searchType
 	showMeta && (
 		<div class="atlas-meta">
 			<a href="/about/content-status/#status" title="What this status means" class:list={['atlas-status', `atlas-status--${atlas.status}`]}>
-				{STATUS_LABEL[atlas.status]}
+				{statusLabel}
 			</a>
 			<a href={typeHref(atlas.type)} class="atlas-chip" title="Page type: see all pages of this kind">
 				{cap(atlas.type.replace('-', ' '))}
