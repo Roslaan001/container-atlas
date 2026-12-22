@@ -21,6 +21,12 @@ atlas:
       url: https://docs.aws.amazon.com/eks/latest/best-practices/cost-opt-compute.html
     - title: Amazon ECS task definition parameters
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html
+    - title: Amazon ECS service utilization metrics
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service_utilization.html
+    - title: Container Insights for Amazon EKS
+      url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ContainerInsights.html
+    - title: AWS Compute Optimizer recommendations for ECS services on Fargate
+      url: https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-ecs-recommendations.html
   known_limitations:
     - All names and measurements in this offline packet are constructed for practice; they are not captured from a Container Atlas run, AWS account, customer environment, or production service.
     - The packet describes one seven-day staging window and one stated traffic-growth estimate. It does not establish a representative production window, predict node packing, or determine an AWS bill.
@@ -47,6 +53,18 @@ atlas:
 The **Atlas Checkout API** runs three identical replicas. The team wants to reduce its scheduled resource footprint before expected growth, but the service must continue meeting its request objective. You are reviewing a proposal; you are not changing a running service.
 
 **This is a deterministic simulated exercise.** Every measurement and rate below is supplied scenario data, not a real trace or a Container Atlas benchmark. Complete it offline. It creates no cloud resources and needs no AWS account, credentials, container runtime, or external service.
+
+## Optional AWS run overview
+
+This overview describes how to validate a right-sizing change against an **existing non-production service**. It does not use the scenario values below as AWS measurements, create a sample workload, or provision resources. Use an approved environment and its normal deployment and rollback process.
+
+1. **Choose a service and agree on guardrails.** Record its current CPU and memory requests/reservations and limits, replica or task count, scaling rules, latency and error objectives, and the rollback owner. Prefer a service with a representative workload and an established way to restore its previous task definition or workload manifest.
+2. **Capture a baseline before changing settings.** Keep a representative traffic window that includes known busy periods and background jobs. Record CPU and memory distributions alongside latency, errors, restarts or OOM events, throttling, desired and ready replicas/tasks, and placement failures. Note gaps in the workload or telemetry instead of filling them with estimates.
+3. **Use the right AWS signals.** ECS publishes service-level CPU and memory utilization metrics to CloudWatch at one-minute resolution; these are service averages, so use per-task detail when aggregate values could hide an outlier. Container Insights provides additional task-level detail and has separate monitoring charges. For EKS, use the cluster's existing metrics pipeline; CloudWatch Container Insights can expose cluster, node, and pod views, and its collection has CloudWatch charges. Check the current pricing and the account's telemetry configuration before enabling extra collection.
+4. **Make one bounded change through the normal release path.** Change a request or reservation in a controlled step and preserve the existing limit initially unless workload evidence supports changing it too. Keep service scaling settings separate from per-container sizing so that a change in task or pod count does not obscure the effect of the resource change.
+5. **Compare against guardrails and roll back on impact.** Observe the same service and workload signals after deployment. Stop and restore the previous configuration if latency or errors breach the service objective, memory pressure or OOM events appear, CPU throttling materially worsens, or tasks/pods cannot schedule. Keep the before/after window, configuration revisions, and rollback result with the decision.
+
+AWS Compute Optimizer recommendations can be one input for ECS services on Fargate when its data requirements are met. Treat a recommendation as a prompt to compare evidence, not as a substitute for the service's objectives, workload coverage, or a staged change. This optional overview itself is not an AWS test run and does not change this page's `draft` status.
 
 ## Current configuration
 
