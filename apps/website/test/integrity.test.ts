@@ -9,10 +9,26 @@ import { describe, test } from 'node:test';
 import { parse } from 'yaml';
 import { SECTION, SERVICE_OF_SECTION } from '../src/lab-services.ts';
 import { DOCS, ROOT, competencies, pages, published } from './helpers.ts';
+import { scenarios } from '../src/forge/scenarios.ts';
 
 const comps = competencies();
 const ids = new Set(comps.map((c) => c.id));
 const domains = new Set(comps.map((c) => c.domain));
+
+test('Forge scenario versions and competency references resolve to the canonical competency graph', () => {
+	const scenarioIds = new Set<string>();
+	for (const scenario of scenarios) {
+		assert.ok(!scenarioIds.has(scenario.id), `duplicate Forge scenario ${scenario.id}`);
+		scenarioIds.add(scenario.id);
+		assert.ok(Number.isInteger(scenario.version) && scenario.version >= 1, `${scenario.id} needs an explicit positive version`);
+		const competencyIds = new Set<string>();
+		for (const competency of scenario.competencies) {
+			assert.ok(ids.has(competency.id), `${scenario.id} references unknown competency ${competency.id}`);
+			assert.ok(!competencyIds.has(competency.id), `${scenario.id} repeats competency ${competency.id}`);
+			competencyIds.add(competency.id);
+		}
+	}
+});
 
 describe('competencies', () => {
 	test('every id is unique across all files', () => {

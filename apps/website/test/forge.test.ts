@@ -4,6 +4,8 @@ import { scenarios, freshRun, runCommand, updateVerification, evaluate } from '.
 
 test('each Forge scenario has a distinct failure and deterministic recovery output', () => {
 	assert.equal(scenarios.length, 5);
+	assert.ok(scenarios.every((scenario) => Number.isInteger(scenario.version) && scenario.version >= 1));
+	assert.ok(scenarios.every((scenario) => scenario.competencies.length > 0 && scenario.competencies.every((item) => item.id.includes('.') && item.label.length > 0)));
 	const k8s = scenarios[0]!;
 	const k8sRun = freshRun();
 	assert.match(runCommand(k8s, k8sRun, 'kubectl get pods'), /CrashLoopBackOff/);
