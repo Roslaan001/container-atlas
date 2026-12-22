@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This is an intake proposal, not a promise that the work will be accepted. For reproducible incidents or hands-on labs, use their dedicated forms instead.
+        This is an intake proposal, not a promise that the work will be accepted. The maintainer records a triage decision on the issue: needs information, accepted for a focused PR, or declined. See the [proposal review workflow](https://github.com/Roslaan001/container-atlas/blob/main/docs/community/contribution-review.md). For reproducible incidents or hands-on labs, use their dedicated forms instead.
         Do not include credentials, private infrastructure details, or customer data. Do not create billable AWS resources to prepare a proposal.
   - type: dropdown
     id: contribution_type
