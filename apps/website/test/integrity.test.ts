@@ -73,7 +73,7 @@ describe('competencies', () => {
 			'ecs.capacity.placement-strategies': ['/ecs/ec2-capacity-provider-lab/'],
 			'eks.resources.requests-limits': ['/practices/eks-requests-limits/'],
 			'eks.autoscaling.pods': ['/practices/eks-hpa-autoscaling/'],
-			'finops.rightsizing.defaults': ['/ecs/task-memory/'],
+			'finops.rightsizing.defaults': ['/ecs/task-memory/', '/practices/container-rightsizing/'],
 		};
 		const pageList = pages();
 		for (const [id, urls] of Object.entries(activityById)) {
@@ -87,14 +87,26 @@ describe('competencies', () => {
 				assert.ok(activity.fm.atlas?.competencies.includes(id), `${url} maps back to ${id}`);
 			}
 		}
+		const rightsizingPractice = pageList.find((page) => page.url === '/practices/container-rightsizing/');
+		assert.equal(rightsizingPractice?.fm.atlas?.environment, 'simulated');
+		assert.equal(rightsizingPractice?.fm.atlas?.status, 'reviewed');
+		assert.equal(rightsizingPractice?.fm.atlas?.review_mode, 'sole-maintainer');
+		assert.deepEqual(rightsizingPractice?.fm.atlas?.reviewed_by, ['Roslaan001']);
+		assert.equal(rightsizingPractice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
+		assert.match(rightsizingPractice?.body ?? '', /fictional planning index/i);
+		assert.match(rightsizingPractice?.body ?? '', /creates no cloud resources/i);
 		const ecsPractice = pageList.find((page) => page.url === '/practices/ecs-service-autoscaling/');
 		const eksPractice = pageList.find((page) => page.url === '/practices/eks-hpa-autoscaling/');
 		assert.equal(ecsPractice?.fm.atlas?.status, 'aws-verified', 'the AWS-run practice records its verified status');
 		assert.deepEqual(ecsPractice?.fm.atlas?.verified_by, ['Roslaan001']);
 		assert.ok(ecsPractice?.fm.atlas?.tested_with?.length, 'the AWS-run practice records tested versions');
-		assert.equal(eksPractice?.fm.atlas?.status, 'draft', 'untested AWS activity stays a draft');
+		assert.equal(eksPractice?.fm.atlas?.status, 'aws-verified');
+		assert.ok(eksPractice?.fm.atlas?.verified_by?.includes('Roslaan001'));
 		assert.equal(ecsPractice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
 		assert.equal(eksPractice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
+		assert.equal(eksPractice?.fm.atlas?.aws_region, 'eu-west-2');
+		assert.match(eksPractice?.body ?? '', /\{"name":"hpa-example","resources"/);
+		assert.match(eksPractice?.body ?? '', /status\.phase.*Succeeded/);
 	});
 	test('every lesson is connected to at least one competency', () => {
 		for (const p of pages().filter((p) => p.fm.atlas?.type === 'lesson')) {

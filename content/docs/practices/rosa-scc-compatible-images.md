@@ -4,8 +4,7 @@ description: Adapt Dockerfiles to run under OpenShift's default restricted-v2 Se
 atlas:
   type: practice
   services: [ROSA]
-  status: reviewed
-  reviewed_by: [Roslaan001]
+  status: draft
   last_reviewed: 2026-12-14
   level: intermediate
   environment: aws

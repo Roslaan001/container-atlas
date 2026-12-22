@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This form proposes a lab for review; it does not promise acceptance or publication.
+        This form proposes a lab for review; it does not promise acceptance or publication. The maintainer records a triage decision on the issue: needs information, accepted for a focused PR, or declined. See the [proposal review workflow](https://github.com/Roslaan001/container-atlas/blob/main/docs/community/contribution-review.md).
         Do not create billable resources to fill in this form. Describe the proposed setup and cost instead.
         Remove account IDs, private hostnames, customer data, tokens, credentials, and other sensitive details.
   - type: input
