@@ -129,7 +129,7 @@ if [ "$MODE" = "--aws" ]; then
     --reason "Container Atlas controlled in-flight drain check" --region "$AWS_REGION" >/dev/null
 
   DRAINING=false
-  for i in $(seq 1 15); do
+  for _ in $(seq 1 15); do
     TARGET_STATE=$(aws elbv2 describe-target-health --target-group-arn "$TG_ARN" --region "$AWS_REGION" \
       --query "TargetHealthDescriptions[?Target.Id=='$SPOT_IP'].TargetHealth.State | [0]" --output text)
     echo "selected target state: $TARGET_STATE"
@@ -152,7 +152,7 @@ if [ "$MODE" = "--aws" ]; then
   grep -q 'slow request completed' "$RUN_TMP/slow-body"
 
   TASK_STATUS=UNKNOWN
-  for i in $(seq 1 45); do
+  for _ in $(seq 1 45); do
     TASK_STATUS=$(aws ecs describe-tasks --cluster atlas-fargate-spot-drain --tasks "$SPOT_TASK" --region "$AWS_REGION" \
       --query 'tasks[0].lastStatus' --output text)
     echo "stopped task status: $TASK_STATUS"
