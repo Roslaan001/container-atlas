@@ -46,6 +46,9 @@ const releases = {
 if (releases.baseline.release === releases.candidate.release) {
 	throw new Error('baseline and candidate must return distinct ATLAS_RELEASE labels');
 }
+if (releases.baseline.work_factor !== 1 || releases.candidate.work_factor !== 1.25) {
+	throw new Error(`expected baseline work factor 1 and candidate work factor 1.25; received ${releases.baseline.work_factor} and ${releases.candidate.work_factor}`);
+}
 
 async function load(url, seconds) {
 	const target = new URL('/work', url);
