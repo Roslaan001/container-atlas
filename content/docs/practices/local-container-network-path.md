@@ -12,6 +12,7 @@ atlas:
   competencies:
     - foundations.networking.model
     - foundations.networking.basics
+    - foundations.networking.ip-subnets
     - foundations.namespaces.inspect
     - docker.networking.connect
   references:
@@ -43,6 +44,8 @@ atlas:
       - Capture the exact resolver output for an unused .invalid name and describe the observed failure without changing resolver or host configuration.
       - Compare the wrong-port failure with the successful request and distinguish connection refusal from timeout where the runtime exposes that evidence.
       - Explain what the route tables and runtime network inspection show, and name at least one part of the host dataplane they do not prove.
+      - Compare the resolved server address and a second candidate against the reported CIDR prefix, and identify whether the reported IPv4 range is RFC 1918 private space.
+      - Recognize IPv6 notation and avoid claiming that the local network tested IPv6 when it did not report or use an IPv6 address.
     evidence: explanation
     evaluation: self-assessed
 ---
@@ -68,6 +71,24 @@ $ finch network inspect atlas-path
 ~~~
 
 `finch network inspect` shows the runtime's view of the network. Record its driver and any subnet or gateway information shown; output differs by runtime and platform. Do not infer a Linux bridge from the network name alone.
+
+Inspect the resolver entry available to the probe container and compare the server address with the runtime's subnet:
+
+~~~console
+$ finch exec atlas-probe grep atlas-web /etc/hosts
+~~~
+
+Finch/nerdctl may place container-name aliases in `/etc/hosts`, so this entry is not evidence that a DNS query returned the address. State whether your name-based request used a runtime-managed hosts entry or DNS evidence. If the runtime reports an IPv4 subnet, use the Python standard library on the host to check the server address and a second candidate address against that prefix. Substitute the exact subnet and two IPv4 addresses from your own output:
+
+~~~console
+$ python3 -c 'import ipaddress
+network = ipaddress.ip_network(input("subnet (CIDR): "), strict=False)
+for label in ("resolved server address", "second candidate address"):
+    address = ipaddress.ip_address(input(f"{label}: "))
+    print(f"{address} in {network}: {address in network}")'
+~~~
+
+Explain how the prefix length determines membership. State whether the reported range is one of the RFC 1918 private IPv4 ranges (`10.0.0.0/8`, `172.16.0.0/12`, or `192.168.0.0/16`). Recognize that addresses such as `::1` use IPv6 notation. If the runtime reports no IPv6 subnet, record that as a limit of this fixture rather than inferring that IPv6 is unavailable on the host.
 
 ## Start a server and a separate probe
 
@@ -136,6 +157,7 @@ Keep a short report containing:
 
 - Finch or Docker version and host operating system.
 - The named network's inspected driver and any reported address information.
+- The resolved server address, the inspected subnet and gateway, and two CIDR membership results.
 - Both container network-namespace identifiers and their visible route tables.
 - The successful name-and-port request and the failed wrong-port request.
 - The unused `.invalid` request and its exact resolver output.

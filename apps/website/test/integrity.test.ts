@@ -73,6 +73,12 @@ describe('competencies', () => {
 		assert.equal(practice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
 		assert.match(practice?.body ?? '', /atlas-no-such-host\.invalid/);
 		assert.match(practice?.body ?? '', /wrong port/);
+		const subnetCompetency = comps.find((candidate) => candidate.id === 'foundations.networking.ip-subnets');
+		assert.ok(subnetCompetency?.assessment_criteria?.length, 'subnet competency has observable criteria');
+		assert.ok(practice?.fm.atlas?.competencies.includes('foundations.networking.ip-subnets'), 'the practice maps to the subnet competency');
+		assert.match(practice?.body ?? '', /grep atlas-web \/etc\/hosts/);
+		assert.match(practice?.body ?? '', /ipaddress\.ip_network/);
+		assert.match(practice?.body ?? '', /RFC 1918/);
 		assert.match(practice?.body ?? '', /does not mark a competency as independently demonstrated/i);
 	});
 	test('resource and scaling competencies map to practical content and observable criteria', () => {

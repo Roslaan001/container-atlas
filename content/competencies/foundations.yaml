@@ -257,10 +257,11 @@
   requires: [foundations.networking.model]
   related_lessons: [foundations/ip-addresses-and-subnets]
   related_paths: [beginner, devops, sre, platform, architect]
-  related_labs: []
+  related_labs: [practices/local-container-network-path]
   assessment_criteria:
     - Determine whether two IPv4 addresses belong to a stated CIDR range.
     - Name RFC 1918 private IPv4 ranges and recognize IPv6 notation.
+    - Compare a resolved container address with the runtime-reported subnet and explain whether the address is inside that prefix.
 
 - id: foundations.networking.dns-http-tls
   title: Diagnose DNS, HTTP and TLS failures
