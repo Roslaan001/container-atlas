@@ -97,7 +97,7 @@ def test_clean_empties_the_account(aws):
 
 def test_clean_revokes_older_learner_sessions(aws):
     handler.handler({"mode": "clean", "account_id": ACCOUNT, "lease_id": "l1"})
-    doc = boto3.client("iam").get_role_policy(RoleName="AtlasLearner", PolicyName="AtlasRevokeOlderSessions")["PolicyDocument"]
+    doc = boto3.client("iam").get_role_policy(RoleName="AtlasLearner-eu-west-2", PolicyName="AtlasRevokeOlderSessions")["PolicyDocument"]
     doc = json.loads(doc) if isinstance(doc, str) else doc
     stmt = doc["Statement"][0]
     assert stmt["Effect"] == "Deny" and stmt["Action"] == "*"
