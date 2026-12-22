@@ -5,19 +5,19 @@ sidebar:
   label: Exit code 137
 atlas:
   type: incident
-  status: locally-tested
+  status: aws-verified
   verified_by: [Roslaan001]
-  last_reviewed: 2026-11-19
+  last_reviewed: 2026-12-22
   level: intermediate
-  environment: local
-  evidence_source: reproduced-local
+  environment: aws
+  evidence_source: reproduced-aws
   services: [Local, ECS, EKS, Fargate]
   symptoms:
     - 'Exit code 137'
     - '`OOMKilled`'
     - 'Slow shutdowns'
   tested_with:
-    - Podman 6.1.3 (rootless, cgroup v2)
+    - Podman 6.2.1 (rootless, cgroup v2; locally reproduced 2026-12-22)
     - Linux 7.3 (Fedora 45)
     - python:3.13-alpine image
     - Amazon ECS on AWS Fargate, platform version 1.4.0, X86_64, 0.25 vCPU / 512 MiB task (ECS section)
@@ -43,8 +43,8 @@ atlas:
       url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
   known_limitations:
     - Container names were changed to match the scenario. Commands and output are otherwise unedited.
-    - The main evidence was reproduced locally with Podman. The ECS evidence was reproduced on Fargate in eu-west-2 on 2026-11-19.
-    - The EKS evidence was reproduced on EKS 1.37 with EKS Auto Mode in eu-west-2 on 2026-11-19.
+    - The container-level examples were reproduced locally with Podman on 2026-12-22 and on AWS with ECS/Fargate and EKS Auto Mode in eu-west-2 on 2026-11-19. The local run is a separate reproduction, not the source of the AWS evidence.
+    - AWS verification uses the historical runs recorded in evidence/exit-code-137/README.md and evidence/eks/README.md. It was not rerun during this review.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
