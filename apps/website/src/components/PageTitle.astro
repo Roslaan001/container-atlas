@@ -14,7 +14,7 @@ const STATUS_LABEL: Record<string, string> = {
 	'needs-revalidation': 'Needs revalidation',
 };
 const statusLabel = atlas?.status === 'reviewed' && atlas.review_mode === 'sole-maintainer'
-	? 'Sole maintainer reviewed'
+	? 'Maintainer reviewed'
 	: STATUS_LABEL[atlas?.status ?? 'draft'];
 const ENV_LABEL: Record<string, string> = {
 	conceptual: 'Conceptual',

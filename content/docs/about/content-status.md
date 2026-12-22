@@ -19,7 +19,7 @@ AWS services change constantly, so every page carries a status that tells you ho
 | **AWS verified** | Exercised in a real AWS account, in the listed Region, on the listed date. The page names who ran it. |
 | **Needs revalidation** | Was trusted once, but its review date has passed or a relevant AWS change was announced. |
 
-When the project has only one registered maintainer and no independent reviewer is available, that maintainer can set `review_mode: sole-maintainer`. The page keeps `status: reviewed`, names the maintainer, and displays **Sole maintainer reviewed** so readers can distinguish the fallback from independent review.
+When the project has only one registered maintainer and no independent reviewer is available, that maintainer can set `review_mode: sole-maintainer`. The page keeps `status: reviewed`, names the maintainer, and displays **Maintainer reviewed** so readers can distinguish the fallback from independent review.
 
 ## Environments
 
