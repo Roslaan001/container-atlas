@@ -64,13 +64,15 @@ $ openssl req -x509 -newkey rsa:2048 -nodes -days 2 \
 $ chmod 600 certs/server.key
 ~~~
 
+Run the fixture as your non-root host user so its numeric UID and GID match the owner of the mode-600 private key. Confirm `id -u` is not `0`; do not weaken the key permissions to make it readable by every container user.
+
 Run the official Node image with the lab files mounted read-only. This needs no image build. For Docker, replace `finch` with `docker` in these commands:
 
 ~~~console
 $ finch run --detach --name atlas-dns-http-tls \
     --publish 127.0.0.1:18080:8080 --publish 127.0.0.1:18443:8443 \
     --mount "type=bind,source=$(pwd),target=/app,readonly" \
-    --workdir /app --user node --read-only \
+    --workdir /app --user "$(id -u):$(id -g)" --read-only \
     --tmpfs /tmp:rw,nosuid,nodev,noexec,size=16m,mode=1777 \
     --cap-drop ALL --security-opt no-new-privileges \
     node:22.24.0-alpine3.25 node /app/server.mjs
