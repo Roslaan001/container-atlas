@@ -88,7 +88,7 @@ if [ "$MODE" = "--aws" ]; then
   HEADERS="$RUN_TMP/headers"
   PINNED=false
   echo "Finding an ALB stickiness cookie for FARGATE_SPOT task $SPOT_TASK_ID..."
-  for i in $(seq 1 40); do
+  for attempt in $(seq 1 40); do
     : > "$COOKIE"
     curl --fail --silent --show-error --connect-timeout 3 --max-time 5 \
       -D "$HEADERS" -c "$COOKIE" -o /dev/null "http://$ALB_DNS/healthz"
@@ -103,13 +103,13 @@ if [ "$MODE" = "--aws" ]; then
     exit 1
   fi
 
-  echo "Starting a 25-second request pinned to the Spot task, then stopping that task through ECS..."
+  echo "Starting a 25-second request pinned to the Spot task, then stopping that task through ECS (slow-start attempt $attempt/20)..."
   START_MS=$(( $(date +%s) * 1000 ))
   curl --silent --show-error --connect-timeout 3 --max-time 50 -b "$COOKIE" \
     -o "$RUN_TMP/slow-body" -w '%{http_code}' "http://$ALB_DNS/slow" > "$RUN_TMP/slow-code" &
   SLOW_PID=$!
   SLOW_STARTED=false
-  for i in $(seq 1 20); do
+  for attempt in $(seq 1 20); do
     EVENTS=$(aws logs filter-log-events --log-group-name /container-atlas/fargate-spot-draining \
       --start-time "$START_MS" --filter-pattern "\"slow-start\" \"$SPOT_TASK_ID\"" \
       --region "$AWS_REGION" --query 'events[].message' --output text 2>/dev/null || true)
