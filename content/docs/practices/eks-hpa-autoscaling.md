@@ -5,7 +5,7 @@ atlas:
   type: practice
   services: [EKS]
   status: aws-verified
-  verified_by: [Container Atlas maintainers]
+  verified_by: [Roslaan001]
   last_reviewed: 2026-12-22
   level: intermediate
   environment: aws

@@ -91,7 +91,7 @@ describe('competencies', () => {
 		const eksPractice = pageList.find((page) => page.url === '/practices/eks-hpa-autoscaling/');
 		assert.equal(ecsPractice?.fm.atlas?.status, 'draft', 'untested AWS activity stays a draft');
 		assert.equal(eksPractice?.fm.atlas?.status, 'aws-verified');
-		assert.ok(eksPractice?.fm.atlas?.verified_by?.includes('Container Atlas maintainers'));
+		assert.ok(eksPractice?.fm.atlas?.verified_by?.includes('Roslaan001'));
 		assert.equal(ecsPractice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
 		assert.equal(eksPractice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
 		assert.equal(eksPractice?.fm.atlas?.aws_region, 'eu-west-2');
