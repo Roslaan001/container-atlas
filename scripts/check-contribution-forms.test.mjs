@@ -94,4 +94,5 @@ test('proposal forms and PR template point to a consistent issue review lifecycl
 	}
 	const template = await readFile(resolve(TEMPLATES_DIR, '../pull_request_template.md'), 'utf8');
 	assert.match(template, /docs\/community\/contribution-review\.md/);
+	assert.match(template, /only when the PR implements the proposal's agreed scope and acceptance criteria/);
 });

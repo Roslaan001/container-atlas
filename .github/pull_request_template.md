@@ -6,6 +6,7 @@
 
 <!-- Replace N with the issue number to auto-close it on merge to main, or remove this section if there isn't one. -->
 Closes #
+<!-- Use this only when the PR implements the proposal's agreed scope and acceptance criteria. Otherwise, reference the issue without auto-closing it. -->
 
 ## Checklist
 
