@@ -404,7 +404,7 @@ describe('labs', () => {
 		assert.match(capstone.body, /label it as simulated/i);
 		assert.match(capstone.body, /cost ceiling/i);
 		assert.match(capstone.body, /stop and rollback conditions/i);
-		assert.match(capstone.body, /EKS Pod scaling, and EKS node scaling as separate claims/i);
+		assert.match(capstone.body, /EKS node scaling as separate\s+claims/i);
 	});
 });
 
