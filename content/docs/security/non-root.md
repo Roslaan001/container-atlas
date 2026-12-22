@@ -26,6 +26,19 @@ atlas:
   known_limitations:
     - Measured twice on Fargate in eu-west-2, on 2026-11-20 and 2026-11-21, with the same results (evidence/ecs-secrets-nonroot in the repository).
     - How OpenShift enforces non-root users (Security Context Constraints) gets its own page, tested on a ROSA cluster.
+  practice_rubric:
+    mode: practical
+    objective: Verify the effective container user, filesystem write boundaries, and non-privileged listening port from runtime evidence.
+    task: |
+      In an AWS sandbox, run the repository's ECS secrets and non-root reproduction exercise from evidence/ecs-secrets-nonroot/reproduce-ecs.sh. Compare the root, non-root, and non-root/read-only-root-filesystem cases. Record effective UID/GID, write results for the relevant paths, and bind results for ports 80 and 8080. Explain which writable paths the real application requires and how it would receive them safely.
+    acceptance_criteria:
+      - Show a non-zero runtime UID and identify the image or task-definition setting that selected it.
+      - Demonstrate that writes to the read-only root filesystem fail and that any required writable directory is explicitly mounted.
+      - Show why port 80 fails for the non-root process and how a high container port is exposed through the service.
+      - Explain the difference between image ownership, runtime user, and filesystem mount permissions.
+      - Remove all exercise resources and submit no secrets or unredacted account identifiers.
+    evidence: command-output
+    evaluation: self-assessed
 ---
 
 Unless an image says otherwise, its process runs as **root** inside the container. Containers isolate processes, but root inside a container still has more power than it needs: it can change any file in the image, bind privileged ports and, if something else goes wrong, has more to work with. AWS's advice is short: "As a security best practice, always use a non-root user" ([task definition parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html)).

@@ -12,14 +12,17 @@
     "test:built": "node --test 'test/built/*.test.ts'"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.1",
+    "@astrojs/starlight": "^0.43.3",
     "@aws-amplifygen3/adapter-astro": "^1.0.1",
     "@aws-amplifygen3/backend-client-js": "^1.0.0",
     "@aws-sdk/credential-providers": "^3.1194.0",
-    "astro": "^7.3.6",
-    "astro-mermaid": "^2.2.1",
+    "astro": "^7.5.2",
+    "astro-mermaid": "^2.2.2",
     "mermaid": "^12.4.1",
-    "sharp": "^0.35.3",
+    "sharp": "^0.35.6",
     "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.175.0"
   }
 }

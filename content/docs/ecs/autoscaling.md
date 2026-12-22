@@ -165,3 +165,11 @@ When running on EC2:
 1. Always bind the cluster to an **Auto Scaling Group Capacity Provider**.
 2. Enable **Managed Scaling** (`status: ENABLED`).
 3. When the service scheduler needs to scale tasks out, the Capacity Provider emits the `CapacityProviderReservation` metric, instructing the EC2 Auto Scaling Group to launch new host instances *before* task placement fails.
+
+## Practise and verify
+
+Use the [bounded ECS service autoscaling practice](/practices/ecs-service-autoscaling/)
+to attach a target-tracking policy to a disposable service, observe metric and
+task-count changes, and remove only the policy created for the exercise. The
+[ECS EC2 capacity-provider lab](/ecs/ec2-capacity-provider-lab/) demonstrates
+the separate infrastructure-capacity and placement layer.

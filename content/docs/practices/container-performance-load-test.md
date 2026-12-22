@@ -62,7 +62,7 @@ $ node --version
 $ finch build -t atlas-container-performance:local -f labs/container-performance/Dockerfile labs/container-performance
 ~~~
 
-For Docker or Podman, replace `finch` in the commands below with the selected CLI. The Podman validation record shows the fixture returning successful measurements with both configurations, and confirms that the limited container received a 0.5 CPU quota and recorded throttling. Repeated rates varied with host load, which is why the exercise asks you to repeat noisy runs and interpret evidence from your own environment. Finch was also validated on Fedora Linux; its result is listed in `tested_with`. See [the Podman validation record](../../../evidence/container-performance/README.md).
+For Docker or Podman, replace `finch` in the commands below with the selected CLI. The [validation record](../../../evidence/container-performance/README.md) contains separate Podman and Finch runs. Both show the expected quota and throttling signal, and both show that short-run throughput varies with the host. Use your own results for the assessment; the recorded measurements are examples, not expected answers.
 
 Start the container, publishing only on the loopback interface:
 

@@ -22,6 +22,19 @@ atlas:
       url: https://docs.aws.amazon.com/securityhub/latest/userguide/ecr-controls.html
   known_limitations:
     - Basic and enhanced scanning were compared on one image in eu-west-2 on 2026-11-21 (evidence/ecr-enhanced-scan in the repository). Inspector was turned on for ECR only, for that test, and turned off again afterwards. The AWS guidance was checked against the AWS page on the date above.
+  assessment:
+    mode: practical
+    objective: Interpret an ECR scan result in context and identify coverage gaps that a clean or unchanged finding count can hide.
+    task: |
+      In a sandbox repository you are authorized to inspect, select one image by digest and record its scan type, completion time, and operating-system and language-package coverage. Compare a Basic result with an Enhanced result if both are available; otherwise use the recorded evidence on this page and explain which result is observed versus reference evidence. Identify one finding and one important limitation. Do not turn on registry-wide Enhanced scanning or change registry configuration for this assessment.
+    acceptance_criteria:
+      - Record the exact repository, image digest, scan type, scan completion time, and tool/API used.
+      - Distinguish operating-system findings from language dependency findings using the actual report fields.
+      - Explain whether the scan result is complete and current enough for the decision, including scan configuration and package-data limitations.
+      - State one release decision and the severity threshold or review policy that supports it; do not treat zero findings as proof of safety.
+      - Keep account identifiers and any private repository names out of public evidence unless explicitly approved.
+    evidence: command-output
+    evaluation: self-assessed
 ---
 
 ## AWS guidance

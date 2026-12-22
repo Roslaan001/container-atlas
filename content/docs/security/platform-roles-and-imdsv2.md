@@ -25,6 +25,19 @@ atlas:
       url: https://docs.aws.amazon.com/eks/latest/userguide/create-node-role.html
     - title: Configure the instance metadata service
       url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-options.html
+  practice_rubric:
+    mode: practical
+    objective: Trace the roles used by an EC2-backed container platform and verify IMDSv2 on the running host without accessing credentials.
+    task: |
+      On an existing dedicated non-production Elastic Beanstalk, ECS on EC2, or EKS environment, inventory the service/platform role, host or node role, workload role, and—on ECS—the task execution role. Read the trust relationships and permission-policy attachments, and inspect the EC2 instance metadata options for HttpTokens. Use read-only AWS APIs and do not request a metadata credential document or modify an IAM policy.
+    acceptance_criteria:
+      - Identify the principal that assumes each role and map its role to a platform action.
+      - Show the actual instance-level HttpTokens setting is required; do not rely only on a launch-template or environment default.
+      - Explain any broad or unrelated permission as a review finding without changing it during this assessment.
+      - Distinguish host/instance credentials from workload credentials and never retrieve, copy, or submit credential values.
+      - Redact account IDs, private resource names, role ARNs, and policy details before sharing evidence publicly.
+    evidence: command-output
+    evaluation: self-assessed
 ---
 
 Container platforms use several identities because different components perform different jobs. Review each identity by asking: **who assumes it, what action does it perform, and which resource does it need to reach?** Avoid treating a platform role as an application role or granting a broad policy to every role for convenience.

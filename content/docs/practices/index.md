@@ -40,6 +40,9 @@ When evidence on a practice page differs from AWS documentation, the page says s
 | [Design an ECS task definition and separate its IAM roles](/practices/ecs-task-definition-design/) | Amazon ECS, Fargate, Amazon ECR |
 | [Configure EKS probes for how your application behaves](/practices/eks-probes/) | Amazon EKS |
 | [Set CPU requests and limits deliberately on EKS](/practices/eks-requests-limits/) | Amazon EKS |
+| [Right-size container resources from workload evidence](/practices/container-rightsizing/) | Local, offline resource-sizing scenario |
+| [Observe EKS pod autoscaling under bounded load](/practices/eks-hpa-autoscaling/) | Amazon EKS |
+| [Verify ECS service target tracking with bounded load](/practices/ecs-service-autoscaling/) | Amazon ECS, Fargate |
 | [Keep Lambda initialisation lean](/practices/lambda-lean-init/) | AWS Lambda |
 | [Practice the AWS container service choices](/practices/service-practice-workbook/) | Cross-service |
 | [Capstone: plan, release and operate a container workload on AWS](/practices/container-atlas-capstone/) | Cross-service |
@@ -50,6 +53,7 @@ When evidence on a practice page differs from AWS documentation, the page says s
 | [Trace a request across local containers](/practices/trace-propagation/) | Local OpenTelemetry tracing |
 | [Build container images for ROSA restricted-v2 SCC](/practices/rosa-scc-compatible-images/) | ROSA |
 | [Verify an image inventory and release signature locally](/practices/supply-chain-verification/) | Local software supply-chain security |
+| [Sign and verify an ECR image with AWS Signer](/practices/aws-ecr-managed-signing/) | Amazon ECR and AWS Signer |
 | [Enforce signed-image policy at Kubernetes admission](/practices/container-image-admission/) | Local Kubernetes policy enforcement |
 | [Measure container performance under bounded load](/practices/container-performance-load-test/) | Local performance engineering |
 

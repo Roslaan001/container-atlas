@@ -25,6 +25,11 @@ export type PortfolioSnapshot = {
 	verificationNotice: string;
 };
 
+/** Keeps only the records the learner selected for a shareable export. */
+export function selectPortfolioItems<T>(items: readonly T[], selectedKeys: ReadonlySet<string>, keyOf: (item: T) => string): T[] {
+	return items.filter((item) => selectedKeys.has(keyOf(item)));
+}
+
 const STATE_LABEL: Record<State, string> = {
 	'not-started': 'Not started',
 	learning: 'Learning',
