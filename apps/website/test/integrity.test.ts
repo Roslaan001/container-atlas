@@ -62,6 +62,19 @@ describe('competencies', () => {
 		assert.equal(practice?.fm.atlas?.environment, 'local');
 		assert.match(practice?.body ?? '', /does not change a competency to independently demonstrated/i);
 	});
+	test('local network path practice provides evidence for the container connectivity competency', () => {
+		const id = 'foundations.networking.basics';
+		const competency = comps.find((candidate) => candidate.id === id);
+		const practice = pages().find((page) => page.url === '/practices/local-container-network-path/');
+		assert.ok(competency, 'container connectivity competency exists');
+		assert.ok(competency.related_lessons?.includes('foundations/dns-http-tls'));
+		assert.ok(competency.assessment_criteria?.length, 'the competency has observable criteria');
+		assert.ok(practice?.fm.atlas?.competencies.includes(id), 'the practice maps to the competency');
+		assert.equal(practice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
+		assert.match(practice?.body ?? '', /atlas-no-such-host\.invalid/);
+		assert.match(practice?.body ?? '', /wrong port/);
+		assert.match(practice?.body ?? '', /does not mark a competency as independently demonstrated/i);
+	});
 	test('resource and scaling competencies map to practical content and observable criteria', () => {
 		const activityById: Record<string, string[]> = {
 			'foundations.resources.memory-limits': ['/practices/eks-requests-limits/'],

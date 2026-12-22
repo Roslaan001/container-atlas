@@ -200,6 +200,11 @@
   level: intermediate
   roles: [developer, devops, sre, platform, security]
   requires: [foundations.container.explain]
+  related_lessons: [foundations/dns-http-tls]
+  related_labs: [practices/local-container-network-path]
+  assessment_criteria:
+    - Capture name-resolution, TCP connection, and HTTP evidence separately and identify what each observation can establish.
+    - Distinguish a local runtime name-resolution failure, a refused connection, and a timeout without changing host firewall or network policy.
 
 - id: foundations.linux.admin
   title: Administer a Linux host safely

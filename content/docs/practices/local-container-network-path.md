@@ -11,6 +11,7 @@ atlas:
   environment: local
   competencies:
     - foundations.networking.model
+    - foundations.networking.basics
     - foundations.namespaces.inspect
     - docker.networking.connect
   references:
@@ -33,6 +34,17 @@ atlas:
     - Finch a7d1a28055983643f2c9f3362d02f3868274fe11 on Linux/amd64, nerdctl 2.0.3, containerd 2.4.2, runc 1.5.3
     - docker.io/library/nginx:1.27-alpine, resolved index sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
     - docker.io/library/busybox:1.36.1, resolved index sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+  assessment:
+    mode: practical
+    objective: Separate runtime name resolution, TCP reachability, and listening-port evidence on a disposable local container network.
+    task: Trace one successful service-name request, one deliberately unresolvable name, and one request to the wrong listening port. Record the output and explain what each observation does and does not establish.
+    acceptance_criteria:
+      - Record the exact successful request by container name and the returned HTTP result.
+      - Capture the exact resolver output for an unused .invalid name and describe the observed failure without changing resolver or host configuration.
+      - Compare the wrong-port failure with the successful request and distinguish connection refusal from timeout where the runtime exposes that evidence.
+      - Explain what the route tables and runtime network inspection show, and name at least one part of the host dataplane they do not prove.
+    evidence: explanation
+    evaluation: self-assessed
 ---
 
 ## Scenario
@@ -73,6 +85,14 @@ $ finch exec atlas-probe wget -qO- http://atlas-web:80/
 ~~~
 
 The request should return the nginx welcome page. Record the command and result. Resolve the server name to the address returned by the runtime if your resolver tools are available; do not treat name resolution alone as proof of TCP reachability.
+
+Now request a name reserved for names that should not resolve:
+
+~~~console
+$ finch exec atlas-probe wget -qO- -T 3 http://atlas-no-such-host.invalid:80/
+~~~
+
+Keep the exact output and exit status. The expected result is a name-resolution failure. A resolver timeout is still different evidence from a refused TCP connection, so state which result your runtime actually returned. Do not add a hosts-file entry or change the network to force a result.
 
 ## Compare network namespace and route evidence
 
@@ -118,6 +138,7 @@ Keep a short report containing:
 - The named network's inspected driver and any reported address information.
 - Both container network-namespace identifiers and their visible route tables.
 - The successful name-and-port request and the failed wrong-port request.
+- The unused `.invalid` request and its exact resolver output.
 - A packet-path sketch showing process, network namespace, runtime-managed network, destination name/address, TCP port, and listening process.
 - One limitation in what your local observations prove about the host dataplane.
 
