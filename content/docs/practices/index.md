@@ -56,6 +56,7 @@ When evidence on a practice page differs from AWS documentation, the page says s
 | [Sign and verify an ECR image with AWS Signer](/practices/aws-ecr-managed-signing/) | Amazon ECR and AWS Signer |
 | [Enforce signed-image policy at Kubernetes admission](/practices/container-image-admission/) | Local Kubernetes policy enforcement |
 | [Measure container performance under bounded load](/practices/container-performance-load-test/) | Local performance engineering |
+| [Profile and compare container performance](/practices/container-performance-investigation/) | Local profiling and release-regression investigation |
 
 ## Where the guidance comes from
 

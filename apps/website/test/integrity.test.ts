@@ -78,6 +78,25 @@ describe('competencies', () => {
 		assert.equal(practice?.fm.atlas?.environment, 'local');
 		assert.match(practice?.body ?? '', /does not change a competency to independently demonstrated/i);
 	});
+	test('local network path practice provides evidence for the container connectivity competency', () => {
+		const id = 'foundations.networking.basics';
+		const competency = comps.find((candidate) => candidate.id === id);
+		const practice = pages().find((page) => page.url === '/practices/local-container-network-path/');
+		assert.ok(competency, 'container connectivity competency exists');
+		assert.ok(competency.related_lessons?.includes('foundations/dns-http-tls'));
+		assert.ok(competency.assessment_criteria?.length, 'the competency has observable criteria');
+		assert.ok(practice?.fm.atlas?.competencies.includes(id), 'the practice maps to the competency');
+		assert.equal(practice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
+		assert.match(practice?.body ?? '', /atlas-no-such-host\.invalid/);
+		assert.match(practice?.body ?? '', /wrong port/);
+		const subnetCompetency = comps.find((candidate) => candidate.id === 'foundations.networking.ip-subnets');
+		assert.ok(subnetCompetency?.assessment_criteria?.length, 'subnet competency has observable criteria');
+		assert.ok(practice?.fm.atlas?.competencies.includes('foundations.networking.ip-subnets'), 'the practice maps to the subnet competency');
+		assert.match(practice?.body ?? '', /grep atlas-web \/etc\/hosts/);
+		assert.match(practice?.body ?? '', /ipaddress\.ip_network/);
+		assert.match(practice?.body ?? '', /RFC 1918/);
+		assert.match(practice?.body ?? '', /does not mark a competency as independently demonstrated/i);
+	});
 	test('resource and scaling competencies map to practical content and observable criteria', () => {
 		const activityById: Record<string, string[]> = {
 			'foundations.resources.memory-limits': ['/practices/eks-requests-limits/'],
@@ -403,6 +422,24 @@ describe('labs', () => {
 		assert.match(capstone.body, /self-review rubric/i);
 		assert.match(capstone.body, /not an independently verified result/);
 		assert.match(capstone.body, /US\$0 cloud cost/);
+	});
+	test('the AWS capstone requires bounded capacity and scaling evidence', () => {
+		const capstone = pages().find((p) => p.url === '/practices/container-atlas-capstone/');
+		assert.ok(capstone, 'AWS container capstone page exists');
+		for (const id of [
+			'finops.rightsizing.defaults',
+			'ecs.autoscaling.target-tracking',
+			'eks.autoscaling.pods',
+		]) {
+			assert.ok(capstone.fm.atlas?.competencies.includes(id), `capstone maps to ${id}`);
+		}
+		assert.match(capstone.body, /\/practices\/container-rightsizing\//);
+		assert.match(capstone.body, /\/practices\/ecs-service-autoscaling\//);
+		assert.match(capstone.body, /\/practices\/eks-hpa-autoscaling\//);
+		assert.match(capstone.body, /label it as simulated/i);
+		assert.match(capstone.body, /cost ceiling/i);
+		assert.match(capstone.body, /stop and rollback conditions/i);
+		assert.match(capstone.body, /EKS node scaling as separate\s+claims/i);
 	});
 });
 
