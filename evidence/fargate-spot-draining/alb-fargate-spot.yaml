@@ -8,12 +8,12 @@ Description: >
 Parameters:
   AlbDeregistrationDelay:
     Type: Number
-    Default: 20
-    Description: ALB Target Group deregistration delay in seconds (recommended 20s, default 300s).
+    Default: 40
+    Description: ALB Target Group deregistration delay in seconds for the controlled in-flight request test.
   ContainerStopTimeout:
     Type: Number
     Default: 60
-    Description: Container stopTimeout in seconds before SIGKILL (must exceed deregistration delay).
+    Description: Container stopTimeout in seconds before SIGKILL.
   VpcCidr:
     Type: String
     Default: '10.99.0.0/16'
@@ -157,6 +157,12 @@ Resources:
       TargetGroupAttributes:
         - Key: deregistration_delay.timeout_seconds
           Value: !Sub '${AlbDeregistrationDelay}'
+        - Key: stickiness.enabled
+          Value: 'true'
+        - Key: stickiness.type
+          Value: lb_cookie
+        - Key: stickiness.lb_cookie.duration_seconds
+          Value: '120'
 
   AlbListener:
     Type: AWS::ElasticLoadBalancingV2::Listener
@@ -210,7 +216,7 @@ Resources:
       ExecutionRoleArn: !GetAtt ExecutionRole.Arn
       ContainerDefinitions:
         - Name: web-api
-          Image: public.ecr.aws/docker/library/busybox:stable
+          Image: public.ecr.aws/docker/library/python:3.13-alpine
           Essential: true
           StopTimeout: !Ref ContainerStopTimeout
           PortMappings:
@@ -222,15 +228,65 @@ Resources:
               awslogs-group: !Ref LogGroup
               awslogs-region: !Ref AWS::Region
               awslogs-stream-prefix: spot-drain
-          EntryPoint:
-            - /bin/sh
-            - -c
+          EntryPoint: [python3, -u, -c]
           Command:
-            - >
-              trap 'echo "[$(date -u +%T)] SIGTERM received, draining keep-alive connections..."; sleep 15; echo "[$(date -u +%T)] Clean shutdown complete"; exit 0' TERM;
-              while true; do
-                echo -e "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: keep-alive\r\n\r\nOK" | nc -l -p 8080;
-              done
+            - |
+              import json, os, signal, threading, time, urllib.request
+              from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+              task_arn = os.environ.get("HOSTNAME", "unknown")
+              try:
+                  metadata = os.environ["ECS_CONTAINER_METADATA_URI_V4"] + "/task"
+                  task_arn = json.load(urllib.request.urlopen(metadata, timeout=2))["TaskARN"]
+              except Exception as exc:
+                  print(json.dumps({"event": "metadata-error", "error": str(exc)}), flush=True)
+
+              condition = threading.Condition()
+              active = 0
+              class Handler(BaseHTTPRequestHandler):
+                  protocol_version = "HTTP/1.1"
+                  def log_message(self, *_args):
+                      pass
+                  def do_GET(self):
+                      global active
+                      with condition:
+                          active += 1
+                      try:
+                          if self.path == "/healthz":
+                              body = b"ok\n"
+                          elif self.path.startswith("/slow"):
+                              print(json.dumps({"event": "slow-start", "task": task_arn}), flush=True)
+                              time.sleep(25)
+                              body = b"slow request completed\n"
+                          else:
+                              body = b"ok\n"
+                          self.send_response(200)
+                          self.send_header("Content-Type", "text/plain")
+                          self.send_header("Content-Length", str(len(body)))
+                          self.send_header("Connection", "close")
+                          self.send_header("X-ECS-Task", task_arn)
+                          self.end_headers()
+                          self.wfile.write(body)
+                          if self.path.startswith("/slow"):
+                              print(json.dumps({"event": "slow-finished", "task": task_arn}), flush=True)
+                      finally:
+                          with condition:
+                              active -= 1
+                              condition.notify_all()
+
+              server = ThreadingHTTPServer(("0.0.0.0", 8080), Handler)
+              server.daemon_threads = True
+              def handle_term(_signum, _frame):
+                  print(json.dumps({"event": "sigterm", "task": task_arn}), flush=True)
+                  threading.Thread(target=server.shutdown, daemon=True).start()
+              signal.signal(signal.SIGTERM, handle_term)
+              print(json.dumps({"event": "ready", "task": task_arn}), flush=True)
+              server.serve_forever(poll_interval=0.2)
+              with condition:
+                  while active:
+                      condition.wait(timeout=1)
+              server.server_close()
+              print(json.dumps({"event": "shutdown-complete", "task": task_arn}), flush=True)
 
   EcsService:
     Type: AWS::ECS::Service
