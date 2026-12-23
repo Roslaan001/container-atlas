@@ -224,6 +224,20 @@ describe('competencies', () => {
 	});
 });
 
+test('incident operations capstone is a local, self-assessed end-to-end activity', () => {
+	const capstone = pages().find((page) => page.url === '/practices/container-incident-operations-capstone/');
+	assert.ok(capstone, 'incident operations capstone is present');
+	assert.equal(capstone.fm.atlas?.type, 'practice');
+	assert.equal(capstone.fm.atlas?.environment, 'local');
+	assert.equal(capstone.fm.atlas?.assessment?.evaluation, 'self-assessed');
+	assert.equal(capstone.fm.atlas?.assessment?.mode, 'scenario');
+	assert.ok(capstone.fm.atlas?.competencies.includes('observability.slo.error-budgets'));
+	assert.ok(capstone.fm.atlas?.competencies.includes('kubernetes.architecture.control-loops'));
+	assert.match(capstone.body, /creates no AWS resources/i);
+	assert.match(capstone.body, /Run the lab's cleanup and verification commands/i);
+	assert.match(capstone.body, /plausible alternative diagnosis/i);
+});
+
 describe('curated learning paths and cross-layer relationships', () => {
 	const dir = join(ROOT, 'content/learning-paths');
 	const pathFiles = readdirSync(dir).filter((file) => file.endsWith('.yaml')).sort();
