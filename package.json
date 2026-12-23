@@ -31,8 +31,11 @@
     "yaml": "^2.9.1"
   },
   "overrides": {
+    "better-auth": "1.7.16",
     "css-select": "7.0.0",
-    "css-what": "8.1.0"
+    "css-what": "8.1.0",
+    "domutils": "4.1.0",
+    "tar": "8.0.2"
   },
   "optionalDependencies": {
     "lightningcss-linux-arm64-gnu": "1.33.0",
