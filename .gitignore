@@ -4,6 +4,7 @@ dist/
 .DS_Store
 .env
 .env.*
+.rosa-local/
 .wrangler/
 .dev.vars
 __pycache__/
