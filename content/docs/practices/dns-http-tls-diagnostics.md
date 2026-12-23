@@ -156,7 +156,7 @@ Record which checks were observed and which were inferred. A failure message is 
 
 ## Security and cleanup
 
-The fixture runs as the image's unprivileged `node` user, drops all Linux capabilities, enables `no-new-privileges`, uses a read-only root filesystem, and publishes only loopback ports. Inspect the image and running container to confirm these settings. Do not mount credentials or private host paths.
+The fixture runs as your non-root host user (`--user "$(id -u):$(id -g)"`), drops all Linux capabilities, enables `no-new-privileges`, uses a read-only root filesystem, and publishes only loopback ports. Inspect the image and running container to confirm these settings. Do not mount credentials or private host paths.
 
 Stop and remove only the resources for this project:
 
