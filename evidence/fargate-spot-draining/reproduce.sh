@@ -104,7 +104,7 @@ if [ "$MODE" = "--aws" ]; then
     exit 1
   fi
 
-  echo "Starting a 25-second request pinned to the Spot task, then stopping that task through ECS (slow-start attempt $attempt/20)..."
+  echo "Starting a 25-second request pinned to the Spot task, then stopping that task through ECS..."
   START_MS=$(( $(date +%s) * 1000 ))
   curl --silent --show-error --connect-timeout 3 --max-time 50 -b "$COOKIE" \
     -o "$RUN_TMP/slow-body" -w '%{http_code}' "http://$ALB_DNS/slow" > "$RUN_TMP/slow-code" &
