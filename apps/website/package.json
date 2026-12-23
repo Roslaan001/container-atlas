@@ -5,15 +5,17 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node ../../scripts/copy-amplify-sitemap.mjs",
     "preview": "astro preview",
     "astro": "astro",
-    "deploy": "astro build && wrangler deploy",
     "test": "node --test 'test/*.test.ts'",
     "test:built": "node --test 'test/built/*.test.ts'"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.3",
+    "@aws-amplifygen3/adapter-astro": "^1.0.1",
+    "@aws-amplifygen3/backend-client-js": "^1.0.0",
+    "@aws-sdk/credential-providers": "^3.1194.0",
     "astro": "^7.5.2",
     "astro-mermaid": "^2.2.2",
     "mermaid": "^12.4.1",

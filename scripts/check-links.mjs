@@ -6,7 +6,9 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
-const DIST = new URL('../apps/website/dist/', import.meta.url).pathname;
+const DIST = new URL('../apps/website/.amplify/static/', import.meta.url).pathname;
+// Dynamic same-origin API routes are served by Amplify compute, not generated as static files.
+const WORKER_ROUTES = new Set(['/api/auth/login', '/api/auth/callback', '/api/auth/session', '/api/auth/logout', '/api/auth/status', '/api/progress']);
 
 async function* walk(dir) {
 	for (const e of await readdir(dir, { withFileTypes: true })) {
@@ -32,6 +34,7 @@ for await (const file of walk(DIST)) {
 		if (path.startsWith('//') || (path === '' && fragment === undefined)) continue;
 		let page = file;
 		if (path) {
+			if (WORKER_ROUTES.has(path)) continue;
 			const target = join(DIST, decode(path));
 			const isFile = (await exists(target)) && (await stat(target)).isFile();
 			if (!isFile && !(await exists(join(target, 'index.html')))) {
