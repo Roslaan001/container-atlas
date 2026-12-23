@@ -1,16 +1,18 @@
 ---
 title: Container Atlas
-description: The open-source field guide to container engineering on AWS.
+description: Learn, build, troubleshoot, and demonstrate container engineering skills across AWS container services and the technologies behind them.
 template: splash
 hero:
-  tagline: "The open-source guide to container engineering on AWS, with learning paths, labs, and evidence-labelled incident investigations."
+  tagline: "The open-source container engineering learning and practice platform. Learn the fundamentals, build with AWS, investigate failures, and track your learning."
   actions:
-    - text: Start here
+    - text: Choose where to start
       link: /paths/
       icon: right-arrow
-    - text: Browse the labs
-      link: /labs/
+    - text: Practise in Forge
+      link: /forge/
       variant: minimal
+    - text: Browse hands-on labs
+      link: /labs/
 atlas:
   type: meta
   status: draft
@@ -20,29 +22,27 @@ atlas:
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 import RecentlyUpdated from '../../apps/website/src/components/RecentlyUpdated.astro';
 
-Container Atlas covers containers on AWS from first principles to production: **Amazon ECS, Amazon EKS, AWS Fargate, Lambda container images, AWS Batch, Elastic Beanstalk, ROSA and Amazon ECR**. Each page shows its [status](/about/content-status/) and last review date. Check its environment and status to see whether its guidance is conceptual, locally tested or AWS verified. Incident pages also identify whether their evidence was reproduced locally, reproduced in AWS or taken from documentation; an example on one platform may not behave the same way on another.
+Container Atlas connects concepts, implementation, troubleshooting and evidence across **Amazon ECS, Amazon EKS, AWS Fargate, Lambda container images, AWS Batch, Elastic Beanstalk, ROSA and Amazon ECR**. It also teaches the Linux, Docker, Kubernetes, networking, security, reliability, observability and cost skills behind those services. Reading and progress tracking do not require an account. Progress and portfolio data stay in this browser unless you export them.
 
 ## How the resources fit together
 
 The roadmap describes **competencies** as skills you can demonstrate. **Lessons** explain concepts and procedures; **knowledge assessments** check understanding; **practices** give operational guidance; **incidents** let you investigate a failure from labelled evidence; and **labs** guide work in a local environment, a browser simulation, or AWS. Forge includes both browser simulations and separate real local labs in Codespaces; a simulation score is practice feedback, not proof of production experience.
 
-## Where to start
+## Pick a starting point
 
 <CardGrid>
-	<LinkCard title="Container Atlas Forge" description="Investigate container incidents in a hands-on engineering lab: collect evidence, diagnose a failure, apply a fix, and verify recovery." href="/forge/" />
-	<LinkCard title="Learning paths" description="An ordered route through the site for your role: developer, DevOps, SRE, platform, architect, security or FinOps. New to AWS? Start with the AWS setup guide." href="/paths/" />
-	<LinkCard title="Beginner route across AWS containers" description="Go from local container basics to a first AWS deployment, compare service options, and choose a path to deepen." href="/foundations/aws-container-learning-path/" />
-	<LinkCard title="Start without an AWS account" description="Follow a local, no-AWS route through container basics, image building, graceful shutdown and an evidence-based incident." href="/paths/#no-aws-path" />
-	<LinkCard title="Before your first AWS lab" description="Set up safe AWS access, confirm your account and Region, understand cost alerts, and choose a first low-cost lab." href="/foundations/first-aws-container-lab/" />
-	<LinkCard title="AWS concepts behind the labs" description="Understand the IAM identities, VPC paths, CloudFormation stacks and cost signals the labs assume." href="/foundations/aws-concepts-for-container-labs/" />
-	<LinkCard title="Foundations" description="What a container is, how images work, and how to diagnose crashes, memory kills, architecture mismatches, and shutdowns." href="/foundations/what-is-a-container/" />
-	<LinkCard title="Diagnose container failures" description="Follow process exits, memory events, image architecture, and graceful shutdown signals across local containers, ECS, and EKS." href="/foundations/diagnose-container-failures/" />
-	<LinkCard title="Labs" description="Build in your own AWS account, each lab with a cost estimate, a resource list and a cleanup check that proves nothing is left." href="/labs/" />
-	<LinkCard title="Incident Library" description="Real failures with the evidence first and the answer last. Got an error message? Search for it, or find it in the table of symptoms." href="/incidents/" />
-	<LinkCard title="Choosing a service" description="Every rule the comparison uses, the measured costs behind them, and what would change its answer." href="/architecture/choosing-a-service/" />
-	<LinkCard title="How services fit together" description="Trace images, compute, VPC networking, IAM, load balancing, and CloudWatch across AWS container services." href="/architecture/container-platform-flow/" />
-	<LinkCard title="Best practices" description="Based on AWS documentation, with evidence from Container Atlas tests and a way to check your environment." href="/practices/" />
+	<LinkCard title="I am new to containers" description="Start with what a container is, learn images and processes, then follow a no-AWS learning route." href="/paths/#no-aws-path" />
+	<LinkCard title="I want to learn Docker and Kubernetes" description="Build transferable container skills before moving to managed AWS services." href="/docker/" />
+	<LinkCard title="I want to learn ECS or EKS" description="Open a service roadmap and follow the concepts, build, operations, failure and readiness stages." href="/paths/#service-roadmaps" />
+	<LinkCard title="I want hands-on practice" description="Choose guided labs for local environments or your own AWS account, with costs and cleanup documented." href="/labs/" />
+	<LinkCard title="I want to troubleshoot failures" description="Investigate symptoms using evidence, then try a related Forge scenario where one exists." href="/incidents/" />
+	<LinkCard title="I want to test and show my learning" description="Review knowledge gaps, track self-reported progress and choose learning records or public project links for a local portfolio export." href="/portfolio/" />
+	<LinkCard title="I want to contribute" description="Review the project’s contribution scope and propose a focused improvement through the existing GitHub workflow." href="https://github.com/Roslaan001/container-atlas/blob/main/CONTRIBUTING.md" />
 </CardGrid>
+
+## Connect learning to practice
+
+Lessons explain a competency and its context. Labs guide work in a stated environment. Incident investigations make evidence and diagnosis explicit. Forge provides browser simulations and links to separate local labs; simulated commands do not reach AWS or your computer. Knowledge checks offer feedback about concepts, and the competency roadmap remains learner-reported. Use related links on an activity to continue the learning loop.
 
 ## Browse by service
 
