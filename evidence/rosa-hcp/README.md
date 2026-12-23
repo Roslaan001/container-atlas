@@ -43,9 +43,15 @@ Creating an active ROSA HCP cluster via `rosa create cluster --hosted-cp` requir
 - An active Red Hat Customer Portal account and an OpenShift Cluster Manager (OCM) offline API token (`rosa login --token=...`).
 - Explicit billing association and Red Hat subscription terms, followed by multi-tenant control plane allocation ($0.25/hour cluster service fee).
 
-The 2026-11-23 log is a historical prerequisites-only run, before OCM access was available. End-to-end provisioning was subsequently completed. The active `atlas-hcp` cluster in `eu-west-2` uses OpenShift 4.22.22, three Ready workers across three availability zones, and the customer VPC defined by `hcp-architecture.yaml`. Current health and workload validation are recorded in [`smoke-test-2026-11-26.md`](smoke-test-2026-11-26.md).
+The 2026-11-23 log and 2026-11-26 smoke test are historical runs. On 2026-12-22, the authenticated OCM account listed no clusters. A new ROSA HCP cluster named `atlas-rosa-lab` was then created in `eu-west-2` on OpenShift 4.22.25 with two `m5.xlarge` workers in one data-plane Availability Zone. Both workers reached `Ready`, and the core cluster operators reported available.
 
-The cluster currently has a temporary `cluster-admin` user for setup. A durable user identity provider is still pending Google OAuth client credentials; do not use the temporary admin identity as a long-term user access strategy.
+The cluster uses the customer VPC defined by `hcp-architecture.yaml` and has an `atlas-users` HTPasswd identity provider. The `roslaan001` user was granted the `cluster-admins` role. A local, ignored kubeconfig and login file are kept under `.rosa-local/` in the workspace.
+
+### Live AWS run on 2026-12-22
+
+The private worker route in the existing VPC pointed to a NAT gateway that AWS no longer had. The CloudFormation stack still reported its old NAT resource as created, so the stack had drifted. A replacement NAT gateway and Elastic IP were created in the existing public subnet and the worker route was changed to use them. ROSA then brought up both workers. The evidence lab in [`content/docs/rosa/first-application-lab.mdx`](../../content/docs/rosa/first-application-lab.mdx) deployed the sample app, received `Hello OpenShift!` through its public Route, and confirmed project cleanup.
+
+The replacement NAT gateway and Elastic IP are tagged `Name=atlas-rosa-hcp-nat-repair` and are not tracked by the original CloudFormation stack. Keep them while the cluster is in use. After deleting the ROSA cluster, remove the worker route, NAT gateway, and tagged Elastic IP before deleting the prerequisite stack. The NAT gateway and Elastic IP continue to incur AWS charges while they exist.
 
 ---
 
