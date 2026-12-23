@@ -1,12 +1,14 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
+import { scenarios } from '../forge/scenarios';
 
 const competencies = await getCollection('competencies');
 const assessments = await getCollection('assessments');
 const payload = {
 	competencies: competencies.map(({ id, data }) => ({ id, title: data.title })),
 	assessments: assessments.map(({ id, data }) => ({ id, title: data.title })),
+	forgeScenarios: scenarios.map(({ id, title, version }) => ({ id, title, version })),
 };
 const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 ---
@@ -19,7 +21,7 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 	}}
 >
 	<p>Prepare a file you can review and share yourself. The export reads selected competency progress and knowledge-assessment summaries from this browser, then downloads JSON, Markdown, or a self-contained HTML page. Nothing is sent to Container Atlas or hosted as a profile.</p>
-	<p><strong>Progress and assessment results are self-reported browser data, not independently verified achievements or certification.</strong> Review the preview and every evidence link before sharing. A downloaded file is a copy that cannot be revoked after someone else receives it. Do not include private repositories, credentials, infrastructure details, or confidential work.</p>
+	<p><strong>Progress and assessment results are self-reported browser data, not independently verified achievements or certification.</strong> Forge summaries describe deterministic simulations and do not establish practical competence. Review the preview and every evidence link before sharing. A downloaded file is a copy that cannot be revoked after someone else receives it. Do not include private repositories, credentials, infrastructure details, or confidential work.</p>
 
 	<form id="portfolio-form">
 		<label for="portfolio-name">Display name (optional)</label>
@@ -38,6 +40,12 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 			<legend>Select knowledge-assessment summaries</legend>
 			<p>Choose individual attempts to include. Answer choices and explanations are never part of the portfolio.</p>
 			<div id="portfolio-attempt-selection" class="selection-list"></div>
+		</fieldset>
+
+		<fieldset>
+			<legend>Select Forge simulation summaries</legend>
+			<p>Forge scores summarize deterministic simulated scenarios. They do not verify practical competence. Commands, explanations, and raw scenario evidence are excluded.</p>
+			<div id="portfolio-forge-selection" class="selection-list"></div>
 		</fieldset>
 
 		<label for="portfolio-evidence">Public evidence links (one per line: <code>Label | https://example.com/project</code>)</label>
@@ -90,12 +98,13 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 
 <script>
 	import { getAttempts } from '../assessment-attempts';
+	import { readForgeAttempts } from '../forge-attempts';
 	import { getAll, STATE_LABEL, type State } from '../progress';
 	import { createPortfolioSnapshot, parsePortfolioLinks, portfolioHtml, portfolioMarkdown, selectPortfolioItems } from '../portfolio';
 
-	type Catalog = { competencies: { id: string; title: string }[]; assessments: { id: string; title: string }[] };
+	type Catalog = { competencies: { id: string; title: string }[]; assessments: { id: string; title: string }[]; forgeScenarios: { id: string; title: string; version: number }[] };
 	const catalogNode = document.getElementById('portfolio-catalog');
-	const catalog = catalogNode?.textContent ? (JSON.parse(catalogNode.textContent) as Catalog) : { competencies: [], assessments: [] };
+	const catalog = catalogNode?.textContent ? (JSON.parse(catalogNode.textContent) as Catalog) : { competencies: [], assessments: [], forgeScenarios: [] };
 	const form = document.querySelector<HTMLFormElement>('#portfolio-form');
 	const preview = document.querySelector<HTMLElement>('#portfolio-preview');
 	const previewText = document.querySelector<HTMLElement>('#portfolio-markdown-preview');
@@ -104,9 +113,12 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 	const summary = document.querySelector<HTMLElement>('#portfolio-summary');
 	const competencySelection = document.querySelector<HTMLElement>('#portfolio-competency-selection');
 	const attemptSelection = document.querySelector<HTMLElement>('#portfolio-attempt-selection');
+	const forgeSelection = document.querySelector<HTMLElement>('#portfolio-forge-selection');
 	const progressById = getAll();
 	const attemptHistory = getAttempts();
+	const forgeHistory = readForgeAttempts();
 	const titleByAssessment = new Map(catalog.assessments.map((item) => [item.id, item.title]));
+	const scenarioById = new Map(catalog.forgeScenarios.map((item) => [item.id, item]));
 	let prepared: { json: string; markdown: string; html: string } | null = null;
 
 	function addSelection(container: HTMLElement | null, name: string, value: string, title: string, detail: string, id: string) {
@@ -150,6 +162,17 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 		attemptSelection.textContent = 'No knowledge-assessment summaries are recorded in this browser.';
 	}
 
+	if (forgeHistory.length) {
+		for (const [index, attempt] of forgeHistory.entries()) {
+			const scenario = scenarioById.get(attempt.scenarioId);
+			if (!scenario) continue;
+			const key = JSON.stringify([attempt.scenarioId, attempt.scenarioVersion, attempt.submittedAt, attempt.score]);
+			addSelection(forgeSelection, 'portfolioForgeAttempt', key, scenario.title, `Simulation score ${attempt.score}/100 · ${attempt.submittedAt.slice(0, 10)} · version ${attempt.scenarioVersion}`, `portfolio-forge-${index}`);
+		}
+	} else if (forgeSelection) {
+		forgeSelection.textContent = 'No Forge simulation attempts are recorded in this browser.';
+	}
+
 	const download = (filename: string, content: string, type: string) => {
 		const url = URL.createObjectURL(new Blob([content], { type }));
 		const link = document.createElement('a');
@@ -172,6 +195,7 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 		const values = new FormData(form);
 		const selectedCompetencies = new Set(values.getAll('portfolioCompetency').map(String));
 		const selectedAttempts = new Set(values.getAll('portfolioAttempt').map(String));
+		const selectedForge = new Set(values.getAll('portfolioForgeAttempt').map(String));
 		const links = parsePortfolioLinks(String(values.get('evidence') ?? ''));
 		if (links.errors.length) {
 			status.textContent = links.errors.join(' ');
@@ -183,6 +207,11 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 		});
 		const attemptRows = selectPortfolioItems(attemptHistory, selectedAttempts, (attempt) => JSON.stringify([attempt.assessmentId, attempt.submittedAt, attempt.version]))
 			.map((attempt) => ({ ...attempt, title: titleByAssessment.get(attempt.assessmentId) ?? attempt.assessmentId }));
+		const forgeRows = selectPortfolioItems(forgeHistory, selectedForge, (attempt) => JSON.stringify([attempt.scenarioId, attempt.scenarioVersion, attempt.submittedAt, attempt.score]))
+			.flatMap((attempt) => {
+				const scenario = scenarioById.get(attempt.scenarioId);
+				return scenario ? [{ ...attempt, title: scenario.title }] : [];
+			});
 		try {
 			const snapshot = createPortfolioSnapshot({
 				displayName: String(values.get('displayName') ?? ''),
@@ -190,12 +219,13 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 				exportedAt: new Date().toISOString(),
 				competencies: competencyRows,
 				attempts: attemptRows,
+				forgeAttempts: forgeRows,
 				evidenceLinks: links.links,
 			});
 			prepared = { json: `${JSON.stringify(snapshot, null, 2)}\n`, markdown: portfolioMarkdown(snapshot), html: portfolioHtml(snapshot) };
 			htmlPreview.srcdoc = prepared.html;
 			previewText.textContent = prepared.markdown.slice(0, 24000) + (prepared.markdown.length > 24000 ? '\n… Preview shortened. The downloaded file contains the complete export.' : '');
-			summary.textContent = `${snapshot.competencies.length} selected competency entries, ${snapshot.knowledgeAssessmentAttempts.length} selected assessment summaries, and ${snapshot.evidenceLinks.length} evidence links. Nothing is uploaded; only the file you choose to download contains this selection.`;
+			summary.textContent = `${snapshot.competencies.length} selected competency entries, ${snapshot.knowledgeAssessmentAttempts.length} knowledge summaries, ${snapshot.forgeScenarioAttempts.length} Forge simulation summaries, and ${snapshot.evidenceLinks.length} evidence links. Nothing is uploaded; only the file you choose to download contains this selection.`;
 			preview.hidden = false;
 			status.textContent = 'Portfolio prepared locally. Review the preview before downloading.';
 			preview.scrollIntoView({ block: 'start' });

@@ -9,6 +9,7 @@ const base = {
 		{ id: 'eks.iam.pod-identity', title: 'Give pods AWS permissions with EKS Pod Identity', state: 'demonstrated' as const },
 	],
 	attempts: [{ assessmentId: 'eks-workloads', title: 'EKS workloads', version: 2, submittedAt: '2026-12-13T09:00:00.000Z', score: 80, passed: true, correctCount: 4, questionCount: 5 }],
+	forgeAttempts: [{ scenarioId: 'k8s-crashloop', title: 'The service that keeps restarting', scenarioVersion: 1, submittedAt: '2026-12-13T09:30:00.000Z', score: 85, competencyIds: ['eks.diagnose.crashloop'] }],
 	evidenceLinks: [{ label: 'Project', url: 'https://github.com/example/container-project' }],
 };
 
@@ -41,14 +42,19 @@ describe('portfolio export', () => {
 	});
 	test('marks progress as self-reported and exports assessment summaries without answer data', () => {
 		const snapshot = createPortfolioSnapshot({ ...base, githubProfile: 'https://github.com/example' });
-		assert.equal(snapshot.version, 1);
+		assert.equal(snapshot.version, 2);
 		assert.match(snapshot.verificationNotice, /not independently verify/i);
 		assert.equal(snapshot.knowledgeAssessmentAttempts[0].title, 'EKS workloads');
 		assert.equal('answers' in snapshot.knowledgeAssessmentAttempts[0], false);
+		assert.equal(snapshot.forgeScenarioAttempts[0].score, 85);
+		assert.equal('commands' in snapshot.forgeScenarioAttempts[0], false);
+		assert.match(snapshot.verificationNotice, /deterministic simulations/i);
 		const markdown = portfolioMarkdown(snapshot);
 		assert.match(markdown, /Practised \(learner-reported\)/);
 		assert.match(markdown, /Demonstrated \(self-reported, not independently verified\)/);
 		assert.match(markdown, /review this file and every link/i);
+		assert.match(markdown, /Forge simulation history/);
+		assert.match(markdown, /simulation score 85\/100/);
 		assert.match(markdown, /\]\(<https:\/\/github\.com\/example\/container-project>\)/);
 	});
 	test('keeps portfolio snapshots limited to the records selected by the learner', () => {
@@ -58,15 +64,18 @@ describe('portfolio export', () => {
 			...base,
 			competencies: selectedCompetencies,
 			attempts: selectedAttempts,
+			forgeAttempts: [],
 			evidenceLinks: [],
 		});
 		assert.deepEqual(snapshot.competencies.map(({ id }) => id), ['eks.iam.pod-identity']);
 		assert.deepEqual(snapshot.knowledgeAssessmentAttempts, []);
+		assert.deepEqual(snapshot.forgeScenarioAttempts, []);
 		assert.deepEqual(snapshot.evidenceLinks, []);
 	});
 	test('rejects non-GitHub profile URLs and malformed assessment records', () => {
 		assert.throws(() => createPortfolioSnapshot({ ...base, githubProfile: 'https://example.com/user' }), /github\.com/i);
 		assert.throws(() => createPortfolioSnapshot({ ...base, attempts: [{ ...base.attempts[0], score: 120 }] }), /assessment history entry is invalid/i);
+		assert.throws(() => createPortfolioSnapshot({ ...base, forgeAttempts: [{ ...base.forgeAttempts[0], score: 120 }] }), /Forge simulation history entry is invalid/i);
 	});
 	test('creates a self-contained HTML portfolio with accurate status and sharing disclosures', () => {
 		const html = portfolioHtml(createPortfolioSnapshot({ ...base, displayName: 'A Learner' }));
@@ -74,6 +83,8 @@ describe('portfolio export', () => {
 		assert.match(html, /Practised \(learner-reported\)/);
 		assert.match(html, /Demonstrated \(self-reported, not independently verified\)/);
 		assert.match(html, /cannot revoke copies after they are shared/i);
+		assert.match(html, /Forge simulation history/);
+		assert.match(html, /Simulation results do not establish practical competence/);
 		assert.match(html, /Content-Security-Policy/);
 		assert.match(html, /rel="noopener noreferrer"/);
 		assert.doesNotMatch(html, /<script\b|<link\b|<img\b/i);

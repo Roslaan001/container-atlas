@@ -4,6 +4,8 @@ import { scenarios, freshRun, runCommand, updateVerification, evaluate } from '.
 
 test('each Forge scenario has a distinct failure and deterministic recovery output', () => {
 	assert.equal(scenarios.length, 5);
+	assert.ok(scenarios.every((scenario) => Number.isInteger(scenario.version) && scenario.version >= 1));
+	assert.ok(scenarios.every((scenario) => scenario.competencies.length > 0 && scenario.competencies.every((item) => item.id.includes('.') && item.label.length > 0)));
 	const k8s = scenarios[0]!;
 	const k8sRun = freshRun();
 	assert.match(runCommand(k8s, k8sRun, 'kubectl get pods'), /CrashLoopBackOff/);
@@ -118,4 +120,22 @@ test('container security recovery requires all three post-fix evidence checks', 
 		remediation: scenario.remediationOptions[0]!,
 		explanation: 'The unsupported base and excessive runtime permissions increase image and container risk.',
 	}).verification, true);
+});
+
+test('ECS incident assessment accepts a verified rollback as an alternative remediation', () => {
+	const ecs = scenarios.find((scenario) => scenario.id === 'ecs-health-check')!;
+	const run = freshRun();
+	const rollback = ecs.acceptedRemediations![1]!;
+	const result = evaluate(ecs, run, {
+		diagnosis: ecs.diagnosisOptions[0]!,
+		evidence: ecs.evidenceOptions.slice(0, 2),
+		remediation: rollback,
+		explanation: 'The target group reports a 404 because the configured path is not served by the running application.',
+	});
+	assert.equal(result.remediation, true);
+	assert.match(runCommand(ecs, run, 'aws ecs describe-task-definition orders-api:41'), /previous service steady state/);
+	run.appliedRemediation = rollback;
+	run.fixed = true;
+	assert.match(runCommand(ecs, run, 'aws ecs describe-services'), /taskDefinition=orders-api:41/);
+	assert.match(runCommand(ecs, run, 'aws ecs describe-deployment'), /rollback to orders-api:41 verified/);
 });

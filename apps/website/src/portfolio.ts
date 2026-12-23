@@ -3,6 +3,7 @@ import type { State } from './progress';
 
 export type PortfolioCompetency = { id: string; title: string; state: State };
 export type PortfolioAssessmentAttempt = AssessmentAttempt & { title: string };
+export type PortfolioForgeAttempt = { scenarioId: string; title: string; scenarioVersion: number; submittedAt: string; score: number; competencyIds: string[] };
 export type PortfolioEvidenceLink = { label: string; url: string };
 
 export type PortfolioSnapshotInput = {
@@ -11,16 +12,18 @@ export type PortfolioSnapshotInput = {
 	exportedAt: string;
 	competencies: PortfolioCompetency[];
 	attempts: PortfolioAssessmentAttempt[];
+	forgeAttempts: PortfolioForgeAttempt[];
 	evidenceLinks: PortfolioEvidenceLink[];
 };
 
 export type PortfolioSnapshot = {
 	format: 'container-atlas-engineering-portfolio';
-	version: 1;
+	version: 2;
 	exportedAt: string;
 	identity: { displayName?: string; githubProfile?: string };
 	competencies: PortfolioCompetency[];
 	knowledgeAssessmentAttempts: PortfolioAssessmentAttempt[];
+	forgeScenarioAttempts: PortfolioForgeAttempt[];
 	evidenceLinks: PortfolioEvidenceLink[];
 	verificationNotice: string;
 };
@@ -125,7 +128,7 @@ export function createPortfolioSnapshot(input: PortfolioSnapshotInput): Portfoli
 		identity.githubProfile = profile.url;
 	}
 	if (!Number.isFinite(Date.parse(input.exportedAt))) throw new Error('The export date is invalid.');
-	if (input.competencies.length > 1000 || input.attempts.length > 1000 || input.evidenceLinks.length > 50) {
+	if (input.competencies.length > 1000 || input.attempts.length > 1000 || input.forgeAttempts.length > 100 || input.evidenceLinks.length > 50) {
 		throw new Error('This portfolio contains more entries than the export supports.');
 	}
 	const evidenceLinks = input.evidenceLinks.map((link) => {
@@ -150,16 +153,27 @@ export function createPortfolioSnapshot(input: PortfolioSnapshotInput): Portfoli
 		) throw new Error('An assessment history entry is invalid.');
 		return { ...item, assessmentId: trimText(item.assessmentId, 160), title };
 	});
+	const forgeAttempts = input.forgeAttempts.map((item) => {
+		const title = trimText(item.title, 200);
+		const scenarioId = trimText(item.scenarioId, 100);
+		if (!title || !scenarioId || !Number.isInteger(item.scenarioVersion) || item.scenarioVersion < 1 ||
+			!Number.isFinite(Date.parse(item.submittedAt)) || !Number.isInteger(item.score) || item.score < 0 || item.score > 100 ||
+			!Array.isArray(item.competencyIds) || item.competencyIds.length > 20 || item.competencyIds.some((id) => !trimText(id, 160))) {
+			throw new Error('A Forge simulation history entry is invalid.');
+		}
+		return { scenarioId, title, scenarioVersion: item.scenarioVersion, submittedAt: new Date(item.submittedAt).toISOString(), score: item.score, competencyIds: item.competencyIds.map((id) => trimText(id, 160)) };
+	});
 	return {
 		format: 'container-atlas-engineering-portfolio',
-		version: 1,
+		version: 2,
 		exportedAt: new Date(input.exportedAt).toISOString(),
 		identity,
 		competencies,
 		knowledgeAssessmentAttempts: attempts,
+		forgeScenarioAttempts: forgeAttempts,
 		evidenceLinks,
 		verificationNotice:
-			'Container Atlas does not independently verify this export. Competency progress and browser-stored knowledge assessment results are learner-maintained and are not certifications.',
+		'Container Atlas does not independently verify this export. Competency progress and browser-stored assessment results are learner-maintained. Forge results come from deterministic simulations and do not establish practical competence or constitute certification.',
 	};
 }
 
@@ -183,6 +197,10 @@ export function portfolioMarkdown(snapshot: PortfolioSnapshot): string {
 			lines.push(`- **${escapeMarkdown(item.title)}** — ${item.score}% (${item.correctCount}/${item.questionCount}), ${item.passed ? 'passed' : 'not passed'}, version ${item.version}, ${item.submittedAt.slice(0, 10)}`);
 		}
 	} else lines.push('No knowledge assessment attempts were selected for this export.');
+	lines.push('', '## Forge simulation history', '');
+	if (snapshot.forgeScenarioAttempts.length) {
+		for (const item of snapshot.forgeScenarioAttempts) lines.push(`- **${escapeMarkdown(item.title)}** — simulation score ${item.score}/100, scenario version ${item.scenarioVersion}, ${item.submittedAt.slice(0, 10)}. Competencies: ${item.competencyIds.map(escapeMarkdown).join(', ')}`);
+	} else lines.push('No Forge simulation attempts were selected for this export.');
 	lines.push('', '## Evidence links', '');
 	if (snapshot.evidenceLinks.length) {
 		for (const item of snapshot.evidenceLinks) lines.push(`- [${escapeMarkdown(item.label)}](<${item.url}>)`);
@@ -211,6 +229,9 @@ export function portfolioHtml(snapshot: PortfolioSnapshot): string {
 	const attemptRows = snapshot.knowledgeAssessmentAttempts.map((item) =>
 		`<li><strong>${escapeHtml(item.title)}</strong><span>${item.score}% (${item.correctCount}/${item.questionCount}), ${item.passed ? 'passed' : 'not passed'}</span><span>Version ${item.version}; ${escapeHtml(item.submittedAt.slice(0, 10))}</span></li>`,
 	).join('\n');
+	const forgeRows = snapshot.forgeScenarioAttempts.map((item) =>
+		`<li><strong>${escapeHtml(item.title)}</strong><span>Simulation score ${item.score}/100; scenario version ${item.scenarioVersion}; ${escapeHtml(item.submittedAt.slice(0, 10))}</span><span>Competencies: ${item.competencyIds.map(escapeHtml).join(', ')}</span></li>`,
+	).join('\n');
 	const evidenceRows = snapshot.evidenceLinks.flatMap((item) => {
 		const url = normalizePortfolioUrl(item.url).url;
 		return url
@@ -220,6 +241,7 @@ export function portfolioHtml(snapshot: PortfolioSnapshot): string {
 	const sections = [
 		`<section><h2>Competency progress</h2>${competencyRows ? `<ul>${competencyRows}</ul>` : '<p>No competency progress was selected.</p>'}</section>`,
 		`<section><h2>Knowledge assessment history</h2>${attemptRows ? `<ul>${attemptRows}</ul>` : '<p>No knowledge assessment attempts were selected.</p>'}</section>`,
+		`<section><h2>Forge simulation history</h2><p>Simulation results do not establish practical competence.</p>${forgeRows ? `<ul>${forgeRows}</ul>` : '<p>No Forge simulation attempts were selected.</p>'}</section>`,
 		`<section><h2>Evidence links</h2>${evidenceRows ? `<ul>${evidenceRows}</ul>` : '<p>No evidence links were included.</p>'}</section>`,
 	].join('\n');
 	const identity = github

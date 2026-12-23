@@ -24,6 +24,12 @@ The real lab manifests and Compose files are in `labs/forge-codespaces/`:
 
 Each exercise lists start, investigate, fix, verify and cleanup commands in Forge. Run the cleanup command before stopping the Codespace.
 
+## Simulator history and competency links
+
+The five browser-based Forge scenarios carry a version and reference canonical Container Atlas competency IDs. Completing a simulator attempt stores a bounded summary in this browser with the scenario ID and version, score, completion time, and competency IDs. It does not store the learner's free-text explanation, selected evidence, command history, or terminal output in this history.
+
+Learners may select those summaries in the downloadable portfolio. They are labeled as deterministic simulation results and do not count as independently verified practical competence. Browser storage is local to the current browser profile and can be cleared by the learner. Codespaces real labs remain separate activities and are not recorded as Forge simulator scores.
+
 ## Amazon ECS scope
 
 Real ECS deployments require the hosted AWS sandbox. That service is currently returning Cloudflare error 1042; its checked-in configuration also needs valid account and database IDs. Until it is restored, Forge's ECS scenario remains available in the browser simulator, and the Codespaces option uses a clearly labeled local Docker health-check analogue.
