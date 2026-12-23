@@ -1,6 +1,6 @@
 ---
-title: "Mismatched ALB deregistration delay and Fargate Spot termination: Resolving in-flight connection drops and HTTP 502s"
-description: An ECS service running on Fargate Spot drops requests and spikes HTTP 502 Bad Gateway errors during Spot capacity reclamations. Analyze the timing mismatch between the default ALB 300-second deregistration delay, container stopTimeout, and Fargate's 120-second termination ceiling, and how to choreograph zero-downtime draining.
+title: "Fargate Spot interruption and ALB draining: investigate before assigning cause"
+description: Use task events, target health, and request evidence to investigate failed requests around a Fargate Spot interruption, with an explicitly labeled local simulation.
 sidebar:
   order: 66
   label: "Fargate Spot: Draining Mismatch"
@@ -8,9 +8,9 @@ atlas:
   type: incident
   status: locally-tested
   verified_by: [Roslaan001]
-  last_reviewed: 2026-11-23
+  last_reviewed: 2026-12-22
   level: advanced
-  environment: local
+  environment: simulated
   evidence_source: documented
   services: [Fargate, ECS]
   symptoms:
@@ -18,9 +18,9 @@ atlas:
     - '`ECS tasks stopped with stopCode SpotInterruption`'
     - '`Upstream clients receive connection resets (ECONNRESET) and 502 Bad Gateway`'
   tested_with:
-    - Amazon ECS on AWS Fargate Spot Platform Version 1.4.0
-    - Application Load Balancer (ALB) target group
-    - AWS CLI 2.41.2
+    - Node.js v24.21.0 local simulation
+    - AWS CLI 2.43.5 controlled in-flight drain check in eu-west-2 on 2026-12-22
+    - AWS ECS and Elastic Load Balancing documentation checked 2026-12-22
   competencies:
     - fargate.spot.interruption-draining
     - fargate.spot.interruptions
@@ -29,20 +29,23 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html
     - title: Target groups for your Application Load Balancers (deregistration delay)
       url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html#deregistration-delay
+  known_limitations:
+    - The incident scenario and event sample are illustrative; they are not a captured production incident.
+    - The local simulation does not reproduce AWS ALB or Fargate Spot interruption behavior. The AWS check exercised an in-flight request during a controlled ECS stop, not a real Spot interruption.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 import IncidentInvestigation from '../../../apps/website/src/components/IncidentInvestigation.astro';
 
-When running web services on **Fargate Spot**, workloads achieve up to a 70% discount off on-demand pricing. However, Fargate Spot tasks are subject to capacity reclamation whenever AWS requires the underlying infrastructure back.
+Fargate Spot runs interruption-tolerant tasks on spare capacity at a discount from Fargate On-Demand. AWS can reclaim the capacity, and ECS sends a two-minute warning before stopping an affected task.
 
-During Spot reclamation events, operators frequently observe a burst of **HTTP 502 Bad Gateway** errors on their Application Load Balancers (ALBs) and client-side connection resets (`ECONNRESET`).
+This is an illustrative incident scenario, not a captured production event. A Spot interruption can coincide with failed requests, but the interruption alone does not establish that an ALB returned 502s or that deregistration timing caused them. Correlate target health, ALB access logs, application logs, and the ECS task stop event before assigning a cause.
 
-Because AWS does not offer an API to inject synthetic Fargate Spot interruptions on demand, an empirical reverse-proxy network harness ([`evidence/fargate-spot-draining/`](https://github.com/Roslaan001/container-atlas/tree/main/evidence/fargate-spot-draining)) was developed to reconstruct the exact timing interplay between persistent keep-alive connections, container `stopTimeout`, and ALB target group deregistration delays.
+AWS documents a two-minute warning for Fargate Spot interruptions and allows a container `stopTimeout` of up to 120 seconds. The local harness in [`evidence/fargate-spot-draining/`](https://github.com/Roslaan001/container-atlas/tree/main/evidence/fargate-spot-draining) illustrates one possible connection-draining failure. It does not model or verify the exact ALB and Fargate interruption timing. The AWS run checked a 25-second request during a controlled ECS stop; it does not stand in for a real Fargate Spot interruption, which cannot be triggered on demand through a supported AWS interface.
 
 ---
 
-## 1. The Symptom: Correlated 502 Errors and Spot Reclamations
+## 1. The symptom: correlated 502 errors and Spot reclamations
 
 During an interruption event, monitoring alarms trigger on the ALB target group:
 
@@ -68,11 +71,11 @@ During an interruption event, monitoring alarms trigger on the ALB target group:
 }
 ```
 
-Many teams assume that Spot interruptions inevitably cause dropped requests because the task is evicted. **This assumption is incorrect.** The 502 errors stem from a timing and connection lifecycle mismatch between the ALB and the container.
+The correlation is not enough to prove cause. Spot interruptions do not inevitably cause dropped requests, and the example does not establish that a timer mismatch caused the 502s.
 
 ---
 
-## 2. Root Cause Analysis: How Draining Mismatches Cause 502s
+## 2. Investigate target and application shutdown
 
 To diagnose why clients receive 502 Bad Gateway errors, inspect how the ALB and ECS handle task termination:
 
@@ -80,99 +83,72 @@ To diagnose why clients receive 502 Bad Gateway errors, inspect how the ALB and 
 Event Timeline: Default Settings (Mismatched Timers)
 -----------------------------------------------------------------------------------------
 t = 0s     AWS issues 2-minute SpotInterruption notice.
-           ECS sets desiredStatus=STOPPED and initiates ALB DeregisterTargets.
-           ALB marks target as "DRAINING".
-           * ALB stops routing NEW TCP connections to this target. *
-           * Existing TCP connections and HTTP keep-alive sockets remain open. *
-           ECS delivers SIGTERM to container processes.
+           ECS reports the Spot interruption and begins stopping the task.
+           Service load-balancer target deregistration and container shutdown begin.
+           Exact ordering and timing must be confirmed from task, target health and app logs.
            
-t = 30s    Default container `stopTimeout` (30 seconds) expires.
-           Container process is sent SIGKILL (or application exits prematurely).
-           Container listening socket closes; Task ENI is deallocated from VPC.
+ t = stopTimeout
+           If the process has not exited, ECS can send SIGKILL after the configured timeout.
+           The container's listening socket closes.
            
-t = 30s    *** THE CRITICAL WINDOW OF DROPPED REQUESTS ***
-to 300s    The ALB target group `deregistration_delay.timeout_seconds` is still at 
-           its default of 300 seconds (waiting until t = 300s).
-           Any client request that was in-flight at t = 30s, or any subsequent 
-           pipelined request arriving on an established HTTP/1.1 keep-alive connection, 
-           hits a closed port or deallocated IP (10.0.1.42:8080).
-           Upstream returns TCP RST -> ALB immediately generates HTTP 502 Bad Gateway!
+           If an in-flight request outlives the task, it may fail. Confirm this with
+           request-level and load-balancer evidence; the timeline is not guaranteed.
 ```
 
 ### The Three Timers Governing Shutdown
-1. **Fargate Spot Warning Ceiling (120 seconds):**
-   When AWS reclaims Spot capacity, it sends an EventBridge warning exactly 120 seconds before terminating the microVM. At $t = 120$ seconds, Fargate issues an unconditional `SIGKILL` and tears down the microVM and its Task ENI.
+1. **Fargate Spot warning (two minutes):**
+   AWS documents a two-minute warning delivered as an ECS task state change event and a `SIGTERM` signal. Treat this as the warning window, not a promise that every shutdown phase has a fixed deadline.
 2. **Container `stopTimeout` (Default 30 seconds, max 120 seconds):**
    When ECS initiates shutdown, it sends `SIGTERM` to containers and waits for `stopTimeout` seconds. If the container exits before `stopTimeout`, the task transitions to `STOPPED` immediately. If the container is still running when `stopTimeout` expires, ECS sends `SIGKILL`.
-3. **ALB `deregistration_delay.timeout_seconds` (Default 300 seconds):**
-   When ECS calls `DeregisterTargets`, the target enters `draining` state. The ALB stops assigning new connections to the target, but allows existing in-flight requests and established connections up to 300 seconds to complete before dropping the target from its routing table.
+3. **ALB `deregistration_delay.timeout_seconds` (default 300 seconds):**
+   This controls how long target deregistration can wait for in-flight requests. It does not keep a stopped task alive. Choose it against measured request durations and the application's shutdown behavior.
 
-### Why Default Settings Fail
-The default ALB deregistration delay (300 seconds) is **longer than both the container stopTimeout (30 seconds) and the Fargate Spot ceiling (120 seconds)**.
-
-When the container stops at 30 seconds (or is killed at 120 seconds), the ALB still expects the target to be available for draining. Any persistent connection that attempts to send data during that remaining window encounters a closed socket, resulting in dropped requests and 502 errors.
+### What the configuration tells you
+The default ALB deregistration delay is longer than the default container stop timeout. That mismatch is worth investigating, but it does not prove that requests failed. Actual behavior depends on request duration, application shutdown, target deregistration, and when the task stops. Do not infer 502s from timer values alone.
 
 <IncidentInvestigation
 	services={[
 		{
 			name: "fargate-spot-api",
 			evidence: [
-				{ label: "Interruption Event Timeline", body: "t=0s: EventBridge Spot warning. t=30s: container stopTimeout expires, SIGKILL sent. t=120s: Fargate MicroVM teardown." },
+				{ label: "ECS task state event", body: "Illustrative event sample: stopCode SpotInterruption. It confirms an interruption, not the cause of request failures." },
 				{ label: "ALB Target Group Configuration", body: "deregistration_delay.timeout_seconds: 300 (default)." },
-				{ label: "Application Metrics During Interruption", body: "HTTPCode_Target_5XX_Count spikes between t=30s and t=300s due to closed TCP sockets on draining targets." }
+				{ label: "Aggregate ALB metric", body: "HTTPCode_Target_5XX_Count increased around the interruption. No access log, target health history, or request trace has established which target or request failed." }
 			],
-			answer: "dereg_timeout_mismatch",
+			answer: "needs_more_evidence",
 			feedback: {
-				dereg_timeout_mismatch: "The ALB deregistration delay (300s) exceeds the container's stopTimeout (30s) and Fargate Spot's 120s termination ceiling: requests routed to draining targets hit closed sockets.",
-				app_crash: "The container did not crash; it was cleanly stopped by ECS when the 30-second stopTimeout expired.",
-				out_of_memory: "No OOMKilled events occurred; the task stopped with stopCode SpotInterruption."
+				needs_more_evidence: "Correct. The Spot event and aggregate 5xx metric are correlated, while the timer mismatch is a risk to investigate. Check ALB access logs and target health alongside application shutdown logs and the task timeline before assigning cause.",
+				dereg_timeout_mismatch: "The timer mismatch is a plausible risk, but these observations do not prove a request reached a closed target. Gather request-level, target-health, and application evidence first.",
+				app_crash: "No application exception or crash evidence is provided. Inspect application logs and the container stop reason.",
+				out_of_memory: "The task event identifies a Spot interruption, but this alone does not establish or rule out other container-level events. Inspect container reasons and logs."
 			}
 		}
 	]}
 	options={[
-		{ id: "dereg_timeout_mismatch", label: "ALB deregistration delay (300s) exceeds container stopTimeout (30s) and Spot ceiling (120s)" },
+		{ id: "needs_more_evidence", label: "The evidence shows correlation and a timer mismatch, but does not establish cause" },
+		{ id: "dereg_timeout_mismatch", label: "The timer mismatch proves requests hit closed sockets" },
 		{ id: "app_crash", label: "Application unhandled exception on incoming SIGTERM" },
 		{ id: "out_of_memory", label: "Container exceeded cgroup memory limit during traffic drain" }
 	]}
 	hints={[
-		"Compare the three timers: Spot warning (120s), container stopTimeout (30s default), and ALB deregistration delay (300s default).",
-		"When deregistration delay is longer than container lifetime, the ALB keeps established keep-alive sockets open to an IP that is no longer listening.",
-		"Zero-downtime draining requires: ALB Deregistration Delay <= Container stopTimeout <= 120 seconds."
+		"The task event confirms Spot interruption, while an aggregate metric only says target 5xx errors increased.",
+		"The timer mismatch is a reason to inspect evidence. It does not prove a particular request reached a closed socket.",
+		"Compare ALB access logs, target health changes, application shutdown logs, and task stop timing."
 	]}
 	next={[
-		{ label: "Zero-Downtime Choreography", href: "#3-the-choreography-of-zero-downtime-draining" },
+		{ label: "Timing relationships to test", href: "#3-timing-relationships-to-test" },
 		{ label: "Remediation Implementation", href: "#4-remediation-implementation" }
 	]}
 />
 
 ---
 
-## 3. The Choreography of Zero-Downtime Draining
+## 3. Timing relationships to test
 
-To achieve zero dropped requests during Spot interruptions, the timing parameters must satisfy a strict relationship:
-
-```text
-ALB Deregistration Delay + Drain Buffer <= Container stopTimeout <= 120 seconds (Spot Warning Ceiling)
-```
+There is no timer formula that guarantees zero dropped requests. Compare the application's measured graceful-shutdown duration and in-flight request durations with the target deregistration delay and configured `stopTimeout`. Keep margin for the service's actual shutdown sequence, then observe the behavior during ordinary controlled stops and real interruption events.
 
 ```text
-Choreographed Zero-Downtime Timeline:
------------------------------------------------------------------------------------------
-t = 0s     SpotInterruption event received.
-           ECS calls DeregisterTargets; ALB marks target as DRAINING.
-           ECS delivers SIGTERM to application container.
-           
-t = 0s     Application SIGTERM handler triggers:
-           - Application stops accepting new connections on its listener.
-           - Application sets 'Connection: close' header on active responses to drain keep-alive clients.
-           - Application allows active in-flight requests to complete (typically 1–5 seconds).
-           
-t = 20s    Configured ALB Deregistration Delay (e.g., 20 seconds) expires.
-           ALB has completely removed the target from its active routing table.
-           All client connections have drained cleanly.
-           
-t = 25s    Application gracefully exits with code 0 (well before stopTimeout: 60s).
-           Task transitions to STOPPED with zero dropped requests.
+Measured request drain + safety margin <= application shutdown budget <= configured stopTimeout (maximum 120 seconds)
 ```
 
 ---
@@ -180,7 +156,7 @@ t = 25s    Application gracefully exits with code 0 (well before stopTimeout: 60
 ## 4. Remediation Implementation
 
 ### Step 1: Lower ALB Target Group Deregistration Delay
-Reduce the target group's deregistration delay from 300 seconds to **20 seconds** (or whatever duration exceeds your 99th percentile request latency):
+Choose a target group deregistration delay from measured request durations and service requirements. Do not copy a fixed value without validating it against workload behavior:
 
 ```bash
 aws elbv2 modify-target-group-attributes \
@@ -188,8 +164,8 @@ aws elbv2 modify-target-group-attributes \
   --attributes Key=deregistration_delay.timeout_seconds,Value=20
 ```
 
-### Step 2: Configure `stopTimeout` in ECS Task Definition
-Ensure the container definition allows enough time for the ALB to finish deregistering before issuing `SIGKILL`. Set `stopTimeout` to **60 seconds** (greater than the 20s deregistration delay, but well under Fargate's 120s limit):
+### Step 2: Configure `stopTimeout` in the ECS task definition
+Choose a timeout that allows the application to finish its measured graceful shutdown. Fargate supports values up to 120 seconds; a larger value does not itself keep the task alive for the full Spot warning window:
 
 ```json
 {
@@ -251,16 +227,16 @@ aws ecs update-service \
     capacityProvider=FARGATE_SPOT,weight=4
 ```
 
-- `base=2`: Guarantees at least 2 tasks always run on regular, non-interruptible Fargate.
-- `weight=1` vs `weight=4`: Beyond the 2 base tasks, 80% of scaling tasks run on Fargate Spot, saving up to 70% in compute costs while safeguarding baseline availability.
+- `base=2`: The scheduler places the base count on regular Fargate before distributing remaining tasks by weight. This does not guarantee availability if tasks fail or capacity is unavailable.
+- `weight=1` vs `weight=4`: Remaining tasks are distributed according to the weights when capacity is available; this is not an 80% availability guarantee.
 
 ---
 
-## 5. Empirical Verification and Test Artifacts (Evidence)
+## 5. Evidence and test artifacts
 
-The socket reset and HTTP 502 Bad Gateway phenomenon, along with its synchronized resolution, has been empirically reproduced and verified:
+The local simulation produces a socket reset and HTTP 502 outcome under its modeled assumptions. It is not an AWS reproduction. AWS does not provide a supported way to trigger a Fargate Spot interruption on demand. The AWS check verified `stopTimeout=60` and a 40-second target deregistration delay, then pinned a 25-second request to a Spot task and stopped it through ECS. The target entered `draining`, the request returned HTTP 200, and the task stopped with `UserInitiated`; logs recorded request completion and graceful shutdown. This verifies that controlled stop path in the tested stack, not the behavior of a real interruption. Treat the sequence below as a hypothesis to validate with real interruption telemetry when it occurs.
 
-- **Empirical Test Harness**: [`reproduce.js`](https://github.com/Roslaan001/container-atlas/blob/main/evidence/fargate-spot-draining/reproduce.js) and [`reproduce.sh`](https://github.com/Roslaan001/container-atlas/blob/main/evidence/fargate-spot-draining/reproduce.sh) simulate persistent HTTP/1.1 keep-alive connections across multiple ALB targets, modeling premature container socket termination vs. zero-downtime draining.
-- **Reference CloudFormation Template**: [`alb-fargate-spot.yaml`](https://github.com/Roslaan001/container-atlas/blob/main/evidence/fargate-spot-draining/alb-fargate-spot.yaml) provides the full AWS architecture (VPC, ALB, Target Group with configurable deregistration delay, and ECS Fargate Spot service).
-- **Execution Log & Metrics**: In [`run-2026-11-23.log`](https://github.com/Roslaan001/container-atlas/blob/main/evidence/fargate-spot-draining/run-2026-11-23.log), the mismatched configuration demonstrated a **50.0% failure rate** (35 HTTP 502 errors out of 70 requests) due to `ECONNREFUSED` on premature container socket destruction, while the synchronized configuration achieved **100% success** (0 HTTP 502 errors out of 60 requests). Full documentation is detailed in [`README.md`](https://github.com/Roslaan001/container-atlas/blob/main/evidence/fargate-spot-draining/README.md).
+- **Local simulation**: [`reproduce.js`](https://github.com/Roslaan001/container-atlas/blob/main/evidence/fargate-spot-draining/reproduce.js) models persistent HTTP/1.1 connections and target draining. Its output is simulated and does not establish actual ALB or Fargate behavior.
+- **AWS controlled drain check**: [`reproduce.sh`](https://github.com/Roslaan001/container-atlas/blob/main/evidence/fargate-spot-draining/reproduce.sh) provisions an ALB, target group, and Fargate Spot service, confirms a slow request is running on one Spot task, then stops that task through ECS. The eu-west-2 run on 2026-12-22 observed target state `draining`, HTTP 200 for the in-flight request, task status `STOPPED` with `UserInitiated`, and application logs for request completion and graceful shutdown. It does not prove how a real interruption behaves.
+- **Simulation output**: [`run-2026-11-23.log`](https://github.com/Roslaan001/container-atlas/blob/main/evidence/fargate-spot-draining/run-2026-11-23.log) records the harness's modeled 50% and 0% failure outcomes. Those figures are not AWS measurements.
 
