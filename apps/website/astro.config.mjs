@@ -111,59 +111,59 @@ export default defineConfig({
 			},
 			sidebar: [
 				{
-						label: 'Start Learning',
+					label: 'Start Learning',
 					items: [
-							{ label: 'Choose a learning path', link: '/paths/' },
-							{ label: 'Beginner foundations', slug: 'foundations' },
-							{ label: 'Docker fundamentals', slug: 'docker' },
-							{ label: 'Kubernetes fundamentals', slug: 'kubernetes' },
+						{ label: 'Choose a learning path', link: '/paths/' },
+						{ label: 'Beginner foundations', slug: 'foundations' },
+						{ label: 'Docker fundamentals', slug: 'docker' },
+						{ label: 'Kubernetes fundamentals', slug: 'kubernetes' },
 					],
 				},
 				{
-						label: 'Explore',
+					label: 'Explore',
 					items: [
-							{ label: 'AWS container services', collapsed: true, items: groups(SERVICES) },
-							{ label: 'Choose a service', slug: 'architecture/choosing-a-service' },
-							{ label: 'How container platforms fit together', slug: 'architecture/container-platform-flow' },
+						{ label: 'AWS container services', collapsed: true, items: groups(SERVICES) },
+						{ label: 'Choose a service', slug: 'architecture/choosing-a-service' },
+						{ label: 'How container platforms fit together', slug: 'architecture/container-platform-flow' },
 						{ label: 'AWS container news', link: '/news/' },
 					],
 				},
-					{
-						label: 'Practice',
-						items: [
-							{ label: 'Hands-on labs', link: '/labs/' },
-							{ label: 'Container Atlas Forge', link: '/forge/' },
-							{ label: 'Capstones and practice guides', slug: 'practices' },
-						],
-					},
-					{ label: 'Investigate', items: [{ label: 'Incident library', slug: 'incidents' }] },
-					{
-						label: 'Reference',
-						items: [
-							{ label: 'Networking', collapsed: true, items: section('networking') },
-							{ label: 'Security', collapsed: true, items: section('security') },
-							{ label: 'Observability', collapsed: true, items: section('observability') },
-							{ label: 'Cost engineering', collapsed: true, items: section('cost') },
-							{ label: 'Content status and verification', slug: 'about/content-status' },
-							{ label: 'Cost estimator', link: '/pricing/' },
-						],
-					},
-					{
-						label: 'My Progress',
-						items: [
-							{ label: 'Competency roadmap and progress', link: '/roadmap/' },
-							{ label: 'Knowledge assessments', link: '/assessments/' },
-							{ label: 'Engineering portfolio export', link: '/portfolio/' },
-						],
-					},
-					{
-						label: 'Contribute',
-						items: [
-							{ label: 'Contribution scope and review', link: 'https://github.com/Roslaan001/container-atlas/blob/main/CONTRIBUTING.md' },
-							{ label: 'Contributor recognition', slug: 'about/contributors' },
-							{ label: 'Open proposals and issues', link: 'https://github.com/Roslaan001/container-atlas/issues' },
-						],
-					},
+				{
+					label: 'Practice',
+					items: [
+						{ label: 'Hands-on labs', link: '/labs/' },
+						{ label: 'Container Atlas Forge', link: '/forge/' },
+						{ label: 'Capstones and practice guides', slug: 'practices' },
+					],
+				},
+				{ label: 'Investigate', items: [{ label: 'Incident library', slug: 'incidents' }] },
+				{
+					label: 'Reference',
+					items: [
+						{ label: 'Networking', collapsed: true, items: section('networking') },
+						{ label: 'Security', collapsed: true, items: section('security') },
+						{ label: 'Observability', collapsed: true, items: section('observability') },
+						{ label: 'Cost engineering', collapsed: true, items: section('cost') },
+						{ label: 'Content status and verification', slug: 'about/content-status' },
+						{ label: 'Cost estimator', link: '/pricing/' },
+					],
+				},
+				{
+					label: 'My Progress',
+					items: [
+						{ label: 'Competency roadmap and progress', link: '/roadmap/' },
+						{ label: 'Knowledge assessments', link: '/assessments/' },
+						{ label: 'Engineering portfolio export', link: '/portfolio/' },
+					],
+				},
+				{
+					label: 'Contribute',
+					items: [
+						{ label: 'Contribution scope and review', link: 'https://github.com/Roslaan001/container-atlas/blob/main/CONTRIBUTING.md' },
+						{ label: 'Contributor recognition', slug: 'about/contributors' },
+						{ label: 'Open proposals and issues', link: 'https://github.com/Roslaan001/container-atlas/issues' },
+					],
+				},
 			],
 		}),
 	],
