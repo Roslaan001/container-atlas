@@ -124,7 +124,7 @@ const p95ChangePercent = ((candidateMetrics.p95.median - baselineMetrics.p95.med
 const throughputDropPercent = ((baselineMetrics.throughput.median - candidateMetrics.throughput.median) / baselineMetrics.throughput.median) * 100;
 const p95Signal = p95ChangePercent >= threshold && candidateMetrics.p95.median > baselineMetrics.p95.max;
 const throughputSignal = throughputDropPercent >= threshold && candidateMetrics.throughput.median < baselineMetrics.throughput.min;
-const stableNoSignal = Math.abs(p95ChangePercent) < threshold && Math.abs(throughputDropPercent) < threshold &&
+const stableNoSignal = p95ChangePercent < threshold && throughputDropPercent < threshold &&
 	candidateMetrics.p95.median <= baselineMetrics.p95.max && candidateMetrics.throughput.median >= baselineMetrics.throughput.min;
 
 console.log(JSON.stringify({
