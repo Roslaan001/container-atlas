@@ -388,6 +388,24 @@ describe('labs', () => {
 		assert.match(capstone.body, /not an independently verified result/);
 		assert.match(capstone.body, /US\$0 cloud cost/);
 	});
+	test('the AWS capstone requires bounded capacity and scaling evidence', () => {
+		const capstone = pages().find((p) => p.url === '/practices/container-atlas-capstone/');
+		assert.ok(capstone, 'AWS container capstone page exists');
+		for (const id of [
+			'finops.rightsizing.defaults',
+			'ecs.autoscaling.target-tracking',
+			'eks.autoscaling.pods',
+		]) {
+			assert.ok(capstone.fm.atlas?.competencies.includes(id), `capstone maps to ${id}`);
+		}
+		assert.match(capstone.body, /\/practices\/container-rightsizing\//);
+		assert.match(capstone.body, /\/practices\/ecs-service-autoscaling\//);
+		assert.match(capstone.body, /\/practices\/eks-hpa-autoscaling\//);
+		assert.match(capstone.body, /label it as simulated/i);
+		assert.match(capstone.body, /cost ceiling/i);
+		assert.match(capstone.body, /stop and rollback conditions/i);
+		assert.match(capstone.body, /EKS node scaling as separate\s+claims/i);
+	});
 });
 
 describe('regression: hand-written lab availability (the stale chooser bug)', () => {
