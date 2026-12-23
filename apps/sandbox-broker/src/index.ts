@@ -23,6 +23,7 @@ export interface Env {
 	SESSION_SECRET: string;
 	CALLBACK_SECRET: string;
 	SANDBOX_REGION: string;
+	MANAGEMENT_REGION?: string;
 	MANAGEMENT_ACCOUNT_ID: string;
 	CLEANUP_FUNCTION: string;
 	BUDGET_NAME: string;
@@ -30,6 +31,8 @@ export interface Env {
 	/** Comma-separated GitHub logins for a closed beta. Empty or unset: open to everyone eligible. */
 	BETA_TESTERS?: string;
 	SITE_URL: string;
+	/** When true, stop learner traffic but keep the cleanup callback available during D1 export. */
+	MIGRATING?: string;
 }
 
 interface User { id: number; login: string }
@@ -66,7 +69,7 @@ async function activeLease(env: Env, githubId: number): Promise<Lease | null> {
 }
 
 function learnerRole(env: Env, accountId: string) {
-	return `arn:aws:iam::${accountId}:role/AtlasLearner`;
+	return `arn:aws:iam::${accountId}:role/AtlasLearner-eu-west-2`;
 }
 
 async function learnerCredentials(env: Env, lease: Lease, now = Date.now()): Promise<Credentials> {
@@ -83,7 +86,7 @@ async function allowIp(env: Env, lease: Lease, ip: string): Promise<boolean> {
 	if (!next) return false;
 	const previous = lease.client_ip ? ipRule(lease.client_ip) : null;
 	const creds = await assumeRole(broker(env), env.SANDBOX_REGION, {
-		roleArn: `arn:aws:iam::${lease.account_id}:role/AtlasBroker`,
+		roleArn: `arn:aws:iam::${lease.account_id}:role/AtlasBroker-eu-west-2`,
 		sessionName: 'atlas-broker',
 		seconds: 900,
 	});
@@ -98,7 +101,7 @@ async function endLease(env: Env, lease: Lease, reason: string, now = Date.now()
 		env.DB.prepare('UPDATE leases SET ended_at = ?1, end_reason = ?2 WHERE id = ?3 AND ended_at IS NULL').bind(now, reason, lease.id),
 		env.DB.prepare("UPDATE accounts SET status = 'cleaning', updated_at = ?1 WHERE id = ?2 AND lease_id = ?3").bind(now, lease.account_id, lease.id),
 	]);
-	await invokeCleanup(broker(env), env.SANDBOX_REGION, env.CLEANUP_FUNCTION, { mode: 'clean', account_id: lease.account_id, lease_id: lease.id });
+	await invokeCleanup(broker(env), env.MANAGEMENT_REGION ?? 'eu-west-1', env.CLEANUP_FUNCTION, { mode: 'clean', account_id: lease.account_id, lease_id: lease.id });
 }
 
 // --- Pages ---------------------------------------------------------------------------------------
@@ -127,7 +130,7 @@ ${RULES}
 	}
 	return page('Your session', `
 <h1>Your sandbox session</h1>
-<p>Account <code>${esc(lease.account_id)}</code> in Europe (Ireland), eu-west-1. Signed in as <strong>${esc(user.login)}</strong>.</p>
+<p>Account <code>${esc(lease.account_id)}</code> in Europe (London), eu-west-2. Signed in as <strong>${esc(user.login)}</strong>.</p>
 ${msg}
 ${lease.account_note === 'preparing' ? `<div class="box warn"><strong>Preparing your private lab network…</strong><p>This usually takes a few minutes. Your 60-minute session starts when setup completes.</p><p><a href="/">Check status</a></p></div><script>setTimeout(() => location.reload(), 8000)</script>` : ''}
 ${lease.account_note === 'preparing' ? '' : `
@@ -148,7 +151,7 @@ ${countdown(lease.expires_at)}
 <ul>
 	<li>VPC <code>atlas-sandbox</code> with subnets <code>atlas-sandbox-a</code> and <code>atlas-sandbox-b</code>.</li>
 	<li>Security groups: <code>atlas-tasks</code> for tasks and functions, <code>atlas-alb-internal</code> and <code>atlas-alb-public</code> for load balancers, <code>atlas-cloudshell</code> for CloudShell in the VPC.</li>
-	<li>Roles to pass: <code>atlas-ecs-task-execution</code>, <code>atlas-ecs-task</code> (allows ECS Exec), <code>atlas-lambda</code>.</li>
+	<li>Roles to pass: <code>atlas-ecs-task-execution-eu-west-2</code>, <code>atlas-ecs-task-eu-west-2</code> (allows ECS Exec), <code>atlas-lambda-eu-west-2</code>.</li>
 </ul>
 <h2>Finished early?</h2>
 <form method="post" action="/end"><button type="submit" class="secondary">End the session and delete everything</button></form>`}`, env.SITE_URL);
@@ -247,7 +250,7 @@ async function route(req: Request, env: Env): Promise<Response> {
 			try {
 				await learnerCredentials(env, lease, now); // fail now, not on the first console click
 				await allowIp(env, lease, clientIp(req));
-				await invokeCleanup(broker(env), env.SANDBOX_REGION, env.CLEANUP_FUNCTION, { mode: 'provision', account_id: lease.account_id, lease_id: lease.id });
+				await invokeCleanup(broker(env), env.MANAGEMENT_REGION ?? 'eu-west-1', env.CLEANUP_FUNCTION, { mode: 'provision', account_id: lease.account_id, lease_id: lease.id });
 			} catch (e) {
 				console.error('start failed', lease.account_id, (e as Error).message);
 				await endLease(env, lease, 'error', Date.now()).catch(() => {});
@@ -344,6 +347,9 @@ async function sweep(env: Env): Promise<void> {
 export default {
 	async fetch(req: Request, env: Env): Promise<Response> {
 		try {
+			if (env.MIGRATING === 'true' && new URL(req.url).pathname !== '/internal/cleanup-result') {
+				return new Response('Sandbox maintenance is in progress. Please try again shortly.', { status: 503, headers: { 'retry-after': '60', 'cache-control': 'no-store' } });
+			}
 			return await route(req, env);
 		} catch (e) {
 			console.error((e as Error).stack ?? e);

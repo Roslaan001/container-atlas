@@ -3,12 +3,14 @@
 // same files the lab pages describe. Written as a plain ustar archive with node:zlib, so no extra dependency.
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { parse } from 'yaml';
 
-const LABS = new URL('../../../../../labs/', import.meta.url).pathname;
-const DOCS = new URL('../../../../../content/docs/', import.meta.url).pathname;
+// Astro bundles this route into dist/server before running getStaticPaths, so
+// import.meta.url points at the generated chunk rather than this source file.
+const LABS = resolve(process.cwd(), '../../labs');
+const DOCS = resolve(process.cwd(), '../../content/docs');
 
 /** Markdown pages below the content root. */
 function pages(dir: string): string[] {

@@ -1,0 +1,15 @@
+{
+  "name": "container-atlas",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build --workspace=@container-atlas/website",
+    "output_directory": "apps/website/.amplify"
+  },
+  "backend": {
+    "database": {
+      "maxBackendCapacityUnits": 1,
+      "backupRetentionDays": 1
+    },
+    "migrationsDir": "apps/website/migrations"
+  }
+}

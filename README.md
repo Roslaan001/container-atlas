@@ -7,7 +7,7 @@ Container Atlas is a free, open-source learning and engineering platform for con
 
 > **Understand → Build → Break → Investigate → Resolve → Improve**
 
-**Read it at [container-atlas.abdulsomad005.workers.dev](https://container-atlas.abdulsomad005.workers.dev/).**
+**Read it at [container-atlas.amplify.app](https://container-atlas.amplify.app/).**
 
 The [source repository](https://github.com/Roslaan001/container-atlas) is the place to fork the project, report a problem, or propose an evidence-backed incident for maintainer review. If Container Atlas is useful, a GitHub star helps others find it.
 
@@ -25,7 +25,7 @@ content/                 All learning content (CC BY 4.0)
   competencies/*.yaml    The competency graph that drives the roadmap
   docs/                  Lessons, practices, incidents, labs (Markdown/MDX)
 apps/website/            Astro + Starlight site that renders content/
-apps/sandbox-broker/     Separate Cloudflare Worker for optional hosted sandbox sessions
+apps/sandbox-broker/     Hosted sandbox broker (AWS migration is prepared; cutover is pending)
 sandbox/                 AWS organization templates and sandbox cleanup function
 scripts/                 Content and link checks used by CI
 evidence/                Scripts that reproduce incident evidence, locally and in AWS
@@ -47,7 +47,7 @@ Or skip the setup: the repository has a dev container (`.devcontainer/`) with No
 
 ### Update prices
 
-The [cost estimator](https://container-atlas.abdulsomad005.workers.dev/pricing/) reads `content/pricing/prices.json`, a dated snapshot of the AWS Price List. To refresh it (needs the AWS CLI with any credentials, for EC2 prices):
+The [cost estimator](https://container-atlas.amplify.app/pricing/) reads `content/pricing/prices.json`, a dated snapshot of the AWS Price List. To refresh it (needs the AWS CLI with any credentials, for EC2 prices):
 
 ```console
 node scripts/update-prices.mjs
@@ -55,15 +55,13 @@ node scripts/update-prices.mjs
 
 Check the diff before committing. If ROSA's fees changed, update `ROSA_FEES` in the script from the ROSA pricing page.
 
-## Deploy
+## Hosting migration
 
-The site is deployed to Cloudflare as static assets only, with no Worker code. The configuration is in `apps/website/wrangler.jsonc`.
+The production site is hosted by AWS Amplify Gen 3 at https://container-atlas.amplify.app. Pull request previews use the Amplify preview environment. The sandbox broker runs on AWS Lambda, API Gateway and DynamoDB in eu-west-2. The old D1 history was not imported because it contains no important data. Signed-in roadmap progress sync is available when its GitHub OAuth settings are configured in Amplify.
 
-```console
-npm run deploy -w @container-atlas/website   # needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
-```
+To deploy the current source to Amplify, run `aws amplifygen3 deploy` from the repository root. The sandbox OAuth callback still needs to be switched to the AWS broker before learner sign-in can move off the legacy Worker.
 
-Live site: https://container-atlas.abdulsomad005.workers.dev
+Live production site: https://container-atlas.amplify.app
 
 ## Contributing
 

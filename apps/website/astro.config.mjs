@@ -1,7 +1,9 @@
 // @ts-check
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
+import amplify from '@aws-amplifygen3/adapter-astro';
 import mermaid from 'astro-mermaid';
 import { parse } from 'yaml';
 
@@ -55,9 +57,12 @@ const TOPICS = [
 const groups = (list) => list.map(([label, dir]) => ({ label, collapsed: true, items: section(dir) }));
 
 export default defineConfig({
-	// Change when a custom domain is set up.
-	site: 'https://container-atlas.abdulsomad005.workers.dev',
+	// Amplify sets SITE_URL per environment so canonical links point at the deployed site.
+	site: process.env.SITE_URL ?? 'https://preview-n45x--container-atlas.amplify.app',
+	output: 'static',
+	adapter: amplify(),
 	integrations: [
+		sitemap(),
 		// Register before Starlight so Mermaid fences become diagrams instead of highlighted code.
 		mermaid({ theme: 'neutral', autoTheme: true }),
 		starlight({
@@ -100,7 +105,7 @@ export default defineConfig({
 						}
 					})();`,
 				},
-				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://container-atlas.abdulsomad005.workers.dev/og.png' } },
+				{ tag: 'meta', attrs: { property: 'og:image', content: `${process.env.SITE_URL ?? 'https://preview-n45x--container-atlas.amplify.app'}/og.png` } },
 				{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
 				{ tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
 				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'Container Atlas: the open-source field guide to container engineering on AWS' } },
