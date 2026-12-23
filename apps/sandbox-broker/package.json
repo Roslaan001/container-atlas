@@ -2,16 +2,29 @@
 	"name": "@container-atlas/sandbox-broker",
 	"private": true,
 	"type": "module",
-	"description": "Cloudflare Worker that hands out 60-minute sandbox AWS sessions. See docs/adr/0004-hosted-sandbox.md.",
+	"description": "AWS Lambda sandbox broker.",
 	"scripts": {
 		"test": "node --test test/*.test.ts",
+		"build:lambda": "esbuild src/lambda.ts --bundle --platform=node --target=node24 --format=esm --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outfile=dist/lambda.mjs",
+		"import:d1": "node scripts/import-d1-to-dynamodb.mjs",
+		"configure:lambda-secrets": "node scripts/configure-lambda-secrets.mjs",
+		"copy:lambda-secrets": "node scripts/copy-lambda-secrets.mjs",
 		"dev": "wrangler dev",
 		"deploy": "wrangler deploy"
 	},
 	"dependencies": {
+		"@aws-sdk/client-budgets": "^3.1194.0",
+		"@aws-sdk/client-dynamodb": "^3.1194.0",
+		"@aws-sdk/client-ec2": "^3.1194.0",
+		"@aws-sdk/client-iam": "^3.1194.0",
+		"@aws-sdk/client-lambda": "^3.1194.0",
+		"@aws-sdk/client-sts": "^3.1194.0",
+		"@aws-sdk/lib-dynamodb": "^3.1194.0",
 		"aws4fetch": "1.0.20"
 	},
 	"devDependencies": {
+		"@types/aws-lambda": "^8.10.166",
+		"esbuild": "^0.28.2",
 		"wrangler": "^4.175.0"
 	}
 }

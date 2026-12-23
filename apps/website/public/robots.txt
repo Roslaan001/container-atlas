@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://container-atlas.abdulsomad005.workers.dev/sitemap-index.xml
+Sitemap: https://container-atlas.amplify.app/sitemap-index.xml
