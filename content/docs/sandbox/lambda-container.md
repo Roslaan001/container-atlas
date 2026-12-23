@@ -23,7 +23,7 @@ atlas:
       url: https://docs.aws.amazon.com/cloudshell/latest/userguide/vm-specs.html
   known_limitations:
     - Written before the sandbox opened. The commands haven't been run end to end in it yet, so the output shown is what AWS documents, not what we measured. This page stays in draft until they have.
-    - AWS CloudShell supports Docker in eu-west-1. If `docker` is unavailable, build and push the image from your own machine with the temporary credentials from your session page.
+    - AWS CloudShell supports Docker in eu-west-2. If `docker` is unavailable, build and push the image from your own machine with the temporary credentials from your session page.
   lab:
     tier: sandbox
     prerequisites:
@@ -45,10 +45,10 @@ You'll package a small Python function as a container image, push it to Amazon E
 Run this in each terminal you'll use for AWS CLI commands: CloudShell, or your own machine after exporting the session's temporary credentials. It only asks AWS who the current credentials belong to. Continue only when the ARN is the sandbox learner role; if it isn't, stop and reopen the terminal from your active sandbox session.
 
 ```bash
-export AWS_REGION=eu-west-1 AWS_DEFAULT_REGION=eu-west-1
+export AWS_REGION=eu-west-2 AWS_DEFAULT_REGION=eu-west-2
 ARN=$(aws sts get-caller-identity --query Arn --output text) || exit 1
 case "$ARN" in
-  arn:aws:sts::*:assumed-role/AtlasLearner/gh-*) printf 'Sandbox role confirmed: %s\n' "$ARN" ;;
+  arn:aws:sts::*:assumed-role/AtlasLearner-eu-west-2/gh-*) printf 'Sandbox role confirmed: %s\n' "$ARN" ;;
   *) printf 'STOP: these are not Container Atlas sandbox credentials: %s\n' "$ARN" >&2; exit 1 ;;
 esac
 ```
@@ -79,7 +79,7 @@ The AWS base image includes the Lambda runtime interface client, which is what l
 
 ```bash
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
-REGISTRY=$ACCOUNT.dkr.ecr.eu-west-1.amazonaws.com
+REGISTRY=$ACCOUNT.dkr.ecr.eu-west-2.amazonaws.com
 aws ecr create-repository --repository-name hello --query 'repository.repositoryUri' --output text
 aws ecr get-login-password | docker login --username AWS --password-stdin $REGISTRY
 docker build --platform linux/amd64 --provenance=false -t $REGISTRY/hello:1 .
@@ -96,7 +96,7 @@ SUBNET=$(aws ec2 describe-subnets --filters Name=vpc-id,Values=$VPC Name=tag:Nam
 TASKS_SG=$(aws ec2 describe-security-groups --filters Name=vpc-id,Values=$VPC Name=group-name,Values=atlas-tasks --query 'SecurityGroups[0].GroupId' --output text)
 FUNCTION=atlas-sandbox-lab
 aws lambda create-function --function-name $FUNCTION --package-type Image --code ImageUri=$REGISTRY/hello:1 \
-  --role arn:aws:iam::$ACCOUNT:role/atlas-lambda --architectures x86_64 --memory-size 256 --timeout 10 \
+  --role arn:aws:iam::$ACCOUNT:role/atlas-lambda-eu-west-2 --architectures x86_64 --memory-size 256 --timeout 10 \
   --vpc-config "SubnetIds=[$SUBNET],SecurityGroupIds=[$TASKS_SG]" \
   --query 'State' --output text
 aws lambda wait function-active-v2 --function-name $FUNCTION && echo active
@@ -135,7 +135,7 @@ Without a signature you get `{"Message":"Forbidden"}`. Sign the request with you
 
 ```bash
 eval "$(aws configure export-credentials --format env)"
-curl -s --aws-sigv4 "aws:amz:eu-west-1:lambda" --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" \
+curl -s --aws-sigv4 "aws:amz:eu-west-2:lambda" --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" \
   -H "x-amz-security-token: $AWS_SESSION_TOKEN" "$URL?name=Ada"; echo
 ```
 

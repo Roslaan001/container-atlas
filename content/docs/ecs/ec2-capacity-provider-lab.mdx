@@ -9,13 +9,13 @@ atlas:
   services: [ECS]
   status: aws-verified
   verified_by: [Roslaan001]
-  last_reviewed: 2026-12-07
+  last_reviewed: 2026-12-22
   level: intermediate
   environment: aws
   aws_region: eu-west-2
   tested_with:
     - Amazon ECS on Amazon Linux 2023 ECS-optimized AMI in eu-west-2
-    - AWS CLI 2.41.2 and t3.medium EC2 instances
+    - AWS CLI 2.43.5, the Amazon Linux 2023 ECS-optimized AMI selected by the SSM recommended-image parameter in eu-west-2, and t3.medium EC2 instances
   references:
     - title: Amazon ECS capacity providers
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/cluster-capacity-providers.html
@@ -28,6 +28,7 @@ atlas:
     - title: Amazon VPC public IPv4 pricing
       url: https://aws.amazon.com/vpc/pricing/
   known_limitations:
+    - Reproduced in an isolated temporary VPC in eu-west-2 on 2026-12-22. ECS managed scaling launched a second t3.medium and placed the two tasks on distinct container instances. Cleanup and verification completed with no lab resources left. Do not reuse the ROSA VPC for this lab.
     - The cost is an estimate from the repository's eu-west-2 price snapshot dated 2026-11-21 and can change; check AWS prices before deployment.
     - The instance needs outbound HTTPS access to ECS, Systems Manager Parameter Store, and public ECR. The lab uses one existing public subnet and does not create or change its VPC, route table, or internet gateway.
     - The scale-out demonstration depends on ECS managed scaling and EC2 launch time; allow several minutes for the second instance to register.

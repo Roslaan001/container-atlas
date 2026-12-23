@@ -1,7 +1,9 @@
 // @ts-check
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
+import amplify from '@aws-amplifygen3/adapter-astro';
 import mermaid from 'astro-mermaid';
 import { parse } from 'yaml';
 
@@ -32,9 +34,8 @@ function section(dir) {
 	return pages.map(({ slug, label }) => ({ slug, label }));
 }
 
-// The sidebar has four groups, each organised one way: where to start, the services, cross-cutting
-// topics, and the libraries of labs, incidents and practices. Mixing service, topic and content-type
-// sections at one level made it hard to tell where anything lived.
+// Keep detailed content contextual and collapsed. Top-level sections follow learner tasks
+// while Starlight search remains available for direct discovery across published docs.
 const SERVICES = [
 	['Amazon ECS', 'ecs'],
 	['Amazon EKS', 'eks'],
@@ -45,25 +46,22 @@ const SERVICES = [
 	['ROSA', 'rosa'],
 	['Amazon ECR', 'ecr'],
 ];
-const TOPICS = [
-	['Networking', 'networking'],
-	['Observability', 'observability'],
-	['Security', 'security'],
-	['Cost (FinOps)', 'cost'],
-];
 /** @param {[string, string][]} list */
 const groups = (list) => list.map(([label, dir]) => ({ label, collapsed: true, items: section(dir) }));
 
 export default defineConfig({
-	// Change when a custom domain is set up.
-	site: 'https://container-atlas.abdulsomad005.workers.dev',
+	// Amplify sets SITE_URL per environment so canonical links point at the deployed site.
+	site: process.env.SITE_URL ?? 'https://preview-n45x--container-atlas.amplify.app',
+	output: 'static',
+	adapter: amplify(),
 	integrations: [
+		sitemap(),
 		// Register before Starlight so Mermaid fences become diagrams instead of highlighted code.
 		mermaid({ theme: 'neutral', autoTheme: true }),
 		starlight({
 			title: 'Container Atlas',
 			logo: { dark: './src/assets/atlas-mark.svg', light: './src/assets/atlas-mark-light.svg', alt: '' },
-			description: 'The open-source field guide to container engineering on AWS.',
+			description: 'Learn, build, troubleshoot, and demonstrate container engineering skills across AWS container services and the technologies behind them.',
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/Roslaan001/container-atlas' }],
 			// Entry file paths are relative to apps/website (for example ../../content/docs/…), so the
 			// base points there and the URL resolves to the file's real place in the repository.
@@ -100,7 +98,7 @@ export default defineConfig({
 						}
 					})();`,
 				},
-				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://container-atlas.abdulsomad005.workers.dev/og.png' } },
+				{ tag: 'meta', attrs: { property: 'og:image', content: `${process.env.SITE_URL ?? 'https://preview-n45x--container-atlas.amplify.app'}/og.png` } },
 				{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
 				{ tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
 				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'Container Atlas: the open-source field guide to container engineering on AWS' } },
@@ -113,35 +111,58 @@ export default defineConfig({
 			},
 			sidebar: [
 				{
-					label: 'Start here',
+					label: 'Start Learning',
 					items: [
-						{ label: 'Forge engineering lab', link: '/forge/' },
-						{ label: 'Learning paths', link: '/paths/' },
-						{ label: 'Knowledge assessments', link: '/assessments/' },
-						{ label: 'Engineering portfolio export', link: '/portfolio/' },
-						{ label: 'Choosing a service', slug: 'architecture/choosing-a-service' },
-						{ label: 'Cost estimator', link: '/pricing/' },
-						{ label: 'Foundations', collapsed: true, items: section('foundations') },
-						{ label: 'Docker', collapsed: true, items: section('docker') },
-						{ label: 'Kubernetes fundamentals', collapsed: true, items: section('kubernetes') },
+						{ label: 'Choose a learning path', link: '/paths/' },
+						{ label: 'Beginner foundations', slug: 'foundations' },
+						{ label: 'Docker fundamentals', slug: 'docker' },
+						{ label: 'Kubernetes fundamentals', slug: 'kubernetes' },
 					],
 				},
-				{ label: 'Services', items: groups(SERVICES) },
-				{ label: 'Topics', items: groups(TOPICS) },
 				{
-					label: 'Library',
+					label: 'Explore',
 					items: [
-						{ label: 'Labs', link: '/labs/' },
-						{ label: 'Incident Library', collapsed: true, items: section('incidents') },
-						{ label: 'Best practices', collapsed: true, items: section('practices') },
-						{ label: 'Roadmap', link: '/roadmap/' },
+						{ label: 'AWS container services', collapsed: true, items: groups(SERVICES) },
+						{ label: 'Choose a service', slug: 'architecture/choosing-a-service' },
+						{ label: 'How container platforms fit together', slug: 'architecture/container-platform-flow' },
 						{ label: 'AWS container news', link: '/news/' },
 					],
 				},
 				{
-					label: 'About',
-					collapsed: true,
-					items: [{ label: 'Contribute', slug: 'about/contributors' }, ...section('about').filter((item) => item.slug !== 'about/contributors')],
+					label: 'Practice',
+					items: [
+						{ label: 'Hands-on labs', link: '/labs/' },
+						{ label: 'Container Atlas Forge', link: '/forge/' },
+						{ label: 'Capstones and practice guides', slug: 'practices' },
+					],
+				},
+				{ label: 'Investigate', items: [{ label: 'Incident library', slug: 'incidents' }] },
+				{
+					label: 'Reference',
+					items: [
+						{ label: 'Networking', collapsed: true, items: section('networking') },
+						{ label: 'Security', collapsed: true, items: section('security') },
+						{ label: 'Observability', collapsed: true, items: section('observability') },
+						{ label: 'Cost engineering', collapsed: true, items: section('cost') },
+						{ label: 'Content status and verification', slug: 'about/content-status' },
+						{ label: 'Cost estimator', link: '/pricing/' },
+					],
+				},
+				{
+					label: 'My Progress',
+					items: [
+						{ label: 'Competency roadmap and progress', link: '/roadmap/' },
+						{ label: 'Knowledge assessments', link: '/assessments/' },
+						{ label: 'Engineering portfolio export', link: '/portfolio/' },
+					],
+				},
+				{
+					label: 'Contribute',
+					items: [
+						{ label: 'Contribution scope and review', link: 'https://github.com/Roslaan001/container-atlas/blob/main/CONTRIBUTING.md' },
+						{ label: 'Contributor recognition', slug: 'about/contributors' },
+						{ label: 'Open proposals and issues', link: 'https://github.com/Roslaan001/container-atlas/issues' },
+					],
 				},
 			],
 		}),
