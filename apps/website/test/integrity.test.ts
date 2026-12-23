@@ -78,6 +78,19 @@ describe('competencies', () => {
 		assert.equal(practice?.fm.atlas?.environment, 'local');
 		assert.match(practice?.body ?? '', /does not change a competency to independently demonstrated/i);
 	});
+	test('local container isolation practice tests non-root identity and read-only runtime behavior', () => {
+		const id = 'security.runtime.non-root';
+		const competency = comps.find((candidate) => candidate.id === id);
+		const practice = pages().find((page) => page.url === '/practices/container-isolation-controls/');
+		assert.ok(competency, 'non-root runtime competency exists');
+		assert.ok(competency.assessment_criteria?.length, 'the competency has observable assessment criteria');
+		assert.ok(practice?.fm.atlas?.competencies.includes(id), 'the practice maps to the competency');
+		assert.equal(practice?.fm.atlas?.environment, 'local');
+		assert.match(practice?.body ?? '', /--user 0:0 --read-only/);
+		assert.match(practice?.body ?? '', /--user 10001:10001 --read-only/);
+		assert.match(practice?.body ?? '', /explicit tmpfs write succeeded/);
+		assert.match(practice?.body ?? '', /does not prove OpenShift.*configuration/i);
+	});
 	test('local network path practice provides evidence for the container connectivity competency', () => {
 		const id = 'foundations.networking.basics';
 		const competency = comps.find((candidate) => candidate.id === id);
