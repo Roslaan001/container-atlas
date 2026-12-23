@@ -261,7 +261,7 @@ const groups = DOMAINS.map((domain) => ({
 
 <script>
 	import { addActivityEvidence, clearActivityEvidence, exportActivityEvidence, getActivityEvidence, importActivityEvidence, removeActivityEvidence, watchActivityEvidence, type EvidenceCatalog } from '../activity-evidence';
-	import { clear, exportProgress, getAll, importProgress, mergeProgressMaps, replaceProgress, set, watch, STATE_LABEL, type State } from '../progress';
+	import { clear, exportProgress, get, getAll, importProgress, mergeProgressMaps, replaceProgress, set, watch, STATE_LABEL, type State } from '../progress';
 
 	// Progress: one selector per competency, saved in this browser.
 	const selects = document.querySelectorAll<HTMLSelectElement>('select[data-competency]');
