@@ -7,7 +7,19 @@
 | Guardrails, budget, cleanup | `infra/management.yaml` | The Sandbox OU and its service control policies, the US$20 budget that attaches a deny-all policy at 100%, the cleanup and watchdog function, and the broker's IAM user |
 | Account baseline | `infra/account-baseline.yaml` | In every sandbox account: a VPC, private S3 route, locked workload and endpoint security groups, and tightly scoped ECS and Lambda roles |
 | Cleanup and watchdog | `cleanup/handler.py` | Wipes an account after a session; provisions private service endpoints for active leases; every minute stops oversized tasks and approves only the bounded lab Lambda |
-| Broker | `apps/sandbox-broker/` | Cloudflare Worker: GitHub login, leases, console and CLI sign-in, the learner-IP rule on the public load balancer |
+| Broker | `apps/sandbox-broker/` | AWS Lambda + HTTP API + DynamoDB in `eu-west-2` |
+
+## Broker migration status
+
+The production website is `https://container-atlas.amplify.app`. The AWS broker and sandbox baseline are deployed in `eu-west-2`; the API endpoint is `https://s57ba0y18k.execute-api.eu-west-2.amazonaws.com`. The cleanup controller runs in the management account in `eu-west-1` and updates the broker's DynamoDB tables in `eu-west-2`. The broker's OAuth and session secrets are configured in AWS. D1 history was not imported because it contains no important data. The old Cloudflare Worker is retained for rollback and should be paused after the GitHub OAuth callback is switched to AWS.
+
+Learner cutover:
+
+1. Change the GitHub OAuth app callback URL to `https://s57ba0y18k.execute-api.eu-west-2.amazonaws.com/callback`. OAuth and session secrets are already configured on the AWS broker.
+2. Pause the legacy Cloudflare Worker with `./sandbox/deploy.sh broker-pause`. Keep it available for rollback.
+3. Exercise login, lease start/end, cleanup, expiry, quotas and learner credentials against AWS before directing learners to the broker.
+
+To resume the legacy Worker during rollback, run `./sandbox/deploy.sh broker-resume` and restore the GitHub OAuth callback. AWS secrets are not fetched from Cloudflare; enter the OAuth values when `broker-secrets` prompts.
 
 ## Beta settings
 
@@ -16,8 +28,8 @@ The sandbox launches as a beta with a US$20 budget. The broker caps use at two 6
 | Setting | Beta value | Where |
 |---|---|---|
 | Sessions per person | 5 every 30 days, at most 3 a day | `LIMITS` in `apps/sandbox-broker/src/rules.ts` |
-| Sessions per day, site-wide | 2 (at most 60 hours of learner compute a month) | `DAILY_SESSION_CAP` in `wrangler.jsonc` |
-| Who can join | Everyone with a GitHub account 90+ days old; set `BETA_TESTERS` to a comma-separated list of GitHub logins for a closed beta | `BETA_TESTERS` in `wrangler.jsonc` |
+| Sessions per day, site-wide | 2 (at most 60 hours of learner compute a month) | `DAILY_SESSION_CAP` on the AWS broker Lambda |
+| Who can join | Everyone with a GitHub account 90+ days old; set `BETA_TESTERS` to a comma-separated list of GitHub logins for a closed beta | `BETA_TESTERS` on the AWS broker Lambda |
 | Public load balancer step | Optional in the ECS lab | `content/docs/sandbox/ecs-private-service.md` |
 
 Each active lease creates four one-AZ interface endpoints (ECR API, ECR Docker, CloudWatch Logs and ECS Exec); cleanup removes them at session end. An S3 Gateway endpoint remains in the baseline and has no hourly endpoint charge. AWS rounds interface endpoint usage by hour, and Fargate, logs, public load balancers, and data transfer can add cost. Check the current regional rates before changing the daily cap. To leave beta, raise the budget (`MonthlyBudgetUsd` in `infra/management.yaml`) and `DAILY_SESSION_CAP` together, and remove the beta labels from the broker (`src/html.ts`) and the sandbox pages.
@@ -26,18 +38,14 @@ Each active lease creates four one-AZ interface endpoints (ECR API, ECR Docker, 
 
 Use an AWS Organizations management account you control. The safest option is a dedicated AWS Organization. You can also use an existing Organization by creating a new `Sandbox` OU and new member accounts there; the policies, account baseline, cleanup, broker role assumptions, and monthly budget must stay scoped to that OU and its accounts. Leave existing member accounts where they are. This shares the management account and consolidated billing with the rest of the Organization.
 
-The owner needs a budget notification email, a unique email address for each new sandbox account, and GitHub and Cloudflare access. AWS account creation is not free infrastructure: learner ECS sessions and the watchdog can incur charges.
+The owner needs a budget notification email, a unique email address for each new sandbox account, and GitHub access. AWS account creation is not free infrastructure: learner ECS sessions and the watchdog can incur charges.
 
 1. **Prepare AWS Organizations.** Sign in to its management account (the current account can be used if you accept shared billing and management). Turn on MFA for the root user and use an administrator CLI profile, for example `atlas-sandbox-admin`. The deployment creates a `Sandbox` OU. It does not move or alter existing member accounts.
 2. **Create a GitHub OAuth app** (GitHub → Settings → Developer settings → OAuth Apps → New):
-   - Homepage URL: `https://container-atlas.abdulsomad005.workers.dev`
-   - Authorization callback URL: `https://container-atlas-sandbox.abdulsomad005.workers.dev/callback`
+   - Homepage URL: `https://container-atlas.amplify.app`
+   - Authorization callback URL: `https://s57ba0y18k.execute-api.eu-west-2.amazonaws.com/callback`
    - Keep the client ID, and generate a client secret.
-3. **Use the provisioned D1 database.** The EU `atlas-sandbox` database is already bound in `wrangler.jsonc`. Apply or refresh its schema with a Cloudflare credential that has D1 edit access:
-   ```console
-   npx wrangler d1 execute atlas-sandbox --remote --file schema.sql
-   ```
-4. **Deploy the AWS side** with the management account credentials. The management stack creates the OU, guardrails, cleanup function, and broker identity. The $20 budget and its automatic stop action are created only after the first sandbox member account exists, and are filtered to the member account IDs in the Sandbox OU:
+3. **Deploy the AWS side** with the management account credentials. The management stack creates the OU, guardrails, cleanup function, and broker identity. The $20 budget and its automatic stop action are created only after the first sandbox member account exists, and are filtered to the member account IDs in the Sandbox OU:
    ```console
    export AWS_PROFILE=atlas-sandbox-admin
    export CALLBACK_SECRET=$(openssl rand -hex 32)   # keep it for step 6
@@ -45,13 +53,13 @@ The owner needs a budget notification email, a unique email address for each new
    aws iam create-access-key --user-name atlas-sandbox-broker   # for step 6; don't save it anywhere else
    ```
    Confirm the budget subscription email that AWS sends.
-5. **Add sandbox accounts.** Each needs its own unique email address; plus-addressing works with most providers. Start with one if that is all you can provision; only one learner can use that account at a time. Each new account is added to the monthly budget filter automatically:
+4. **Add sandbox accounts.** Each needs its own unique email address; plus-addressing works with most providers. Start with one if that is all you can provision; only one learner can use that account at a time. Each new account is added to the monthly budget filter automatically:
    ```console
    ./sandbox/deploy.sh add-account you+atlas-sbx-1@example.com atlas-sbx-1
    ./sandbox/deploy.sh add-account you+atlas-sbx-2@example.com atlas-sbx-2
    ```
    When `./sandbox/deploy.sh status` shows the baseline `SUCCEEDED` for an account, add it to the pool with the `INSERT` command the script printed. If the budget filter needs to be refreshed, run `./sandbox/deploy.sh sync-budget`.
-6. **Deploy the broker**:
+5. **Deploy the legacy Worker only for rollback** (optional; it is not part of the AWS runtime):
    ```console
    cd apps/sandbox-broker
    # Set MANAGEMENT_ACCOUNT_ID in wrangler.jsonc, then:
@@ -59,9 +67,9 @@ The owner needs a budget notification email, a unique email address for each new
    openssl rand -hex 32 | npx wrangler secret put SESSION_SECRET
    npx wrangler deploy
    ```
-7. **Check the quotas** in one sandbox account (Service Quotas, eu-west-1): *Fargate On-Demand vCPU resource count* and Lambda *Concurrent executions*. New accounts start low, which is what we want. Note the values in `docs/adr/0004-hosted-sandbox.md`.
-8. **Run the end-to-end test** below before linking the sandbox from the site.
-9. **Go live.** Remove `draft: true` from the pages in `content/docs/sandbox/`, set each lab's status and `environment: aws` to what the end-to-end run showed, add `{ label: 'Hosted sandbox (beta)', collapsed: true, items: section('sandbox') }` to the *Library* group in `apps/website/astro.config.mjs`, and link it from the homepage.
+6. **Check the quotas** in one sandbox account (Service Quotas, eu-west-2): *Fargate On-Demand vCPU resource count* and Lambda *Concurrent executions*. New accounts start low, which is what we want. Note the values in `docs/adr/0004-hosted-sandbox.md`.
+7. **Run the end-to-end test** below before linking the sandbox from the site.
+8. **Go live.** Remove `draft: true` from the pages in `content/docs/sandbox/`, set each lab's status and `environment: aws` to what the end-to-end run showed, add `{ label: 'Hosted sandbox (beta)', collapsed: true, items: section('sandbox') }` to the *Library* group in `apps/website/astro.config.mjs`, and link it from the homepage.
 
 ## End-to-end test
 

@@ -6,7 +6,7 @@ import { parse } from 'yaml';
 
 export const ROOT = new URL('../../../', import.meta.url).pathname;
 export const DOCS = join(ROOT, 'content/docs');
-export const DIST = join(ROOT, 'apps/website/dist');
+export const DIST = join(ROOT, 'apps/website/.amplify/static');
 
 export interface Page {
 	/** Path under content/docs, e.g. "ecs/express-first-deployment.mdx". */

@@ -2,7 +2,8 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   Container Atlas sandbox, management account. The Sandbox OU and its guardrail SCPs, the monthly
   budget with a deny-all action, the cleanup and watchdog function, and the broker's IAM user.
-  Deploy in eu-west-1 with sandbox/deploy.sh. See docs/adr/0004-hosted-sandbox.md.
+  The management control plane is deployed in eu-west-1; sandbox accounts are limited to eu-west-2.
+  See docs/adr/0004-hosted-sandbox.md.
 
 Parameters:
   OrganizationRootId:
@@ -15,7 +16,7 @@ Parameters:
     Description: The organization ID (aws organizations describe-organization).
   SandboxRegion:
     Type: String
-    Default: eu-west-1
+    Default: eu-west-2
   SandboxAccountIds:
     Type: String
     Default: ''
@@ -30,13 +31,19 @@ Parameters:
     Description: Where budget alerts go.
   BrokerUrl:
     Type: String
-    AllowedPattern: '^https://.+[^/]$'
-    Description: The broker Worker's URL, without a trailing slash.
+    Default: ''
+    AllowedPattern: '^(|https://.+[^/])$'
+    Description: Optional cleanup callback URL. Leave empty when cleanup status is mirrored to DynamoDB.
   CallbackSecret:
     Type: String
     NoEcho: true
     MinLength: 32
     Description: Shared secret the cleanup function uses to report results to the broker.
+  DdbTablePrefix:
+    Type: String
+    Default: ''
+    AllowedPattern: '^(|[a-zA-Z0-9_.-]+)$'
+    Description: Set after the AWS broker tables exist; mirrors cleanup results during cutover.
 
 Conditions:
   HasSandboxAccounts: !Not [!Equals [!Ref SandboxAccountIds, '']]
@@ -70,6 +77,8 @@ Resources:
                 'aws:PrincipalArn':
                   - 'arn:aws:iam::*:role/AtlasCleanup'
                   - 'arn:aws:iam::*:role/AtlasBroker'
+                  - 'arn:aws:iam::*:role/AtlasCleanup-eu-west-2'
+                  - 'arn:aws:iam::*:role/AtlasBroker-eu-west-2'
                   - 'arn:aws:iam::*:role/OrganizationAccountAccessRole'
                   - 'arn:aws:iam::*:role/stacksets-exec-*'
           - Sid: OnlyLabActions
@@ -107,12 +116,12 @@ Resources:
               - 'health:Describe*'
               - 'kms:ListAliases'
             Resource: '*'
-            Condition: { ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] } }
+            Condition: { ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/AtlasCleanup-eu-west-2', 'arn:aws:iam::*:role/AtlasBroker-eu-west-2', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] } }
           - Sid: NoIamChanges
             Effect: Deny
             NotAction: ['iam:Get*', 'iam:List*', 'iam:PassRole', 'iam:CreateServiceLinkedRole']
             Resource: 'arn:aws:iam::*:*'
-            Condition: { ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] } }
+            Condition: { ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/AtlasCleanup-eu-west-2', 'arn:aws:iam::*:role/AtlasBroker-eu-west-2', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] } }
           - Sid: NoSharingOrLimitChanges
             Effect: Deny
             Action:
@@ -128,14 +137,14 @@ Resources:
               - 'logs:PutResourcePolicy'
               - 'logs:PutDestination'
             Resource: '*'
-            Condition: { ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] } }
+            Condition: { ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/AtlasCleanup-eu-west-2', 'arn:aws:iam::*:role/AtlasBroker-eu-west-2', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] } }
           - Sid: SignedFunctionUrlsOnly
             Effect: Deny
             Action: ['lambda:CreateFunctionUrlConfig', 'lambda:UpdateFunctionUrlConfig']
             Resource: '*'
             Condition:
               StringNotEquals: { 'lambda:FunctionUrlAuthType': 'AWS_IAM' }
-              ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] }
+              ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/AtlasCleanup-eu-west-2', 'arn:aws:iam::*:role/AtlasBroker-eu-west-2', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] }
 
   # Attached to the Sandbox OU by the budget action when spend reaches the monthly budget.
   BudgetStopPolicy:
@@ -151,7 +160,7 @@ Resources:
             Effect: Deny
             Action: '*'
             Resource: '*'
-            Condition: { ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] } }
+            Condition: { ArnNotLike: { 'aws:PrincipalArn': ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/AtlasCleanup-eu-west-2', 'arn:aws:iam::*:role/AtlasBroker-eu-west-2', 'arn:aws:iam::*:role/OrganizationAccountAccessRole', 'arn:aws:iam::*:role/stacksets-exec-*'] } }
 
   Budget:
     Condition: HasSandboxAccounts
@@ -227,11 +236,16 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: sts:AssumeRole
-                Resource: 'arn:aws:iam::*:role/AtlasCleanup'
+                Resource: ['arn:aws:iam::*:role/AtlasCleanup', 'arn:aws:iam::*:role/AtlasCleanup-eu-west-2']
                 Condition: { StringEquals: { 'aws:ResourceOrgID': !Ref OrganizationId } }
               - Effect: Allow
                 Action: organizations:ListAccountsForParent
                 Resource: '*'
+              - Effect: Allow
+                Action: ['dynamodb:GetItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem']
+                Resource:
+                  - !Sub 'arn:aws:dynamodb:${SandboxRegion}:${AWS::AccountId}:table/${DdbTablePrefix}-accounts'
+                  - !Sub 'arn:aws:dynamodb:${SandboxRegion}:${AWS::AccountId}:table/${DdbTablePrefix}-leases'
 
   CleanupLogGroup:
     Type: AWS::Logs::LogGroup
@@ -255,9 +269,11 @@ Resources:
       Environment:
         Variables:
           SANDBOX_REGION: !Ref SandboxRegion
+          DDB_REGION: !Ref SandboxRegion
           SANDBOX_OU_ID: !Ref SandboxOU
           BROKER_URL: !Ref BrokerUrl
           CALLBACK_SECRET: !Ref CallbackSecret
+          DDB_TABLE_PREFIX: !Ref DdbTablePrefix
       Code:
         ZipFile: |
           def handler(event, context):
@@ -294,7 +310,7 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: sts:AssumeRole
-                Resource: ['arn:aws:iam::*:role/AtlasLearner', 'arn:aws:iam::*:role/AtlasBroker']
+                Resource: ['arn:aws:iam::*:role/AtlasLearner', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/AtlasLearner-eu-west-2', 'arn:aws:iam::*:role/AtlasBroker-eu-west-2']
                 Condition:
                   StringEquals:
                     'aws:ResourceOrgID': !Ref OrganizationId

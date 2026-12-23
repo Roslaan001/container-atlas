@@ -13,10 +13,10 @@ import pytest
 from moto import mock_aws
 
 os.environ.update({
-    "AWS_DEFAULT_REGION": "eu-west-1",
+    "AWS_DEFAULT_REGION": "eu-west-2",
     "AWS_ACCESS_KEY_ID": "testing",
     "AWS_SECRET_ACCESS_KEY": "testing",
-    "SANDBOX_REGION": "eu-west-1",
+    "SANDBOX_REGION": "eu-west-2",
     "RETRY_ATTEMPTS": "2",
     "RETRY_DELAY": "0",
     "CALLBACK_SECRET": "x" * 32,
@@ -46,13 +46,13 @@ def aws():
     with mock_aws():
         iam = boto3.client("iam")
         trust = json.dumps({"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Principal": {"Service": "lambda.amazonaws.com"}, "Action": "sts:AssumeRole"}]})
-        for name in ("AtlasCleanup", "AtlasLearner", "atlas-lambda"):
+        for name in ("AtlasCleanup-eu-west-2", "AtlasLearner-eu-west-2", "atlas-lambda-eu-west-2"):
             iam.create_role(RoleName=name, AssumeRolePolicyDocument=trust)
         ec2 = boto3.client("ec2")
         vpc = ec2.create_vpc(CidrBlock="10.42.0.0/16")["Vpc"]["VpcId"]
         ec2.create_tags(Resources=[vpc], Tags=[{"Key": "Name", "Value": "atlas-sandbox"}])
-        subnet = ec2.create_subnet(VpcId=vpc, CidrBlock="10.42.0.0/20", AvailabilityZone="eu-west-1a")["Subnet"]["SubnetId"]
-        subnet_b = ec2.create_subnet(VpcId=vpc, CidrBlock="10.42.16.0/20", AvailabilityZone="eu-west-1b")["Subnet"]["SubnetId"]
+        subnet = ec2.create_subnet(VpcId=vpc, CidrBlock="10.42.0.0/20", AvailabilityZone="eu-west-2a")["Subnet"]["SubnetId"]
+        subnet_b = ec2.create_subnet(VpcId=vpc, CidrBlock="10.42.16.0/20", AvailabilityZone="eu-west-2b")["Subnet"]["SubnetId"]
         ec2.create_tags(Resources=[subnet], Tags=[{"Key": "Name", "Value": "atlas-sandbox-a"}])
         ec2.create_tags(Resources=[subnet_b], Tags=[{"Key": "Name", "Value": "atlas-sandbox-b"}])
         sg = ec2.create_security_group(GroupName="atlas-alb-public", Description="public", VpcId=vpc)["GroupId"]
@@ -76,7 +76,7 @@ def fill_account(env):
     lb = elb.create_load_balancer(Name="lab", Subnets=env["subnets"], Scheme="internal")["LoadBalancers"][0]["LoadBalancerArn"]
     tg = elb.create_target_group(Name="web", Protocol="HTTP", Port=80, VpcId=env["vpc"], TargetType="ip")["TargetGroups"][0]["TargetGroupArn"]
     elb.create_listener(LoadBalancerArn=lb, Protocol="HTTP", Port=80, DefaultActions=[{"Type": "forward", "TargetGroupArn": tg}])
-    boto3.client("lambda").create_function(FunctionName="hello", Runtime="python3.13", Role=f"arn:aws:iam::{ACCOUNT}:role/atlas-lambda",
+    boto3.client("lambda").create_function(FunctionName="hello", Runtime="python3.13", Role=f"arn:aws:iam::{ACCOUNT}:role/atlas-lambda-eu-west-2",
                                            Handler="app.handler", Code={"ZipFile": zip_bytes()})
     boto3.client("ecr").create_repository(repositoryName="lab/web")
     boto3.client("logs").create_log_group(logGroupName="/ecs/web")
@@ -97,7 +97,7 @@ def test_clean_empties_the_account(aws):
 
 def test_clean_revokes_older_learner_sessions(aws):
     handler.handler({"mode": "clean", "account_id": ACCOUNT, "lease_id": "l1"})
-    doc = boto3.client("iam").get_role_policy(RoleName="AtlasLearner", PolicyName="AtlasRevokeOlderSessions")["PolicyDocument"]
+    doc = boto3.client("iam").get_role_policy(RoleName="AtlasLearner-eu-west-2", PolicyName="AtlasRevokeOlderSessions")["PolicyDocument"]
     doc = json.loads(doc) if isinstance(doc, str) else doc
     stmt = doc["Statement"][0]
     assert stmt["Effect"] == "Deny" and stmt["Action"] == "*"
@@ -151,7 +151,7 @@ def test_watchdog_only_approves_bounded_vpc_lambda(aws):
         ("big", 4096, 30, {}),
         ("slow", 512, 900, {}),
     ):
-        lam.create_function(FunctionName=name, Runtime="python3.13", Role=f"arn:aws:iam::{ACCOUNT}:role/atlas-lambda",
+        lam.create_function(FunctionName=name, Runtime="python3.13", Role=f"arn:aws:iam::{ACCOUNT}:role/atlas-lambda-eu-west-2",
                             Handler="app.handler", Code={"ZipFile": zip_bytes()}, MemorySize=mem, Timeout=timeout,
                             VpcConfig=vpc_config)
 
@@ -205,7 +205,7 @@ def test_watchdog_skips_pending_unapproved_lab_function():
             if self.op == "list_clusters": return [{"clusterArns": []}]
             if self.op == "list_functions":
                 return [{"Functions": [{"FunctionName": handler.LAMBDA_FUNCTION_NAME,
-                                        "FunctionArn": f"arn:aws:lambda:eu-west-1:{ACCOUNT}:function:{handler.LAMBDA_FUNCTION_NAME}"}]}]
+                                        "FunctionArn": f"arn:aws:lambda:eu-west-2:{ACCOUNT}:function:{handler.LAMBDA_FUNCTION_NAME}"}]}]
             return []
 
     class Ecs:
