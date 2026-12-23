@@ -50,6 +50,7 @@ When evidence on a practice page differs from AWS documentation, the page says s
 | [Capstone: investigate and recover from a container incident](/practices/container-incident-operations-capstone/) | Local incident response and reliability |
 | [Compare and harden local container security controls](/practices/container-isolation-controls/) | Local container security |
 | [Trace a local container network path](/practices/local-container-network-path/) | Local container networking |
+| [Diagnose local DNS, HTTP and TLS failures](/practices/dns-http-tls-diagnostics/) | Local networking fundamentals |
 | [Investigate a reliability budget burn](/practices/reliability-budget-burn/) | Cross-service reliability and observability |
 | [Trace a request across local containers](/practices/trace-propagation/) | Local OpenTelemetry tracing |
 | [Build container images for ROSA restricted-v2 SCC](/practices/rosa-scc-compatible-images/) | ROSA |

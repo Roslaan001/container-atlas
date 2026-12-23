@@ -437,6 +437,23 @@ describe('labs', () => {
 		assert.match(capstone.body, /not an independently verified result/);
 		assert.match(capstone.body, /US\$0 cloud cost/);
 	});
+	test('DNS, HTTP and TLS practice maps to the existing networking competency with honest local evidence', () => {
+		const id = 'foundations.networking.dns-http-tls';
+		const competency = comps.find((candidate) => candidate.id === id);
+		const lesson = pages().find((page) => page.url === '/foundations/dns-http-tls/');
+		const practice = pages().find((page) => page.url === '/practices/dns-http-tls-diagnostics/');
+		assert.ok(competency, 'the existing competency is reused');
+		assert.ok(competency.assessment_criteria?.length, 'the competency has assessment criteria');
+		assert.ok(lesson?.fm.atlas?.competencies.includes(id), 'the existing lesson maps to the competency');
+		assert.ok(practice?.fm.atlas?.competencies.includes(id), 'the practice maps to the competency');
+		assert.equal(practice?.fm.atlas?.environment, 'local');
+		assert.equal(practice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
+		assert.match(practice?.body ?? '', /does not mark the related competencies as independently demonstrated/i);
+		assert.match(practice?.body ?? '', /does not require Compose or a local image build/i);
+		assert.match(practice?.body ?? '', /--cacert/);
+		assert.match(practice?.body ?? '', /--cap-drop ALL/);
+		assert.match(practice?.body ?? '', /no AWS resources/i);
+	});
 	test('the AWS capstone requires bounded capacity and scaling evidence', () => {
 		const capstone = pages().find((p) => p.url === '/practices/container-atlas-capstone/');
 		assert.ok(capstone, 'AWS container capstone page exists');
