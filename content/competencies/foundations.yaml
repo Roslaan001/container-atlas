@@ -193,6 +193,38 @@
     - Use a measured signal such as CPU use, cgroup throttling, latency or errors to support a bottleneck hypothesis and name at least one alternative explanation.
     - State why results from a short local synthetic workload cannot be used directly as a production capacity target.
 
+- id: foundations.performance.profiling
+  title: Profile a containerized workload
+  outcome: Use a CPU or heap allocation profile to locate a workload hotspot, relate the profile to runtime evidence, and verify a bounded code or configuration change against the same workload.
+  domain: foundations
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.performance.load-testing]
+  related_paths: [developer, devops, sre, platform]
+  related_labs: [docker/container-performance]
+  assessment_criteria:
+    - Capture a CPU or sampled heap allocation profile from the supplied local fixture and record the Node.js version and profiler options.
+    - Identify a named hotspot or allocation source in the profile and distinguish sampled attribution from proof of causality.
+    - Compare the same bounded workload before and after one change, recording the relevant latency, throughput, error, CPU or heap signals.
+    - State profiler overhead, workload limitations, and why the local result cannot establish production behavior.
+    - Keep profile artifacts local and remove the exercise output after interpreting it.
+
+- id: foundations.performance.regression-testing
+  title: Detect a container release performance regression
+  outcome: Compare known and candidate container releases under the same bounded workload, apply an explicit threshold and noise rule, and recommend accept, investigate, or rollback based on repeated measurements.
+  domain: foundations
+  level: intermediate
+  roles: [developer, devops, sre, platform]
+  requires: [foundations.performance.load-testing]
+  related_paths: [developer, devops, sre, platform]
+  related_labs: [docker/container-performance]
+  assessment_criteria:
+    - Run a warm-up and repeated baseline and candidate measurements with the same workload, duration, concurrency, runtime and host.
+    - Record p50, p95, p99, throughput, errors, version identifiers and workload parameters for each run.
+    - Apply a declared regression threshold and compare medians with observed run-to-run ranges; classify evidence as a regression signal, no signal, or inconclusive.
+    - Recommend accept, investigate, or rollback and state what additional representative evidence would be needed before a production decision.
+    - Keep the workload on loopback, bounded in duration and concurrency, and clean up only the named exercise resources.
+
 - id: foundations.networking.basics
   title: Debug container connectivity
   outcome: Tell a DNS failure, a refused connection and a timeout apart, and map each one to its likely cause in a VPC or a cluster.
@@ -200,6 +232,11 @@
   level: intermediate
   roles: [developer, devops, sre, platform, security]
   requires: [foundations.container.explain]
+  related_lessons: [foundations/dns-http-tls]
+  related_labs: [practices/local-container-network-path]
+  assessment_criteria:
+    - Capture name-resolution, TCP connection, and HTTP evidence separately and identify what each observation can establish.
+    - Distinguish a local runtime name-resolution failure, a refused connection, and a timeout without changing host firewall or network policy.
 
 - id: foundations.linux.admin
   title: Administer a Linux host safely
@@ -252,10 +289,11 @@
   requires: [foundations.networking.model]
   related_lessons: [foundations/ip-addresses-and-subnets]
   related_paths: [beginner, devops, sre, platform, architect]
-  related_labs: []
+  related_labs: [practices/local-container-network-path]
   assessment_criteria:
     - Determine whether two IPv4 addresses belong to a stated CIDR range.
     - Name RFC 1918 private IPv4 ranges and recognize IPv6 notation.
+    - Compare a resolved container address with the runtime-reported subnet and explain whether the address is inside that prefix.
 
 - id: foundations.networking.dns-http-tls
   title: Diagnose DNS, HTTP and TLS failures

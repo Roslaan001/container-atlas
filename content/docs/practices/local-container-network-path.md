@@ -11,6 +11,8 @@ atlas:
   environment: local
   competencies:
     - foundations.networking.model
+    - foundations.networking.basics
+    - foundations.networking.ip-subnets
     - foundations.namespaces.inspect
     - docker.networking.connect
   references:
@@ -33,6 +35,19 @@ atlas:
     - Finch a7d1a28055983643f2c9f3362d02f3868274fe11 on Linux/amd64, nerdctl 2.0.3, containerd 2.4.2, runc 1.5.3
     - docker.io/library/nginx:1.27-alpine, resolved index sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
     - docker.io/library/busybox:1.36.1, resolved index sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+  assessment:
+    mode: practical
+    objective: Separate runtime name resolution, TCP reachability, and listening-port evidence on a disposable local container network.
+    task: Trace one successful service-name request, one deliberately unresolvable name, and one request to the wrong listening port. Record the output and explain what each observation does and does not establish.
+    acceptance_criteria:
+      - Record the exact successful request by container name and the returned HTTP result.
+      - Capture the exact resolver output for an unused .invalid name and describe the observed failure without changing resolver or host configuration.
+      - Compare the wrong-port failure with the successful request and distinguish connection refusal from timeout where the runtime exposes that evidence.
+      - Explain what the route tables and runtime network inspection show, and name at least one part of the host dataplane they do not prove.
+      - Compare the resolved server address and a second candidate against the reported CIDR prefix, and identify whether the reported IPv4 range is RFC 1918 private space.
+      - Recognize IPv6 notation and avoid claiming that the local network tested IPv6 when it did not report or use an IPv6 address.
+    evidence: explanation
+    evaluation: self-assessed
 ---
 
 ## Scenario
@@ -57,6 +72,24 @@ $ finch network inspect atlas-path
 
 `finch network inspect` shows the runtime's view of the network. Record its driver and any subnet or gateway information shown; output differs by runtime and platform. Do not infer a Linux bridge from the network name alone.
 
+Inspect the resolver entry available to the probe container and compare the server address with the runtime's subnet:
+
+~~~console
+$ finch exec atlas-probe grep atlas-web /etc/hosts
+~~~
+
+Finch/nerdctl may place container-name aliases in `/etc/hosts`, so this entry is not evidence that a DNS query returned the address. State whether your name-based request used a runtime-managed hosts entry or DNS evidence. If the runtime reports an IPv4 subnet, use the Python standard library on the host to check the server address and a second candidate address against that prefix. Substitute the exact subnet and two IPv4 addresses from your own output:
+
+~~~console
+$ python3 -c 'import ipaddress
+network = ipaddress.ip_network(input("subnet (CIDR): "), strict=False)
+for label in ("resolved server address", "second candidate address"):
+    address = ipaddress.ip_address(input(f"{label}: "))
+    print(f"{address} in {network}: {address in network}")'
+~~~
+
+Explain how the prefix length determines membership. State whether the reported range is one of the RFC 1918 private IPv4 ranges (`10.0.0.0/8`, `172.16.0.0/12`, or `192.168.0.0/16`). Recognize that addresses such as `::1` use IPv6 notation. If the runtime reports no IPv6 subnet, record that as a limit of this fixture rather than inferring that IPv6 is unavailable on the host.
+
 ## Start a server and a separate probe
 
 Start a disposable web server and a long-lived client on the same network:
@@ -73,6 +106,14 @@ $ finch exec atlas-probe wget -qO- http://atlas-web:80/
 ~~~
 
 The request should return the nginx welcome page. Record the command and result. Resolve the server name to the address returned by the runtime if your resolver tools are available; do not treat name resolution alone as proof of TCP reachability.
+
+Now request a name reserved for names that should not resolve:
+
+~~~console
+$ finch exec atlas-probe wget -qO- -T 3 http://atlas-no-such-host.invalid:80/
+~~~
+
+Keep the exact output and exit status. The expected result is a name-resolution failure. A resolver timeout is still different evidence from a refused TCP connection, so state which result your runtime actually returned. Do not add a hosts-file entry or change the network to force a result.
 
 ## Compare network namespace and route evidence
 
@@ -116,8 +157,10 @@ Keep a short report containing:
 
 - Finch or Docker version and host operating system.
 - The named network's inspected driver and any reported address information.
+- The resolved server address, the inspected subnet and gateway, and two CIDR membership results.
 - Both container network-namespace identifiers and their visible route tables.
 - The successful name-and-port request and the failed wrong-port request.
+- The unused `.invalid` request and its exact resolver output.
 - A packet-path sketch showing process, network namespace, runtime-managed network, destination name/address, TCP port, and listening process.
 - One limitation in what your local observations prove about the host dataplane.
 
