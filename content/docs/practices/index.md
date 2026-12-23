@@ -47,6 +47,7 @@ When evidence on a practice page differs from AWS documentation, the page says s
 | [Practice the AWS container service choices](/practices/service-practice-workbook/) | Cross-service |
 | [Capstone: plan, release and operate a container workload on AWS](/practices/container-atlas-capstone/) | Cross-service |
 | [Capstone: build and operate a local container](/practices/local-container-foundations-capstone/) | Local container foundations |
+| [Capstone: investigate and recover from a container incident](/practices/container-incident-operations-capstone/) | Local incident response and reliability |
 | [Compare and harden local container security controls](/practices/container-isolation-controls/) | Local container security |
 | [Trace a local container network path](/practices/local-container-network-path/) | Local container networking |
 | [Diagnose local DNS, HTTP and TLS failures](/practices/dns-http-tls-diagnostics/) | Local networking fundamentals |
@@ -57,6 +58,7 @@ When evidence on a practice page differs from AWS documentation, the page says s
 | [Sign and verify an ECR image with AWS Signer](/practices/aws-ecr-managed-signing/) | Amazon ECR and AWS Signer |
 | [Enforce signed-image policy at Kubernetes admission](/practices/container-image-admission/) | Local Kubernetes policy enforcement |
 | [Measure container performance under bounded load](/practices/container-performance-load-test/) | Local performance engineering |
+| [Profile and compare container performance](/practices/container-performance-investigation/) | Local profiling and release-regression investigation |
 
 ## Where the guidance comes from
 

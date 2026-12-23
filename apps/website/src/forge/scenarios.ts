@@ -1,13 +1,14 @@
 export type ScenarioId = 'k8s-crashloop' | 'ecs-health-check' | 'resource-exhaustion' | 'k8s-storage' | 'container-security';
 export type Scenario = {
 	id: ScenarioId;
+	version: number;
 	title: string;
 	category: string;
 	platform: string;
 	level: string;
 	minutes: number;
 	description: string;
-	competencies: string[];
+	competencies: { id: string; label: string }[];
 	mission: string[];
 	hint: string[];
 	rootCause: string;
@@ -15,14 +16,15 @@ export type Scenario = {
 	diagnosisOptions: string[];
 	evidenceOptions: string[];
 	remediationOptions: string[];
+	acceptedRemediations?: string[];
 	commands: string[];
 };
 
 export const scenarios: Scenario[] = [
 	{
-		id: 'k8s-crashloop', title: 'The service that keeps restarting', category: 'Kubernetes', platform: 'Amazon EKS', level: 'Intermediate', minutes: 20,
+		id: 'k8s-crashloop', version: 1, title: 'The service that keeps restarting', category: 'Kubernetes', platform: 'Amazon EKS', level: 'Intermediate', minutes: 20,
 		description: 'A production API is returning errors. Its pods enter CrashLoopBackOff shortly after each restart.',
-		competencies: ['Pod lifecycle', 'Configuration debugging', 'Deployment recovery'],
+		competencies: [{ id: 'eks.diagnose.crashloop', label: 'Pod lifecycle and CrashLoopBackOff' }, { id: 'kubernetes.workloads', label: 'Workload configuration' }, { id: 'observability.events.correlate', label: 'Correlate events and logs' }],
 		mission: ['Find why the api pod exits after startup', 'Use evidence to support your diagnosis', 'Correct the workload and verify service recovery'],
 		hint: ['Start with kubectl describe pod to inspect container state and injected environment.', 'The process exits before it can bind its port. Compare the required environment variable with the deployment configuration.'],
 		rootCause: 'The deployment injects APP_MODE=prodution. The application rejects this invalid value and exits with code 1.',
@@ -33,22 +35,23 @@ export const scenarios: Scenario[] = [
 		commands: ['kubectl get pods', 'kubectl describe pod', 'kubectl logs', 'kubectl get events', 'kubectl get deployments', 'kubectl get services', 'kubectl get nodes'],
 	},
 	{
-		id: 'ecs-health-check', title: 'A deployment that never turns green', category: 'Amazon ECS', platform: 'Amazon ECS · Fargate', level: 'Advanced', minutes: 25,
+		id: 'ecs-health-check', version: 1, title: 'A deployment that never turns green', category: 'Amazon ECS', platform: 'Amazon ECS · Fargate', level: 'Advanced', minutes: 25,
 		description: 'A release is stuck in deployment. New tasks start, then stop before the service can reach its healthy count.',
-		competencies: ['ECS service operations', 'Container health checks', 'Deployment diagnosis'],
+		competencies: [{ id: 'ecs.diagnose.health-checks', label: 'Diagnose ECS health checks' }, { id: 'foundations.health.checks', label: 'Container health checks' }, { id: 'ecs.deploy.rolling-circuit-breaker', label: 'ECS deployment recovery' }],
 		mission: ['Inspect service deployment events and stopped tasks', 'Find why healthy tasks fail the target health check', 'Update the check and confirm steady state'],
 		hint: ['Compare the target group health check path with the route exposed by the container.', 'The application listens on port 8080 and serves /healthz. The configured path is different.'],
 		rootCause: 'The task definition health check probes /health on port 8080, but the application serves /healthz. Tasks are marked unhealthy and replaced.',
 		fix: 'Set the container health check path to /healthz and deploy the new task definition.',
 		diagnosisOptions: ['Health check probes the wrong path (/health instead of /healthz)', 'Tasks have insufficient CPU', 'Execution role cannot pull the image', 'Service has no subnets'],
 		evidenceOptions: ['Target health reports 404 for GET /health', 'Container logs show the app listening on :8080', 'Stopped reason is essential container failed health checks', 'Image pull completed successfully', 'Tasks entered RUNNING before being replaced'],
-		remediationOptions: ['Change the health check path to /healthz and deploy', 'Double task CPU units', 'Attach a public IP to every task', 'Raise desired count from 2 to 4'],
-		commands: ['aws ecs describe-services', 'aws ecs describe-tasks', 'aws logs tail', 'aws ecs describe-deployment', 'aws elbv2 describe-target-health'],
+		remediationOptions: ['Change the health check path to /healthz and deploy', 'Roll back to the last known healthy task definition, then verify its health-check configuration', 'Double task CPU units', 'Attach a public IP to every task', 'Raise desired count from 2 to 4'],
+		acceptedRemediations: ['Change the health check path to /healthz and deploy', 'Roll back to the last known healthy task definition, then verify its health-check configuration'],
+		commands: ['aws ecs describe-services', 'aws ecs describe-tasks', 'aws logs tail', 'aws ecs describe-deployment', 'aws elbv2 describe-target-health', 'aws ecs describe-task-definition orders-api:41'],
 	},
 	{
-		id: 'resource-exhaustion', title: 'The memory ceiling', category: 'Reliability engineering', platform: 'Containers · Kubernetes', level: 'Advanced', minutes: 30,
+		id: 'resource-exhaustion', version: 1, title: 'The memory ceiling', category: 'Reliability engineering', platform: 'Containers · Kubernetes', level: 'Advanced', minutes: 30,
 		description: 'An order processor fails intermittently during traffic spikes. Restarts cluster around the same time as queue growth.',
-		competencies: ['Resource sizing', 'Metrics interpretation', 'Reliability remediation'],
+		competencies: [{ id: 'foundations.diagnose.oom', label: 'Diagnose OOM termination' }, { id: 'eks.resources.requests-limits', label: 'Configure resource requests and limits' }, { id: 'observability.metrics.container', label: 'Interpret container metrics' }],
 		mission: ['Correlate memory, restarts, and application logs', 'Identify the resource limit causing the failure', 'Adjust resources and verify stability under replay'],
 		hint: ['Compare working set with the configured memory limit at the time of each restart.', 'The working set reaches 512Mi. The container limit is also 512Mi, and the kernel kills it.'],
 		rootCause: 'The container reaches its 512Mi memory limit during queue bursts and is OOMKilled. Its request and limit are undersized for observed working set.',
@@ -59,9 +62,9 @@ export const scenarios: Scenario[] = [
 		commands: ['atlas metrics cpu', 'atlas metrics memory', 'kubectl describe pod', 'kubectl logs', 'kubectl get events', 'kubectl get deployments'],
 	},
 	{
-		id: 'k8s-storage', title: 'The volume that will not accept writes', category: 'Kubernetes storage', platform: 'Amazon EKS', level: 'Intermediate', minutes: 25,
+		id: 'k8s-storage', version: 1, title: 'The volume that will not accept writes', category: 'Kubernetes storage', platform: 'Amazon EKS', level: 'Intermediate', minutes: 25,
 		description: 'A stateful data writer keeps restarting. The persistent volume is bound and mounted, but every write fails.',
-		competencies: ['Persistent volume claims', 'StorageClass provisioning', 'Pod volume mounts'],
+		competencies: [{ id: 'eks.storage.volumes', label: 'Kubernetes persistent volumes' }, { id: 'kubernetes.configuration.storage', label: 'Configure workload storage mounts' }],
 		mission: ['Confirm the claim is bound and inspect the mounted volume configuration', 'Use pod logs and events to identify why writes fail', 'Correct the mount and verify data survives a pod restart'],
 		hint: ['Check the PVC state, then compare the Deployment volumeMount with the write error in the previous container logs.', 'The claim is bound. The volumeMount is explicitly read-only, so the application receives a read-only filesystem error.'],
 		rootCause: 'The PVC is bound, but the Deployment mounts it with readOnly: true. The writer exits when it cannot create its data file.',
@@ -72,9 +75,9 @@ export const scenarios: Scenario[] = [
 		commands: ['kubectl get pvc', 'kubectl get pods', 'kubectl describe pod', 'kubectl logs', 'kubectl get events', 'kubectl exec'],
 	},
 	{
-		id: 'container-security', title: 'The image that should not ship', category: 'Container security', platform: 'Docker or Finch · OCI image', level: 'Intermediate', minutes: 30,
+		id: 'container-security', version: 1, title: 'The image that should not ship', category: 'Container security', platform: 'Docker or Finch · OCI image', level: 'Intermediate', minutes: 30,
 		description: 'A release candidate has known image findings and starts with broad default privileges. Review the image and runtime evidence before approving deployment.',
-		competencies: ['Image vulnerability analysis', 'Non-root container runtime', 'Linux capability hardening'],
+		competencies: [{ id: 'security.images.scan', label: 'Scan and review container images' }, { id: 'security.runtime.non-root', label: 'Run containers without root' }, { id: 'docker.security.optimize', label: 'Apply container runtime security controls' }],
 		mission: ['Review the image scan and base image support status', 'Inspect the running identity and filesystem controls', 'Apply a safer image and runtime configuration, then rescan and verify the application'],
 		hint: ['Read each finding with its package, installed version, fixed version, and severity. Also inspect the container UID and root filesystem setting.', 'The image uses an end-of-life Node 18 base and runs as root with a writable root filesystem and default capabilities.'],
 		rootCause: 'The release candidate uses an end-of-life Node 18 Alpine base with known package findings and runs as root without a read-only root filesystem or dropped capabilities.',
@@ -86,7 +89,7 @@ export const scenarios: Scenario[] = [
 	},
 ];
 
-export type Run = { fixed: boolean; verified: boolean; securityScanVerified: boolean; securityRuntimeVerified: boolean; securityHealthVerified: boolean; commands: string[]; outputs: string[]; output: string; hints: number; completed: boolean; score?: number };
+export type Run = { fixed: boolean; verified: boolean; securityScanVerified: boolean; securityRuntimeVerified: boolean; securityHealthVerified: boolean; commands: string[]; outputs: string[]; output: string; hints: number; completed: boolean; score?: number; appliedRemediation?: string };
 export function freshRun(): Run { return { fixed: false, verified: false, securityScanVerified: false, securityRuntimeVerified: false, securityHealthVerified: false, commands: [], outputs: [], output: '', hints: 0, completed: false }; }
 
 export function runCommand(s: Scenario, run: Run, raw: string): string {
@@ -132,10 +135,11 @@ export function runCommand(s: Scenario, run: Run, raw: string): string {
 		if (/^kubectl get nodes/.test(cmd)) return out(`NAME           STATUS   ROLES    AGE   VERSION\nip-10-0-18-42  Ready    <none>   8d    v1.31.4\nip-10-0-22-17  Ready    <none>   8d    v1.31.4`);
 	}
 	if (s.id === 'ecs-health-check') {
-		if (/^aws ecs describe-services/.test(cmd)) return out(fixed ? `SERVICE: orders-api  STATUS: ACTIVE  DESIRED: 2  RUNNING: 2  PENDING: 0\nDEPLOYMENT: PRIMARY  rolloutState=COMPLETED  taskDefinition=orders-api:43` : `SERVICE: orders-api  STATUS: ACTIVE  DESIRED: 2  RUNNING: 1  PENDING: 0\nDEPLOYMENT: PRIMARY  rolloutState=IN_PROGRESS  taskDefinition=orders-api:42\nEVENT: service reached steady state\nEVENT: (service orders-api) (task 9c21...) failed ELB health checks; stopping`);
+		if (/^aws ecs describe-services/.test(cmd)) return out(fixed ? `SERVICE: orders-api  STATUS: ACTIVE  DESIRED: 2  RUNNING: 2  PENDING: 0\nDEPLOYMENT: PRIMARY  rolloutState=COMPLETED  taskDefinition=orders-api:${run.appliedRemediation?.startsWith('Roll back') ? '41' : '43'}` : `SERVICE: orders-api  STATUS: ACTIVE  DESIRED: 2  RUNNING: 1  PENDING: 0\nDEPLOYMENT: PRIMARY  rolloutState=IN_PROGRESS  taskDefinition=orders-api:42\nEVENT: service reached steady state\nEVENT: (service orders-api) (task 9c21...) failed ELB health checks; stopping`);
 		if (/^aws ecs describe-tasks/.test(cmd)) return out(fixed ? `TASK 3f81...  lastStatus=RUNNING  healthStatus=HEALTHY\ncontainer orders-api  exitCode=-  health=HEALTHY` : `TASK 9c21...  lastStatus=STOPPED  stoppedReason="Essential container in task exited"\ncontainer orders-api  exitCode=0  health=UNHEALTHY\nhealth check: curl -f http://localhost:8080/health`);
 		if (/^aws logs tail/.test(cmd)) return out(`2026-12-13T10:16:04Z INFO  server listening on :8080\n2026-12-13T10:16:05Z INFO  GET /healthz 200 1ms\n2026-12-13T10:16:10Z INFO  GET /healthz 200 1ms`);
-		if (/^aws ecs describe-deployment/.test(cmd)) return out(fixed ? `deploymentId=ecs-svc/9134  rolloutState=COMPLETED\n2/2 tasks healthy; circuit breaker reset` : `deploymentId=ecs-svc/9134  rolloutState=IN_PROGRESS\nfailedTasks=7  circuitBreaker=ENABLED  rollback=ARMED`);
+		if (/^aws ecs describe-deployment/.test(cmd)) return out(fixed ? `deploymentId=ecs-svc/9134  rolloutState=COMPLETED\n2/2 tasks healthy; ${run.appliedRemediation?.startsWith('Roll back') ? 'rollback to orders-api:41 verified' : 'circuit breaker reset'}` : `deploymentId=ecs-svc/9134  rolloutState=IN_PROGRESS\nfailedTasks=7  circuitBreaker=ENABLED  rollback=ARMED`);
+		if (/^aws ecs describe-task-definition orders-api:41/.test(cmd)) return out(`TASK DEFINITION: orders-api:41  status=ACTIVE\nregistered before the current deployment; previous service steady state used this revision\ncontainer orders-api healthCheck=GET /healthz port=8080`);
 		if (/^aws elbv2 describe-target-health/.test(cmd)) return out(fixed ? `i-0d91:8080  healthy  "Health checks passed"\ni-0c43:8080  healthy  "Health checks passed"` : `10.0.12.41:8080  unhealthy  "Health checks failed with these codes: [404]"\n10.0.22.18:8080  unhealthy  "Health checks failed with these codes: [404]"\nConfigured: GET /health:8080 (matcher 200)`);
 	}
 	if (s.id === 'resource-exhaustion') {
@@ -164,7 +168,7 @@ export function evaluate(s: Scenario, run: Run, submission: Submission) {
 	const diagnosis = submission.diagnosis === s.diagnosisOptions[0];
 	const evidence = submission.evidence.filter(x => s.evidenceOptions.slice(0, 3).includes(x)).length;
 	const evidenceScore = Math.min(100, Math.round(evidence / 2 * 100));
-	const remediation = submission.remediation === s.remediationOptions[0];
+	const remediation = (s.acceptedRemediations ?? [s.remediationOptions[0]!]).includes(submission.remediation);
 	const explanation = submission.explanation.trim().length >= 35;
 	const verification = run.verified;
 	const raw = Math.round((diagnosis ? 25 : 0) + evidenceScore * 0.2 + (remediation ? 25 : 0) + (verification ? 20 : 0) + (explanation ? 10 : 0));

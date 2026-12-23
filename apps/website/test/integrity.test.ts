@@ -9,10 +9,26 @@ import { describe, test } from 'node:test';
 import { parse } from 'yaml';
 import { SECTION, SERVICE_OF_SECTION } from '../src/lab-services.ts';
 import { DOCS, ROOT, competencies, pages, published } from './helpers.ts';
+import { scenarios } from '../src/forge/scenarios.ts';
 
 const comps = competencies();
 const ids = new Set(comps.map((c) => c.id));
 const domains = new Set(comps.map((c) => c.domain));
+
+test('Forge scenario versions and competency references resolve to the canonical competency graph', () => {
+	const scenarioIds = new Set<string>();
+	for (const scenario of scenarios) {
+		assert.ok(!scenarioIds.has(scenario.id), `duplicate Forge scenario ${scenario.id}`);
+		scenarioIds.add(scenario.id);
+		assert.ok(Number.isInteger(scenario.version) && scenario.version >= 1, `${scenario.id} needs an explicit positive version`);
+		const competencyIds = new Set<string>();
+		for (const competency of scenario.competencies) {
+			assert.ok(ids.has(competency.id), `${scenario.id} references unknown competency ${competency.id}`);
+			assert.ok(!competencyIds.has(competency.id), `${scenario.id} repeats competency ${competency.id}`);
+			competencyIds.add(competency.id);
+		}
+	}
+});
 
 describe('competencies', () => {
 	test('every id is unique across all files', () => {
@@ -61,6 +77,25 @@ describe('competencies', () => {
 		assert.ok(practice?.fm.atlas?.competencies.includes(competency.id), 'the practice maps to the competency');
 		assert.equal(practice?.fm.atlas?.environment, 'local');
 		assert.match(practice?.body ?? '', /does not change a competency to independently demonstrated/i);
+	});
+	test('local network path practice provides evidence for the container connectivity competency', () => {
+		const id = 'foundations.networking.basics';
+		const competency = comps.find((candidate) => candidate.id === id);
+		const practice = pages().find((page) => page.url === '/practices/local-container-network-path/');
+		assert.ok(competency, 'container connectivity competency exists');
+		assert.ok(competency.related_lessons?.includes('foundations/dns-http-tls'));
+		assert.ok(competency.assessment_criteria?.length, 'the competency has observable criteria');
+		assert.ok(practice?.fm.atlas?.competencies.includes(id), 'the practice maps to the competency');
+		assert.equal(practice?.fm.atlas?.assessment?.evaluation, 'self-assessed');
+		assert.match(practice?.body ?? '', /atlas-no-such-host\.invalid/);
+		assert.match(practice?.body ?? '', /wrong port/);
+		const subnetCompetency = comps.find((candidate) => candidate.id === 'foundations.networking.ip-subnets');
+		assert.ok(subnetCompetency?.assessment_criteria?.length, 'subnet competency has observable criteria');
+		assert.ok(practice?.fm.atlas?.competencies.includes('foundations.networking.ip-subnets'), 'the practice maps to the subnet competency');
+		assert.match(practice?.body ?? '', /grep atlas-web \/etc\/hosts/);
+		assert.match(practice?.body ?? '', /ipaddress\.ip_network/);
+		assert.match(practice?.body ?? '', /RFC 1918/);
+		assert.match(practice?.body ?? '', /does not mark a competency as independently demonstrated/i);
 	});
 	test('resource and scaling competencies map to practical content and observable criteria', () => {
 		const activityById: Record<string, string[]> = {
@@ -187,6 +222,20 @@ describe('competencies', () => {
 	test('every competency has at least one role, so it appears on a learning path', () => {
 		for (const c of comps) assert.ok(c.roles?.length, `${c.id} has no roles`);
 	});
+});
+
+test('incident operations capstone is a local, self-assessed end-to-end activity', () => {
+	const capstone = pages().find((page) => page.url === '/practices/container-incident-operations-capstone/');
+	assert.ok(capstone, 'incident operations capstone is present');
+	assert.equal(capstone.fm.atlas?.type, 'practice');
+	assert.equal(capstone.fm.atlas?.environment, 'local');
+	assert.equal(capstone.fm.atlas?.assessment?.evaluation, 'self-assessed');
+	assert.equal(capstone.fm.atlas?.assessment?.mode, 'scenario');
+	assert.ok(capstone.fm.atlas?.competencies.includes('observability.slo.error-budgets'));
+	assert.ok(capstone.fm.atlas?.competencies.includes('kubernetes.architecture.control-loops'));
+	assert.match(capstone.body, /creates no AWS resources/i);
+	assert.match(capstone.body, /Run the lab's cleanup and verification commands/i);
+	assert.match(capstone.body, /plausible alternative diagnosis/i);
 });
 
 describe('curated learning paths and cross-layer relationships', () => {
@@ -404,6 +453,24 @@ describe('labs', () => {
 		assert.match(practice?.body ?? '', /--cacert/);
 		assert.match(practice?.body ?? '', /--cap-drop ALL/);
 		assert.match(practice?.body ?? '', /no AWS resources/i);
+	});
+	test('the AWS capstone requires bounded capacity and scaling evidence', () => {
+		const capstone = pages().find((p) => p.url === '/practices/container-atlas-capstone/');
+		assert.ok(capstone, 'AWS container capstone page exists');
+		for (const id of [
+			'finops.rightsizing.defaults',
+			'ecs.autoscaling.target-tracking',
+			'eks.autoscaling.pods',
+		]) {
+			assert.ok(capstone.fm.atlas?.competencies.includes(id), `capstone maps to ${id}`);
+		}
+		assert.match(capstone.body, /\/practices\/container-rightsizing\//);
+		assert.match(capstone.body, /\/practices\/ecs-service-autoscaling\//);
+		assert.match(capstone.body, /\/practices\/eks-hpa-autoscaling\//);
+		assert.match(capstone.body, /label it as simulated/i);
+		assert.match(capstone.body, /cost ceiling/i);
+		assert.match(capstone.body, /stop and rollback conditions/i);
+		assert.match(capstone.body, /EKS node scaling as separate\s+claims/i);
 	});
 });
 
