@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// The Amplify adapter finalizes its static output before Astro's sitemap integration writes files.
-// Copy the generated sitemap into the directory Amplify serves so robots.txt and page metadata resolve.
+// Amplify stages its assets before the Starlight Pagefind and Astro sitemap integrations finish.
+// Copy their generated output into the directory Amplify actually serves.
 import { cp, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -14,3 +14,5 @@ if (!files.includes('sitemap-index.xml')) {
 }
 
 for (const file of files) await cp(join(source, file), join(destination, file));
+
+await cp(join(source, 'pagefind'), join(destination, 'pagefind'), { recursive: true });

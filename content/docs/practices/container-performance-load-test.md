@@ -62,7 +62,7 @@ $ node --version
 $ finch build -t atlas-container-performance:local -f labs/container-performance/Dockerfile labs/container-performance
 ~~~
 
-For Docker or Podman, replace `finch` in the commands below with the selected CLI. The [validation record](../../../evidence/container-performance/README.md) contains separate Podman and Finch runs. Both show the expected quota and throttling signal, and both show that short-run throughput varies with the host. Use your own results for the assessment; the recorded measurements are examples, not expected answers.
+For Docker or Podman, replace `finch` in the commands below with the selected CLI. The [validation record](https://github.com/Roslaan001/container-atlas/blob/main/evidence/container-performance/README.md) contains separate Podman and Finch runs. Both show the expected quota and throttling signal, and both show that short-run throughput varies with the host. Use your own results for the assessment; the recorded measurements are examples, not expected answers.
 
 Start the container, publishing only on the loopback interface:
 

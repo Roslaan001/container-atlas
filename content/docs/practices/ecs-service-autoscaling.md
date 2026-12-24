@@ -54,7 +54,7 @@ This practice covers ECS service-level task scaling. On EC2 launch type, record
 capacity-provider and instance changes separately; an increase in task desired
 count is not evidence that EC2 capacity successfully scaled.
 
-The [AWS validation record](../../../evidence/ecs-target-tracking/README.md)
+The [AWS validation record](https://github.com/Roslaan001/container-atlas/blob/main/evidence/ecs-target-tracking/README.md)
 captures a disposable Fargate run, including the scale-out event and cleanup.
 
 ## Preflight and record the existing state
