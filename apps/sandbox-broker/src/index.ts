@@ -5,17 +5,17 @@ import { cookie, hmacHex, readCookie, sameHex, sign, verify } from './cookie.ts'
 import { countdown, esc, page, RULES } from './html.ts';
 import { credentialSeconds, eligibility, ipRule, LIMITS, roleSessionName } from './rules.ts';
 
-interface D1Result<T> { results: T[] }
-interface D1Statement {
-	bind(...values: unknown[]): D1Statement;
+interface BrokerResult<T> { results: T[] }
+interface BrokerStatement {
+	bind(...values: unknown[]): BrokerStatement;
 	first<T>(): Promise<T | null>;
-	all<T>(): Promise<D1Result<T>>;
+	all<T>(): Promise<BrokerResult<T>>;
 	run(): Promise<unknown>;
 }
-interface D1Database { prepare(sql: string): D1Statement; batch(statements: D1Statement[]): Promise<unknown> }
+interface BrokerDatabase { prepare(sql: string): BrokerStatement; batch(statements: BrokerStatement[]): Promise<unknown> }
 
 export interface Env {
-	DB: D1Database;
+	DB: BrokerDatabase;
 	AWS_ACCESS_KEY_ID: string;
 	AWS_SECRET_ACCESS_KEY: string;
 	GITHUB_CLIENT_ID: string;
