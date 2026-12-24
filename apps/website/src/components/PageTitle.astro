@@ -1,4 +1,8 @@
 ---
+import { getEntries } from 'astro:content';
+import ContentBreadcrumb from './ContentBreadcrumb.astro';
+import { overdueReview } from '../content-freshness';
+import { contentStatusLabel } from '../content-labels';
 import Default from '@astrojs/starlight/components/PageTitle.astro';
 import { byLogin, type Person } from '../credits';
 
@@ -6,16 +10,7 @@ const { entry } = Astro.locals.starlightRoute;
 const atlas = entry.data.atlas;
 const showMeta = atlas && atlas.type !== 'meta';
 
-const STATUS_LABEL: Record<string, string> = {
-	draft: 'Draft',
-	reviewed: 'Reviewed',
-	'locally-tested': 'Locally tested',
-	'aws-verified': 'AWS verified',
-	'needs-revalidation': 'Needs revalidation',
-};
-const statusLabel = atlas?.status === 'reviewed' && atlas.review_mode === 'sole-maintainer'
-	? 'Maintainer reviewed'
-	: STATUS_LABEL[atlas?.status ?? 'draft'];
+const statusLabel = atlas ? contentStatusLabel(atlas) : undefined;
 const ENV_LABEL: Record<string, string> = {
 	conceptual: 'Conceptual',
 	simulated: 'Simulation',
@@ -39,6 +34,8 @@ const typeHref = (t: string) => TYPE_HREF[t] ?? '/about/content-status/#page-typ
 const lab = atlas?.lab;
 const usd = (n: number) => (n > 0 && n < 0.01 ? 'less than US$0.01' : `about US$${n.toFixed(2)}`);
 const reviewed = atlas?.last_reviewed.toISOString().slice(0, 10);
+const overdue = atlas ? overdueReview(atlas.status, atlas.last_reviewed, Date.now()) : undefined;
+const recordBase = 'https://github.com/Roslaan001/container-atlas/blob/main/';
 const verifiers = showMeta ? ((await Promise.all(atlas.verified_by.map(byLogin))).filter(Boolean) as Person[]) : [];
 // Search results show only a title, so the title they index says what kind of page it is and, where the page
 // declares them, which services it covers: "Incident (ECS, EKS): It keeps restarting". Lab titles already
@@ -48,17 +45,34 @@ const SEARCH_TYPE: Record<string, string> = {
 	concept: 'Concept',
 	practice: 'Practice',
 	incident: 'Incident',
-	'decision-guide': 'Decision guide',
+	lab: 'Lab',
 	'case-study': 'Case study',
+	reference: 'Reference',
 };
-const searchType = atlas ? SEARCH_TYPE[atlas.type] : undefined;
+const SERVICE: Record<string, string> = {
+	ecs: 'Amazon ECS', eks: 'Amazon EKS', ecr: 'Amazon ECR', fargate: 'AWS Fargate',
+	lambda: 'AWS Lambda', batch: 'AWS Batch', 'elastic-beanstalk': 'Elastic Beanstalk', rosa: 'ROSA',
+};
+const segments = Astro.url.pathname.split('/').filter(Boolean);
+const root = segments[0];
+const parentSections = ['foundations', 'docker', 'kubernetes', 'incidents', 'practices', 'networking', 'security', 'observability', 'cost'];
+const parentId = SERVICE[root] || parentSections.includes(root) ? root : undefined;
+const [parent] = segments.length > 1 && parentId ? await getEntries([{ collection: 'docs', id: parentId }]) : [];
+const searchType = (atlas && SEARCH_TYPE[atlas.type])
+	?? ({ competencies: 'Competency', forge: 'Forge', assessments: 'Assessment' } as Record<string, string>)[root]
+	?? (SERVICE[root] ? 'AWS service' : undefined);
+const associations = atlas?.services.length ? atlas.services : SERVICE[root] ? [SERVICE[root]] : [];
 const searchTitle = searchType
-	? `${searchType}${atlas!.services.length ? ` (${atlas!.services.join(', ')})` : ''}: ${entry.data.title}`
+	? `${searchType}${associations.length ? ` (${associations.join(', ')})` : ''}: ${entry.data.title.replace(/^Lab: /, '')}`
 	: undefined;
 ---
 
+<ContentBreadcrumb title={entry.data.title}
+	parentHref={parent ? `/${root}/` : root === 'forge' && segments.length > 1 ? '/forge/' : undefined}
+	parentTitle={parent?.data.title ?? (root === 'forge' ? 'Forge' : undefined)} />
 <Default />
-{searchTitle && <span hidden data-pagefind-meta={`title:${searchTitle}`} />}
+{searchTitle && <span hidden data-pagefind-meta={`title:${searchTitle}`} data-pagefind-filter={`Type:${searchType}`} />}
+{associations.map((service) => <span hidden data-pagefind-filter={`Service:${service}`} />)}
 {
 	showMeta && (
 		<div class="atlas-meta">
@@ -86,9 +100,19 @@ const searchTitle = searchType
 				</a>
 			)}
 			<span class="atlas-reviewed">
-				Last reviewed <time datetime={reviewed}>{reviewed}</time>
+				{atlas.status === 'draft' ? 'Draft metadata date' : atlas.status === 'reviewed' ? 'Last reviewed' : 'Status recorded'} <time datetime={reviewed}>{reviewed}</time>
 				{verifiers.length > 0 && <> · {atlas.status === 'aws-verified' ? 'Verified in AWS' : 'Tested'} by {verifiers.map((p) => p.name).join(', ')}</>}
 			</span>
+			{overdue && <span class="atlas-chip">Review window exceeded</span>}
+			{atlas.execution_evidence.length > 0 && (
+				<details class="atlas-tested">
+					<summary>Recorded execution evidence</summary>
+					<ul>{atlas.execution_evidence.map(({ path, date }) => {
+						const day = date.toISOString().slice(0, 10);
+						return <li><a href={recordBase + path}>Run record</a> · <time datetime={day}>{day}</time></li>;
+					})}</ul>
+				</details>
+			)}
 			{atlas.tested_with.length > 0 && (
 				<details class="atlas-tested">
 					<summary>Tested with</summary>

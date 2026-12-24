@@ -1,9 +1,9 @@
 # Container Atlas
 
-**The open-source field guide to container engineering on AWS.**
+**The open-source container engineering learning and practice platform.**
 Learn the concepts, practice the work, and investigate the failures.
 
-Container Atlas is a free, open-source learning and engineering platform for container workloads on Amazon ECS, Amazon EKS, AWS Fargate, Lambda container images, AWS Batch, Elastic Beanstalk, Red Hat OpenShift Service on AWS (ROSA), and Amazon ECR. The public learning site does not require a Container Atlas account; progress is stored in the browser. Optional Codespaces and hosted sandbox activities have their own sign-in and usage requirements. Learning follows one cycle:
+Container Atlas is a free, open-source learning and engineering platform for container workloads on Amazon ECS, Amazon EKS, AWS Fargate, Lambda container images, AWS Batch, Elastic Beanstalk, Red Hat OpenShift Service on AWS (ROSA), and Amazon ECR. The public learning site requires no Container Atlas account. Progress is stored in the browser by default. Optional Codespaces and hosted sandbox activities have their own sign-in and usage requirements. Learning follows one cycle:
 
 > **Understand → Build → Break → Investigate → Resolve → Improve**
 
@@ -40,7 +40,9 @@ Requires Node.js 22.18 or later.
 ```console
 npm install
 npm run dev      # http://localhost:4321
-npm run check    # content checks, build and internal link check (what CI runs)
+npm run check    # content checks, build, internal links and built-site tests
+npx playwright-core install chromium
+npm run test:browser    # learner journeys against the local Amplify static bundle
 ```
 
 Or skip the setup: the repository has a dev container (`.devcontainer/`) with Node.js, Docker, the AWS CLI and kubectl, so it opens ready to use in GitHub Codespaces or in an editor with Dev Containers support. The same environment runs the foundations lessons and the labs.

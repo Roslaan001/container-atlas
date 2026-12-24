@@ -2,6 +2,8 @@
 // Learning paths: one ordered route through the competency graph per role. A role's path holds every competency
 // tagged with that role plus anything they require, ordered so that prerequisites always come first.
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import RelatedForge from '../components/RelatedForge.astro';
+import { competencyHref, scenarioHref, relatedScenarios } from '../learning-links';
 import { getCollection } from 'astro:content';
 import { published } from '../published';
 import { DOMAINS, LEVELS, ROLES } from '../content.config';
@@ -146,7 +148,7 @@ const SERVICES = [
 	}}
 >
 	<p>
-		Start with the local path if you don't have AWS access yet. Then use <strong>Role-Based Paths</strong> to work through the competency graph for your job, or follow a <strong>Service Engineering Roadmap</strong> through seven stages for an AWS container service.
+		Start with the local path to learn the tools and concepts without an AWS account. Then use <strong>Role-Based Paths</strong> to work through the competency graph for your job, or follow a <strong>Service Engineering Roadmap</strong> through seven stages for an AWS container service.
 	</p>
 	<aside class="atlas-beginner-note">
 		<strong>Starting from zero?</strong> Follow the ordered <a href="/foundations/">Foundations route</a>, then <a href="/docker/">Docker</a> and <a href="/kubernetes/">independent Kubernetes</a> before EKS. You can also review <a href="/foundations/first-aws-container-lab/">AWS lab safety</a> before creating any cloud resources. These public lessons do not require an AWS account.
@@ -166,10 +168,11 @@ const SERVICES = [
 			This route creates no AWS resources and has no AWS charges. The examples were run with Podman on Linux; Docker commands are similar,
 			though command names and output can differ. Check each page's testing notes for its exact scope.
 		</p>
+		<p>New to the terminal? Start with <a href="/foundations/linux-cli/">using a Linux shell</a>. Then open the first competency and its lesson.</p>
 		<ol class="atlas-local-steps">
 			<li>
 				<span class="step-number">1</span>
-				<div><a href="/foundations/what-is-a-container/">See what a container really is</a><p>Run a container and inspect its process, namespaces and resource limits.</p></div>
+				<div><a href={competencyHref('foundations.container.explain')}>See what a container really is</a><p>Run a container and inspect its process, namespaces and resource limits.</p></div>
 			</li>
 			<li>
 				<span class="step-number">2</span>
@@ -193,9 +196,11 @@ const SERVICES = [
 			</li>
 		</ol>
 		<aside class="atlas-beginner-note">
-			<strong>Ready to use AWS?</strong> Continue with <a href="/foundations/first-aws-container-lab/">Before your first AWS container lab</a> when you have an approved account and understand the lab's costs and cleanup steps.
+			<strong>Next steps:</strong> try the <a href="/practices/local-container-foundations-capstone/">local foundations capstone</a> or continue to <a href="/docker/">Docker</a> and <a href="/kubernetes/">Kubernetes</a>. Before moving to AWS, Continue with <a href="/foundations/first-aws-container-lab/">Before your first AWS container lab</a> when you have an approved account and understand the lab's costs and cleanup steps.
 		</aside>
 	</section>
+
+	<RelatedForge competencyIds={['foundations.diagnose.oom', 'foundations.health.checks']} />
 
 	<section class="atlas-curated-paths" id="curated-paths">
 		<h2>Curated Learning Journeys</h2>
@@ -280,7 +285,7 @@ const SERVICES = [
 								<li data-competency={id}>
 									<span class="state" hidden></span>
 									<span class="title">
-										{page ? <a href={page.href}>{c.data.title}</a> : c.data.title}
+										<a href={competencyHref(id)}>{c.data.title}</a>
 									</span>
 									<span class="meta">
 										{LEVEL_LABEL[c.data.level]}
@@ -288,7 +293,8 @@ const SERVICES = [
 										{' · '}
 										<span class:list={['badge', `badge--${status.type}`]}>{status.badge}</span>
 										{' · '}
-										<a href={`/roadmap/#${id}`}>roadmap</a>
+										{page ? <a href={page.href}>Open {page.type}</a> : <a href={`/roadmap/#${id}`}>Roadmap</a>}
+										{relatedScenarios(new Set([id])).map((scenario) => <> · <a href={scenarioHref(scenario.id)}>Forge: {scenario.title}</a></>)}
 									</span>
 								</li>
 							))}

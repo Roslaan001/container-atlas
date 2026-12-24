@@ -1,6 +1,8 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
+import { activityKind } from '../activity-kind';
+import { competencyHref } from '../learning-links';
 import { classifyCompetency } from '../competency-coverage';
 import { published } from '../published';
 import { DOMAINS, LEVELS, ROLES } from '../content.config';
@@ -39,11 +41,11 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 // Which pages teach or exercise each competency.
-const coverage = new Map<string, { title: string; href: string; type: string; status?: string }[]>();
+const coverage = new Map<string, { title: string; href: string; type: string; status?: string; kind?: ReturnType<typeof activityKind> }[]>();
 for (const doc of docs) {
 	for (const ref of doc.data.atlas?.competencies ?? []) {
 		const list = coverage.get(ref.id) ?? [];
-		list.push({ title: doc.data.title, href: `/${doc.id}/`, type: doc.data.atlas!.type, status: doc.data.atlas!.status });
+		list.push({ title: doc.data.title, href: `/${doc.id}/`, type: doc.data.atlas!.type, status: doc.data.atlas!.status, kind: activityKind(doc.data.atlas!, doc.data.title) });
 		coverage.set(ref.id, list);
 	}
 }
@@ -51,12 +53,13 @@ const titleOf = new Map(competencies.map((c) => [c.id, c.data.title]));
 const evidenceCatalog = Object.fromEntries(competencies.map((c) => [
 	c.id,
 	Object.fromEntries((coverage.get(c.id) ?? [])
-		.filter((page) => ['practice', 'lab', 'incident'].includes(page.type))
-		.map((page) => [page.href, { title: page.title, criteria: c.data.assessment_criteria }])),
+		.filter((page) => page.kind)
+		.map((page) => [page.href, { title: page.title, kind: page.kind, criteria: page.kind === 'lesson' ? [] : c.data.assessment_criteria }])),
 ]));
 const safeEvidenceCatalog = JSON.stringify(evidenceCatalog).replaceAll('<', '\\u003c');
 const coverageOf = (id: string) => classifyCompetency(coverage.get(id) ?? []);
-const lessonBacked = competencies.filter((c) => coverageOf(c.id).isLessonBacked).length;
+const hasLesson = (id: string) => coverage.get(id)?.some((page) => page.type === 'lesson') ?? false;
+const lessonBacked = competencies.filter((c) => hasLesson(c.id)).length;
 const planned = competencies.filter((c) => coverageOf(c.id).isPlanned).length;
 const otherLinked = total - lessonBacked - planned;
 
@@ -99,6 +102,8 @@ const groups = DOMAINS.map((domain) => ({
 		<a href="/paths/">learning path</a> for your role.
 	</p>
 
+	<p><a href="/assessments/">Review knowledge assessments</a> · <a href="/portfolio/">Build your portfolio</a> · <a href="#activity-evidence-title">Record a learning activity</a></p>
+
 	<nav class="areas" aria-label="Areas">
 		<ul>
 			{
@@ -106,13 +111,13 @@ const groups = DOMAINS.map((domain) => ({
 					<li data-domain={g.domain}>
 						<a href={`#${g.domain}`}>{DOMAIN_LABEL[g.domain]}</a>{' '}
 						<span>
-							{g.items.filter((c) => coverageOf(c.id).isLessonBacked).length}/{g.items.length} lessons
+							{g.items.filter((c) => hasLesson(c.id)).length}/{g.items.length} lessons
 						</span>
 					</li>
 				))
 			}
 		</ul>
-		<p>Area counts show competencies with a lesson, not just any linked page.</p>
+		<p>Area counts show lesson availability, including published drafts. See <a href="/coverage/">coverage by activity type and editorial status</a>.</p>
 	</nav>
 
 	<details class="progress-help">
@@ -131,12 +136,12 @@ const groups = DOMAINS.map((domain) => ({
 			))}
 		</dl>
 		<section class="activity-evidence" aria-labelledby="activity-evidence-title">
-			<h2 id="activity-evidence-title">Record practical activity evidence</h2>
-			<p>Record an activity you completed and the competency criteria it helped you practise. This is your report, stored in this browser. It is not included in account sync yet. Use its separate export and import controls to move these records between browsers. Container Atlas does not verify that the activity ran or that an artifact is yours. Do not enter secrets or private infrastructure details, and add only artifact links you intend to share.</p>
+			<h2 id="activity-evidence-title">Record a learning activity</h2>
+			<p>Record a lesson, lab, investigation or capstone you completed. You can include the criteria you practised and a short reflection. This is your report, stored in this browser. It is not included in account sync yet. Use its separate export and import controls to move these records between browsers. Container Atlas does not verify that the activity ran or that an artifact is yours. Do not enter secrets or private infrastructure details, and add only artifact links you intend to share.</p>
 			<form class="evidence-form">
 				<label for="evidence-competency">Competency</label>
 				<select id="evidence-competency" required><option value="">Choose a competency</option>{competencies.map((c) => <option value={c.id}>{c.data.title}</option>)}</select>
-				<label for="evidence-activity">Practical activity</label>
+				<label for="evidence-activity">Learning activity</label>
 				<select id="evidence-activity" required disabled><option value="">Choose a competency first</option></select>
 				<fieldset class="evidence-criteria" hidden><legend>Criteria you practised</legend><div class="evidence-criteria-options"></div></fieldset>
 				<label for="evidence-note">What did you do or observe? <span>(optional, up to 1,000 characters)</span></label>
@@ -146,6 +151,7 @@ const groups = DOMAINS.map((domain) => ({
 				<label class="evidence-confirm"><input type="checkbox" required /> I completed this activity myself and understand this record is learner-reported.</label>
 				<button type="submit">Save activity record</button>
 				<p class="evidence-message" role="status" aria-live="polite"></p>
+				<p><a href="/portfolio/">Review and export records in your portfolio</a></p>
 			</form>
 			<div class="evidence-records" aria-live="polite"></div>
 			<div class="progress-tools evidence-tools">
@@ -193,7 +199,7 @@ const groups = DOMAINS.map((domain) => ({
 							<li class="competency" id={c.id} data-roles={c.data.roles.join(' ')}>
 								<div class="head">
 									<span class:list={['level', `level--${c.data.level}`]}>{c.data.level}</span>
-									<strong>{c.data.title}</strong>
+									<strong><a href={competencyHref(c.id)}>{c.data.title}</a></strong>
 									<span class="coverage-badge" data-coverage={coverageOf(c.id).type}>{coverageLabel(c.id)}</span>
 									<label class="progress">
 										<span class="sr-only">Your progress on {c.data.title}</span>
@@ -260,6 +266,7 @@ const groups = DOMAINS.map((domain) => ({
 </style>
 
 <script>
+	import { ACTIVITY_KIND_LABEL } from '../activity-kind';
 	import { addActivityEvidence, clearActivityEvidence, exportActivityEvidence, getActivityEvidence, importActivityEvidence, removeActivityEvidence, watchActivityEvidence, type EvidenceCatalog } from '../activity-evidence';
 	import { clear, exportProgress, get, getAll, importProgress, mergeProgressMaps, replaceProgress, set, watch, STATE_LABEL, type State } from '../progress';
 
@@ -282,7 +289,7 @@ const groups = DOMAINS.map((domain) => ({
 	function refreshEvidence() {
 		if (!evidenceRecords) return;
 		const all = getActivityEvidence();
-		if (!all.length) { evidenceRecords.textContent = 'No practical activity records are saved in this browser.'; return; }
+		if (!all.length) { evidenceRecords.textContent = 'No learning activity records are saved in this browser.'; return; }
 		const list = document.createElement('ul');
 		for (const record of all) {
 			const item = document.createElement('li');
@@ -310,10 +317,17 @@ const groups = DOMAINS.map((domain) => ({
 	evidenceCompetency?.addEventListener('change', () => {
 		const activities = evidenceCatalog[evidenceCompetency.value] ?? {};
 		evidenceActivity?.replaceChildren(new Option(activities && Object.keys(activities).length ? 'Choose a practical activity' : 'No mapped practical activity is available', ''));
-		for (const [path, activity] of Object.entries(activities)) evidenceActivity?.add(new Option(activity.title, path));
+		for (const [path, activity] of Object.entries(activities)) evidenceActivity?.add(new Option(activity.kind ? `${ACTIVITY_KIND_LABEL[activity.kind]} · ${activity.title}` : activity.title, path));
 		if (evidenceActivity) evidenceActivity.disabled = !Object.keys(activities).length;
 		evidenceCriteria?.setAttribute('hidden', '');
 	});
+	const evidenceQuery = new URLSearchParams(location.search);
+	const evidenceId = evidenceQuery.get('evidence');
+	if (evidenceId && evidenceCompetency && Object.hasOwn(evidenceCatalog, evidenceId)) {
+		evidenceCompetency.closest('details')?.setAttribute('open', '');
+		evidenceCompetency.value = evidenceId;
+		evidenceCompetency.dispatchEvent(new Event('change'));
+	}
 	evidenceActivity?.addEventListener('change', () => {
 		const activity = evidenceCatalog[evidenceCompetency?.value ?? '']?.[evidenceActivity.value];
 		if (!evidenceCriteriaOptions || !evidenceCriteria) return;
@@ -326,15 +340,26 @@ const groups = DOMAINS.map((domain) => ({
 		});
 		if (activity?.criteria.length) evidenceCriteria.removeAttribute('hidden'); else evidenceCriteria.setAttribute('hidden', '');
 	});
+	if (evidenceId && evidenceActivity && Object.hasOwn(evidenceCatalog, evidenceId)) {
+		const activityPath = evidenceQuery.get('activity');
+		if (activityPath && Object.hasOwn(evidenceCatalog[evidenceId], activityPath)) {
+			evidenceActivity.value = activityPath;
+			evidenceActivity.dispatchEvent(new Event('change'));
+		}
+		document.getElementById('activity-evidence-title')?.scrollIntoView();
+	}
+
 	evidenceForm?.addEventListener('submit', (event) => {
 		event.preventDefault();
 		if (!evidenceCompetency || !evidenceActivity || !evidenceNote || !evidenceUrl || !evidenceMessage || !evidenceForm.reportValidity()) return;
 		const result = addActivityEvidence({ competencyId: evidenceCompetency.value, activityPath: evidenceActivity.value, criteria: Array.from(evidenceForm.querySelectorAll<HTMLInputElement>('input[name="evidenceCriteria"]:checked'), (input) => input.value), note: evidenceNote.value, publicUrl: evidenceUrl.value }, evidenceCatalog);
 		if (!result.record) { evidenceMessage.textContent = result.error ?? 'Evidence could not be saved.'; return; }
 		const current = get(result.record.competencyId);
-		const progressSaved = current === 'practised' || current === 'demonstrated' || set(result.record.competencyId, 'practised');
+		const kind = evidenceCatalog[result.record.competencyId]?.[result.record.activityPath]?.kind;
+		const intended = kind === 'lesson' ? 'learning' : 'practised';
+		const progressSaved = current === 'demonstrated' || current === 'practised' || current === intended || set(result.record.competencyId, intended);
 		evidenceMessage.textContent = progressSaved
-			? 'Activity record saved as learner-reported. Practised progress was updated where it was not already more advanced.'
+			? 'Activity record saved as learner-reported.'
 			: 'Activity record saved as learner-reported, but this browser could not update competency progress.';
 		evidenceNote.value = ''; evidenceUrl.value = ''; evidenceForm.reset();
 		if (evidenceActivity) { evidenceActivity.disabled = true; evidenceActivity.replaceChildren(new Option('Choose a competency first', '')); }

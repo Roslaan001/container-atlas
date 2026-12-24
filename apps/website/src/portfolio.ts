@@ -1,3 +1,4 @@
+import { ACTIVITY_KIND_LABEL, type ActivityKind } from './activity-kind.ts';
 import type { AssessmentAttempt } from './assessment-attempts';
 import type { State } from './progress';
 
@@ -10,6 +11,7 @@ export type PortfolioActivityEvidence = {
 	competencyTitle: string;
 	activityPath: string;
 	activityTitle: string;
+	kind?: ActivityKind;
 	criteria: string[];
 	note: string;
 	publicUrl?: string;
@@ -46,6 +48,11 @@ export type PortfolioSnapshot = {
 export function selectPortfolioItems<T>(items: readonly T[], selectedKeys: ReadonlySet<string>, keyOf: (item: T) => string): T[] {
 	return items.filter((item) => selectedKeys.has(keyOf(item)));
 }
+
+const SITE_ORIGIN = 'https://container-atlas.amplify.app';
+const activityPathPattern = /^\/(?:[a-z0-9][a-z0-9.-]*\/)+$/;
+const activityLabel = (kind?: ActivityKind) => kind ? ACTIVITY_KIND_LABEL[kind] : 'Activity completion';
+const activityLink = (path: string) => activityPathPattern.test(path) ? new URL(path, SITE_ORIGIN).href : '';
 
 const STATE_LABEL: Record<State, string> = {
 	'not-started': 'Not started',
@@ -190,8 +197,8 @@ export function createPortfolioSnapshot(input: PortfolioSnapshotInput): Portfoli
 		const activityPath = trimText(item.activityPath, 300);
 		const activityTitle = trimText(item.activityTitle, 200);
 		const note = trimText(item.note, 1000);
-		if (!id || !competencyId || !competencyTitle || !activityPath.startsWith('/') || /[?#\s]/.test(activityPath) || !activityTitle ||
-			!Number.isFinite(Date.parse(item.recordedAt)) || item.provenance !== 'learner-reported' || !Array.isArray(item.criteria) || item.criteria.length > 50 ||
+		if (!id || !competencyId || !competencyTitle || !activityLink(activityPath) || !activityTitle ||
+			!Number.isFinite(Date.parse(item.recordedAt)) || item.provenance !== 'learner-reported' || (item.kind !== undefined && !Object.hasOwn(ACTIVITY_KIND_LABEL, item.kind)) || !Array.isArray(item.criteria) || item.criteria.length > 50 ||
 			item.criteria.some((criterion) => typeof criterion !== 'string' || !trimText(criterion, 500))) {
 			throw new Error('A practical activity evidence entry is invalid.');
 		}
@@ -203,6 +210,7 @@ export function createPortfolioSnapshot(input: PortfolioSnapshotInput): Portfoli
 		}
 		return {
 			id, competencyId, competencyTitle, activityPath, activityTitle,
+			...(item.kind ? { kind: item.kind } : {}),
 			criteria: item.criteria.map((criterion) => trimText(criterion, 500)), note,
 			...(publicUrl ? { publicUrl } : {}),
 			recordedAt: new Date(item.recordedAt).toISOString(),
@@ -220,7 +228,7 @@ export function createPortfolioSnapshot(input: PortfolioSnapshotInput): Portfoli
 		practicalActivityEvidence: activityEvidence,
 		evidenceLinks,
 		verificationNotice:
-			'Container Atlas does not independently verify this export. Competency progress, practical activity records, and browser-stored knowledge assessment results are learner-maintained. Forge results come from deterministic simulations and do not establish practical competence or constitute certification.',
+			'Container Atlas does not independently verify this export. Competency progress and completion records are learner-reported. Knowledge results are browser-stored study summaries. External project links are learner-supplied. Forge results come from deterministic simulations and do not establish practical competence or constitute certification.',
 	};
 }
 
@@ -248,16 +256,18 @@ export function portfolioMarkdown(snapshot: PortfolioSnapshot): string {
 	if (snapshot.forgeScenarioAttempts.length) {
 		for (const item of snapshot.forgeScenarioAttempts) lines.push(`- **${escapeMarkdown(item.title)}** — simulation score ${item.score}/100, scenario version ${item.scenarioVersion}, ${item.submittedAt.slice(0, 10)}. Competencies: ${item.competencyIds.map(escapeMarkdown).join(', ')}`);
 	} else lines.push('No Forge simulation attempts were selected for this export.');
-	lines.push('', '## Practical activity evidence', '');
+	lines.push('', '## Learning activity evidence', '');
 	if (snapshot.practicalActivityEvidence.length) {
 		for (const item of snapshot.practicalActivityEvidence) {
-			lines.push(`- **${escapeMarkdown(item.activityTitle)}** — ${escapeMarkdown(item.competencyTitle)} (${escapeMarkdown(item.competencyId)}), learner-reported, ${item.recordedAt.slice(0, 10)}.`);
+			lines.push(`- **${escapeMarkdown(item.activityTitle)}** — ${escapeMarkdown(item.competencyTitle)} (${escapeMarkdown(item.competencyId)}), ${activityLabel(item.kind)}, learner-reported, ${item.recordedAt.slice(0, 10)}.`);
+			const activityUrl = activityLink(item.activityPath);
+			if (activityUrl) lines.push(`  - Container Atlas activity: <${activityUrl}>`);
 			if (item.criteria.length) lines.push(`  - Criteria practised: ${item.criteria.map(escapeMarkdown).join('; ')}`);
 			if (item.note) lines.push(`  - Learner note: ${escapeMarkdown(item.note)}`);
 			const publicUrl = item.publicUrl ? normalizePortfolioUrl(item.publicUrl).url : undefined;
 			if (publicUrl) lines.push(`  - Public artifact: <${publicUrl}>`);
 		}
-	} else lines.push('No practical activity evidence was selected for this export.');
+	} else lines.push('No learning activity evidence was selected for this export.');
 	lines.push('', '## Evidence links', '');
 	if (snapshot.evidenceLinks.length) {
 		for (const item of snapshot.evidenceLinks) lines.push(`- [${escapeMarkdown(item.label)}](<${item.url}>)`);
@@ -293,8 +303,10 @@ export function portfolioHtml(snapshot: PortfolioSnapshot): string {
 		const criteria = item.criteria.length ? `<span>Criteria practised: ${item.criteria.map(escapeHtml).join('; ')}</span>` : '';
 		const note = item.note ? `<span>Learner note: ${escapeHtml(item.note)}</span>` : '';
 		const publicUrl = item.publicUrl ? normalizePortfolioUrl(item.publicUrl).url : undefined;
+		const activityUrl = activityLink(item.activityPath);
+		const activityAnchor = activityUrl ? `<a href="${escapeHtml(activityUrl)}">${escapeHtml(item.activityTitle)}</a>` : escapeHtml(item.activityTitle);
 		const link = publicUrl ? `<a href="${escapeHtml(publicUrl)}" target="_blank" rel="noopener noreferrer">Public artifact</a>` : '';
-		return `<li><strong>${escapeHtml(item.activityTitle)}</strong><span>${escapeHtml(item.competencyTitle)} <code>${escapeHtml(item.competencyId)}</code></span><span>Learner-reported activity; ${escapeHtml(item.recordedAt.slice(0, 10))}</span>${criteria}${note}${link}</li>`;
+		return `<li><strong>${activityAnchor}</strong><span>${escapeHtml(item.competencyTitle)} <code>${escapeHtml(item.competencyId)}</code></span><span>${escapeHtml(activityLabel(item.kind))}; learner-reported; ${escapeHtml(item.recordedAt.slice(0, 10))}</span>${criteria}${note}${link}</li>`;
 	}).join('\n');
 	const evidenceRows = snapshot.evidenceLinks.flatMap((item) => {
 		const url = normalizePortfolioUrl(item.url).url;
@@ -306,7 +318,7 @@ export function portfolioHtml(snapshot: PortfolioSnapshot): string {
 		`<section><h2>Competency progress</h2>${competencyRows ? `<ul>${competencyRows}</ul>` : '<p>No competency progress was selected.</p>'}</section>`,
 		`<section><h2>Knowledge assessment history</h2>${attemptRows ? `<ul>${attemptRows}</ul>` : '<p>No knowledge assessment attempts were selected.</p>'}</section>`,
 		`<section><h2>Forge simulation history</h2><p>Simulation results do not establish practical competence.</p>${forgeRows ? `<ul>${forgeRows}</ul>` : '<p>No Forge simulation attempts were selected.</p>'}</section>`,
-		`<section><h2>Practical activity evidence</h2><p>These activity records are learner-reported and do not establish independent verification.</p>${activityRows ? `<ul>${activityRows}</ul>` : '<p>No practical activity evidence was selected.</p>'}</section>`,
+		`<section><h2>Learning activity evidence</h2><p>These activity records are learner-reported and do not establish independent verification.</p>${activityRows ? `<ul>${activityRows}</ul>` : '<p>No learning activity evidence was selected.</p>'}</section>`,
 		`<section><h2>Evidence links</h2>${evidenceRows ? `<ul>${evidenceRows}</ul>` : '<p>No evidence links were included.</p>'}</section>`,
 	].join('\n');
 	const identity = github

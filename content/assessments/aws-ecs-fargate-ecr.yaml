@@ -1,0 +1,101 @@
+version: 1
+title: ECS, Fargate and private image delivery
+description: Trace AWS container startup from task definition and network reachability to health and image
+  identity.
+category: knowledge
+topics:
+- Amazon ECS
+- AWS Fargate
+- Amazon ECR
+- AWS networking
+- IAM and security
+difficulty: intermediate
+duration_minutes: 6
+passing_score: 75
+competencies:
+- ecs.diagnose.health-checks
+- networking.endpoints.choose
+- security.images.pin
+- fargate.sizing.task-sizes
+questions:
+- id: loopback-probe
+  type: multiple-choice
+  prompt: An ECS task reports an unhealthy container. The task definition runs a loopback probe to /health,
+    while the application exposes /healthz and responds there. Which change fixes the observed probe?
+  competencies:
+  - ecs.diagnose.health-checks
+  options:
+  - id: option-1
+    text: Change the application task role.
+  - id: option-2
+    text: Point the task definition’s container health check to the endpoint the application serves and
+      roll out a new revision.
+  - id: option-3
+    text: Add a public IP to reach the task’s loopback interface.
+  correct_options:
+  - option-2
+  explanation: The container health command runs inside the container. Correct the configured path and
+    verify replacement tasks are healthy. A public IP or IAM change has no bearing on the local probe.
+  remediation:
+  - ecs/troubleshooting
+  - foundations/health-checks
+- id: layer-route
+  type: multiple-choice
+  prompt: A Linux Fargate 1.4.0 task in an IPv4 private subnet has no internet egress. It can authenticate
+    to ECR through the interface endpoints, but layer downloads time out. What path should you inspect?
+  competencies:
+  - networking.endpoints.choose
+  options:
+  - id: option-1
+    text: The external load balancer listener.
+  - id: option-2
+    text: The application’s inbound security group rule on port 8080.
+  - id: option-3
+    text: The Amazon S3 gateway endpoint and the task subnet’s route table.
+  correct_options:
+  - option-3
+  explanation: ECR interface endpoints handle the registry API and Docker registry connection. ECR stores
+    image layers in S3, so layer downloads also need an S3 path. Inbound application traffic is unrelated.
+  remediation:
+  - networking/private-subnets
+  - ecr/image-pull-failures
+- id: repeatable-release
+  type: multiple-choice
+  prompt: A team needs to prove that the same released image is deployed in two environments, even if
+    a staging tag later moves. Which value belongs in the deployment record?
+  competencies:
+  - security.images.pin
+  options:
+  - id: option-1
+    text: The verified registry image digest.
+  - id: option-2
+    text: The current text of the staging tag.
+  - id: option-3
+    text: The name of the local Docker build context.
+  correct_options:
+  - option-1
+  explanation: A digest identifies a specific registry artifact. A mutable tag can later resolve to different
+    bytes, while the build context’s name does not identify registry content.
+  remediation:
+  - practices/ecr-immutable-tags
+  - ecr/push-and-pull
+- id: fargate-sized
+  type: multiple-choice
+  prompt: An ECS Fargate task definition fails validation after a change to its task memory, before any
+    image is pulled. What should you compare first?
+  competencies:
+  - fargate.sizing.task-sizes
+  options:
+  - id: option-1
+    text: The application IAM policies and ECR authorization token.
+  - id: option-2
+    text: The task-level CPU and memory combination against the supported matrix for the chosen platform.
+  - id: option-3
+    text: The target group deregistration delay.
+  correct_options:
+  - option-2
+  explanation: Fargate supports specific task-level CPU and memory combinations. If the definition cannot
+    register, checking image authorization or load balancer timing does not address the failure.
+  remediation:
+  - fargate/task-sizes-and-limits
+  - fargate/task-sizing-lab

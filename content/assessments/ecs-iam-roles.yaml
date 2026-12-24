@@ -2,6 +2,7 @@ version: 1
 title: ECS task and execution roles
 description: Check how ECS uses task execution roles and application task roles when pulling images, writing logs, and calling AWS APIs.
 category: knowledge
+topics: [Amazon ECS, IAM and security]
 difficulty: beginner
 duration_minutes: 8
 passing_score: 80

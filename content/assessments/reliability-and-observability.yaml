@@ -1,0 +1,97 @@
+version: 1
+title: Reliability and container signals
+description: Use workload evidence and user impact to choose what to investigate or roll back.
+category: knowledge
+topics:
+- Observability
+- Reliability
+- Operational troubleshooting
+difficulty: advanced
+duration_minutes: 6
+passing_score: 75
+competencies:
+- observability.slo.error-budgets
+- observability.tracing.propagate-context
+- foundations.distributed.resilience
+- observability.events.correlate
+questions:
+- id: burn-and-limits
+  type: multiple-choice
+  prompt: Two services show the same CPU increase. One is rapidly exhausting its allowed failed requests
+    under its availability objective. Which signal should drive incident urgency?
+  competencies:
+  - observability.slo.error-budgets
+  options:
+  - id: option-1
+    text: The rate at which bad user outcomes consume the error budget.
+  - id: option-2
+    text: The newest node type in the affected service.
+  - id: option-3
+    text: The absolute number of CPU cores allocated to either service.
+  correct_options:
+  - option-1
+  explanation: Error budget burn captures user impact relative to the objective. CPU can explain or predict
+    issues, but an equal CPU increase does not imply equal user impact.
+  remediation:
+  - observability/sli-slo-error-budgets
+  - practices/reliability-budget-burn
+- id: trace-hop
+  type: multiple-choice
+  prompt: Two services export spans to the same collector, but the downstream call appears as a separate
+    trace. What should you inspect at the service boundary?
+  competencies:
+  - observability.tracing.propagate-context
+  options:
+  - id: option-1
+    text: Whether the services use the same replica count.
+  - id: option-2
+    text: Whether the caller injects trace context and the callee extracts it before starting its server
+      span.
+  - id: option-3
+    text: Whether both containers use identical log group names.
+  correct_options:
+  - option-2
+  explanation: A shared collector stores what the services send. Parent context must be propagated through
+    the request for the downstream span to join the upstream trace.
+  remediation:
+  - observability/distributed-tracing
+  - practices/trace-propagation
+- id: safe-retry
+  type: multiple-choice
+  prompt: A request times out after submitting a job. Retrying could submit the same job twice. What condition
+    makes an automatic retry defensible?
+  competencies:
+  - foundations.distributed.resilience
+  options:
+  - id: option-1
+    text: Set an infinite retry loop so the job eventually completes.
+  - id: option-2
+    text: Use the same destination port for every attempt.
+  - id: option-3
+    text: The server deduplicates a stable request key across attempts, and retries have a time budget.
+  correct_options:
+  - option-3
+  explanation: A timeout leaves the outcome ambiguous. Stable request identity and server-side deduplication
+    address duplicate effects. A time budget bounds retry load.
+  remediation:
+  - foundations/distributed-resilience
+- id: correlate-change
+  type: multiple-choice
+  prompt: HTTP errors rise as a deployment progresses, but only some replicas fail. What should you use
+    to test whether the new revision is implicated?
+  competencies:
+  - observability.events.correlate
+  options:
+  - id: option-1
+    text: Compare errors by revision and correlate the timeline with rollout events and logs.
+  - id: option-2
+    text: Average errors across every service in the account.
+  - id: option-3
+    text: Disable health checks to keep all replicas registered.
+  correct_options:
+  - option-1
+  explanation: Segmenting by revision can separate a rollout-specific regression from a shared dependency
+    failure. Events and logs give timing and causal clues beyond the aggregate rate.
+  remediation:
+  - observability/alarms-and-metrics
+  - ecs/deployments

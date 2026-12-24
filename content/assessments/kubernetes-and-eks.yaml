@@ -1,0 +1,97 @@
+version: 1
+title: Kubernetes workloads and EKS operations
+description: Investigate unhealthy, unschedulable and stateful workloads before changing the cluster.
+category: knowledge
+topics:
+- Kubernetes
+- Amazon EKS
+- Operational troubleshooting
+difficulty: intermediate
+duration_minutes: 6
+passing_score: 75
+competencies:
+- kubernetes.scale.troubleshoot
+- kubernetes.scheduling.resources
+- eks.diagnose.crashloop
+- eks.storage.volumes
+questions:
+- id: traffic-during-init
+  type: multiple-choice
+  prompt: A process needs a minute to load its model. It should stay running during initialization and
+    receive Service traffic only when initialization succeeds. Which change targets traffic eligibility?
+  competencies:
+  - kubernetes.scale.troubleshoot
+  options:
+  - id: option-1
+    text: Use a readiness probe that succeeds when the process can serve requests.
+  - id: option-2
+    text: Reduce the liveness failure threshold so initialization restarts sooner.
+  - id: option-3
+    text: Raise the CPU request to change whether the endpoint is ready.
+  correct_options:
+  - option-1
+  explanation: Readiness controls normal Service traffic eligibility. Liveness restarts a failing container.
+    A startup probe can protect slow initialization from an otherwise appropriate liveness probe.
+  remediation:
+  - kubernetes/scaling-and-troubleshooting
+  - practices/eks-probes
+- id: pending-resources
+  type: multiple-choice
+  prompt: A Pod is Pending and its scheduling events report insufficient memory. Monitoring shows the
+    nodes’ current memory usage is low. Why can both observations be true?
+  competencies:
+  - kubernetes.scheduling.resources
+  options:
+  - id: option-1
+    text: Readiness controls node capacity.
+  - id: option-2
+    text: Kubernetes uses the project’s billing metrics to place Pods.
+  - id: option-3
+    text: The scheduler considers requested memory against allocatable capacity and existing requests.
+  correct_options:
+  - option-3
+  explanation: Low instantaneous memory use does not free scheduling capacity reserved by requests. Check
+    the new Pod’s effective request, node allocatable capacity and existing reservations.
+  remediation:
+  - kubernetes/resources-and-scheduling
+  - practices/eks-requests-limits
+- id: previous-container
+  type: multiple-choice
+  prompt: The Pod is restarting and the current container has not logged the startup error yet. Which
+    first check is most likely to preserve the original failure context?
+  competencies:
+  - eks.diagnose.crashloop
+  options:
+  - id: option-1
+    text: Set the deployment to zero replicas and inspect the deleted Pod.
+  - id: option-2
+    text: Inspect the previous container logs and the Pod’s last termination state and events.
+  - id: option-3
+    text: Replace the cluster nodes before checking evidence.
+  correct_options:
+  - option-2
+  explanation: Previous container logs and termination state can capture startup failures between restarts.
+    Changes to the workload or nodes can remove the evidence before it is examined.
+  remediation:
+  - kubernetes/scaling-and-troubleshooting
+  - eks/workloads
+- id: claim-bound
+  type: multiple-choice
+  prompt: A writer’s PVC is Bound, but its logs report a read-only filesystem for the mounted data path.
+    Which next check best tests the cause?
+  competencies:
+  - eks.storage.volumes
+  options:
+  - id: option-1
+    text: Inspect the workload volume mount mode and target path before changing storage provisioning.
+  - id: option-2
+    text: Request a larger volume because Bound means it is full.
+  - id: option-3
+    text: Delete the PVC and let the cluster make a replacement.
+  correct_options:
+  - option-1
+  explanation: Binding establishes a claim-to-volume association. The workload mount configuration still
+    determines whether writes are possible. Capacity and provisioning are separate questions.
+  remediation:
+  - eks/storage-ebs
+  - kubernetes/configuration-and-storage

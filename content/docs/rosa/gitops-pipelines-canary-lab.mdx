@@ -13,6 +13,9 @@ atlas:
   level: advanced
   environment: aws
   aws_region: eu-west-2
+  execution_evidence:
+    - path: evidence/rosa-hcp/live-labs-2026-12-14.md
+      date: 2026-12-14
   tested_with:
     - ROSA with Hosted Control Planes (OpenShift 4.22.25, Kubernetes v1.35.10) in eu-west-2 on 2026-12-14
     - Verified OpenShift GitOps (Synced/Healthy on spring-petclinic), OpenShift Pipelines (TaskRun Succeeded), 80/20 native Route canary split (21/25 v1 vs 4/25 v2), Route 503 triage, and gp3-csi PVC binding (evidence/rosa-hcp/live-labs-2026-12-14.md)

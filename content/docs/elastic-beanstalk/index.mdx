@@ -79,7 +79,9 @@ Elastic Beanstalk offers two fundamentally different container runtimes:
 
 ---
 
-## The 6-Stage Elastic Beanstalk Engineering Roadmap
+<span id="the-6-stage-elastic-beanstalk-engineering-roadmap"></span>
+
+## The 7-Stage Elastic Beanstalk Engineering Roadmap
 
 Follow this progressive engineering progression from PaaS evaluation through dual-runtime deployment, deployment policy operations, engine log diagnostics, and eventual migration to Amazon ECS.
 
@@ -121,9 +123,11 @@ Follow this progressive engineering progression from PaaS evaluation through dua
 - **Practical activity**: Update a Beanstalk Standard environment from All-at-Once to Rolling with Additional Batch, add a custom `.platform/hooks/predeploy` script, and deploy an application update under simulated traffic.
 - **Evidence of completion**: Zero HTTP 502 errors recorded during an active deployment update under load.
 - **Observable capability**: You can configure production-safe deployment policies on Elastic Beanstalk and execute custom container preparation logic via platform hooks.
-- **What comes next**: Investigating and reproducing deployment failures and quota hangs in [Stage 4: Break and Investigate](#stage-4-break-and-investigate--failure-modes-and-engine-log-forensics).
+- **What comes next**: Investigating and reproducing deployment failures and quota hangs in [Stage 4: Break](#stage-4-break--deployment-failure-modes).
 
-### Stage 4: Break and Investigate — Failure Modes and Engine Log Forensics
+<span id="stage-4-break-and-investigate--failure-modes-and-engine-log-forensics"></span>
+
+### Stage 4: Break — Deployment Failure Modes
 
 *Intentionally reproduce realistic Beanstalk deployment failures and master instance engine log diagnostics.*
 
@@ -133,11 +137,19 @@ Follow this progressive engineering progression from PaaS evaluation through dua
   - [Deploy that succeeded: All-at-Once outage](/incidents/beanstalk-deploy-that-succeeded/) — Broken release reported as success while 92 of 98 user requests fail with HTTP 502.
   - [Immutable deployment stuck: Quota exhaustion](/incidents/beanstalk-immutable-stuck/) — Immutable deployment hangs when the Auto Scaling Group cannot launch a temporary batch due to account instance limits.
   - [Release never live: Health check deadlock](/incidents/beanstalk-release-never-live/) — Cluster deployment rejected and rolled back automatically after failing application health checks.
-- **Evidence of completion**: Identification of root causes in `/var/log/eb-engine.log` and environment health events.
-- **Observable capability**: You can extract engine logs, diagnose false-positive deployment successes, and resolve stuck immutable deployments systematically.
-- **What comes next**: Managing IAM roles, instance sizing, and zombie infrastructure costs in [Stage 5: Secure and Optimize](#stage-5-secure-and-optimize--service-roles-and-cost-lifecycle-management).
+- **What comes next**: Use [Stage 5: Investigate](#stage-5-investigate--engine-log-forensics) to distinguish a rollout failure from a capacity or application health problem.
 
-### Stage 5: Secure and Optimize — Service Roles and Cost Lifecycle Management
+### Stage 5: Investigate — Engine Log Forensics
+
+In one of the investigations above, build a timeline from the environment events, engine logs and user-facing errors. Identify which signal first distinguishes the cause from a plausible alternative.
+
+- **Evidence of completion**: A diagnosis supported by `/var/log/eb-engine.log` and environment health events, with a recovery check for the affected workload.
+- **Observable capability**: You can extract engine logs, diagnose false-positive deployment successes, and resolve stuck immutable deployments systematically.
+- **What comes next**: Managing IAM roles, instance sizing, and zombie infrastructure costs in [Stage 6: Secure and Optimize](#stage-6-secure-and-optimize--service-roles-and-cost-lifecycle-management).
+
+<span id="stage-5-secure-and-optimize--service-roles-and-cost-lifecycle-management"></span>
+
+### Stage 6: Secure and Optimize — Service Roles and Cost Lifecycle Management
 
 *Harden IAM permissions and eliminate zombie infrastructure billing from terminated environments.*
 
@@ -150,14 +162,16 @@ Follow this progressive engineering progression from PaaS evaluation through dua
 - **Practical activity**: Audit IAM permissions for an environment instance profile, restrict S3 bucket access, and track infrastructure teardown in Cost Explorer.
 - **Evidence of completion**: Verification that terminating a Beanstalk environment leaves zero orphaned security groups or runaway compute resources.
 - **Observable capability**: You can enforce least-privilege IAM security for Beanstalk workloads and manage the full cost lifecycle of PaaS infrastructure.
-- **What comes next**: Migrating legacy Beanstalk workloads to native Amazon ECS in [Stage 6: Production Migration](#stage-6-production-migration--transitioning-to-amazon-ecs).
+- **What comes next**: Migrating legacy Beanstalk workloads to native Amazon ECS in [Stage 7: Production Readiness](#stage-7-production-readiness--transitioning-to-amazon-ecs).
 
-### Stage 6: Production Migration — Transitioning to Amazon ECS
+<span id="stage-6-production-migration--transitioning-to-amazon-ecs"></span>
+
+### Stage 7: Production Readiness — Transitioning to Amazon ECS
 
 *Migrate legacy Beanstalk container applications to native Amazon ECS with AWS Fargate.*
 
 - **What you'll understand**: When an application has outgrown Elastic Beanstalk (inflexible deployment policies, lack of sidecar support, rigid scaling, custom hook fragility); mapping `Dockerrun.aws.json` to ECS Task Definitions; decoupling Application Load Balancers; setting up ECS deployment circuit breakers.
-- **What you must already know**: Stages 1 through 5, Amazon ECS core concepts ([ECS Concepts](/ecs/concepts/)).
+- **What you must already know**: Stages 1 through 6, Amazon ECS core concepts ([ECS Concepts](/ecs/concepts/)).
 - **Capstone migration guide**:
   - [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/) — Step-by-step transition: converting container definitions, decoupling routing, migrating environment variables to Secrets Manager, and executing blue/green DNS cutover.
 - **Practical validation**: Execute a complete migration of a containerized application from Beanstalk Standard to Amazon ECS on Fargate, verifying identical functionality with improved deployment control and lower baseline cost.
@@ -174,7 +188,7 @@ Follow this progressive engineering progression from PaaS evaluation through dua
 | [Lab: your first Beanstalk Cluster environment](/elastic-beanstalk/cluster-first-environment/) | Stage 2 (Lab) | Deploy to Beanstalk Cluster on EKS, verify CLI requirements |
 | [Lab: your first Beanstalk Standard environment](/elastic-beanstalk/standard-first-environment/) | Stage 2 (Lab) | Deploy to Beanstalk Standard on EC2, observe all-at-once behavior |
 | [Beanstalk Standard deployment strategies and platform hooks](/elastic-beanstalk/standard-deployments-and-hooks/) | Stage 3 (Lesson) | Rolling and immutable deployment policies, platform hook lifecycle |
-| [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/) | Stage 6 (Guide) | Architectural migration: converting manifests, decoupling ALBs, cutover |
+| [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/) | Stage 7 (Guide) | Architectural migration: converting manifests, decoupling ALBs, cutover |
 
 ---
 

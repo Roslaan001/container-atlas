@@ -92,6 +92,8 @@ The sections below document repository schemas and review standards. Lessons, co
 | A best practice | `content/docs/practices/` | `practices/handle-sigterm.md` |
 | An incident | `content/docs/incidents/` | `incidents/exit-code-137.mdx` |
 | A lab | `content/docs/<service>/` and `labs/<lab>/` | `ecs/express-first-deployment.mdx` |
+| A knowledge check | `content/assessments/*.yaml` | `containers-and-docker.yaml` |
+| A Forge scenario | `apps/website/src/forge/scenarios.ts` | `ecs-health-check` |
 
 Some pages are **generated from this metadata**, so you don't edit them by hand:
 
@@ -108,6 +110,14 @@ Lessons are canonical Knowledge Layer content. Link them to one or more observab
 New competencies belong in `content/competencies/*.yaml`. Give each a unique dotted ID, observable outcome, domain, difficulty, relevant roles, prerequisite IDs and assessment criteria a learner can verify. Also record canonical `related_lessons`, `related_paths` and `related_labs` values; use an empty related-labs list where no lab exists yet, rather than inventing one. Prerequisites must form a directed acyclic graph. The roadmap and role paths use this graph, so add edges only when the earlier skill is genuinely needed.
 
 Keep lesson status at `draft` until an independent reviewer checks claims against the linked references. When the sole registered maintainer has done the review, use `review_mode: sole-maintainer` to disclose that fallback. A review status does not mean commands were run; use `locally-tested` only with a real local execution record and `aws-verified` only after execution in the declared AWS Region. State version-sensitive assumptions and known limitations explicitly.
+
+### Knowledge checks and Forge
+
+In a knowledge check, list topics and the assessment's competency IDs. Map each new question to the specific outcome it tests. Give a realistic decision, plausible alternatives, an explanation and published remediation links. Keep question IDs stable and increment the version when changing questions or scoring. A score is browser-local study history.
+
+For a Forge proposal, include the scenario premise, competency IDs, initial evidence, progressive hints, a plausible remediation that fails, and the checks that establish recovery. Label generated evidence as simulated. Keep the post-change evidence consistent with the chosen remediation, keep scenario IDs stable, and increment the version when changing the behavior. Include a simulator regression and describe any separate Codespaces environment in its own lab instructions.
+
+Run `npm run check` and `npm run test:browser` for changes to the learner experience. Install the test browser with `npx playwright-core install chromium` or set `ATLAS_CHROMIUM_PATH` to a compatible Chromium binary. The browser suite serves the built Amplify static output locally and exercises all five simulations, search, and local storage and exports.
 
 ### Incidents
 
@@ -144,7 +154,7 @@ The build converts them to WebP, sizes them, and lazy-loads them. `npm run check
 
 ### Evidence scripts
 
-Incidents and labs that show AWS output keep the script that produced it in `evidence/<incident>/`. Scripts must clean up after themselves on exit, including on failure, and state their cost in a header comment.
+Incidents and labs that show AWS output keep the script that produced it in `evidence/<incident>/`. Scripts must clean up after themselves on exit, including on failure, and state their cost in a header comment. Add an `atlas.execution_evidence` entry with the captured file's repository-relative `path` and its actual run `date` when documenting a new verification. Link a sanitized run record under `evidence/` or `labs/`. Keep the review date and lab pricing date separate. The validator checks that linked files exist and have a date.
 
 ## Reviewing a page
 

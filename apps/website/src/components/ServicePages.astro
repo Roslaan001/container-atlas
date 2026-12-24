@@ -3,6 +3,8 @@
 // practices, labs and lessons filed elsewhere. Built from each page's `atlas` frontmatter (the
 // competencies it teaches and the services it lists), so a new page shows up without anyone
 // editing the service overview.
+import RelatedForge from './RelatedForge.astro';
+import { contentStatusLabel } from '../content-labels';
 import { getCollection, getEntries } from 'astro:content';
 import { published } from '../published';
 
@@ -33,17 +35,10 @@ const TYPE: Record<string, string> = {
 	reference: 'Reference',
 };
 const ORDER = ['lab', 'lesson', 'concept', 'practice', 'incident', 'case-study', 'reference'];
-const STATUS: Record<string, string> = {
-	draft: 'Draft',
-	reviewed: 'Reviewed',
-	'locally-tested': 'Locally tested',
-	'aws-verified': 'AWS verified',
-	'needs-revalidation': 'Needs revalidation',
-};
-
 const candidates = await getCollection('docs', (d) => published(d) && !!d.data.atlas && d.data.atlas.type !== 'meta' && !d.id.startsWith(`${domain}/`) && d.id !== '404',
 );
 const pages = [];
+const serviceCompetencies = await getCollection('competencies', (entry) => entry.data.domain === domain);
 for (const p of candidates) {
 	const atlas = p.data.atlas!;
 	const byService = atlas.services.includes(SERVICE[domain]);
@@ -58,6 +53,8 @@ pages.sort(
 );
 ---
 
+<RelatedForge competencyIds={serviceCompetencies.map(({ id }) => id)} />
+
 {pages.length > 0 && (
 	<table>
 		<thead><tr><th>Page</th><th>Type</th><th>Status</th></tr></thead>
@@ -66,7 +63,7 @@ pages.sort(
 				<tr>
 					<td><a href={`/${p.id}/`}>{p.data.title}</a></td>
 					<td>{TYPE[p.data.atlas!.type] ?? p.data.atlas!.type}</td>
-					<td>{STATUS[p.data.atlas!.status] ?? p.data.atlas!.status}</td>
+					<td>{contentStatusLabel(p.data.atlas!)}</td>
 				</tr>
 			))}
 		</tbody>

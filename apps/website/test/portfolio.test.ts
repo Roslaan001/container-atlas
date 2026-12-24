@@ -55,7 +55,7 @@ describe('portfolio export', () => {
 		assert.match(markdown, /review this file and every link/i);
 		assert.match(markdown, /Forge simulation history/);
 		assert.match(markdown, /simulation score 85\/100/);
-		assert.match(markdown, /Practical activity evidence/);
+		assert.match(markdown, /Learning activity evidence/);
 		assert.match(markdown, /\]\(<https:\/\/github\.com\/example\/container-project>\)/);
 	});
 	test('exports practical activity notes and public artifacts with self-reported provenance', () => {
@@ -71,7 +71,7 @@ describe('portfolio export', () => {
 		assert.match(portfolioMarkdown(snapshot), /Criteria practised: Run as a non\\-root user/);
 		assert.match(portfolioMarkdown(snapshot), /Learner note: Confirmed UID 10001/);
 		const html = portfolioHtml(snapshot);
-		assert.match(html, /Learner-reported activity/i);
+		assert.match(html, /learner-reported/i);
 		assert.match(html, /Public artifact/);
 	});
 	test('keeps portfolio snapshots limited to the records selected by the learner', () => {
@@ -111,7 +111,7 @@ describe('portfolio export', () => {
 		assert.match(html, /cannot revoke copies after they are shared/i);
 		assert.match(html, /Forge simulation history/);
 		assert.match(html, /Simulation results do not establish practical competence/);
-		assert.match(html, /Practical activity evidence/);
+		assert.match(html, /Learning activity evidence/);
 		assert.match(html, /Content-Security-Policy/);
 		assert.match(html, /rel="noopener noreferrer"/);
 		assert.doesNotMatch(html, /<script\b|<link\b|<img\b/i);

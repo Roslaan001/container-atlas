@@ -4,23 +4,27 @@
 // readers should be able to see them.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 import { getCollection, getEntries } from 'astro:content';
+import RelatedForge from './RelatedForge.astro';
+import { activityKind } from '../activity-kind';
+import { competencyHref, evidenceHref, relatesTo } from '../learning-links';
 import { published } from '../published';
 import { creditsFor, profileUrl, type Person } from '../credits';
 
 const atlas = Astro.locals.starlightRoute?.entry.data.atlas;
 const show = atlas && atlas.type !== 'meta';
+const recordKind = atlas ? activityKind(atlas, Astro.locals.starlightRoute.entry.data.title) : undefined;
 const references = show ? atlas.references : [];
 const competencies = show && atlas.competencies.length > 0 ? await getEntries(atlas.competencies) : [];
 const prerequisiteRefs = competencies.flatMap((c) => c.data.requires);
 const prerequisites = [...new Map((await getEntries(prerequisiteRefs)).map((c) => [c.id, c])).values()];
 const pageCompetencies = new Set(competencies.map((c) => c.id));
-const allDocs = await getCollection('docs', published);
+const allDocs = pageCompetencies.size ? await getCollection('docs', published) : [];
 const relatedActivities = allDocs
 	.filter((entry) => entry.id !== Astro.locals.starlightRoute?.entry.id)
 	.filter((entry) => ['lesson', 'practice', 'lab', 'incident'].includes(entry.data.atlas?.type ?? ''))
-	.filter((entry) => (entry.data.atlas?.competencies ?? []).some((ref) => pageCompetencies.has(typeof ref === 'string' ? ref : ref.id)))
+	.filter((entry) => relatesTo(entry, pageCompetencies))
 	.slice(0, 8);
-const learningPaths = await getCollection('learningPaths');
+const learningPaths = pageCompetencies.size ? await getCollection('learningPaths') : [];
 const relatedPaths = learningPaths.filter((path) => !path.data.draft && path.data.milestones.some((milestone) =>
 	milestone.steps.some((step) => step.page.id === Astro.locals.starlightRoute?.entry.id ||
 		((allDocs.find((entry) => entry.id === step.page.id)?.data.atlas?.competencies ?? [])
@@ -40,6 +44,7 @@ issue.searchParams.set('page', pageUrl);
 ---
 
 <Default><slot /></Default>
+{show && <RelatedForge competencyIds={pageCompetencies} />}
 {
 	assessment && (
 		<section class="atlas-assessment" aria-labelledby="atlas-assessment-heading">
@@ -57,7 +62,7 @@ issue.searchParams.set('page', pageUrl);
 		<aside class="atlas-prerequisites" aria-labelledby="atlas-prerequisites-heading">
 			<h2 id="atlas-prerequisites-heading">What to know first</h2>
 			<p>These competencies support the outcome taught here. Check the linked lesson or confirm you can demonstrate the skill before continuing.</p>
-			<ul>{prerequisites.map((c) => <li><a href={`/roadmap/#${c.id}`}>{c.data.title}</a></li>)}</ul>
+			<ul>{prerequisites.map((c) => <li><a href={competencyHref(c.id)}>{c.data.title}</a></li>)}</ul>
 		</aside>
 	)
 }
@@ -67,7 +72,7 @@ issue.searchParams.set('page', pageUrl);
 			{references.length > 0 && (
 				<section aria-labelledby="atlas-sources-heading">
 					<h2 id="atlas-sources-heading">Sources</h2>
-					<p>This page is based on these references, checked on the page's review date.</p>
+					<p>Primary sources and technical references for this page.</p>
 					<ul>
 						{references.map((r) => (
 							<li>
@@ -84,7 +89,8 @@ issue.searchParams.set('page', pageUrl);
 					<ul>
 						{competencies.map((c) => (
 							<li>
-								<a href={`/roadmap/#${c.id}`}>{c.data.title}</a>
+								<a href={competencyHref(c.id)}>{c.data.title}</a>
+								{recordKind && <>, <a href={evidenceHref(c.id, Astro.url.pathname)} aria-label={`Record this activity for ${c.data.title}`}>record this activity</a></>}
 							</li>
 						))}
 					</ul>
@@ -141,3 +147,10 @@ issue.searchParams.set('page', pageUrl);
 		</p>
 	)
 }
+
+<script>
+	// Expressive Code makes overflowing blocks focusable regions. Give those regions distinct names.
+	document.querySelectorAll<HTMLElement>('.sl-markdown-content .expressive-code pre').forEach((block, index) => {
+		if (!block.hasAttribute('title')) block.title = `Code example ${index + 1}`;
+	});
+</script>

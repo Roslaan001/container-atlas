@@ -1,0 +1,27 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+
+const repo = 'https://github.com/Roslaan001/container-atlas';
+const guide = `${repo}/blob/main/CONTRIBUTING.md`;
+const issue = (template: string) => `${repo}/issues/new?template=${template}.yml`;
+---
+
+<StarlightPage frontmatter={{ title: 'Contribute to Container Atlas', description: 'Find an open-source contribution and understand the Container Atlas review process.' }}>
+	<p>Start with a correction, a reproducible failure, or a focused improvement to the learning platform. Use a public GitHub issue for proposals that need review before substantial work starts.</p>
+	<h2>Find a contribution</h2>
+	<ul>
+		<li><a href={issue('problem-with-page')}>Report a broken link or technical error</a>. Include the affected page, the correction and a primary source.</li>
+		<li><a href={issue('bug_report')}>Report an accessibility or UI issue</a>. Include the steps, expected behavior and affected browser or assistive technology.</li>
+		<li><a href={issue('contribution-proposal')}>Propose a lesson, assessment, best practice, Forge scenario or tooling improvement</a>. Name the learner outcome, competency, evidence and validation you can supply.</li>
+		<li><a href={issue('lab-submission')}>Propose a lab</a>. State the environment, versions, resources, permissions, cost and how to verify cleanup.</li>
+		<li><a href={issue('incident-submission')}>Propose an incident</a>. Provide sanitized symptoms, evidence origin, diagnosis, remediation and a recovery check.</li>
+		<li><a href={`${repo}/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22`}>Browse issues labeled good first issue</a> or <a href={`${repo}/issues`}>view all open proposals</a>.</li>
+	</ul>
+	<h2>Prepare for review</h2>
+	<ol>
+		<li>Read the <a href={guide}>contribution guide and content templates</a> and check for an existing issue or lesson.</li>
+		<li>Agree on a focused scope through the issue. Link the pull request to that issue and state how you validated the change.</li>
+		<li>Use the <a href="/about/content-status/">content status standard</a> to distinguish technical review from local or AWS execution. The <a href={`${repo}/blob/main/docs/community/contribution-review.md`}>public review workflow</a> explains proposal decisions and closeout.</li>
+	</ol>
+	<p>Accepted work can appear on the <a href="/about/contributors/">contributors page</a> and in page credits. Public recognition is optional. The contribution guide explains the opt-out and how Git attribution is mapped.</p>
+</StarlightPage>

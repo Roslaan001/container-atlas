@@ -14,7 +14,8 @@ test('each Forge scenario has a distinct failure and deterministic recovery outp
 
 	const ecs = scenarios[1]!;
 	const ecsRun = freshRun();
-	assert.match(runCommand(ecs, ecsRun, 'aws elbv2 describe-target-health'), /\[404\]/);
+	assert.match(runCommand(ecs, ecsRun, 'aws logs tail'), /GET \/health 404/);
+	assert.match(runCommand(ecs, ecsRun, 'aws ecs describe-tasks'), /Task failed container health checks/);
 	ecsRun.fixed = true;
 	assert.match(runCommand(ecs, ecsRun, 'aws ecs describe-services'), /rolloutState=COMPLETED/);
 
@@ -36,7 +37,11 @@ test('each Forge scenario has a distinct failure and deterministic recovery outp
 	assert.match(runCommand(storage, storageRun, 'kubectl get pods'), /Running/);
 	assert.match(runCommand(storage, storageRun, 'kubectl describe pod'), /\(rw\)/);
 	assert.match(runCommand(storage, storageRun, 'kubectl logs'), /write check passed/);
+	assert.match(runCommand(storage, storageRun, 'kubectl exec'), /Restart the workload/);
+	assert.equal(updateVerification(storage, storageRun, 'kubectl exec'), false);
+	runCommand(storage, storageRun, 'kubectl rollout restart deployment/data-writer');
 	assert.match(runCommand(storage, storageRun, 'kubectl exec'), /persistent-state-ok/);
+	assert.equal(updateVerification(storage, storageRun, 'kubectl exec'), true);
 
 	const security = scenarios[4]!;
 	const securityRun = freshRun();
@@ -130,7 +135,7 @@ test('ECS incident assessment accepts a verified rollback as an alternative reme
 		diagnosis: ecs.diagnosisOptions[0]!,
 		evidence: ecs.evidenceOptions.slice(0, 2),
 		remediation: rollback,
-		explanation: 'The target group reports a 404 because the configured path is not served by the running application.',
+		explanation: 'The application logs a 404 because the task definition probes a route the container does not serve.',
 	});
 	assert.equal(result.remediation, true);
 	assert.match(runCommand(ecs, run, 'aws ecs describe-task-definition orders-api:41'), /previous service steady state/);

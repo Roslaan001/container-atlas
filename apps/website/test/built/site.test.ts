@@ -129,9 +129,10 @@ describe('roadmap', () => {
 describe('Forge evidence tabs', () => {
 	test('built Forge controls expose tab-panel relationships and keyboard navigation', () => {
 		const html = built('/forge/');
-		const scriptPath = html.match(/<script type="module" src="([^"]*astro_type_script[^"]*)"/)?.[1];
-		assert.ok(scriptPath, 'Forge client script is linked from the page');
-		const script = readFileSync(join(DIST, scriptPath!.replace(/^\//, '')), 'utf8');
+		const scripts = [...html.matchAll(/<script type="module" src="(\/[^"]+)"/g)]
+			.map(([, path]) => readFileSync(join(DIST, path), 'utf8'));
+		const script = scripts.find((source) => source.includes('evidence-panel'));
+		assert.ok(script, 'Forge client script with evidence controls is linked from the page');
 		assert.match(script, /aria-controls="evidence-panel"/);
 		assert.match(script, /role="tabpanel"/);
 		assert.match(script, /ArrowRight/);
@@ -146,8 +147,8 @@ describe('learning paths', () => {
 	const roadmapIds = new Set([...built('/roadmap/').matchAll(/<li class="competency" id="([^"]+)"/g)].map((m) => decode(m[1])));
 	const sections = html.split('<section class="atlas-path"').slice(1);
 
-	test('every roadmap link points at a competency on the roadmap', () => {
-		const links = [...html.matchAll(/href="\/roadmap\/#([^"]+)"/g)].map((m) => decode(m[1]));
+	test('every linked competency detail has a corresponding roadmap entry', () => {
+		const links = [...html.matchAll(/href="\/competencies\/([^"]+)\/"/g)].map((m) => decode(m[1]));
 		assert.ok(links.length > 0);
 		for (const id of links) assert.ok(roadmapIds.has(id), `/roadmap/#${id} doesn't exist`);
 	});
@@ -170,8 +171,8 @@ describe('learning paths', () => {
 	});
 	test('a step links a page only if that page is published and covers the competency', () => {
 		for (const [, id, inner] of html.matchAll(/<li data-competency="([^"]+)"[^>]*>([\s\S]*?)<\/li>/g)) {
-			const title = inner.match(/<span class="title"[^>]*>\s*(?:<a href="([^"]+)")?/);
-			const href = title?.[1];
+			assert.ok(inner.includes(`href="/competencies/${decode(id)}/"`), `${id} has no competency detail`);
+			const href = inner.match(/<a href="([^"]+)"[^>]*>Open [^<]+<\/a>/)?.[1];
 			const covered = coverage.get(decode(id)) ?? [];
 			if (href) assert.ok(covered.includes(href), `${id} links ${href}, which doesn't cover it`);
 			else assert.equal(covered.length, 0, `${id} has content (${covered.join(', ')}) but no link`);
@@ -202,7 +203,7 @@ describe('knowledge assessments', () => {
 		assert.ok(html.includes('type="radio"'));
 		assert.ok(html.includes('role="status" aria-live="polite"'));
 		assert.ok(html.includes('data-clear-attempts="ecs-iam-roles"'));
-		assert.ok(html.includes('href="/roadmap/#ecs.security.iam-roles"'));
+		assert.ok(html.includes('href="/competencies/ecs.security.iam-roles/"'));
 		assert.ok(html.includes('do not verify practical engineering ability'));
 		const ecsForm = html.match(/<form[^>]*data-assessment-form="ecs-iam-roles"[\s\S]*?<\/form>/)?.[0] ?? '';
 		assert.equal((ecsForm.match(/class="question"/g) ?? []).length, 5);
@@ -245,7 +246,7 @@ describe('beginner curriculum navigation and competency guidance', () => {
 	test('lesson pages show competency prerequisites and route to learning paths', () => {
 		const lesson = built('/docker/build-and-image-design/');
 		assert.ok(lesson.includes('What to know first'));
-		assert.ok(lesson.includes('href="/roadmap/#docker.architecture.cli"'));
+		assert.ok(lesson.includes('href="/competencies/docker.architecture.cli/"'));
 		assert.ok(lesson.includes('href="/paths/"'));
 	});
 	test('practice page renders its scenario assessment without claiming independent verification', () => {

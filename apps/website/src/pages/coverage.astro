@@ -1,0 +1,66 @@
+---
+import { getCollection } from 'astro:content';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { DOMAINS } from '../content.config';
+import { CONTENT_STATUS_LABEL } from '../content-labels';
+import { competencyHref, documentsByCompetency, relatedAssessments, relatedScenarios } from '../learning-links';
+import { published } from '../published';
+
+const [competencies, allDocs, assessments] = await Promise.all([
+	getCollection('competencies'), getCollection('docs'), getCollection('assessments'),
+]);
+const docs = allDocs.filter(published);
+const index = documentsByCompetency(docs);
+const byDomain = DOMAINS.map((domain) => ({
+	domain,
+	rows: competencies.filter(({ data }) => data.domain === domain).map(({ id, data }) => {
+		const pages = index.get(id) ?? [];
+		const lessons = pages.filter((page) => page.data.atlas?.type === 'lesson');
+		return {
+			id, title: data.title, lessons,
+			draftOnly: lessons.length > 0 && lessons.every((page) => page.data.atlas?.status === 'draft'),
+			activities: [...new Set(pages.map((page) => page.data.atlas?.type))].filter((type) => type && ['lab', 'incident', 'practice'].includes(type)),
+			knowledge: relatedAssessments(assessments, new Set([id])).length > 0,
+			forge: relatedScenarios(new Set([id])).length > 0,
+		};
+	}),
+}));
+const gaps = byDomain.flatMap(({ rows }) => rows.filter((row) => !row.lessons.length));
+const draftOnly = byDomain.flatMap(({ rows }) => rows.filter((row) => row.draftOnly));
+const recorded = docs.filter((doc) => doc.data.atlas?.execution_evidence.length);
+const counts = Object.entries(CONTENT_STATUS_LABEL).map(([status, label]) => ({
+	label, count: docs.filter((doc) => doc.data.atlas?.type !== 'meta' && doc.data.atlas?.status === status).length,
+}));
+---
+
+<StarlightPage frontmatter={{ title: 'Competency coverage', description: 'See which competencies have learning activities and how their content is reviewed or tested.' }}>
+	<h2>Learning content available</h2>
+	<p>{competencies.length} competencies are defined. {gaps.length} have no published explanatory lesson. {draftOnly.length} have published lessons whose current status is only Draft.</p>
+	<p>Open any competency for the status and links of its individual pages. A lesson mapping records availability. Editorial status describes the documented review or test evidence.</p>
+	{gaps.length > 0 && (
+		<section>
+			<h3>Competencies that need an explanatory lesson</h3>
+			<ul>{gaps.map((row) => <li><a href={competencyHref(row.id)}>{row.title}</a></li>)}</ul>
+		</section>
+	)}
+	{byDomain.map(({ domain, rows }) => (
+		<details>
+			<summary>{domain} · {rows.filter((row) => row.lessons.length).length}/{rows.length} with a lesson</summary>
+			<ul>
+				{rows.map((row) => (
+					<li>
+						<a href={competencyHref(row.id)}>{row.title}</a> · {[
+							row.draftOnly ? 'Draft lesson' : row.lessons.length ? 'Lesson' : 'Lesson needed',
+							...row.activities, ...(row.knowledge ? ['knowledge assessment'] : []), ...(row.forge ? ['Forge simulation'] : []),
+						].join(' · ')}
+					</li>
+				))}
+			</ul>
+		</details>
+	))}
+	<h2>Editorial and execution status</h2>
+	<p>These counts describe published content pages by their current declared status. See the <a href="/about/content-status/">content status definitions</a> for scope, review and execution requirements.</p>
+	<dl>{counts.map(({ label, count }) => <><dt>{label}</dt><dd>{count}</dd></>)}</dl>
+	<p>{recorded.length} pages have structured links to captured execution records. Some older verification records are linked from the page text or documented in the repository.</p>
+	<p>{allDocs.filter((doc) => doc.data.draft).length} working drafts are withheld from the production site.</p>
+</StarlightPage>

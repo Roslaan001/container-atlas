@@ -13,7 +13,7 @@ AWS services change constantly, so every page carries a status that tells you ho
 
 | Status | Meaning |
 |---|---|
-| **Draft** | Written but not yet reviewed. It may contain mistakes. |
+| **Draft** | Written and awaiting technical review. Some draft content is published for study. A separate page-level draft flag withholds unfinished routes. |
 | **Reviewed** | Checked against the referenced documentation by someone other than the page's authors. Not run. The reviewer is named on the page. |
 | **Locally tested** | Every command and every piece of output was produced on a local machine, with the versions listed on the page. The page names who ran it. |
 | **AWS verified** | Exercised in a real AWS account, in the listed Region, on the listed date. The page names who ran it. |
@@ -27,7 +27,7 @@ Each page also states its **environment**: where its commands and output were ru
 
 | Environment | Meaning |
 |---|---|
-| **Conceptual** | Explanation only. Nothing on the page was run. |
+| **Conceptual** | An explanation or planned procedure without a recorded run for that environment. |
 | **Simulation** | Output comes from a simulation that models the behaviour, not from the real service. |
 | **Local environment** | Run on a local machine, for example with Docker. |
 | **AWS environment** | Run in a real AWS account. |
@@ -36,7 +36,9 @@ A page can be locally tested while still describing ECS or EKS behaviour that co
 
 ## Evidence
 
-Incidents also say where their logs, errors and output came from: **reproduced in AWS**, **reproduced locally**, or **from AWS documentation**. Evidence is never invented.
+Incidents say whether their evidence was reproduced in AWS, reproduced locally or drawn from AWS documentation. Forge browser scenarios use labelled sample evidence. Where a page links a captured execution record, its run date is distinct from the review date and from the date used to price an AWS lab.
+
+The [competency coverage view](/coverage/) lists lesson and activity availability separately from content status.
 
 ## Page types
 
@@ -69,7 +71,7 @@ These are checked automatically when the site is built:
 - **Incidents** must state where their evidence came from. Logs and error messages are never invented.
 - Lessons, practices, incidents and labs that have moved beyond draft must cite at least one reference.
 
-A scheduled check marks pages whose `last_reviewed` date is older than their review window, so stale content is visible instead of quietly outdated. A separate release watch checks selected, version-sensitive tools recorded in `tested_with` against their latest stable GitHub releases. For repositories whose release tags have a fixed prefix, `content/version-watches.yaml` records that prefix so the version can still be compared correctly. A newer release creates a review warning and workflow summary; it does not change the page's trust status or claim that its instructions are broken. The weekly check also compares vendored Kubernetes schema files with their recorded upstream source and checksum; upstream changes are warnings only. See [`content/version-watches.yaml`](https://github.com/Roslaan001/container-atlas/blob/main/content/version-watches.yaml) and [`content/kubernetes-custom-resource-schemas.json`](https://github.com/Roslaan001/container-atlas/blob/main/content/kubernetes-custom-resource-schemas.json) for the source records.
+A scheduled check reports pages whose `last_reviewed` date is older than their review window, so stale content is visible instead of quietly outdated. A separate release watch checks selected, version-sensitive tools recorded in `tested_with` against their latest stable GitHub releases. For repositories whose release tags have a fixed prefix, `content/version-watches.yaml` records that prefix so the version can still be compared correctly. A newer release creates a review warning and workflow summary; it does not change the page's trust status or claim that its instructions are broken. The weekly check also compares vendored Kubernetes schema files with their recorded upstream source and checksum; upstream changes are warnings only. See [`content/version-watches.yaml`](https://github.com/Roslaan001/container-atlas/blob/main/content/version-watches.yaml) and [`content/kubernetes-custom-resource-schemas.json`](https://github.com/Roslaan001/container-atlas/blob/main/content/kubernetes-custom-resource-schemas.json) for the source records.
 
 ## Static validation is not verification
 
