@@ -21,8 +21,5 @@
     "mermaid": "^12.4.1",
     "sharp": "^0.35.6",
     "yaml": "^2.9.1"
-  },
-  "devDependencies": {
-    "wrangler": "^4.175.0"
   }
 }
