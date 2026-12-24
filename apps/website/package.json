@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro build && node ../../scripts/copy-amplify-sitemap.mjs",
+    "build": "astro build && node ../../scripts/copy-amplify-assets.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "test": "node --test 'test/*.test.ts'",

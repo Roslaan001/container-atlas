@@ -145,7 +145,7 @@ After load ended, CPU returned to 0% and HPA scaled back to one replica after
 its stabilization window. The burst did not require another node; Auto Mode
 later removed one idle system node independently of the HPA change.
 
-See [the captured run notes](../../../evidence/eks-hpa-autoscaling/README.md) for
+See [the captured run notes](https://github.com/Roslaan001/container-atlas/blob/main/evidence/eks-hpa-autoscaling/README.md) for
 versions, image digests, observed node state and cleanup results. This is a
 bounded synthetic exercise and does not demonstrate production capacity or
 force node scale-out.

@@ -28,24 +28,28 @@ async function idsOf(file) {
 }
 
 const broken = [];
+const origin = 'https://atlas-local.invalid';
 for await (const file of walk(DIST)) {
 	const html = await readFile(file, 'utf8');
-	for (const [, path, fragment] of html.matchAll(/href="(\/[^"#?]*|)(?:\?[^"#]*)?(?:#([^"]*))?"/g)) {
-		if (path.startsWith('//') || (path === '' && fragment === undefined)) continue;
-		let page = file;
-		if (path) {
-			if (WORKER_ROUTES.has(path)) continue;
-			const target = join(DIST, decode(path));
-			const isFile = (await exists(target)) && (await stat(target)).isFile();
-			if (!isFile && !(await exists(join(target, 'index.html')))) {
-				broken.push(`${relative(DIST, file)} -> ${path}`);
-				continue;
-			}
-			page = isFile ? target : join(target, 'index.html');
+	const source = relative(DIST, file);
+	const base = new URL('/' + source.replace(/(^|\/)index\.html$/, '$1'), origin);
+	for (const [, href] of html.matchAll(/\shref="([^"]*)"/g)) {
+		if (!href) continue;
+		const url = URL.parse(href.replaceAll('&amp;', '&'), base);
+		if (!url || url.origin !== origin) continue;
+		const path = decodeURIComponent(url.pathname);
+		if (WORKER_ROUTES.has(path)) continue;
+		const target = join(DIST, path);
+		const isFile = (await stat(target).catch(() => null))?.isFile();
+		const page = isFile ? target : join(target, 'index.html');
+		if (!isFile && !(await exists(page))) {
+			broken.push(`${source} -> ${href}`);
+			continue;
 		}
 		// "#" alone is "top of the page"; Starlight uses #_top for the same.
+		const fragment = url.hash.slice(1);
 		if (!fragment || fragment === '_top' || !page.endsWith('.html')) continue;
-		if (!(await idsOf(page)).has(decode(fragment))) broken.push(`${relative(DIST, file)} -> ${path}#${fragment} (no such id on that page)`);
+		if (!(await idsOf(page)).has(decode(fragment))) broken.push(`${source} -> ${href} (no such id on that page)`);
 	}
 }
 for (const b of [...new Set(broken)]) console.error(`broken link: ${b}`);
