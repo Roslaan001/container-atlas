@@ -5,6 +5,7 @@ import '../../styles/forge.css';
 import '../../styles/forge-design-tokens.css';
 import '../../styles/forge-type.css';
 import '../../styles/forge-responsive.css';
+import Search from 'virtual:starlight/components/Search';
 import AtlasSiteHeader from '../../components/AtlasSiteHeader.astro';
 import AtlasGitHubLink from '../../components/AtlasGitHubLink.astro';
 import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
@@ -40,40 +41,46 @@ import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
 	</head>
 	<body class="forge-body">
 		<header class="atlas-site-header">
+			<a class="forge-skip" href="#forge-app">Skip to Forge</a>
 			<AtlasSiteHeader>
-				<form slot="search" class="forge-search" role="search" data-forge-search-form>
-					<label class="sr-only" for="forge-global-search">Search Forge scenarios</label>
-					<svg class="forge-search-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>
-					<input id="forge-global-search" data-forge-search type="search" placeholder="Search Forge scenarios" autocomplete="off" />
-					<button type="button" data-forge-search-toggle aria-label="Search Forge scenarios"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg><span>Search</span><kbd>Ctrl K</kbd></button>
-				</form>
+				<Search slot="search" />
 				<AtlasGitHubLink slot="social" />
 				<AtlasThemeSelect slot="theme" />
 			</AtlasSiteHeader>
 		</header>
-		<div id="forge-app" aria-live="polite"></div>
+		<div id="forge-app" tabindex="-1"><p class="forge-loading" role="status">Loading Forge…</p><noscript>Forge simulations require JavaScript. <a href="/incidents/">Read an incident investigation</a>.</noscript></div>
 		<script>
 			import { scenarios, freshRun, runCommand, updateVerification, evaluate, type Scenario, type ScenarioId, type Run } from '../../forge/scenarios';
 			import { realLabs } from '../../forge/real-labs';
+			import { competencyHref, scenarioHref } from '../../learning-links';
 			import { recordForgeAttempt } from '../../forge-attempts';
 
 			type Progress = Record<string, { completed: boolean; score: number; attempts: number }>;
 			const KEY = 'container-atlas-forge-v1';
 			const CODESPACES_URL = 'https://github.com/codespaces/new?repo=Roslaan001/container-atlas&devcontainer_path=.devcontainer/devcontainer.json';
 			const app = document.querySelector<HTMLDivElement>('#forge-app')!;
-			const header = document.querySelector<HTMLElement>('.atlas-site-header')!;
 			let progress: Progress = {};
-			try { progress = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { progress = {}; }
+			try {
+				const stored = JSON.parse(localStorage.getItem(KEY) || '{}');
+				for (const { id } of scenarios) {
+					const value = stored?.[id];
+					if (value && Number.isInteger(value.attempts) && value.attempts > 0 && Number.isFinite(value.score) && value.score >= 0 && value.score <= 100 && value.completed === true) progress[id] = value;
+				}
+			} catch { progress = {}; }
 			let active: Scenario | null = null;
 			let run: Run = freshRun();
-			let view: 'home' | 'workspace' | 'report' | 'real' = 'home';
+
 			let category = 'All domains';
 			let difficulty = 'All levels';
+			let service = 'All services and platforms';
 			let searchTerm = '';
 			let evidenceTab = 'Evidence';
 			let submitted: { diagnosis: string; evidence: string[]; remediation: string; explanation: string } | null = null;
 			const esc = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-			const persist = () => localStorage.setItem(KEY, JSON.stringify(progress));
+			const persist = () => {
+				try { localStorage.setItem(KEY, JSON.stringify(progress)); return true; }
+				catch { return false; }
+			};
 			const icon = (name: string) => ({
 				terminal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 6 6-6 6M12 18h8"/></svg>',
 				check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>',
@@ -100,54 +107,37 @@ import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
 				const empty = app.querySelector<HTMLElement>('[data-search-empty]');
 				if (empty) empty.hidden = !term || matches > 0;
 			}
-			header.addEventListener('input', e => {
-				const input = (e.target as HTMLElement).closest<HTMLInputElement>('[data-forge-search]');
-				if (!input) return;
-				searchTerm = input.value;
-				if (view === 'home') applyScenarioSearch();
-			});
-			header.addEventListener('submit', e => {
-				if (!(e.target as HTMLElement).matches('[data-forge-search-form]')) return;
-				e.preventDefault();
-				if (view !== 'home') { category = 'All domains'; difficulty = 'All levels'; home(); }
-				app.querySelector('#scenarios')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-				header.querySelector<HTMLInputElement>('[data-forge-search]')?.focus();
-			});
-			header.addEventListener('click', e => {
-				const toggle = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-forge-search-toggle]');
-				if (!toggle) return;
-				const form = toggle.closest<HTMLFormElement>('[data-forge-search-form]');
-				const open = form?.classList.toggle('is-open') ?? false;
-				toggle.setAttribute('aria-label', open ? 'Close Forge search' : 'Open Forge search');
-				if (open) form?.querySelector<HTMLInputElement>('[data-forge-search]')?.focus();
-			});
-			document.addEventListener('keydown', e => {
-				const form = header.querySelector<HTMLFormElement>('[data-forge-search-form]');
-				const input = header.querySelector<HTMLInputElement>('[data-forge-search]');
-				if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-					e.preventDefault();
-					form?.classList.add('is-open');
-					input?.focus();
-				}
-				if (e.key === 'Escape' && document.activeElement === input) {
-					if (input?.value) { input.value = ''; searchTerm = ''; applyScenarioSearch(); }
-					else { form?.classList.remove('is-open'); input?.blur(); }
-				}
-			});
 			function home() {
-				view = 'home'; active = null;
+				active = null;
 				const done = Object.values(progress).filter(p => p.completed).length;
-				const cats = ['All domains', 'Kubernetes', 'Amazon ECS', 'Container security', 'Networking', 'Observability', 'Reliability engineering', 'Infrastructure automation'];
-				const levels = ['All levels', 'Beginner', 'Intermediate', 'Advanced', 'Expert'];
-				const filtered = scenarios.filter(s => (category === 'All domains' || s.category === category || (category === 'Kubernetes' && s.platform.includes('Kubernetes'))) && (difficulty === 'All levels' || s.level === difficulty));
+				const cats = ['All domains', ...new Set(scenarios.map((scenario) => scenario.category))];
+				const levels = ['All levels', ...new Set(scenarios.map((scenario) => scenario.level))];
+				const platforms = ['All services and platforms', ...new Set(scenarios.map((scenario) => scenario.platform))];
+				const filtered = scenarios.filter((scenario) =>
+					(category === cats[0] || scenario.category === category) &&
+					(difficulty === levels[0] || scenario.level === difficulty) &&
+					(service === platforms[0] || scenario.platform === service));
+
 				app.innerHTML = shell(`<main class="home-shell">
 					<section class="hero"><div class="hero-copy"><div class="eyebrow forge-eyebrow"><span class="pulse"></span>CONTAINER ATLAS / ENGINEERING LAB</div><h1>Container Atlas <em>Forge</em></h1><p>Investigate container incidents, trace the evidence, apply a fix, and verify recovery in a hands-on engineering lab.</p><div class="hero-actions"><a class="button primary" href="#scenarios">Start a challenge ${icon('arrow')}</a><a class="forge-secondary-action" href="/forge/codespaces-real-labs/">Codespaces setup</a></div><p class="hero-meta">Practice in the browser simulator, or run real Docker and Kubernetes labs in your Codespace. No AWS resources are created.</p></div></section>
 					<section class="progress-summary" aria-label="Your challenge progress"><span><strong>${done} of ${scenarios.length}</strong> challenges completed</span><span><strong>Best score:</strong> ${Math.max(0, ...Object.values(progress).map(p => p.score))}/100</span><span>${done ? 'Latest assessment saved in this browser' : 'Your challenge history will appear here'}</span></section>
-					<section class="catalogue" id="scenarios"><div class="section-head"><div><h2>Where to start</h2><p>Choose an incident to investigate. Each challenge has a browser simulation and an optional real Codespaces lab.</p><a class="real-lab-doc-link" href="/forge/codespaces-real-labs/">Codespaces setup and lab scope ↗</a></div><div class="filters"><label><span class="sr-only">Filter by domain</span><select id="category-filter">${cats.map(x => `<option ${x === category ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label><span class="sr-only">Filter by difficulty</span><select id="difficulty-filter">${levels.map(x => `<option ${x === difficulty ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div></div>
-					<div class="scenario-grid">${filtered.length ? filtered.map(s => { const p = progress[s.id]; const searchText = [s.title, s.description, s.category, s.platform, s.level, ...s.competencies.flatMap(c => [c.label, c.id])].join(' ').toLocaleLowerCase(); return `<article class="scenario-card" data-scenario-search="${esc(searchText)}"><div class="card-top"><span class="domain-icon ${s.id}">${s.id === 'k8s-crashloop' ? 'K8' : s.id === 'ecs-health-check' ? 'EC' : s.id === 'k8s-storage' ? 'KS' : s.id === 'container-security' ? 'SC' : '↗'}</span><span class="level ${s.level.toLowerCase()}">${s.level}</span></div><div class="card-domain">${s.category.toUpperCase()} <span>·</span> ${s.platform}</div><h3>${s.title}</h3><p class="card-description">${s.description}</p><div class="card-competencies">${s.competencies.map(c => `<span>${c.label}</span>`).join('')}</div><div class="card-bottom"><span>${s.minutes} min</span><span class="completion ${p?.completed ? 'is-done' : ''}">${p?.completed ? `${icon('check')} Completed · ${p.score}/100` : 'Not started'}</span><button class="button card-button" data-start="${s.id}">${p?.completed ? 'Start simulator' : 'Try simulator'} ${icon('arrow')}</button><button class="button real-lab-button" data-real="${s.id}">Run real Codespaces lab ↗</button></div></article>`; }).join('') : '<p class="empty-state">No incidents match these filters.</p>'}</div><p class="empty-state" data-search-empty hidden>No scenarios match your search.</p>
+					<section class="catalogue" id="scenarios"><div class="section-head"><div><h2>Where to start</h2><p>Choose an incident to investigate. Each challenge has a browser simulation and an optional real Codespaces lab.</p><a class="real-lab-doc-link" href="/forge/codespaces-real-labs/">Codespaces setup and lab scope ↗</a></div><div class="filters"><label class="scenario-search-label">Search scenarios or competencies<input type="search" id="scenario-search" value="${esc(searchTerm)}" /></label><label><span class="sr-only">Filter by operational category</span><select id="category-filter">${cats.map(x => `<option ${x === category ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label><span class="sr-only">Filter by difficulty</span><select id="difficulty-filter">${levels.map(x => `<option ${x === difficulty ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label><span class="sr-only">Filter by service or platform</span><select id="platform-filter">${platforms.map(x => `<option ${x === service ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div></div>
+					<div class="scenario-grid">${filtered.length ? filtered.map(s => { const p = progress[s.id]; const searchText = [s.title, s.description, s.category, s.platform, s.level, ...s.competencies.flatMap(c => [c.label, c.id])].join(' ').toLocaleLowerCase(); return `<article class="scenario-card" data-scenario-search="${esc(searchText)}"><div class="card-top"><span class="domain-icon ${s.id}">${s.id === 'k8s-crashloop' ? 'K8' : s.id === 'ecs-health-check' ? 'EC' : s.id === 'k8s-storage' ? 'KS' : s.id === 'container-security' ? 'SC' : '↗'}</span><span class="level ${s.level.toLowerCase()}">${s.level}</span></div><div class="card-domain">${s.category.toUpperCase()} <span>·</span> ${s.platform}</div><h3><a href="${scenarioHref(s.id)}">${s.title}</a></h3><p class="card-description">${s.description}</p><div class="card-competencies">${s.competencies.map(c => `<span>${c.label}</span>`).join('')}</div><div class="card-bottom"><span>${s.minutes} min</span><span class="completion ${p?.completed ? 'is-done' : ''}">${p?.completed ? `${icon('check')} Completed · ${p.score}/100` : 'Not started'}</span><button class="button card-button" data-start="${s.id}">${p?.completed ? 'Start simulator' : 'Try simulator'} ${icon('arrow')}</button><button class="button real-lab-button" data-real="${s.id}">Run real Codespaces lab ↗</button></div></article>`; }).join('') : '<p class="empty-state">No incidents match these filters.</p>'}</div><p class="empty-state" data-search-empty role="status" hidden>No scenarios match your search.</p>
 				</section><footer class="home-footer">REAL LABS RUN IN YOUR CODESPACE <span>·</span> The browser terminal is a separate deterministic simulator.</footer></main>`);
-				app.querySelector('#category-filter')?.addEventListener('change', e => { category = (e.target as HTMLSelectElement).value; home(); });
-				app.querySelector('#difficulty-filter')?.addEventListener('change', e => { difficulty = (e.target as HTMLSelectElement).value; home(); });
+				const bindFilter = (id: string, update: (value: string) => void) => {
+					app.querySelector<HTMLSelectElement>(`#${id}`)?.addEventListener('change', (event) => {
+						update((event.currentTarget as HTMLSelectElement).value);
+						home();
+						app.querySelector<HTMLElement>(`#${id}`)?.focus();
+					});
+				};
+				bindFilter('category-filter', (value) => { category = value; });
+				bindFilter('difficulty-filter', (value) => { difficulty = value; });
+				bindFilter('platform-filter', (value) => { service = value; });
+				app.querySelector<HTMLInputElement>('#scenario-search')?.addEventListener('input', (event) => {
+					searchTerm = (event.currentTarget as HTMLInputElement).value;
+					applyScenarioSearch();
+				});
 				app.querySelectorAll<HTMLElement>('[data-start]').forEach(b => b.onclick = () => start(b.dataset.start as ScenarioId));
 				app.querySelectorAll<HTMLElement>('[data-real]').forEach(b => b.onclick = () => openRealLab(b.dataset.real as ScenarioId));
 				applyScenarioSearch();
@@ -155,7 +145,7 @@ import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
 			function openRealLab(id: ScenarioId) {
 				active = scenarios.find(s => s.id === id)!;
 				const lab = realLabs[id];
-				view = 'real';
+
 				const commands = (title: string, lines: string[], step: string) => `<section class="real-lab-step"><div><span class="eyebrow">${step}</span><h2>${title}</h2></div>${lines.map(line => `<div class="real-command"><code>${esc(line)}</code><button class="button" data-copy="${esc(line)}" aria-label="Copy command">Copy</button></div>`).join('')}</section>`;
 				app.innerHTML = shell(`<main class="real-lab-shell"><div class="workspace-heading"><button class="back-link" data-action="home">← Catalogue</button><div class="crumb">Real Codespaces lab <span>/</span> ${lab.title}</div><div class="workspace-status"><i class="green"></i>REAL LOCAL WORKLOAD</div></div><div class="real-lab-intro"><div><span class="eyebrow">RUNS IN YOUR CODESPACE</span><h1>${lab.title}</h1><p>${lab.description}</p></div><a class="button primary" href="${CODESPACES_URL}" target="_blank" rel="noopener noreferrer">Open Codespace ${icon('arrow')}</a></div>${lab.note ? `<div class="real-lab-note"><strong>Scope:</strong> ${lab.note}</div>` : ''}<div class="real-lab-meta"><span>Platform <b>${lab.platform}</b></span><span>Isolation <b>Your Codespace</b></span><span>AWS infrastructure <b>None created</b></span></div><div class="real-lab-steps">${commands('Start the incident', lab.start, '01 / START')}${commands('Investigate with real tools', lab.inspect, '02 / INVESTIGATE')}${commands('Apply the remediation', lab.fix, '03 / REMEDIATE')}${commands('Verify recovery', lab.verify, '04 / VERIFY')}${commands('Reset the environment', lab.reset, '05 / CLEANUP')}</div><p class="real-lab-footnote">GitHub will prompt you to sign in if needed. Commands execute only after you paste them into the Codespace terminal. They use your personal Codespaces allowance. Forge does not execute commands on its servers or receive Codespaces credentials. The assessment in Forge remains a local training assessment. <a href="/forge/codespaces-real-labs/">Read real-lab scope.</a></p></main>`);
 				app.querySelectorAll<HTMLElement>('[data-action="home"]').forEach(el => el.onclick = () => home());
@@ -167,12 +157,12 @@ import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
 			function start(id: ScenarioId) {
 				active = scenarios.find(s => s.id === id)!;
 				run = freshRun(); submitted = null; evidenceTab = 'Evidence';
-				view = 'workspace'; workspace();
+				 workspace();
 			}
 			function workspace() {
 				if (!active) return home();
 				const s = active;
-				const isRecovered = s.id === 'container-security' ? run.verified : run.fixed;
+				const isRecovered = run.verified;
 				const history = run.commands.length ? run.commands.map((c, i) => `<div class="history-item"><span>${String(i + 1).padStart(2, '0')}</span><code>${esc(c)}</code></div>`).join('') : '<div class="history-empty">Commands you run appear here.</div>';
 				const tabs = ['Evidence', 'Logs', 'Events', 'Metrics', 'Configuration'];
 				const priorOutput = (pattern: RegExp) => {
@@ -180,7 +170,7 @@ import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
 					return index >= 0 ? run.outputs[index] : '';
 				};
 				let panel = '';
-				if (evidenceTab === 'Evidence') panel = `<div class="evidence-note"><b>Incident brief</b><p>${s.description}</p><div class="signal-row"><span class="signal red"></span><span>${s.id === 'k8s-crashloop' ? 'Application availability' : s.id === 'ecs-health-check' ? 'Deployment health' : s.id === 'k8s-storage' ? 'Persistent data writes' : s.id === 'container-security' ? 'Image risk and runtime controls' : 'Container restarts'}<b>${isRecovered ? 'RECOVERED' : run.fixed && s.id === 'container-security' ? 'REMEDIATED · VERIFY' : 'FAILING'}</b></span></div></div><div class="evidence-note"><b>Environment</b><div class="kv"><span>Environment</span><strong>production</strong><span>Region</span><strong>us-east-1</strong><span>Simulation</span><strong class="green-text">Browser local</strong></div></div><div class="evidence-note"><b>Investigation trail</b><p>${run.commands.length ? `${run.commands.length} command${run.commands.length === 1 ? '' : 's'} executed` : 'No evidence collected yet.'}</p></div>`;
+				if (evidenceTab === 'Evidence') panel = `<div class="evidence-note"><b>Incident brief</b><p>${s.description}</p><div class="signal-row"><span class="signal red"></span><span>${s.id === 'k8s-crashloop' ? 'Application availability' : s.id === 'ecs-health-check' ? 'Deployment health' : s.id === 'k8s-storage' ? 'Persistent data writes' : s.id === 'container-security' ? 'Image risk and runtime controls' : 'Container restarts'}<b>${isRecovered ? 'RECOVERED' : run.fixed ? 'REMEDIATED · VERIFY' : 'FAILING'}</b></span></div></div><div class="evidence-note"><b>Environment</b><div class="kv"><span>Environment</span><strong>production</strong><span>Region</span><strong>us-east-1</strong><span>Simulation</span><strong class="green-text">Browser local</strong></div></div><div class="evidence-note"><b>Investigation trail</b><p>${run.commands.length ? `${run.commands.length} command${run.commands.length === 1 ? '' : 's'} executed` : 'No evidence collected yet.'}</p></div>`;
 				if (evidenceTab === 'Logs') panel = `<pre class="evidence-pre">${esc(priorOutput(/logs/i) || 'Run a logs command in the terminal to inspect application output.')}</pre>`;
 				if (evidenceTab === 'Events') panel = `<pre class="evidence-pre">${esc(priorOutput(/events|describe-deployment|describe-services/i) || 'Run an events or deployment command to inspect the incident timeline.')}</pre>`;
 				if (evidenceTab === 'Metrics') {
@@ -190,15 +180,15 @@ import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
 						panel = `<div class="metric-summary"><div class="metric-title">Memory working set <span>SIMULATED SERIES</span></div><div class="metric-number">${Math.max(...values)}<small>Mi peak · ${limit}Mi limit</small></div><div class="metric-values">${values.map((value, i) => `<div class="metric-point"><span>10:${31 + i}</span><div class="metric-track"><i class="${value >= limit * .95 ? 'is-hot' : ''}" style="width:${Math.min(100, value / limit * 100)}%"></i></div><b>${value}Mi</b></div>`).join('')}</div><p>${run.fixed ? 'Burst replay stays below the updated 1Gi limit.' : 'Working set reaches the 512Mi limit at 10:34, followed by a restart.'}</p></div>`;
 					} else {
 						const desired = s.id === 'k8s-storage' ? '1 / 1' : s.id === 'container-security' ? '3 / 3' : s.id === 'ecs-health-check' ? '2 / 2' : '3 / 3';
-						const metricPassed = s.id === 'container-security' ? run.verified : run.fixed;
+						const metricPassed = s.id === 'container-security' || s.id === 'k8s-storage' ? run.verified : run.fixed;
 						const healthy = metricPassed ? desired : (s.id === 'k8s-storage' ? '0 / 1' : s.id === 'container-security' ? '0 / 3' : s.id === 'ecs-health-check' ? '0 / 2' : '0 / 3');
-						panel = `<div class="metric-summary"><div class="metric-title">${s.id === 'ecs-health-check' ? 'Healthy ECS tasks' : s.id === 'k8s-storage' ? 'Writable data workload' : s.id === 'container-security' ? 'Security verification checks' : 'Available API pods'}<span>SIMULATED STATE</span></div><div class="metric-number">${healthy}<small>${s.id === 'k8s-storage' || s.id === 'container-security' ? 'verified / expected' : 'healthy / desired'}</small></div><p>${metricPassed ? s.id === 'k8s-storage' ? 'The writer is healthy and the persistent data check passed.' : s.id === 'container-security' ? 'The image scan, runtime inspection, and health check passed.' : 'All desired tasks are healthy after the simulated rollout.' : s.id === 'k8s-storage' ? 'The writer cannot create its data file.' : s.id === 'container-security' ? 'Run the post-fix image scan, inspect runtime controls, and check the health endpoint.' : 'No healthy replicas are currently serving requests.'}</p><button class="text-button" data-command="${esc(s.id === 'ecs-health-check' ? 'aws ecs describe-services' : s.id === 'container-security' ? 'docker inspect atlas-container-security' : 'kubectl get deployments')}">Inspect workload status ↗</button></div>`;
+						panel = `<div class="metric-summary"><div class="metric-title">${s.id === 'ecs-health-check' ? 'Healthy ECS tasks' : s.id === 'k8s-storage' ? 'Writable data workload' : s.id === 'container-security' ? 'Security verification checks' : 'Available API pods'}<span>SIMULATED STATE</span></div><div class="metric-number">${healthy}<small>${s.id === 'k8s-storage' || s.id === 'container-security' ? 'verified / expected' : 'healthy / desired'}</small></div><p>${metricPassed ? s.id === 'k8s-storage' ? 'The writer is healthy and the persistent data check passed.' : s.id === 'container-security' ? 'The image scan, runtime inspection, and health check passed.' : 'All desired tasks are healthy after the simulated rollout.' : s.id === 'k8s-storage' ? run.fixed ? 'Restart the workload and inspect the data file again.' : 'The writer cannot create its data file.' : s.id === 'container-security' ? 'Run the post-fix image scan, inspect runtime controls, and check the health endpoint.' : 'No healthy replicas are currently serving requests.'}</p><button class="text-button" data-command="${esc(s.id === 'ecs-health-check' ? 'aws ecs describe-services' : s.id === 'container-security' ? 'docker inspect atlas-container-security' : 'kubectl get deployments')}">Inspect workload status ↗</button></div>`;
 					}
 				}
-				if (evidenceTab === 'Configuration') panel = `<div class="config-lines"><div><span>01</span><code>service: ${s.id === 'ecs-health-check' ? 'orders-api' : s.id === 'resource-exhaustion' ? 'order-worker' : s.id === 'k8s-storage' ? 'data-writer' : s.id === 'container-security' ? 'atlas-container-security' : 'api'}</code></div><div><span>02</span><code>${s.id === 'k8s-crashloop' ? `APP_MODE: ${run.fixed ? 'production' : 'prodution'}` : s.id === 'ecs-health-check' ? `healthCheckPath: ${run.fixed ? '/healthz' : '/health'}` : s.id === 'k8s-storage' ? `volumeMount: /data · readOnly: ${run.fixed ? 'false' : 'true'}` : s.id === 'container-security' ? `base: ${run.fixed ? 'node:26-alpine' : 'node:18-alpine3.18'} · user: ${run.fixed ? 'node' : 'root'} · readOnly: ${run.fixed}` : `memory: ${run.fixed ? '768Mi / 1Gi' : '256Mi / 512Mi'}`}</code></div><div><span>03</span><code>lastUpdated: ${run.fixed ? 'now (simulated)' : '2026-12-12T18:42:16Z'}</code></div></div><p class="panel-caption">Read-only view · Simulated configuration</p>`;
-				app.innerHTML = shell(`<main class="workspace"><div class="workspace-heading"><button class="back-link" data-action="home">← Forge catalogue</button><div class="crumb">${s.category} <span>/</span> ${s.title}</div><div class="workspace-status"><i class="${isRecovered ? 'green' : ''}"></i>${isRecovered ? 'RECOVERED' : run.fixed && s.id === 'container-security' ? 'REMEDIATED · VERIFY' : 'INCIDENT ACTIVE'}</div></div><div class="work-grid"><aside class="mission-panel"><div class="panel-label">CHALLENGE 0${scenarios.indexOf(s) + 1}</div><h1>${s.title}</h1><p class="mission-desc">${s.description}</p><div class="mission-rule"></div><h2>Mission objectives</h2><ol>${s.mission.map((m, i) => `<li class="${i === 2 && run.verified ? 'objective-done' : ''}"><span>${i + 1}</span>${m}</li>`).join('')}</ol><div class="mission-rule"></div><h2>Competencies</h2><div class="competency-tags">${s.competencies.map(c => `<span>${c.label}</span>`).join('')}</div><div class="hint-box"><div><b>Need a nudge?</b><span>${run.hints} of ${s.hint.length} used</span></div>${run.hints ? `<p>${s.hint[Math.min(run.hints - 1, s.hint.length - 1)]}</p>` : ''}<button class="text-button" data-action="hint" ${run.hints >= s.hint.length ? 'disabled' : ''}>Reveal ${run.hints ? 'next ' : ''}hint <span>↗</span></button></div><div class="sim-disclaimer"><span>◎</span> Simulated environment<br><small>Commands run against deterministic sample data. No cloud resources are touched.</small></div></aside>
-				<section class="terminal-column"><div class="terminal-panel"><div class="terminal-top"><div><span class="terminal-icon">${icon('terminal')}</span><b>Terminal</b><span class="terminal-context">${s.platform} / production</span></div><button class="icon-button" data-action="clear" title="Clear terminal">Clear</button></div><div class="terminal-screen" id="terminal-screen"><div class="terminal-welcome"><span class="terminal-prompt">●</span> Forge simulated shell <span class="version-tag">v0.1</span><p>Environment ready. Type <code>help</code> or choose a suggested command to begin.</p></div>${run.commands.length ? run.commands.map((c, i) => `<div class="terminal-entry"><div class="command-line"><span>$</span> ${esc(c)}</div><pre>${esc(run.outputs[i] || '')}</pre></div>`).join('') : ''}<div id="terminal-end"></div></div><form class="command-form" id="command-form"><span class="prompt-mark">$</span><input id="command-input" autocomplete="off" spellcheck="false" placeholder="Enter a simulated command…" aria-label="Simulated terminal command" /><button type="submit" aria-label="Run command">Run ↵</button></form><div class="suggestions"><span>TRY</span>${s.commands.slice(0, 4).map(c => `<button data-command="${esc(c)}">${esc(c)}</button>`).join('')}</div></div><div class="command-history"><div class="history-head"><b>Command history</b><span>${run.commands.length} EXECUTED</span></div>${history}</div><div class="remediation-panel"><div class="remed-head"><div><span class="eyebrow">CHANGE CONTROL</span><h2>Diagnosis &amp; remediation</h2></div><span class="step-badge">${run.fixed ? '02 / 02' : '01 / 02'}</span></div><form id="investigation-form"><label class="field-label" for="diagnosis">Suspected root cause</label><select id="diagnosis" required><option value="">Choose the most likely cause…</option>${s.diagnosisOptions.map(v => `<option ${submitted?.diagnosis === v ? 'selected' : ''}>${v}</option>`).join('')}</select><label class="field-label">Supporting evidence <span>Select at least two observations</span></label><div class="check-options">${s.evidenceOptions.map((v, i) => `<label><input type="checkbox" name="evidence" value="${esc(v)}" ${submitted?.evidence.includes(v) ? 'checked' : ''}><span>${v}</span></label>`).join('')}</div><label class="field-label" for="remediation">Proposed remediation</label><select id="remediation" required><option value="">Choose a corrective action…</option>${s.remediationOptions.map(v => `<option ${submitted?.remediation === v ? 'selected' : ''}>${v}</option>`).join('')}</select><label class="field-label" for="explanation">Technical explanation <span>What connects the evidence to the failure?</span></label><textarea id="explanation" rows="3" placeholder="Describe the failure mechanism and why this fix addresses it…" required>${esc(submitted?.explanation || '')}</textarea><div class="form-actions"><button class="button primary" type="submit">${run.fixed ? 'Update submission' : 'Submit diagnosis'} ${icon('arrow')}</button><span id="form-feedback" aria-live="polite"></span></div></form>${run.fixed ? `<div class="fix-banner"><span class="fix-check">${icon('check')}</span><div><b>Simulated fix applied</b><p>${esc(run.appliedRemediation || s.fix)}</p></div></div>` : ''}<button class="reset-link" data-action="reset">${icon('reset')} Reset environment</button></div></section>
-				<aside class="evidence-panel"><div class="evidence-head"><div><span class="eyebrow">INVESTIGATION</span><h2>Evidence</h2></div><span class="evidence-count">${run.commands.length} <small>signals</small></span></div><div class="evidence-tabs" role="tablist" aria-label="Incident evidence views">${tabs.map(t => `<button type="button" id="evidence-tab-${t.toLowerCase()}" role="tab" aria-controls="evidence-panel" aria-selected="${evidenceTab === t}" tabindex="${evidenceTab === t ? '0' : '-1'}" class="${evidenceTab === t ? 'active' : ''}" data-tab="${t}">${t}</button>`).join('')}</div><div class="evidence-content" id="evidence-panel" role="tabpanel" aria-labelledby="evidence-tab-${evidenceTab.toLowerCase()}" tabindex="0">${panel}</div><div class="evidence-objectives"><span class="eyebrow">RECOVERY CHECK</span><div class="recovery-status ${run.verified ? 'passed' : ''}"><i></i>${run.verified ? 'Recovery verified' : 'Awaiting verification'}</div><p>${run.verified ? 'The simulated workload is healthy. Submit your final assessment when ready.' : 'Apply a supported fix, then run a health command to prove the service recovered.'}</p><button class="button finish-button" ${run.verified ? '' : 'disabled'} data-action="report">Complete assessment ${icon('arrow')}</button></div></aside></div></main>`);
+				if (evidenceTab === 'Configuration') panel = `<div class="config-lines"><div><span>01</span><code>service: ${s.id === 'ecs-health-check' ? 'orders-api' : s.id === 'resource-exhaustion' ? 'order-worker' : s.id === 'k8s-storage' ? 'data-writer' : s.id === 'container-security' ? 'atlas-container-security' : 'api'}</code></div><div><span>02</span><code>${s.id === 'k8s-crashloop' ? `APP_MODE: ${run.fixed ? 'production' : 'prodution'}` : s.id === 'ecs-health-check' ? `healthCheckPath: ${run.fixed ? '/healthz' : '/health'}` : s.id === 'k8s-storage' ? `volumeMount: /data · readOnly: ${run.fixed ? 'false' : 'true'}` : s.id === 'container-security' ? `base: ${run.fixed ? 'maintained Node LTS' : 'node:18-alpine3.18'} · user: ${run.fixed ? 'node' : 'root'} · readOnly: ${run.fixed}` : `memory: ${run.fixed ? '768Mi / 1Gi' : '256Mi / 512Mi'}`}</code></div><div><span>03</span><code>lastUpdated: ${run.fixed ? 'now (simulated)' : '2026-12-12T18:42:16Z'}</code></div></div><p class="panel-caption">Read-only view · Simulated configuration</p>`;
+				app.innerHTML = shell(`<main class="workspace"><div class="workspace-heading"><button class="back-link" data-action="home">← Forge catalogue</button><div class="crumb">${s.category} <span>/</span> ${s.title}</div><div class="workspace-status"><i class="${isRecovered ? 'green' : ''}"></i>${isRecovered ? 'RECOVERED' : run.fixed ? 'REMEDIATED · VERIFY' : 'INCIDENT ACTIVE'}</div></div><div class="work-grid"><aside class="mission-panel" aria-label="Scenario briefing"><h1>${s.title}</h1><p class="mission-desc">${s.description}</p><div class="mission-rule"></div><h2>Mission objectives</h2><ol>${s.mission.map((m, i) => `<li class="${i === 2 && run.verified ? 'objective-done' : ''}"><span>${i + 1}</span>${m}</li>`).join('')}</ol><div class="mission-rule"></div><h2>Competencies</h2><div class="competency-tags">${s.competencies.map(c => `<a href="${competencyHref(c.id)}">${c.label}</a>`).join('')}</div><div class="hint-box"><div><b>Need a nudge?</b><span>${run.hints} of ${s.hint.length} used</span></div>${run.hints ? `<p>${s.hint[Math.min(run.hints - 1, s.hint.length - 1)]}</p>` : ''}<button class="text-button" data-action="hint" ${run.hints >= s.hint.length ? 'disabled' : ''}>Reveal ${run.hints ? 'next ' : ''}hint <span>↗</span></button></div><div class="sim-disclaimer"><span>◎</span> Simulated environment<br><small>Commands run against deterministic sample data. No cloud resources are touched.</small></div></aside>
+				<section class="terminal-column"><div class="terminal-panel"><div class="terminal-top"><div><span class="terminal-icon">${icon('terminal')}</span><b>Terminal</b><span class="terminal-context">${s.platform} / production</span></div><button class="icon-button" data-action="clear" title="Clear terminal">Clear</button></div><div class="terminal-screen" id="terminal-screen" role="region" aria-label="Simulated terminal output" tabindex="0"><div class="terminal-welcome"><span class="terminal-prompt">●</span> Forge simulated shell <span class="version-tag">v0.1</span><p>Environment ready. Type <code>help</code> or choose a suggested command to begin.</p></div>${run.commands.length ? run.commands.map((c, i) => `<div class="terminal-entry"><div class="command-line"><span>$</span> ${esc(c)}</div><pre>${esc(run.outputs[i] || '')}</pre></div>`).join('') : ''}<div id="terminal-end"></div></div><form class="command-form" id="command-form"><span class="prompt-mark">$</span><input id="command-input" autocomplete="off" spellcheck="false" placeholder="Enter a simulated command…" aria-label="Simulated terminal command" /><button type="submit" aria-label="Run command">Run ↵</button></form><div class="suggestions"><span>TRY</span>${s.commands.slice(0, 4).map(c => `<button data-command="${esc(c)}">${esc(c)}</button>`).join('')}</div></div><div class="command-history"><div class="history-head"><b>Command history</b><span>${run.commands.length} EXECUTED</span></div>${history}</div><div class="remediation-panel"><div class="remed-head"><div><span class="eyebrow">CHANGE CONTROL</span><h2>Diagnosis &amp; remediation</h2></div><span class="step-badge">${run.fixed ? '02 / 02' : '01 / 02'}</span></div><form id="investigation-form"><label class="field-label" for="diagnosis">Suspected root cause</label><select id="diagnosis" required><option value="">Choose the most likely cause…</option>${s.diagnosisOptions.map(v => `<option ${submitted?.diagnosis === v ? 'selected' : ''}>${v}</option>`).join('')}</select><fieldset class="check-options"><legend class="field-label">Supporting evidence <span>Select at least two observations</span></legend>${s.evidenceOptions.map((v, i) => `<label><input type="checkbox" name="evidence" value="${esc(v)}" ${submitted?.evidence.includes(v) ? 'checked' : ''}><span>${v}</span></label>`).join('')}</fieldset><label class="field-label" for="remediation">Proposed remediation</label><select id="remediation" required><option value="">Choose a corrective action…</option>${s.remediationOptions.map(v => `<option ${submitted?.remediation === v ? 'selected' : ''}>${v}</option>`).join('')}</select><label class="field-label" for="explanation">Technical explanation <span>What connects the evidence to the failure?</span></label><textarea id="explanation" rows="3" placeholder="Describe the failure mechanism and why this fix addresses it…" required>${esc(submitted?.explanation || '')}</textarea><div class="form-actions"><button class="button primary" type="submit">${run.fixed ? 'Update submission' : 'Submit diagnosis'} ${icon('arrow')}</button><span id="form-feedback" aria-live="polite"></span></div></form>${run.fixed ? `<div class="fix-banner"><span class="fix-check">${icon('check')}</span><div><b>Simulated fix applied</b><p>${esc(run.appliedRemediation || s.fix)}</p></div></div>` : ''}<button class="reset-link" data-action="reset">${icon('reset')} Reset environment</button></div></section>
+				<aside class="evidence-panel" aria-label="Scenario evidence"><div class="evidence-head"><div><span class="eyebrow">INVESTIGATION</span><h2>Evidence</h2></div><span class="evidence-count">${run.commands.length} <small>signals</small></span></div><div class="evidence-tabs" role="tablist" aria-label="Incident evidence views">${tabs.map(t => `<button type="button" id="evidence-tab-${t.toLowerCase()}" role="tab" aria-controls="evidence-panel" aria-selected="${evidenceTab === t}" tabindex="${evidenceTab === t ? '0' : '-1'}" class="${evidenceTab === t ? 'active' : ''}" data-tab="${t}">${t}</button>`).join('')}</div><div class="evidence-content" id="evidence-panel" role="tabpanel" aria-labelledby="evidence-tab-${evidenceTab.toLowerCase()}" tabindex="0">${panel}</div><div class="evidence-objectives"><span class="eyebrow">RECOVERY CHECK</span><div class="recovery-status ${run.verified ? 'passed' : ''}"><i></i>${run.verified ? 'Recovery verified' : 'Awaiting verification'}</div><p>${run.verified ? 'The simulated workload is healthy. Submit your final assessment when ready.' : 'Apply a supported fix and check the scenario’s recovery criteria in the simulated shell.'}</p><button class="button finish-button" ${run.verified ? '' : 'disabled'} data-action="report">Complete assessment ${icon('arrow')}</button></div></aside></div></main>`);
 				app.querySelectorAll<HTMLElement>('[data-action="home"]').forEach(el => el.onclick = e => { e.preventDefault(); home(); });
 				app.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(el => {
 					el.onclick = () => { evidenceTab = el.dataset.tab!; workspace(); };
@@ -211,7 +201,7 @@ import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
 					};
 				});
 				app.querySelectorAll<HTMLElement>('[data-command]').forEach(el => el.onclick = () => { command(el.dataset.command!); });
-				app.querySelector('#command-form')?.addEventListener('submit', e => { e.preventDefault(); const input = app.querySelector<HTMLInputElement>('#command-input')!; command(input.value); });
+				app.querySelector('#command-form')?.addEventListener('submit', e => { e.preventDefault(); const input = app.querySelector<HTMLInputElement>('#command-input')!; command(input.value); app.querySelector<HTMLElement>('#command-input')?.focus(); });
 				app.querySelector<HTMLFormElement>('#investigation-form')?.addEventListener('input', e => {
 					const form = e.currentTarget as HTMLFormElement;
 					submitted = {
@@ -221,8 +211,8 @@ import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
 						explanation: form.querySelector<HTMLTextAreaElement>('#explanation')?.value || '',
 					};
 				});
-				app.querySelector('[data-action="clear"]')?.addEventListener('click', () => { run.commands = []; run.output = ''; workspace(); });
-				app.querySelector('[data-action="hint"]')?.addEventListener('click', () => { if (run.hints < s.hint.length) run.hints++; workspace(); });
+				app.querySelector('[data-action="clear"]')?.addEventListener('click', () => { run.commands = []; run.outputs = []; run.output = ''; workspace(); app.querySelector<HTMLElement>('#command-input')?.focus(); });
+				app.querySelector('[data-action="hint"]')?.addEventListener('click', () => { if (run.hints < s.hint.length) run.hints++; workspace(); app.querySelector<HTMLElement>('[data-action=hint]:not(:disabled), #command-input')?.focus(); });
 				app.querySelector('[data-action="reset"]')?.addEventListener('click', () => { run = freshRun(); submitted = null; evidenceTab = 'Evidence'; workspace(); });
 				app.querySelector('[data-action="report"]')?.addEventListener('click', () => report());
 				app.querySelector('#investigation-form')?.addEventListener('submit', e => {
@@ -236,14 +226,17 @@ import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
 					if (explanation.trim().length < 35) { feedback.textContent = 'Add a technical explanation (at least 35 characters).'; feedback.className = 'feedback-error'; return; }
 					submitted = { diagnosis, evidence, remediation, explanation };
 					const scored = evaluate(s, run, { diagnosis, evidence, remediation, explanation });
-					if (!scored.diagnosis || !scored.remediation) { feedback.textContent = 'Diagnosis or remediation does not match the incident. Review your evidence and try again.'; feedback.className = 'feedback-error'; return; }
-					if (!run.fixed) { run.appliedRemediation = remediation; run.fixed = true; workspace(); const msg = app.querySelector<HTMLElement>('#form-feedback'); if (msg) { msg.textContent = 'Supported remediation applied to the simulated environment. Verify recovery with terminal evidence.'; msg.className = 'feedback-success'; } }
+					if (!scored.diagnosis || !scored.remediation) { feedback.textContent = !scored.diagnosis
+						? 'That diagnosis does not account for the observed failure. Compare your explanation with the logs and configuration.'
+						: 'That change would leave the diagnosed cause in place. Choose a change that addresses the failed check or setting.'; feedback.className = 'feedback-error'; return; }
+					if (!run.fixed || run.appliedRemediation !== remediation) { run = { ...freshRun(), commands: run.commands, outputs: run.outputs, hints: run.hints }; run.appliedRemediation = remediation; run.fixed = true; workspace(); const msg = app.querySelector<HTMLElement>('#form-feedback'); if (msg) { msg.textContent = 'Supported remediation applied to the simulated environment. Verify recovery with terminal evidence.'; msg.className = 'feedback-success'; } app.querySelector<HTMLElement>('#command-input')?.focus(); }
 				});
 			}
 			function command(raw: string) {
 				if (!active) return;
 				if (raw.trim().toLowerCase() === 'clear') { run.commands = []; run.outputs = []; run.output = ''; workspace(); return; }
 				if (raw.trim().toLowerCase() === 'hint') { if (run.hints < active.hint.length) run.hints++; workspace(); return; }
+				if (!raw.trim()) return;
 				run.output = runCommand(active, run, raw);
 				run.outputs.push(run.output);
 				updateVerification(active, run, raw);
@@ -259,11 +252,14 @@ import AtlasThemeSelect from '../../components/AtlasThemeSelect.astro';
 				const result = evaluate(active, run, { diagnosis, evidence, remediation, explanation });
 				run.completed = true; run.score = result.score;
 				const old = progress[active.id] || { completed: false, score: 0, attempts: 0 };
-				progress[active.id] = { completed: true, score: Math.max(old.score, result.score), attempts: old.attempts + 1 }; persist();
-				recordForgeAttempt({ scenarioId: active.id, scenarioVersion: active.version, submittedAt: new Date().toISOString(), score: result.score, competencyIds: active.competencies.map((item) => item.id) });
-				view = 'report';
-				app.innerHTML = shell(`<main class="report-shell"><button class="back-link" data-action="home">← Back to Forge</button><div class="report-card"><div class="report-kicker"><span class="green-dot"></span> SIMULATED ASSESSMENT REPORT <span>·</span> ${active.category}</div><div class="report-title"><div><h1>Incident resolved.</h1><p>${active.title}</p></div><div class="score-ring"><strong>${result.score}</strong><span>/ 100</span></div></div><div class="report-callout"><span>${icon('check')}</span><div><b>${result.score >= 80 ? 'Strong simulation result' : result.score >= 60 ? 'Recovery verified in simulation' : 'Simulation recovered with gaps'}</b><p>${active.rootCause} Selected remediation: ${esc(run.appliedRemediation || active.fix)}</p></div></div><div class="assessment-grid"><div class="assessment-checks"><h2>Assessment breakdown</h2>${[['Diagnosis accuracy', result.diagnosis, 'Correct root cause selected'], ['Evidence quality', result.evidenceScore >= 50, `${result.evidenceCount} relevant evidence point${result.evidenceCount === 1 ? '' : 's'} selected`], ['Remediation quality', result.remediation, 'Appropriate corrective action'], ['Recovery verification', result.verification, 'Healthy state confirmed in terminal'], ['Technical explanation', result.explanation, result.explanation ? 'Clear causal explanation provided' : 'Explanation needs more detail']].map(([name, ok, detail]) => `<div class="assessment-row"><span class="assessment-icon ${ok ? 'ok' : ''}">${ok ? icon('check') : '!'}</span><div><b>${name}</b><small>${detail}</small></div><strong>${ok ? 'PASS' : 'REVIEW'}</strong></div>`).join('')}<div class="assessment-row"><span class="assessment-icon">↘</span><div><b>Hints used</b><small>${run.hints} hint${run.hints === 1 ? '' : 's'} · 5 points deducted per hint</small></div><strong>${run.hints}</strong></div></div><aside class="report-aside"><h2>What this attempt checked</h2><ul>${active.competencies.map(c => `<li>${icon('check')} ${c.label}</li>`).join('')}</ul><div class="improvement"><b>Keep building</b><p>${result.score === 100 ? 'Try another scenario to practice a different failure mode.' : 'Collect two or more relevant signals and explain how the failure mechanism leads to the observed symptoms.'}</p></div><div class="report-facts"><span>Attempt</span><b>${progress[active.id].attempts}</b><span>Environment</span><b>Deterministic simulation</b></div></aside></div><div class="report-actions"><button class="button primary" data-action="retry">Retry scenario ${icon('reset')}</button><button class="button secondary" data-action="home">Explore other challenges ${icon('arrow')}</button></div><p class="report-disclaimer">This is a simulated learning assessment. It is not a professional certification or assessment of real production experience.</p></div></main>`);
+				progress[active.id] = { completed: true, score: Math.max(old.score, result.score), attempts: old.attempts + 1 };
+				const progressSaved = persist();
+				const attemptSaved = recordForgeAttempt({ scenarioId: active.id, scenarioVersion: active.version, submittedAt: new Date().toISOString(), score: result.score, competencyIds: active.competencies.map((item) => item.id) });
+
+				app.innerHTML = shell(`<main class="report-shell"><button class="back-link" data-action="home">← Back to Forge</button><div class="report-card"><div class="report-kicker"><span class="green-dot"></span> SIMULATED ASSESSMENT REPORT <span>·</span> ${active.category}</div><div class="report-title"><div><h1>Incident resolved.</h1><p>${active.title}</p></div><div class="score-ring"><strong>${result.score}</strong><span>/ 100</span></div></div><div class="report-callout"><span>${icon('check')}</span><div><b>${result.score >= 80 ? 'Strong simulation result' : result.score >= 60 ? 'Recovery verified in simulation' : 'Simulation recovered with gaps'}</b><p>${active.rootCause} Selected remediation: ${esc(run.appliedRemediation || active.fix)}</p></div></div><div class="assessment-grid"><div class="assessment-checks"><h2>Assessment breakdown</h2>${[['Diagnosis accuracy', result.diagnosis, 'Correct root cause selected'], ['Evidence quality', result.evidenceScore >= 50, `${result.evidenceCount} relevant evidence point${result.evidenceCount === 1 ? '' : 's'} selected`], ['Remediation quality', result.remediation, 'Appropriate corrective action'], ['Recovery verification', result.verification, 'Healthy state confirmed in terminal'], ['Technical explanation', result.explanation, result.explanation ? 'Clear causal explanation provided' : 'Explanation needs more detail']].map(([name, ok, detail]) => `<div class="assessment-row"><span class="assessment-icon ${ok ? 'ok' : ''}">${ok ? icon('check') : '!'}</span><div><b>${name}</b><small>${detail}</small></div><strong>${ok ? 'PASS' : 'REVIEW'}</strong></div>`).join('')}<div class="assessment-row"><span class="assessment-icon">↘</span><div><b>Hints used</b><small>${run.hints} hint${run.hints === 1 ? '' : 's'} · 5 points deducted per hint</small></div><strong>${run.hints}</strong></div></div><aside class="report-aside"><h2>What this attempt checked</h2><ul>${active.competencies.map(c => `<li>${icon('check')} ${c.label}</li>`).join('')}</ul><div class="improvement"><b>Keep building</b><p>${result.score === 100 ? 'Try another scenario to practice a different failure mode.' : 'Collect two or more relevant signals and explain how the failure mechanism leads to the observed symptoms.'}</p></div><div class="report-facts"><span>Attempt</span><b>${progress[active.id].attempts}</b><span>Environment</span><b>Deterministic simulation</b></div><p><a href="${scenarioHref(active.id)}">Revisit related lessons and incidents</a> · <a href="/portfolio/">Open your portfolio</a></p></aside></div><div class="report-actions"><button class="button primary" data-action="retry">Retry scenario ${icon('reset')}</button><button class="button secondary" data-action="home">Explore other challenges ${icon('arrow')}</button></div><p class="report-disclaimer">${progressSaved && attemptSaved ? 'Attempt saved in this browser.' : 'This browser could not save all attempt data.'} This is a simulated learning assessment. It is not a professional certification or assessment of real production experience.</p></div></main>`);
 				app.querySelectorAll<HTMLElement>('[data-action="home"]').forEach(el => el.onclick = () => home());
+				app.querySelector<HTMLElement>('h1')?.setAttribute('tabindex', '-1');
+				app.querySelector<HTMLElement>('h1')?.focus();
 				app.querySelector('[data-action="retry"]')?.addEventListener('click', () => start(active!.id));
 			}
 			home();

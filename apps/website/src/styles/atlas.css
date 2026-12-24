@@ -107,10 +107,13 @@ starlight-theme-select select:focus-visible { outline: 2px solid var(--sl-color-
 .sl-markdown-content a:not(.sl-anchor-link) {
 	color: var(--atlas-info);
 	font-size: inherit;
-	text-decoration: none;
+	text-underline-offset: 0.15em;
+}
+.sl-markdown-content :is(p, li, dd, td) a:not(.sl-anchor-link, .atlas-status, .atlas-chip) {
+	text-decoration: underline;
 }
 .sl-markdown-content a:not(.sl-anchor-link):hover,
-.sl-markdown-content a:not(.sl-anchor-link):focus-visible { color: var(--atlas-info); text-decoration: none; }
+.sl-markdown-content a:not(.sl-anchor-link):focus-visible { color: var(--atlas-info); }
 .sl-markdown-content a:not(.sl-anchor-link):focus-visible { outline: 2px solid var(--atlas-info); outline-offset: 2px; }
 .sl-markdown-content a.sl-anchor-link,
 .sl-markdown-content a.sl-anchor-link:hover,
@@ -299,7 +302,8 @@ starlight-theme-select select:focus-visible { outline: 2px solid var(--sl-color-
 .atlas-credits a {
 	color: var(--atlas-info);
 	font-size: inherit;
-	text-decoration: none;
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
 }
 .atlas-report a:hover,
 .atlas-report a:focus-visible,
@@ -376,4 +380,9 @@ starlight-theme-select select:focus-visible { outline: 2px solid var(--sl-color-
 }
 .atlas-credits h2 {
 	font-size: var(--sl-text-h5);
+}
+
+.expressive-code pre:focus-visible {
+	outline: 2px solid var(--atlas-info);
+	outline-offset: 2px;
 }

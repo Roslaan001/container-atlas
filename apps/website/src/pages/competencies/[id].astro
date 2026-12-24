@@ -1,0 +1,116 @@
+---
+import { getCollection } from 'astro:content';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import RelatedForge from '../../components/RelatedForge.astro';
+import { contentStatusLabel } from '../../content-labels';
+import { activityGroups, assessmentHref, competencyHref, evidenceHref, documentsByCompetency, relatedAssessments } from '../../learning-links';
+import { STATES, STATE_LABEL } from '../../progress';
+import { published } from '../../published';
+
+export async function getStaticPaths() {
+	const [competencies, docs, assessments] = await Promise.all([
+		getCollection('competencies'), getCollection('docs', published), getCollection('assessments'),
+	]);
+	const byId = new Map(competencies.map((entry) => [entry.id, entry]));
+	const documents = documentsByCompetency(docs);
+	const next = new Map<string, typeof competencies>();
+	for (const entry of competencies) {
+		for (const prerequisite of entry.data.requires) {
+			const dependents = next.get(prerequisite.id) ?? [];
+			dependents.push(entry);
+			next.set(prerequisite.id, dependents);
+		}
+	}
+	return competencies.map((entry) => ({
+		params: { id: entry.id },
+		props: {
+			entry,
+			resources: documents.get(entry.id) ?? [],
+			prerequisites: entry.data.requires.map(({ id }) => byId.get(id)!),
+			next: (next.get(entry.id) ?? []).sort((a, b) => Number(b.data.domain === entry.data.domain) - Number(a.data.domain === entry.data.domain)),
+			assessments: relatedAssessments(assessments, new Set([entry.id])),
+		},
+	}));
+}
+
+const { entry, resources, prerequisites, next, assessments } = Astro.props;
+const { title, outcome, level, assessment_criteria } = entry.data;
+const lessons = resources.filter((page) => page.data.atlas?.type === 'lesson');
+const groups = activityGroups.map((group) => ({
+	...group, pages: resources.filter((page) => group.types.includes(page.data.atlas?.type ?? '')),
+}));
+const references = [...new Map(lessons.flatMap((page) => page.data.atlas?.references ?? []).map((reference) => [reference.url, reference])).values()];
+---
+
+<StarlightPage frontmatter={{ title, description: outcome }}>
+	<p><strong>Outcome</strong> · {level}</p>
+	<p>{outcome}</p>
+	<p><a href={`/roadmap/#${entry.id}`}>View this outcome on the roadmap</a></p>
+	{prerequisites.length > 0 && (
+		<section>
+			<h2>What to know first</h2>
+			<ul>{prerequisites.map((item) => <li><a href={competencyHref(item.id)}>{item.data.title}</a></li>)}</ul>
+		</section>
+	)}
+	{!lessons.length && <p>An explanatory lesson is still needed for this competency. Use the mapped activities below where available.</p>}
+	{groups.filter(({ pages }) => pages.length).map(({ label, pages }) => (
+		<section>
+			<h2>{label}</h2>
+			<ul>{pages.map((page) => <li><a href={`/${page.id}/`}>{page.data.title}</a> · {contentStatusLabel(page.data.atlas!)}</li>)}</ul>
+		</section>
+	))}
+	<RelatedForge competencyIds={[entry.id]} />
+	{assessments.length > 0 && (
+		<section>
+			<h2>Check your understanding</h2>
+			<ul>{assessments.map((item) => <li><a href={assessmentHref(item.id)}>{item.data.title}</a></li>)}</ul>
+		</section>
+	)}
+	{assessment_criteria.length > 0 && (
+		<section>
+			<h2>How to demonstrate this</h2>
+			<ul>{assessment_criteria.map((criterion) => <li>{criterion}</li>)}</ul>
+		</section>
+	)}
+	<section data-pagefind-ignore>
+		<h2>Record your progress</h2>
+		<p>Competency progress is self-reported and saved in this browser. Read the <a href="/roadmap/">roadmap's progress controls</a> for backup and optional sync.</p>
+		<label for="competency-progress">Progress on this competency</label>
+		<select id="competency-progress" data-id={entry.id} disabled>
+			{STATES.map((state) => <option value={state}>{STATE_LABEL[state]}</option>)}
+		</select>
+		<p id="competency-status" role="status"></p>
+		{(lessons.length > 0 || groups[1].pages.length > 0 || groups[2].pages.length > 0) && <p><a href={evidenceHref(entry.id)}>Record a completed learning activity</a></p>}
+	</section>
+	{next.length > 0 && (
+		<section>
+			<h2>Continue learning</h2>
+			<ul>{next.slice(0, 5).map((item) => <li><a href={competencyHref(item.id)}>{item.data.title}</a></li>)}</ul>
+		</section>
+	)}
+	{references.length > 0 && (
+		<details data-pagefind-ignore>
+			<summary>References used in the lessons</summary>
+			<ul>{references.map(({ title, url }) => <li><a href={url}>{title}</a></li>)}</ul>
+		</details>
+	)}
+</StarlightPage>
+
+<script>
+	import { get, set, watch, STATE_LABEL, type State } from '../../progress';
+	const select = document.querySelector<HTMLSelectElement>('#competency-progress');
+	const status = document.getElementById('competency-status');
+	const id = select?.dataset.id;
+	if (select && status && id) {
+		watch(() => { select.value = get(id); });
+		select.disabled = false;
+		select.addEventListener('change', () => {
+			const state = select.value as State;
+			if (set(id, state)) status.textContent = `Saved in this browser: ${STATE_LABEL[state]}.`;
+			else {
+				select.value = get(id);
+				status.textContent = 'This browser could not save progress.';
+			}
+		});
+	}
+</script>

@@ -22,27 +22,26 @@ atlas:
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 import RecentlyUpdated from '../../apps/website/src/components/RecentlyUpdated.astro';
 
-Container Atlas connects concepts, implementation, troubleshooting and evidence across **Amazon ECS, Amazon EKS, AWS Fargate, Lambda container images, AWS Batch, Elastic Beanstalk, ROSA and Amazon ECR**. It also teaches the Linux, Docker, Kubernetes, networking, security, reliability, observability and cost skills behind those services. Reading and progress tracking do not require an account. Progress and portfolio data stay in this browser unless you export them.
-
-## How the resources fit together
-
-The roadmap describes **competencies** as skills you can demonstrate. **Lessons** explain concepts and procedures; **knowledge assessments** check understanding; **practices** give operational guidance; **incidents** let you investigate a failure from labelled evidence; and **labs** guide work in a local environment, a browser simulation, or AWS. Forge includes both browser simulations and separate real local labs in Codespaces; a simulation score is practice feedback, not proof of production experience.
+Learn on AWS or start locally with Linux, Docker and Kubernetes. Reading and browser progress are available without an account.
 
 ## Pick a starting point
 
 <CardGrid>
-	<LinkCard title="I am new to containers" description="Start with what a container is, learn images and processes, then follow a no-AWS learning route." href="/paths/#no-aws-path" />
-	<LinkCard title="I want to learn Docker and Kubernetes" description="Build transferable container skills before moving to managed AWS services." href="/docker/" />
-	<LinkCard title="I want to learn ECS or EKS" description="Open a service roadmap and follow the concepts, build, operations, failure and readiness stages." href="/paths/#service-roadmaps" />
+	<LinkCard title="New to containers" description="Start with the command line, learn what a container is, and follow a route that needs no AWS account." href="/paths/#no-aws-path" />
+	<LinkCard title="Learn Docker" description="Build and run images, then inspect networking, storage and container health." href="/docker/" />
+	<LinkCard title="Learn Kubernetes" description="Work through workloads, services and troubleshooting before moving to EKS." href="/kubernetes/" />
+	<LinkCard title="Learn Amazon ECS" description="Follow tasks, services and deployments through the ECS engineering roadmap." href="/ecs/" />
+	<LinkCard title="Learn Amazon EKS" description="Follow the EKS roadmap from Kubernetes fundamentals to cluster operations." href="/eks/" />
 	<LinkCard title="I want hands-on practice" description="Choose guided labs for local environments or your own AWS account, with costs and cleanup documented." href="/labs/" />
 	<LinkCard title="I want to troubleshoot failures" description="Investigate symptoms using evidence, then try a related Forge scenario where one exists." href="/incidents/" />
-	<LinkCard title="I want to test and show my learning" description="Review knowledge gaps, track self-reported progress and choose learning records or public project links for a local portfolio export." href="/portfolio/" />
-	<LinkCard title="I want to contribute" description="Review the project’s contribution scope and propose a focused improvement through the existing GitHub workflow." href="https://github.com/Roslaan001/container-atlas/blob/main/CONTRIBUTING.md" />
+	<LinkCard title="Check your understanding" description="Use competency-mapped questions to find topics to revisit." href="/assessments/" />
+	<LinkCard title="Build a portfolio" description="Select learning records, simulations and project links for a local export." href="/portfolio/" />
+	<LinkCard title="I want to contribute" description="Review the project’s contribution scope and propose a focused improvement through the existing GitHub workflow." href="/contribute/" />
 </CardGrid>
 
-## Connect learning to practice
+## How learning connects to practice
 
-Lessons explain a competency and its context. Labs guide work in a stated environment. Incident investigations make evidence and diagnosis explicit. Forge provides browser simulations and links to separate local labs; simulated commands do not reach AWS or your computer. Knowledge checks offer feedback about concepts, and the competency roadmap remains learner-reported. Use related links on an activity to continue the learning loop.
+Start with a competency and its lesson, apply it in a lab, and investigate a related failure. Forge gives feedback on decisions in a simulation. Knowledge checks show what to review next, and the portfolio can include the work and reflections you choose to share.
 
 ## Browse by service
 
@@ -69,16 +68,6 @@ Lessons explain a competency and its context. Labs guide work in a stated enviro
 	<a href="/about/lab-safety/">Lab safety</a>
 	<a href="/news/">AWS container news</a>
 </nav>
-
-## Open-source project
-
-The repository contains the website, learning content, labs, and validation tools. The material is free to use and fork under its published licenses. The project currently has one listed maintainer, who selectively reviews evidence-backed container incident proposals. Report software or content problems through GitHub Issues; ask before starting other contribution work. See the repository's [contribution guide](https://github.com/Roslaan001/container-atlas/blob/main/CONTRIBUTING.md) for the current scope.
-
-<CardGrid>
-	<LinkCard title="Source repository" description="Browse the code and content, fork the project, or star it on GitHub." href="https://github.com/Roslaan001/container-atlas" />
-	<LinkCard title="Propose an incident" description="Review the evidence requirements and submit a reproducible container engineering incident for maintainer review." href="https://github.com/Roslaan001/container-atlas/blob/main/CONTRIBUTING.md" />
-	<LinkCard title="Report a software problem" description="File a bug report with the affected page or feature and steps to reproduce it." href="https://github.com/Roslaan001/container-atlas/issues/new?template=bug_report.yml" />
-</CardGrid>
 
 ## Recently updated
 

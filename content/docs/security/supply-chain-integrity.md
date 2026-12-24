@@ -10,6 +10,7 @@ atlas:
   level: intermediate
   environment: conceptual
   competencies:
+    - security.supply-chain.enforce
     - security.supply-chain.verify
     - security.images.scan
     - security.images.pin
@@ -54,8 +55,14 @@ An SBOM's usefulness depends on its subject and coverage. Generate it from the b
 
 Use a content-addressed image identifier for release identity. A tag is a convenient label, but it may move. Runtime identifiers have different meanings: Docker's image `Id` is based on the image configuration, while Finch may display an OCI digest. Record the exact field and runtime; do not compare those values as if they were interchangeable or call one a registry manifest digest unless the output says so. When a release statement includes the image identifier and a digest of the SBOM, verify that the statement's signature covers those exact fields and that the verifier checks the expected key or signing identity.
 
-The local exercise below signs a small release statement with a temporary Cosign key. That demonstrates cryptographic integrity and verification mechanics. Because the learner creates the key, it does **not** establish trust in a publisher, a protected build system or an organization. It is also a detached signature over a statement, not an OCI signature attached to the image itself. Production systems need an independently managed trust root and a policy at the actual deployment boundary.
+The linked local exercise signs a small release statement with a temporary Cosign key. That demonstrates cryptographic integrity and verification mechanics. Because the learner creates the key, it does **not** establish trust in a publisher, a protected build system or an organization. It is also a detached signature over a statement, not an OCI signature attached to the image itself. Production systems need an independently managed trust root and a policy at the actual deployment boundary.
 
 For AWS, Container Atlas already discusses [ECR signing with AWS Signer and Notation](/ecr/image-scanning-and-compliance/) and [image verification on EKS](/architecture/container-platform-flow/). Those service integrations have their own identity, signature-storage and policy configuration. Do not infer AWS verification from this local exercise.
+
+## Put the policy at the deployment boundary
+
+Imagine the approved publisher signed digest A, but a deployment resolves its tag to digest B. A signature for digest A cannot authorize different image content. Define the subject, allowed signer and applicable workloads before writing the policy. Verify the identity the policy expects on a release you intend to permit, then check that a different digest or untrusted signer is rejected. A warning-mode result is an observation and audit-mode policies can still allow the workload to run.
+
+List your deployment entry points and test whether each is covered. Document how a reviewer can tell which rule denied a deployment, and how a time-limited exception is approved. Use [the image admission practice](/practices/container-image-admission/) to compare a known allowed artifact with a nonconforming one.
 
 Continue with [Verify an image inventory and release signature locally](/practices/supply-chain-verification/). It uses a repository sample and local tools; no AWS resources are created.

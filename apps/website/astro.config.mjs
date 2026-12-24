@@ -106,6 +106,7 @@ export default defineConfig({
 			],
 			components: {
 				Header: './src/components/Header.astro',
+				ThemeSelect: './src/components/AtlasThemeSelect.astro',
 				PageTitle: './src/components/PageTitle.astro',
 				MarkdownContent: './src/components/MarkdownContent.astro',
 			},
@@ -145,6 +146,7 @@ export default defineConfig({
 						{ label: 'Observability', collapsed: true, items: section('observability') },
 						{ label: 'Cost engineering', collapsed: true, items: section('cost') },
 						{ label: 'Content status and verification', slug: 'about/content-status' },
+						{ label: 'Competency coverage', link: '/coverage/' },
 						{ label: 'Cost estimator', link: '/pricing/' },
 					],
 				},
@@ -159,7 +161,7 @@ export default defineConfig({
 				{
 					label: 'Contribute',
 					items: [
-						{ label: 'Contribution scope and review', link: 'https://github.com/Roslaan001/container-atlas/blob/main/CONTRIBUTING.md' },
+						{ label: 'Contribution guide', link: '/contribute/' },
 						{ label: 'Contributor recognition', slug: 'about/contributors' },
 						{ label: 'Open proposals and issues', link: 'https://github.com/Roslaan001/container-atlas/issues' },
 					],

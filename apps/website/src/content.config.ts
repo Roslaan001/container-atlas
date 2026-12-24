@@ -126,6 +126,7 @@ const knowledgeQuestion = z
 		options: z.array(z.object({ id: z.string().regex(/^[a-z0-9-]+$/), text: z.string().min(1) })).min(2),
 		correct_options: z.array(z.string().min(1)).min(1),
 		explanation: z.string().min(1),
+		competencies: z.array(reference('competencies')).default([]),
 		remediation: z.array(reference('docs')).default([]),
 	})
 	.superRefine((q, ctx) => {
@@ -153,6 +154,7 @@ const knowledgeAssessment = z
 		title: z.string().min(1),
 		description: z.string().min(1),
 		category: z.literal('knowledge'),
+		topics: z.array(z.string().trim().min(1)).min(1),
 		difficulty: z.enum(LEVELS),
 		duration_minutes: z.number().int().positive(),
 		passing_score: z.number().int().min(0).max(100),
@@ -161,6 +163,12 @@ const knowledgeAssessment = z
 		questions: z.array(knowledgeQuestion).min(1),
 	})
 	.superRefine((assessment, ctx) => {
+		const mapped = new Set(assessment.competencies.map(({ id }) => id));
+		for (const question of assessment.questions) {
+			if (question.competencies.some(({ id }) => !mapped.has(id))) {
+				ctx.addIssue({ code: 'custom', message: `question "${question.id}" refers to a competency outside the assessment` });
+			}
+		}
 		const ids = assessment.questions.map((question) => question.id);
 		if (new Set(ids).size !== ids.length) {
 			ctx.addIssue({ code: 'custom', message: 'question IDs must be unique within an assessment' });
@@ -187,6 +195,11 @@ const atlasMeta = z
 		/** GitHub logins of who ran it: in AWS for "aws-verified", locally for "locally-tested". Required for both. */
 		verified_by: z.array(z.string().regex(GITHUB_LOGIN, 'use a GitHub login')).default([]),
 		aws_region: z.string().optional(),
+		/** Recorded executions, distinct from editor review and cost pricing dates. */
+		execution_evidence: z.array(z.object({
+			path: z.string().regex(/^(?:evidence|labs)\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/, 'link a captured record under evidence/ or labs/'),
+			date: z.coerce.date(),
+		})).default([]),
 		references: z
 			.array(z.object({ title: z.string(), url: z.url() }))
 			.default([]),
@@ -227,6 +240,9 @@ const atlasMeta = z
 		}
 		if ((m.status === 'aws-verified' || m.status === 'locally-tested') && m.verified_by.length === 0) {
 			ctx.addIssue({ code: 'custom', message: `status "${m.status}" requires verified_by: who ran it` });
+		}
+		if (m.execution_evidence.length > 0 && !['aws-verified', 'locally-tested', 'needs-revalidation'].includes(m.status)) {
+			ctx.addIssue({ code: 'custom', message: 'execution_evidence documents a real local or AWS execution' });
 		}
 		if (m.status === 'locally-tested' && m.tested_with.length === 0) {
 			ctx.addIssue({ code: 'custom', message: 'status "locally-tested" requires tested_with' });

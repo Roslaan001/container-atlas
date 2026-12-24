@@ -1,0 +1,15 @@
+---
+import { relatedScenarios, scenarioHref } from '../learning-links';
+
+interface Props {
+	competencyIds: Iterable<string>;
+}
+const related = relatedScenarios(new Set(Astro.props.competencyIds));
+---
+
+{related.length > 0 && (
+	<section data-pagefind-ignore>
+		<h2>Practise in Forge</h2>
+		<ul>{related.map((scenario) => <li><a href={scenarioHref(scenario.id)}>{scenario.title}</a> · {scenario.platform} · {scenario.level}</li>)}</ul>
+	</section>
+)}

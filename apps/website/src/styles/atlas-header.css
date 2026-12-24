@@ -39,7 +39,7 @@
 :root[data-theme='light'] .atlas-mark-dark { display: none !important; }
 :root[data-theme='light'] .atlas-mark-light { display: block !important; }
 
-.atlas-header-search { display: flex; align-items: center; min-width: 0; }
+.atlas-header-search { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .atlas-header-right { display: none; }
 .atlas-header-social {
 	display: flex;
@@ -110,30 +110,6 @@
 	pointer-events: none;
 }
 
-.forge-search { position: relative; width: min(22rem, 100%); }
-.forge-search > button {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	width: 100%;
-	min-height: 2.5rem;
-	padding: 0.5rem 0.75rem;
-	border: 1px solid var(--atlas-border);
-	border-radius: 0.375rem;
-	background: var(--atlas-surface);
-	color: var(--atlas-text-muted);
-	text-align: start;
-	cursor: pointer;
-}
-.forge-search > button svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.7; }
-.forge-search > button kbd { margin-inline-start: auto; padding: 0.1rem 0.35rem; border-radius: 0.25rem; background: var(--atlas-surface-raised); color: var(--atlas-text-subtle); font: 0.75rem var(--atlas-font-mono); }
-.forge-search input { display: block; width: 100%; min-width: 0; min-height: 2.5rem; padding: 0.5rem 2.5rem 0.5rem 2rem; border: 1px solid var(--atlas-border); border-radius: 0.375rem; background: var(--atlas-bg); color: var(--atlas-text-primary); font: inherit; }
-.forge-search:not(.is-open) input { display: none; }
-.forge-search input:focus-visible { outline: 2px solid var(--atlas-accent); outline-offset: 2px; }
-.forge-search .forge-search-icon { position: absolute; inset-inline-start: 0.75rem; top: 50%; width: 1rem; height: 1rem; transform: translateY(-50%); fill: none; stroke: var(--atlas-text-muted); stroke-width: 1.7; pointer-events: none; }
-.forge-search.is-open > button { display: none; }
-.forge-search.is-open input { display: block; }
-
 @media (min-width: 50rem) {
 	:root[data-has-sidebar] { --__sidebar-pad: calc(2 * var(--sl-nav-pad-x)); }
 	:root:not([data-has-toc]) { --__toc-width: 0rem; }
@@ -157,12 +133,6 @@
 	.atlas-header-social::after { display: none; }
 	.atlas-theme-select select { width: 5.5em; padding-inline: 1.6rem 1.25rem; }
 	.atlas-theme-caret { width: 16px; height: 16px; }
-	.forge-search { width: 2.5rem; }
-	.forge-search > button { width: 2.5rem; height: 2.5rem; min-height: 2.5rem; justify-content: center; padding: 0; border: 0; background: transparent; color: var(--atlas-text-primary); }
-	.forge-search > button span,
-	.forge-search > button kbd { display: none; }
-	.forge-search.is-open { position: absolute; z-index: 21; inset-inline: 1rem; top: 0.5rem; width: auto; }
-	.forge-search.is-open > button { display: none; }
 }
 
 @media (max-width: 23.75rem) {
@@ -170,3 +140,47 @@
 	.atlas-site-title { gap: 0.35rem; font-size: 0.9rem; }
 	.atlas-site-title img { width: 24px; height: 24px; }
 }
+
+.atlas-global-menu { position: relative; margin: 0; }
+.atlas-global-menu summary {
+	padding: 0.35rem 0.45rem;
+	color: var(--atlas-text-primary);
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 0.875rem;
+}
+.atlas-global-menu nav {
+	position: absolute;
+	z-index: 30;
+	inset-inline-end: 0;
+	top: calc(100% + 0.5rem);
+	width: max-content;
+	min-width: 11rem;
+	max-height: 75vh;
+	overflow: auto;
+	background: var(--atlas-surface);
+	border: 1px solid var(--atlas-border-strong);
+	border-radius: 0.5rem;
+}
+.atlas-global-menu ul { padding: 0.25rem; margin: 0; list-style: none; }
+.atlas-global-menu a {
+	display: block;
+	padding: 0.55rem 0.8rem;
+	border-radius: 0.25rem;
+	color: var(--atlas-text-primary);
+	text-decoration: none;
+}
+.atlas-global-menu a:hover,
+.atlas-global-menu a[aria-current] { background: var(--atlas-surface-raised); color: var(--atlas-accent); }
+.atlas-global-menu :is(summary, a):focus-visible { outline: 2px solid var(--atlas-accent); outline-offset: -2px; }
+
+@media (max-width: 26rem) {
+	.atlas-header-title-wrapper { flex: 1; }
+	.atlas-header-social { display: none; }
+	.atlas-theme-select select { width: 4.6em; padding-inline-end: 0.75rem; }
+}
+
+.atlas-breadcrumb { font-size: 0.875rem; margin-block-end: 0.65rem; }
+.atlas-breadcrumb ol { display: flex; flex-wrap: wrap; gap: 0.35em 0.7em; padding: 0; margin: 0; list-style: none; }
+.atlas-breadcrumb li + li::before { content: '/'; margin-inline-end: 0.7em; color: var(--atlas-text-muted); }
+.atlas-breadcrumb li[aria-current] { color: var(--atlas-text-muted); }

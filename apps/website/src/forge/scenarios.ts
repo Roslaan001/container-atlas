@@ -35,18 +35,18 @@ export const scenarios: Scenario[] = [
 		commands: ['kubectl get pods', 'kubectl describe pod', 'kubectl logs', 'kubectl get events', 'kubectl get deployments', 'kubectl get services', 'kubectl get nodes'],
 	},
 	{
-		id: 'ecs-health-check', version: 1, title: 'A deployment that never turns green', category: 'Amazon ECS', platform: 'Amazon ECS · Fargate', level: 'Advanced', minutes: 25,
+		id: 'ecs-health-check', version: 2, title: 'A deployment that never turns green', category: 'Amazon ECS', platform: 'Amazon ECS · Fargate', level: 'Advanced', minutes: 25,
 		description: 'A release is stuck in deployment. New tasks start, then stop before the service can reach its healthy count.',
 		competencies: [{ id: 'ecs.diagnose.health-checks', label: 'Diagnose ECS health checks' }, { id: 'foundations.health.checks', label: 'Container health checks' }, { id: 'ecs.deploy.rolling-circuit-breaker', label: 'ECS deployment recovery' }],
-		mission: ['Inspect service deployment events and stopped tasks', 'Find why healthy tasks fail the target health check', 'Update the check and confirm steady state'],
-		hint: ['Compare the target group health check path with the route exposed by the container.', 'The application listens on port 8080 and serves /healthz. The configured path is different.'],
+		mission: ['Inspect service deployment events and stopped tasks', 'Compare the task definition probe with the route served by the application', 'Update the check and confirm steady state'],
+		hint: ['Compare the container health check in the task definition with the routes in the application logs.', 'The application listens on port 8080 and serves /healthz. The configured path is different.'],
 		rootCause: 'The task definition health check probes /health on port 8080, but the application serves /healthz. Tasks are marked unhealthy and replaced.',
 		fix: 'Set the container health check path to /healthz and deploy the new task definition.',
 		diagnosisOptions: ['Health check probes the wrong path (/health instead of /healthz)', 'Tasks have insufficient CPU', 'Execution role cannot pull the image', 'Service has no subnets'],
-		evidenceOptions: ['Target health reports 404 for GET /health', 'Container logs show the app listening on :8080', 'Stopped reason is essential container failed health checks', 'Image pull completed successfully', 'Tasks entered RUNNING before being replaced'],
+		evidenceOptions: ['Container logs show 404 for the local probe GET /health', 'Container logs show the app listening on :8080', 'The stopped task was marked unhealthy by its container health check', 'Image pull completed successfully', 'Tasks entered RUNNING before being replaced'],
 		remediationOptions: ['Change the health check path to /healthz and deploy', 'Roll back to the last known healthy task definition, then verify its health-check configuration', 'Double task CPU units', 'Attach a public IP to every task', 'Raise desired count from 2 to 4'],
 		acceptedRemediations: ['Change the health check path to /healthz and deploy', 'Roll back to the last known healthy task definition, then verify its health-check configuration'],
-		commands: ['aws ecs describe-services', 'aws ecs describe-tasks', 'aws logs tail', 'aws ecs describe-deployment', 'aws elbv2 describe-target-health', 'aws ecs describe-task-definition orders-api:41'],
+		commands: ['aws ecs describe-services', 'aws ecs describe-tasks', 'aws logs tail', 'aws ecs describe-deployment', 'aws ecs describe-task-definition orders-api:42', 'aws ecs describe-task-definition orders-api:41'],
 	},
 	{
 		id: 'resource-exhaustion', version: 1, title: 'The memory ceiling', category: 'Reliability engineering', platform: 'Containers · Kubernetes', level: 'Advanced', minutes: 30,
@@ -62,7 +62,7 @@ export const scenarios: Scenario[] = [
 		commands: ['atlas metrics cpu', 'atlas metrics memory', 'kubectl describe pod', 'kubectl logs', 'kubectl get events', 'kubectl get deployments'],
 	},
 	{
-		id: 'k8s-storage', version: 1, title: 'The volume that will not accept writes', category: 'Kubernetes storage', platform: 'Amazon EKS', level: 'Intermediate', minutes: 25,
+		id: 'k8s-storage', version: 2, title: 'The volume that will not accept writes', category: 'Kubernetes storage', platform: 'Amazon EKS', level: 'Intermediate', minutes: 25,
 		description: 'A stateful data writer keeps restarting. The persistent volume is bound and mounted, but every write fails.',
 		competencies: [{ id: 'eks.storage.volumes', label: 'Kubernetes persistent volumes' }, { id: 'kubernetes.configuration.storage', label: 'Configure workload storage mounts' }],
 		mission: ['Confirm the claim is bound and inspect the mounted volume configuration', 'Use pod logs and events to identify why writes fail', 'Correct the mount and verify data survives a pod restart'],
@@ -72,7 +72,7 @@ export const scenarios: Scenario[] = [
 		diagnosisOptions: ['The persistent volume is mounted read-only, so the writer cannot create its data file', 'The PVC is still Pending because no StorageClass exists', 'The container image cannot be pulled', 'The node has exhausted its memory limit'],
 		evidenceOptions: ['The PVC is Bound to a persistent volume', 'The previous container log reports a read-only file system on /data/probe', 'The Deployment volumeMount has readOnly: true', 'The Pod is waiting for a node to become Ready', 'The container image pull is failing'],
 		remediationOptions: ['Set the volumeMount readOnly field to false, then verify data survives a pod restart', 'Create a second PVC with a larger capacity', 'Raise the container memory limit', 'Change the container image pull policy'],
-		commands: ['kubectl get pvc', 'kubectl get pods', 'kubectl describe pod', 'kubectl logs', 'kubectl get events', 'kubectl exec'],
+		commands: ['kubectl get pvc', 'kubectl get pods', 'kubectl describe pod', 'kubectl logs', 'kubectl get events', 'kubectl rollout restart deployment/data-writer', 'kubectl exec'],
 	},
 	{
 		id: 'container-security', version: 1, title: 'The image that should not ship', category: 'Container security', platform: 'Docker or Finch · OCI image', level: 'Intermediate', minutes: 30,
@@ -89,8 +89,8 @@ export const scenarios: Scenario[] = [
 	},
 ];
 
-export type Run = { fixed: boolean; verified: boolean; securityScanVerified: boolean; securityRuntimeVerified: boolean; securityHealthVerified: boolean; commands: string[]; outputs: string[]; output: string; hints: number; completed: boolean; score?: number; appliedRemediation?: string };
-export function freshRun(): Run { return { fixed: false, verified: false, securityScanVerified: false, securityRuntimeVerified: false, securityHealthVerified: false, commands: [], outputs: [], output: '', hints: 0, completed: false }; }
+export type Run = { fixed: boolean; verified: boolean; storageRestarted: boolean; securityScanVerified: boolean; securityRuntimeVerified: boolean; securityHealthVerified: boolean; commands: string[]; outputs: string[]; output: string; hints: number; completed: boolean; score?: number; appliedRemediation?: string };
+export function freshRun(): Run { return { fixed: false, verified: false, storageRestarted: false, securityScanVerified: false, securityRuntimeVerified: false, securityHealthVerified: false, commands: [], outputs: [], output: '', hints: 0, completed: false }; }
 
 export function runCommand(s: Scenario, run: Run, raw: string): string {
 	const cmd = raw.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -123,7 +123,15 @@ export function runCommand(s: Scenario, run: Run, raw: string): string {
 		if (/^kubectl logs/.test(cmd)) return out(fixed ? `write check passed: /data/probe\nexec sleep 3600` : `sh: can't create /data/probe: Read-only file system\nwriter exited with code 2`);
 		if (/^kubectl get events/.test(cmd)) return out(fixed ? `LAST SEEN   TYPE     REASON    OBJECT                 MESSAGE\n2m         Normal   Started   pod/data-writer        Started container data-writer\n90s        Normal   Pulled    pod/data-writer        Container image already present` : `LAST SEEN   TYPE      REASON   OBJECT                 MESSAGE\n28s        Warning   BackOff  pod/data-writer        Back-off restarting failed container data-writer`);
 		if (/^kubectl get deployments/.test(cmd)) return out(`NAME          READY   UP-TO-DATE   AVAILABLE\ndata-writer   ${fixed ? '1/1' : '0/1'}     1            ${fixed ? '1' : '0'}`);
-		if (/^kubectl exec/.test(cmd)) return out(fixed ? `persistent-state-ok` : `error: unable to exec into a container that is not running`);
+		if (/^kubectl rollout restart deployment\/data-writer$/.test(cmd)) {
+			if (!fixed) return out('The restarted writer still has a read-only volume mount.');
+			run.storageRestarted = true;
+			return out('deployment.apps/data-writer restarted; replacement pod is Ready in the simulation');
+		}
+		if (/^kubectl exec(?: |$)/.test(cmd)) {
+			if (!fixed) return out('error: unable to exec into a container that is not running');
+			return out(run.storageRestarted ? 'persistent-state-ok' : 'Write probe is present. Restart the workload and check that the data persists.');
+		}
 	}
 	if (s.id === 'k8s-crashloop') {
 		if (/^kubectl get pods/.test(cmd)) return out(fixed ? `NAME                  READY   STATUS    RESTARTS   AGE\napi-7d8f9c6b4-x2p4k   1/1     Running   0          4m` : `NAME                  READY   STATUS             RESTARTS   AGE\napi-7d8f9c6b4-x2p4k   0/1     CrashLoopBackOff   6          12m`);
@@ -135,12 +143,13 @@ export function runCommand(s: Scenario, run: Run, raw: string): string {
 		if (/^kubectl get nodes/.test(cmd)) return out(`NAME           STATUS   ROLES    AGE   VERSION\nip-10-0-18-42  Ready    <none>   8d    v1.31.4\nip-10-0-22-17  Ready    <none>   8d    v1.31.4`);
 	}
 	if (s.id === 'ecs-health-check') {
-		if (/^aws ecs describe-services/.test(cmd)) return out(fixed ? `SERVICE: orders-api  STATUS: ACTIVE  DESIRED: 2  RUNNING: 2  PENDING: 0\nDEPLOYMENT: PRIMARY  rolloutState=COMPLETED  taskDefinition=orders-api:${run.appliedRemediation?.startsWith('Roll back') ? '41' : '43'}` : `SERVICE: orders-api  STATUS: ACTIVE  DESIRED: 2  RUNNING: 1  PENDING: 0\nDEPLOYMENT: PRIMARY  rolloutState=IN_PROGRESS  taskDefinition=orders-api:42\nEVENT: service reached steady state\nEVENT: (service orders-api) (task 9c21...) failed ELB health checks; stopping`);
-		if (/^aws ecs describe-tasks/.test(cmd)) return out(fixed ? `TASK 3f81...  lastStatus=RUNNING  healthStatus=HEALTHY\ncontainer orders-api  exitCode=-  health=HEALTHY` : `TASK 9c21...  lastStatus=STOPPED  stoppedReason="Essential container in task exited"\ncontainer orders-api  exitCode=0  health=UNHEALTHY\nhealth check: curl -f http://localhost:8080/health`);
-		if (/^aws logs tail/.test(cmd)) return out(`2026-12-13T10:16:04Z INFO  server listening on :8080\n2026-12-13T10:16:05Z INFO  GET /healthz 200 1ms\n2026-12-13T10:16:10Z INFO  GET /healthz 200 1ms`);
+		if (/^aws ecs describe-services/.test(cmd)) return out(fixed ? `SERVICE: orders-api  STATUS: ACTIVE  DESIRED: 2  RUNNING: 2  PENDING: 0\nDEPLOYMENT: PRIMARY  rolloutState=COMPLETED  taskDefinition=orders-api:${run.appliedRemediation?.startsWith('Roll back') ? '41' : '43'}` : `SERVICE: orders-api  STATUS: ACTIVE  DESIRED: 2  RUNNING: 1  PENDING: 0\nDEPLOYMENT: PRIMARY  rolloutState=IN_PROGRESS  taskDefinition=orders-api:42\nEVENT: (service orders-api) (task 9c21...) failed container health checks; stopping`);
+		if (/^aws ecs describe-tasks/.test(cmd)) return out(fixed ? `TASK 3f81...  lastStatus=RUNNING  healthStatus=HEALTHY\ncontainer orders-api  exitCode=-  health=HEALTHY` : `TASK 9c21...  lastStatus=STOPPED  stoppedReason="Task failed container health checks"\ncontainer orders-api  exitCode=0  health=UNHEALTHY\nhealth check: curl -f http://localhost:8080/health`);
+		if (/^aws logs tail/.test(cmd)) return out(`2026-12-13T10:16:04Z INFO  server listening on :8080\n2026-12-13T10:16:05Z INFO  GET /healthz 200 1ms\n2026-12-13T10:16:10Z INFO  ${fixed ? 'GET /healthz 200 1ms' : 'GET /health 404 1ms'} client=127.0.0.1`);
 		if (/^aws ecs describe-deployment/.test(cmd)) return out(fixed ? `deploymentId=ecs-svc/9134  rolloutState=COMPLETED\n2/2 tasks healthy; ${run.appliedRemediation?.startsWith('Roll back') ? 'rollback to orders-api:41 verified' : 'circuit breaker reset'}` : `deploymentId=ecs-svc/9134  rolloutState=IN_PROGRESS\nfailedTasks=7  circuitBreaker=ENABLED  rollback=ARMED`);
 		if (/^aws ecs describe-task-definition orders-api:41/.test(cmd)) return out(`TASK DEFINITION: orders-api:41  status=ACTIVE\nregistered before the current deployment; previous service steady state used this revision\ncontainer orders-api healthCheck=GET /healthz port=8080`);
-		if (/^aws elbv2 describe-target-health/.test(cmd)) return out(fixed ? `i-0d91:8080  healthy  "Health checks passed"\ni-0c43:8080  healthy  "Health checks passed"` : `10.0.12.41:8080  unhealthy  "Health checks failed with these codes: [404]"\n10.0.22.18:8080  unhealthy  "Health checks failed with these codes: [404]"\nConfigured: GET /health:8080 (matcher 200)`);
+		if (/^aws ecs describe-task-definition orders-api:42/.test(cmd)) return out('TASK DEFINITION: orders-api:42\ncontainer orders-api healthCheck=GET /health port=8080');
+
 	}
 	if (s.id === 'resource-exhaustion') {
 		if (/^atlas metrics cpu/.test(cmd)) return out(`TIME       CPU USAGE   CPU LIMIT\n10:31      31%         1000m\n10:32      48%         1000m\n10:33      57%         1000m\n10:34      42%         1000m`);
@@ -155,10 +164,24 @@ export function runCommand(s: Scenario, run: Run, raw: string): string {
 }
 
 export function updateVerification(s: Scenario, run: Run, raw: string): boolean {
-	if (s.id === 'container-security') {
-		run.verified = run.fixed && run.securityScanVerified && run.securityRuntimeVerified && run.securityHealthVerified;
-	} else if (run.fixed && (s.id === 'k8s-storage' ? /kubectl exec|kubectl get pods/i.test(raw) : /kubectl get pods|aws ecs describe-services|aws elbv2 describe-target-health|atlas metrics memory/i.test(raw) && (s.id !== 'resource-exhaustion' || /atlas metrics memory/i.test(raw)))) {
-		run.verified = true;
+	if (!run.fixed) return false;
+	const cmd = raw.trim().toLowerCase().replace(/\s+/g, ' ');
+	switch (s.id) {
+		case 'container-security':
+			run.verified = run.securityScanVerified && run.securityRuntimeVerified && run.securityHealthVerified;
+			break;
+		case 'k8s-storage':
+			run.verified ||= run.storageRestarted && /^kubectl exec(?: |$)/.test(cmd);
+			break;
+		case 'resource-exhaustion':
+			run.verified ||= /^atlas metrics memory(?: |$)/.test(cmd);
+			break;
+		case 'k8s-crashloop':
+			run.verified ||= /^kubectl get (?:pods|deployments)(?: |$)/.test(cmd);
+			break;
+		case 'ecs-health-check':
+			run.verified ||= /^aws ecs describe-(?:services|deployment)(?: |$)/.test(cmd);
+			break;
 	}
 	return run.verified;
 }

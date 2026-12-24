@@ -1,13 +1,16 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
+import { competencyHref } from '../../learning-links';
 import { published } from '../../published';
 
 const assessments = await getCollection('assessments');
 const docs = await getCollection('docs', published);
 const competencies = await getCollection('competencies');
+const topics = [...new Set(assessments.flatMap(({ data }) => data.topics))].sort();
 const docTitles = new Map(docs.map((page) => [page.id, page.data.title]));
 const competencyTitles = new Map(competencies.map((item) => [item.id, item.data.title]));
+const docsById = new Map(docs.map((page) => [page.id, page]));
 const payload = assessments.map(({ id, data }) => ({
 	id,
 	version: data.version,
@@ -18,6 +21,9 @@ const payload = assessments.map(({ id, data }) => ({
 		options: question.options,
 		correct_options: question.correct_options,
 		explanation: question.explanation,
+		outcomes: (question.competencies.length ? question.competencies : data.competencies.filter(({ id }) =>
+			question.remediation.some((page) => docsById.get(page.id)?.data.atlas?.competencies.some((ref) => ref.id === id))))
+			.map(({ id }) => ({ title: competencyTitles.get(id) ?? id, href: competencyHref(id) })),
 		remediation: question.remediation.map((page) => ({ id: page.id, title: docTitles.get(page.id) ?? page.id })),
 	})),
 }));
@@ -34,13 +40,24 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 	<p>These short checks give feedback on concepts. They do not verify practical engineering ability, change your competency progress, or certify a skill.</p>
 	<p>Attempts are stored in this browser only. The score summary is retained; selected answers are not. Browser storage can be edited or cleared, so treat results as private study history, not proof of identity or a secure examination.</p>
 
+	<nav aria-label="Assessment catalogue" data-pagefind-ignore>
+		<ul class="assessment-directory">
+			{assessments.map(({ id, data }) => <li><a href={`#${id}`}>{data.title}</a> · {data.difficulty} · {data.topics.join(', ')}</li>)}
+		</ul>
+	</nav>
+	{topics.length > 0 && <div class="assessment-filter" hidden data-pagefind-ignore>
+		<label for="assessment-topic">Filter by topic</label>
+		<select id="assessment-topic"><option value="">All topics</option>{topics.map((topic) => <option>{topic}</option>)}</select>
+		<p id="assessment-filter-status" role="status"></p>
+	</div>}
+
 	{
 		assessments.length === 0 ? (
 			<p>No assessments are available yet.</p>
 		) : (
 			assessments.map(({ id, data }) => (
-				<article class="assessment" data-assessment={id}>
-					<h2>{data.title}</h2>
+				<article class="assessment" data-assessment={id} data-topics={JSON.stringify(data.topics)}>
+					<h2 id={id}>{data.title}</h2>
 					<p>{data.description}</p>
 					<p class="assessment-meta">{data.difficulty} · {data.duration_minutes} minutes · pass threshold {data.passing_score}% · version {data.version}</p>
 					{data.prerequisites.length > 0 && (
@@ -51,10 +68,13 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 							</ul>
 						</>
 					)}
+					<p>{data.topics.join(' · ')}</p>
 					<h3>Competencies covered</h3>
 					<ul>
-						{data.competencies.map((competency) => <li><a href={`/roadmap/#${competency.id}`}>{competencyTitles.get(competency.id) ?? competency.id}</a></li>)}
+						{data.competencies.map((competency) => <li><a href={competencyHref(competency.id)}>{competencyTitles.get(competency.id) ?? competency.id}</a></li>)}
 					</ul>
+					<details data-assessment-questions>
+						<summary>Open knowledge check</summary>
 					<form data-assessment-form={id} novalidate>
 						{data.questions.map((question, index) => (
 							<fieldset class="question" data-question={question.id}>
@@ -79,7 +99,9 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 						))}
 						<button type="submit">Submit answers</button>
 						<p class="assessment-result" data-result={id} role="status" aria-live="polite"></p>
+						<div data-study-plan={id} hidden></div>
 					</form>
+					</details>
 					<section class="attempt-history" aria-label={`Attempt history for ${data.title}`}>
 						<h3>Your attempts in this browser</h3>
 						<p data-no-attempts={id}>No attempts recorded yet.</p>
@@ -128,8 +150,33 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 		type KnowledgeAssessment,
 	} from '../../assessment-attempts';
 
-	type ClientQuestion = AssessmentQuestion & { remediation: { id: string; title: string }[] };
+	type ClientQuestion = AssessmentQuestion & { remediation: { id: string; title: string }[]; outcomes: { title: string; href: string }[] };
 	type ClientAssessment = Omit<KnowledgeAssessment, 'questions'> & { questions: ClientQuestion[] };
+
+	const entries = [...document.querySelectorAll<HTMLElement>('[data-assessment]')];
+	const topic = document.querySelector<HTMLSelectElement>('#assessment-topic');
+	const filterStatus = document.getElementById('assessment-filter-status');
+	const applyTopic = () => {
+		let visible = 0;
+		for (const entry of entries) {
+			const topics = JSON.parse(entry.dataset.topics ?? '[]') as string[];
+			entry.hidden = Boolean(topic?.value && !topics.includes(topic.value));
+			const link = document.querySelector(`.assessment-directory a[href="#${CSS.escape(entry.dataset.assessment!)}"]`);
+			if (link?.parentElement) link.parentElement.hidden = entry.hidden;
+			if (!entry.hidden) visible++;
+		}
+		if (filterStatus) filterStatus.textContent = `${visible} knowledge checks`;
+	};
+	const openLinkedAssessment = () => {
+		const entry = entries.find((item) => `#${item.dataset.assessment}` === location.hash);
+		if (!entry) return;
+		if (entry.hidden && topic) { topic.value = ''; applyTopic(); }
+		entry.querySelector('details')?.setAttribute('open', '');
+	};
+	topic?.closest('.assessment-filter')?.removeAttribute('hidden');
+	topic?.addEventListener('change', applyTopic);
+	window.addEventListener('hashchange', openLinkedAssessment);
+	openLinkedAssessment();
 
 	const dataNode = document.getElementById('assessment-data');
 	const assessmentData = dataNode?.textContent ? (JSON.parse(dataNode.textContent) as ClientAssessment[]) : [];
@@ -143,8 +190,9 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 		const form = document.querySelector<HTMLFormElement>(`form[data-assessment-form="${CSS.escape(assessment.id)}"]`);
 		const result = document.querySelector<HTMLElement>(`[data-result="${CSS.escape(assessment.id)}"]`);
 		const history = document.querySelector<HTMLOListElement>(`[data-attempts="${CSS.escape(assessment.id)}"]`);
+		const plan = document.querySelector<HTMLElement>(`[data-study-plan="${CSS.escape(assessment.id)}"]`);
 		const emptyHistory = document.querySelector<HTMLElement>(`[data-no-attempts="${CSS.escape(assessment.id)}"]`);
-		if (!form || !result || !history || !emptyHistory) continue;
+		if (!form || !result || !history || !emptyHistory || !plan) continue;
 
 		const renderHistory = () => {
 			const attempts = getAttempts(assessment.id).reverse().slice(0, 10);
@@ -158,6 +206,7 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 		watchAttempts(renderHistory);
 		form.addEventListener('change', () => {
 			result.textContent = '';
+			plan.hidden = true;
 			for (const panel of form.querySelectorAll<HTMLElement>('[data-feedback]')) {
 				panel.hidden = true;
 				panel.replaceChildren();
@@ -181,8 +230,13 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 			const saved = recordAttempt(assessment, grade);
 			result.textContent = `${grade.passed ? 'Knowledge check passed' : 'Keep practising'}: ${grade.score}% (${grade.correctCount} of ${grade.questionCount} correct). ${saved ? 'Attempt saved in this browser.' : 'This browser could not save attempt history.'}`;
 
+			const studyLinks = new Map<string, string>();
 			for (const questionResult of grade.results) {
 				const question = assessment.questions.find((item) => item.id === questionResult.questionId)!;
+				if (!questionResult.correct) {
+					for (const { href, title } of question.outcomes) studyLinks.set(href, title);
+					for (const { id, title } of question.remediation) studyLinks.set(`/${id}/`, title);
+				}
 				const panel = form.querySelector<HTMLElement>(`[data-feedback="${CSS.escape(question.id)}"]`);
 				if (!panel) continue;
 				const selectedText = questionResult.selectedOptions.map((id) => question.options.find((option) => option.id === id)?.text ?? id);
@@ -206,6 +260,19 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 				panel.dataset.correct = String(questionResult.correct);
 				panel.hidden = false;
 			}
+			const heading = document.createElement('h3');
+			heading.textContent = 'What to revisit';
+			const links = document.createElement('ul');
+			for (const [href, title] of studyLinks) {
+				const item = document.createElement('li');
+				const link = document.createElement('a');
+				link.href = href;
+				link.textContent = title;
+				item.append(link);
+				links.append(item);
+			}
+			plan.replaceChildren(heading, links);
+			plan.hidden = !studyLinks.size;
 		});
 
 		document.querySelector<HTMLButtonElement>(`[data-clear-attempts="${CSS.escape(assessment.id)}"]`)?.addEventListener('click', () => {

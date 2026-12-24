@@ -1,3 +1,4 @@
+import type { ActivityKind } from './activity-kind.ts';
 import { normalizePortfolioUrl } from './portfolio.ts';
 
 const KEY = 'atlas.activity-evidence.v1';
@@ -7,7 +8,7 @@ const VERSION = 1;
 const MAX_RECORDS = 500;
 const MAX_IMPORT_CHARS = 1_000_000;
 
-export type EvidenceActivity = { title: string; criteria: string[] };
+export type EvidenceActivity = { title: string; criteria: string[]; kind?: ActivityKind };
 export type EvidenceCatalog = Readonly<Record<string, Readonly<Record<string, EvidenceActivity>>>>;
 export type ActivityEvidence = {
 	id: string;

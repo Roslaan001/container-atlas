@@ -1,0 +1,41 @@
+---
+import { getCollection } from 'astro:content';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { scenarios } from '../../../forge/scenarios';
+import { activityGroups, competencyHref, relatesTo } from '../../../learning-links';
+import { published } from '../../../published';
+
+export async function getStaticPaths() {
+	const docs = await getCollection('docs', published);
+	return scenarios.map((scenario) => ({
+		params: { id: scenario.id },
+		props: {
+			scenario,
+			related: docs.filter((doc) => relatesTo(doc, new Set(scenario.competencies.map(({ id }) => id)))),
+		},
+	}));
+}
+
+const { scenario, related } = Astro.props;
+---
+
+<StarlightPage frontmatter={{ title: scenario.title, description: scenario.description }}>
+	<span hidden data-pagefind-filter={`Service:${scenario.platform}`} />
+	<p>{scenario.platform} · {scenario.category} · {scenario.level} · {scenario.minutes} minutes</p>
+	<p>{scenario.description}</p>
+	<p><a href={`/forge/?scenario=${scenario.id}`}>Start the browser simulation</a></p>
+	<p>Forge uses sample evidence and simulated commands. Completing this exercise records a simulation attempt in this browser. The optional <a href="/forge/codespaces-real-labs/">Codespaces labs</a> run in a separate local environment.</p>
+	<h2>What you will investigate</h2>
+	<ol>{scenario.mission.map((objective) => <li>{objective}</li>)}</ol>
+	<h2>Roadmap competencies</h2>
+	<ul>{scenario.competencies.map(({ id, label }) => <li><a href={competencyHref(id)}>{label}</a></li>)}</ul>
+	{activityGroups.map((group) => {
+		const resources = related.filter((doc) => group.types.includes(doc.data.atlas?.type ?? '')).slice(0, 6);
+		return resources.length > 0 && (
+			<section>
+				<h2>{group.label}</h2>
+				<ul>{resources.map((doc) => <li><a href={`/${doc.id}/`}>{doc.data.title}</a></li>)}</ul>
+			</section>
+		);
+	})}
+</StarlightPage>

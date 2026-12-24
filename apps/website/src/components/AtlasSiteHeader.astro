@@ -1,6 +1,8 @@
 ---
+import { navigation, navigationSection } from '../navigation';
 import atlasMark from '../assets/atlas-mark.svg';
 import atlasMarkLight from '../assets/atlas-mark-light.svg';
+const current = navigationSection(Astro.url.pathname);
 ---
 
 <div class="atlas-header-shell">
@@ -11,9 +13,34 @@ import atlasMarkLight from '../assets/atlas-mark-light.svg';
 			<span>Container Atlas</span>
 		</a>
 	</div>
-	<div class="atlas-header-search"><slot name="search" /></div>
+	<div class="atlas-header-search">
+		<slot name="search" />
+		<details class="atlas-global-menu">
+			<summary>Browse</summary>
+			<nav aria-label="Main navigation">
+				<ul>
+					{navigation.map((item) => (
+						<li><a href={item.href} aria-current={current === item ? Astro.url.pathname === item.href ? 'page' : 'location' : undefined}>{item.label}</a></li>
+					))}
+				</ul>
+			</nav>
+		</details>
+	</div>
 	<div class="atlas-header-right">
 		<div class="atlas-header-social"><slot name="social" /></div>
 		<slot name="theme" />
 	</div>
 </div>
+
+<script>
+	for (const menu of document.querySelectorAll<HTMLDetailsElement>('.atlas-global-menu')) {
+		menu.addEventListener('keydown', (event) => {
+			if (event.key !== 'Escape' || !menu.open) return;
+			menu.open = false;
+			menu.querySelector('summary')?.focus();
+		});
+		document.addEventListener('click', (event) => {
+			if (event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+		});
+	}
+</script>

@@ -2,6 +2,7 @@ version: 1
 title: ROSA architecture, Routes, and SCC fundamentals
 description: Check your understanding of ROSA Hosted Control Planes (HCP) vs Classic, STS IAM roles, OpenShift Routes, restricted-v2 Security Context Constraints, and Day-2 failure triage.
 category: knowledge
+topics: [Architecture and service selection, IAM and security]
 difficulty: intermediate
 duration_minutes: 10
 passing_score: 80

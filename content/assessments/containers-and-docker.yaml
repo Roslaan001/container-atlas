@@ -1,0 +1,99 @@
+version: 1
+title: Containers, Docker and Linux
+description: Diagnose what happens when an image builds, starts, stops or reaches a resource limit.
+category: knowledge
+topics:
+- Container fundamentals
+- Docker
+- Linux and container runtimes
+difficulty: beginner
+duration_minutes: 6
+passing_score: 75
+competencies:
+- foundations.container.explain
+- docker.build.images
+- foundations.diagnose.oom
+- foundations.diagnose.exec-format
+questions:
+- id: main-process
+  type: multiple-choice
+  prompt: A service starts a process in the background from its entrypoint script. The script exits successfully,
+    and the container immediately stops. Which change best matches the intended lifecycle?
+  competencies:
+  - foundations.container.explain
+  options:
+  - id: option-1
+    text: Request more memory for the background process.
+  - id: option-2
+    text: Run the service in the foreground as the entrypoint’s main process.
+  - id: option-3
+    text: Push the same image under a different tag.
+  correct_options:
+  - option-2
+  explanation: The container lifetime follows its main process. A clean entrypoint exit can still stop
+    a long-running service. Memory or image tags cannot keep that process running.
+  remediation:
+  - foundations/what-is-a-container
+  - foundations/exit-codes-lifecycle
+- id: layers-and-secrets
+  type: multiple-choice
+  prompt: One Dockerfile instruction copies a private token into the build stage that is published, and
+    a later instruction deletes it. What is the right response?
+  competencies:
+  - docker.build.images
+  options:
+  - id: option-1
+    text: Publish the image after checking the token is absent in the final filesystem view.
+  - id: option-2
+    text: Add a smaller base image to reduce the number of layers.
+  - id: option-3
+    text: Treat the token as exposed, rotate it, and rebuild using a build secret mount.
+  correct_options:
+  - option-3
+  explanation: The prior layer can still contain the file. Deleting it in a later layer changes the final
+    view but does not remove earlier bytes. Secret mounts avoid copying the credential into a layer when
+    used correctly.
+  remediation:
+  - docker/build-and-image-design
+  - security/secrets
+- id: memory-evidence
+  type: multiple-choice
+  prompt: A process exited with status 137. Which evidence best distinguishes an out-of-memory termination
+    from a manual forced stop?
+  competencies:
+  - foundations.diagnose.oom
+  options:
+  - id: option-1
+    text: An OOM kill event for the same container and time, corroborated by resource data.
+  - id: option-2
+    text: The fact that exit status 137 is an error.
+  - id: option-3
+    text: A health check that passed before the process exited.
+  correct_options:
+  - option-1
+  explanation: Both failures can result in SIGKILL and exit status 137. The environment’s OOM evidence
+    and the resource timeline distinguish causes that the exit code alone cannot.
+  remediation:
+  - foundations/diagnose-container-failures
+  - incidents/exit-code-137
+- id: platform-mismatch
+  type: multiple-choice
+  prompt: A container image runs on the ARM build machine, but the entrypoint cannot execute on an x86-64
+    Linux host. The entrypoint is a compiled binary. What should you check first?
+  competencies:
+  - foundations.diagnose.exec-format
+  options:
+  - id: option-1
+    text: Whether the image name ends in latest.
+  - id: option-2
+    text: Whether the registry manifest selects a linux/amd64 image and the entrypoint binary matches
+      it.
+  - id: option-3
+    text: Whether the host mapped the container port.
+  correct_options:
+  - option-2
+  explanation: A manifest can select a platform-specific image, but the actual executable also has to
+    match. Port publishing happens independently of the binary format.
+  remediation:
+  - foundations/images-layers-platforms
+  - docker/oci-and-runtimes

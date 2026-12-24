@@ -18,20 +18,14 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { parse } from 'yaml';
+import { overdueReview } from '../apps/website/src/content-freshness.ts';
 import { SERVICE_MENTION, SERVICE_OF_SECTION } from '../apps/website/src/lab-services.ts';
 import { hasUnmappedAuthor, isSoleMaintainerReview, reviewersWhoAuthoredPage } from './content-review-validation.mjs';
 
 // ATLAS_DOCS_DIR points the checks at another copy of content/docs (the regression tests use it).
 const ROOT = process.env.ATLAS_DOCS_DIR ? resolve(process.env.ATLAS_DOCS_DIR) + '/' : new URL('../content/docs/', import.meta.url).pathname;
 const COMPETENCIES = new URL('../content/competencies/', import.meta.url).pathname;
-// Days before a page's status should be re-checked. `null` means no automatic expiry.
-const REVIEW_WINDOW_DAYS = {
-	'aws-verified': 180, // AWS behaviour, consoles and defaults drift quickly
-	'locally-tested': 365,
-	reviewed: 365,
-	draft: 180, // a draft this old is either abandoned or should be reviewed
-	'needs-revalidation': null,
-};
+const REPO = new URL('../', import.meta.url).pathname;
 const failOnStale = process.argv.includes('--fail-on-stale');
 
 async function* walk(dir) {
@@ -77,11 +71,19 @@ for await (const file of walk(ROOT)) {
 	for (const r of fm.atlas.competencies ?? []) {
 		if (!known.has(r)) errors.push(`${rel}: references unknown competency "${r}"`);
 	}
-	const { status, last_reviewed } = fm.atlas;
-	const window = REVIEW_WINDOW_DAYS[status];
-	if (!window || !last_reviewed) continue;
-	const ageDays = Math.floor((now - new Date(last_reviewed).getTime()) / 86_400_000);
-	if (ageDays > window) stale.push(`${rel}: "${status}" last reviewed ${ageDays} days ago (window ${window})`);
+	const { status, last_reviewed, execution_evidence = [] } = fm.atlas;
+	for (const item of Array.isArray(execution_evidence) ? execution_evidence : []) {
+		const path = item?.path;
+		if (typeof path !== 'string' || !/^(?:evidence|labs)\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(path)) {
+			errors.push(`${rel}: execution_evidence must point to a recorded file under evidence/ or labs/`);
+			continue;
+		}
+		const record = await stat(join(REPO, path)).catch(() => null);
+		if (!record?.isFile() || record.size === 0) errors.push(`${rel}: execution_evidence file is missing or empty: ${path}`);
+		if (!item.date || !Number.isFinite(new Date(item.date).getTime())) errors.push(`${rel}: execution_evidence needs a valid run date for ${path}`);
+	}
+	const age = last_reviewed && overdueReview(status, new Date(last_reviewed), now);
+	if (age) stale.push(`${rel}: "${status}" last reviewed ${age.days} days ago (window ${age.window})`);
 }
 
 // 4. Section overviews link every page in their section.

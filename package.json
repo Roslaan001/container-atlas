@@ -25,9 +25,11 @@
     "test:content-review": "node --test scripts/content-review-validation.test.mjs",
     "test:version-watches": "node scripts/check-version-watches.test.mjs",
     "test:schema-freshness": "node --test scripts/schema-freshness-core.test.mjs",
-    "test": "npm test --workspaces --if-present"
+    "test": "npm test --workspaces --if-present",
+    "test:browser": "node --test --test-concurrency=1 'apps/website/test/browser/*.test.ts'"
   },
   "devDependencies": {
+    "playwright-core": "1.65.2",
     "yaml": "^2.9.1"
   },
   "overrides": {

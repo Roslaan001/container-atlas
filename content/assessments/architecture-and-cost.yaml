@@ -1,0 +1,79 @@
+version: 1
+title: Service selection and container costs
+description: Compare service constraints and evaluate cost changes against observed workload behavior.
+category: knowledge
+topics:
+- Architecture and service selection
+- Cost engineering
+- AWS Fargate
+difficulty: intermediate
+duration_minutes: 5
+passing_score: 75
+competencies:
+- architecture.choose-service
+- finops.costs.idle
+- finops.rightsizing.defaults
+questions:
+- id: orchestrator-choice
+  type: multiple-choice
+  prompt: A team must run an existing Kubernetes operator and its Custom Resource Definitions on AWS.
+    The team wants AWS to manage the Kubernetes control plane. Which starting point fits?
+  competencies:
+  - architecture.choose-service
+  options:
+  - id: option-1
+    text: ECS on Fargate because it exposes the Kubernetes API for operators.
+  - id: option-2
+    text: Amazon EKS with a compute option that supports the operator’s workload requirements.
+  - id: option-3
+    text: Lambda container images because the image contains Kubernetes manifests.
+  correct_options:
+  - option-2
+  explanation: EKS provides the Kubernetes API and a managed control plane. Choose its compute model based
+    on actual operator requirements. Neither ECS nor Lambda runs a Kubernetes operator as a native control
+    loop.
+  remediation:
+  - architecture/choosing-a-service
+  - ecs/concepts
+  - eks/compute-options
+- id: idle-spend
+  type: multiple-choice
+  prompt: A test ECS service is scaled to zero and the team still sees VPC and load balancing charges.
+    What next step tests the explanation?
+  competencies:
+  - finops.costs.idle
+  options:
+  - id: option-1
+    text: Raise task CPU to absorb the fixed charges.
+  - id: option-2
+    text: Wait for task execution permissions to expire.
+  - id: option-3
+    text: Check which chargeable network and load-balancing resources still exist and whether other workloads
+      use them.
+  correct_options:
+  - option-3
+  explanation: Scaling tasks down removes their compute usage. Independently provisioned components can
+    keep accruing costs. Confirm ownership and dependencies before removing shared resources.
+  remediation:
+  - cost/idle-costs
+  - cost/environment-lifecycle-guardrails
+- id: sizing-replay
+  type: multiple-choice
+  prompt: A service has low median memory use but spikes during a burst that must meet a latency objective.
+    What evidence best supports downsizing?
+  competencies:
+  - finops.rightsizing.defaults
+  options:
+  - id: option-1
+    text: A representative replay with peak memory, errors and latency compared against the current sizing.
+  - id: option-2
+    text: One low utilization snapshot during the quietest hour.
+  - id: option-3
+    text: The lowest allocation that can start the process once.
+  correct_options:
+  - option-1
+  explanation: Representative bursts expose headroom and latency trade-offs a median misses. Use both
+    resource and user-facing measurements, and confirm the chosen task size is supported.
+  remediation:
+  - practices/container-rightsizing
+  - fargate/task-sizes-and-limits

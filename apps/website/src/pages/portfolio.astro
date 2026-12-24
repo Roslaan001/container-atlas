@@ -1,20 +1,27 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
+import { activityKind } from '../activity-kind';
 import { scenarios } from '../forge/scenarios';
 import { published } from '../published';
 
 const competencies = await getCollection('competencies');
 const assessments = await getCollection('assessments');
 const docs = await getCollection('docs', published);
-const titleByCompetency = new Map(competencies.map(({ id, data }) => [id, data.title]));
-const activityCatalog = docs
-	.filter(({ data }) => ['practice', 'lab', 'incident'].includes(data.atlas?.type ?? ''))
-	.flatMap((doc) => (doc.data.atlas?.competencies ?? []).flatMap(({ id }) => {
-		const competencyTitle = titleByCompetency.get(id);
-		const competency = competencies.find((item) => item.id === id);
-		return competencyTitle && competency ? [{ key: JSON.stringify([id, `/${doc.id}/`]), competencyId: id, competencyTitle, activityPath: `/${doc.id}/`, activityTitle: doc.data.title, criteria: competency.data.assessment_criteria }] : [];
-	}));
+const competencyById = new Map(competencies.map((item) => [item.id, item]));
+const activityCatalog = docs.flatMap((doc) => {
+	const atlas = doc.data.atlas;
+	const kind = atlas && activityKind(atlas, doc.data.title);
+	if (!atlas || !kind) return [];
+	return atlas.competencies.flatMap(({ id }) => {
+		const competency = competencyById.get(id);
+		return competency ? [{
+			key: JSON.stringify([id, `/${doc.id}/`]), competencyId: id, competencyTitle: competency.data.title,
+			activityPath: `/${doc.id}/`, activityTitle: doc.data.title, kind,
+			criteria: kind === 'lesson' ? [] : competency.data.assessment_criteria,
+		}] : [];
+	});
+});
 const payload = {
 	competencies: competencies.map(({ id, data }) => ({ id, title: data.title })),
 	assessments: assessments.map(({ id, data }) => ({ id, title: data.title })),
@@ -31,8 +38,8 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 		tableOfContents: false,
 	}}
 >
-	<p>Prepare a file you can review and share yourself. The export reads only the competency progress, knowledge-assessment summaries, Forge results, and practical activity records you select from this browser, then downloads JSON, Markdown, or a self-contained HTML page. Nothing is sent to Container Atlas or hosted as a profile.</p>
-	<p><strong>Progress, assessment results, and practical activity records are learner-reported browser data, not independently verified achievements or certification.</strong> Forge summaries describe deterministic simulations and do not establish practical competence. Review selected notes and every artifact link in the preview before sharing. A downloaded file is a copy that cannot be revoked after someone else receives it. Do not include private repositories, credentials, infrastructure details, or confidential work.</p>
+	<p>Prepare a file you can review and share yourself. The export reads only the competency progress, knowledge-assessment summaries, Forge results, and learning activity records you select from this browser, then downloads JSON, Markdown, or a self-contained HTML page. Nothing is sent to Container Atlas or hosted as a profile.</p>
+	<p><strong>Progress, assessment results, and learning activity records are learner-reported browser data, not independently verified achievements or certification.</strong> Forge summaries describe deterministic simulations and do not establish practical competence. Review selected notes and every artifact link in the preview before sharing. A downloaded file is a copy that cannot be revoked after someone else receives it. Do not include private repositories, credentials, infrastructure details, or confidential work.</p>
 
 	<form id="portfolio-form">
 		<label for="portfolio-name">Display name (optional)</label>
@@ -60,7 +67,7 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 		</fieldset>
 
 		<fieldset>
-			<legend>Select practical activity records</legend>
+			<legend>Select learning activity records</legend>
 			<p>These are learner-reported completions of mapped practices, labs, or incidents. Selected notes and artifact links will appear in the export. They do not verify that an activity ran or that an artifact is yours.</p>
 			<div id="portfolio-activity-selection" class="selection-list"></div>
 		</fieldset>
@@ -114,13 +121,14 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 </style>
 
 <script>
+	import { ACTIVITY_KIND_LABEL, type ActivityKind } from '../activity-kind';
 	import { getActivityEvidence } from '../activity-evidence';
 	import { getAttempts } from '../assessment-attempts';
 	import { readForgeAttempts } from '../forge-attempts';
 	import { getAll, STATE_LABEL, type State } from '../progress';
 	import { createPortfolioSnapshot, parsePortfolioLinks, portfolioHtml, portfolioMarkdown, selectPortfolioItems } from '../portfolio';
 
-	type Catalog = { competencies: { id: string; title: string }[]; assessments: { id: string; title: string }[]; forgeScenarios: { id: string; title: string; version: number }[]; activityCatalog: { key: string; competencyId: string; competencyTitle: string; activityPath: string; activityTitle: string; criteria: string[] }[] };
+	type Catalog = { competencies: { id: string; title: string }[]; assessments: { id: string; title: string }[]; forgeScenarios: { id: string; title: string; version: number }[]; activityCatalog: { key: string; competencyId: string; competencyTitle: string; activityPath: string; activityTitle: string; kind: ActivityKind; criteria: string[] }[] };
 	const catalogNode = document.getElementById('portfolio-catalog');
 	const catalog = catalogNode?.textContent ? (JSON.parse(catalogNode.textContent) as Catalog) : { competencies: [], assessments: [], forgeScenarios: [], activityCatalog: [] };
 	const form = document.querySelector<HTMLFormElement>('#portfolio-form');
@@ -197,15 +205,15 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 	const shareableActivityRecords = activityHistory.flatMap((record) => {
 		const catalogKey = JSON.stringify([record.competencyId, record.activityPath]);
 		const activity = activityByKey.get(catalogKey);
-		return activity && record.criteria.every((criterion) => activity.criteria.includes(criterion)) ? [{ ...record, ...activity }] : [];
+		return activity && record.criteria.every((criterion) => activity.criteria.includes(criterion)) ? [{ ...activity, ...record }] : [];
 	});
 	if (shareableActivityRecords.length) {
 		for (const [index, record] of shareableActivityRecords.entries()) {
-			const detail = `Learner-reported · ${record.recordedAt.slice(0, 10)} · ${record.criteria.length} criterion${record.criteria.length === 1 ? '' : 'a'} recorded${record.publicUrl ? ' · public artifact attached' : ''}`;
+			const detail = `${ACTIVITY_KIND_LABEL[record.kind]} · Learner-reported · ${record.recordedAt.slice(0, 10)} · ${record.criteria.length} criterion${record.criteria.length === 1 ? '' : 'a'} recorded${record.publicUrl ? ' · public artifact attached' : ''}`;
 			addSelection(activitySelection, 'portfolioActivity', record.id, `${record.activityTitle} · ${record.competencyTitle}`, detail, `portfolio-activity-${index}`);
 		}
 	} else if (activitySelection) {
-		activitySelection.textContent = 'No mapped practical activity records are saved in this browser.';
+		activitySelection.textContent = 'No mapped learning activity records are saved in this browser.';
 	}
 
 	const download = (filename: string, content: string, type: string) => {
@@ -249,7 +257,7 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 				return scenario ? [{ ...attempt, title: scenario.title }] : [];
 			});
 		const activityRows = selectPortfolioItems(shareableActivityRecords, selectedActivities, (record) => record.id)
-			.map(({ id, competencyId, competencyTitle, activityPath, activityTitle, criteria, note, publicUrl, recordedAt, provenance }) => ({ id, competencyId, competencyTitle, activityPath, activityTitle, criteria, note, ...(publicUrl ? { publicUrl } : {}), recordedAt, provenance }));
+			.map(({ id, competencyId, competencyTitle, activityPath, activityTitle, kind, criteria, note, publicUrl, recordedAt, provenance }) => ({ id, competencyId, competencyTitle, activityPath, activityTitle, kind, criteria, note, ...(publicUrl ? { publicUrl } : {}), recordedAt, provenance }));
 		try {
 			const snapshot = createPortfolioSnapshot({
 				displayName: String(values.get('displayName') ?? ''),
@@ -264,7 +272,7 @@ const safePayload = JSON.stringify(payload).replaceAll('<', '\\u003c');
 			prepared = { json: `${JSON.stringify(snapshot, null, 2)}\n`, markdown: portfolioMarkdown(snapshot), html: portfolioHtml(snapshot) };
 			htmlPreview.srcdoc = prepared.html;
 			previewText.textContent = prepared.markdown.slice(0, 24000) + (prepared.markdown.length > 24000 ? '\n… Preview shortened. The downloaded file contains the complete export.' : '');
-			summary.textContent = `${snapshot.competencies.length} selected competency entries, ${snapshot.knowledgeAssessmentAttempts.length} knowledge summaries, ${snapshot.forgeScenarioAttempts.length} Forge simulation summaries, ${snapshot.practicalActivityEvidence.length} practical activity records, and ${snapshot.evidenceLinks.length} evidence links. Nothing is uploaded; only the file you choose to download contains this selection.`;
+			summary.textContent = `${snapshot.competencies.length} selected competency entries, ${snapshot.knowledgeAssessmentAttempts.length} knowledge summaries, ${snapshot.forgeScenarioAttempts.length} Forge simulation summaries, ${snapshot.practicalActivityEvidence.length} learning activity records, and ${snapshot.evidenceLinks.length} evidence links. Nothing is uploaded; only the file you choose to download contains this selection.`;
 			preview.hidden = false;
 			status.textContent = 'Portfolio prepared locally. Review the preview before downloading.';
 			preview.scrollIntoView({ block: 'start' });

@@ -13,6 +13,9 @@ atlas:
   level: intermediate
   environment: aws
   aws_region: eu-west-2
+  execution_evidence:
+    - path: evidence/rosa-hcp/live-labs-2026-12-14.md
+      date: 2026-12-14
   tested_with:
     - ROSA with Hosted Control Planes (OpenShift 4.22.25, OVN-Kubernetes, Kubernetes v1.35.10) in eu-west-2 on 2026-12-14
     - Verified non-admin ServiceAccount restricted-v2 rejection (UID 0 outside [1000850000, 1000859999]), compliant Pod admission (uid=1000850000 gid=0), and default-deny NetworkPolicy enforcement (evidence/rosa-hcp/live-labs-2026-12-14.md)
