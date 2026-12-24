@@ -15,7 +15,7 @@ const formats: Record<string, string> = {
 const originRoot = resolve(DIST);
 const server = createServer(async (request, response) => {
 	const { pathname } = new URL(request.url ?? '/', 'http://localhost');
-	if (pathname === '/api/auth/status') {
+	if (pathname === '/api/auth/status' || pathname === '/api/auth/config') {
 		response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"available":false}');
 		return;
 	}
