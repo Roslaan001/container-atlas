@@ -7,11 +7,12 @@ sidebar:
   label: Overview
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-21
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
 ---
 
-The sandbox gives you a real AWS account for 60 minutes. It's free, you sign in with GitHub, and you don't need an AWS account or a card. When the hour is up, everything you built is deleted and the account goes back into the pool for the next learner.
+The sandbox gives you a real AWS account for 60 minutes. It's free, you sign in with GitHub, and you don't need an AWS account or a card. When the hour is up, cleanup removes what you built. The account returns to the pool only after the cleanup check confirms it is empty; an account that fails the check is quarantined.
 
 :::caution[Beta]
 The sandbox is new. Limits may change, and it runs on a fixed monthly budget: if the budget runs out, it closes until the 1st. Please [report anything that doesn't work](https://github.com/Roslaan001/container-atlas/issues/new?template=problem-with-page.yml&title=Sandbox%3A%20).
@@ -34,18 +35,18 @@ Before running any commands that create resources, follow the credential check a
 - **Up to 5 sessions every 30 days during the beta**, and at most 3 in a day, one at a time, with 10 minutes between sessions while your last account is cleaned. The sandbox as a whole starts a limited number of sessions each day, so the budget lasts the month.
 - **Your GitHub account must be at least 90 days old.** This keeps out throwaway accounts.
 - **Europe (London), eu-west-2, only**, and only the services the labs use: ECS, ECR, Lambda, CloudWatch, Elastic Load Balancing, CloudShell and ECS Exec.
-- **Size limits:** ECS tasks can use up to 1 vCPU and 4 GB, with four running at a time; Lambda functions up to 1,024 MB and 60 seconds. Anything larger is stopped within 5 minutes.
+- **Size limits:** ECS tasks can use up to 1 vCPU and 4 GB, with four running at a time (oversized tasks are stopped within 5 minutes); Lambda allows only the VPC-bound `atlas-sandbox-lab` function up to 1,024 MB and 60 seconds with concurrency clamped to 1 (non-compliant functions remain unapproved/throttled).
 
-## Why nothing you build is public
+## How internet exposure is constrained
 
-You can't make anything reachable from the internet. Security groups are set up for you, and you can't change them. Lambda function URLs must require AWS sign-in. This isn't a gap in the labs: it's how most production services are built, and it means nobody can use the sandbox to host something harmful.
+Resources are not open to general internet access. The labs use preconfigured security groups that you cannot change; an optional public load balancer accepts traffic only from the IP address recorded when the session starts. Lambda function URLs require AWS sign-in. These controls reduce public exposure while still letting you test common service access patterns.
 
 You can still reach everything you build, in three ways:
 
 | Way | How | Works for |
 |---|---|---|
 | **From inside the account** | CloudShell in the sandbox VPC, `aws lambda invoke`, signed function URL calls, ECS Exec | ECS and Lambda |
-| **From your own machine** | Temporary CLI credentials from your session page, then Session Manager port forwarding to `localhost` | ECS and Lambda |
+| **From your own machine** | Temporary CLI credentials from your session page: Session Manager port forwarding to `localhost` (ECS), or `aws lambda invoke` and SigV4-signed function URL calls (Lambda) | ECS and Lambda |
 | **In your browser** | A public load balancer using the `atlas-alb-public` security group, which allows only the IP address you started the session from | ECS |
 
 ## What we store
