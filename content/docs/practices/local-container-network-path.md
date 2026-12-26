@@ -31,6 +31,7 @@ atlas:
     - This exercise validates local container-name resolution and TCP reachability. It does not require or prove a particular host bridge, veth, firewall backend, CNI, or Kubernetes Service implementation.
     - Finch on macOS and Windows runs Linux containers inside a managed Linux VM. The workstation's interfaces are not the Linux container host's interfaces; use Finch's documented VM access when inspecting host-side Linux state.
     - Treat the named network as a connectivity fixture, not a security boundary; keep this exercise to disposable images and do not use it for untrusted workloads.
+    - The Finch run listed in tested_with occurred on 2026-12-16 (no raw run log is committed in the repository); the .invalid resolver check, /etc/hosts inspection, and Python CIDR check were added on 2026-12-22 and documentation-reviewed on 2026-12-26 without a separate recorded Docker run.
     - The exercise is local and self-assessed. Container Atlas does not receive command output or independently verify competency.
   tested_with:
     - Finch a7d1a28055983643f2c9f3362d02f3868274fe11 on Linux/amd64, nerdctl 2.0.3, containerd 2.4.2, runc 1.5.3
@@ -73,18 +74,6 @@ $ finch network inspect atlas-path
 
 `finch network inspect` shows the runtime's view of the network. Record its driver and any subnet or gateway information shown; output differs by runtime and platform. Do not infer a Linux bridge from the network name alone.
 
-If the runtime reports an IPv4 subnet, use the Python standard library on the host to check the server address and a second candidate address against that prefix. Substitute the exact subnet and two IPv4 addresses from your own output:
-
-~~~console
-$ python3 -c 'import ipaddress
-network = ipaddress.ip_network(input("subnet (CIDR): "), strict=False)
-for label in ("resolved server address", "second candidate address"):
-    address = ipaddress.ip_address(input(f"{label}: "))
-    print(f"{address} in {network}: {address in network}")'
-~~~
-
-Explain how the prefix length determines membership. State whether the reported range is one of the RFC 1918 private IPv4 ranges (`10.0.0.0/8`, `172.16.0.0/12`, or `192.168.0.0/16`). Recognize that addresses such as `::1` use IPv6 notation. If the runtime reports no IPv6 subnet, record that as a limit of this fixture rather than inferring that IPv6 is unavailable on the host.
-
 ## Start a server and a separate probe
 
 Start a disposable web server and a long-lived client on the same network:
@@ -100,7 +89,7 @@ Inspect the resolver entry available to the probe container:
 $ finch exec atlas-probe grep atlas-web /etc/hosts
 ~~~
 
-Finch/nerdctl may place container-name aliases in `/etc/hosts`, so this entry is not evidence that a DNS query returned the address. State whether your name-based request used a runtime-managed hosts entry or DNS evidence.
+Finch/nerdctl may place container-name aliases in `/etc/hosts`, so this entry is not evidence that a DNS query returned the address. On Docker user-defined bridge networks, Docker uses its embedded DNS server (`127.0.0.11`) instead of writing peer container aliases to `/etc/hosts`, so `grep atlas-web /etc/hosts` exits non-zero and you can inspect resolution with `docker exec atlas-probe nslookup atlas-web`. State whether your name-based request used a runtime-managed hosts entry or DNS evidence.
 
 Ask the probe container to request the server by its container name:
 
@@ -109,6 +98,18 @@ $ finch exec atlas-probe wget -qO- http://atlas-web:80/
 ~~~
 
 The request should return the nginx welcome page. Record the command and result. Resolve the server name to the address returned by the runtime if your resolver tools are available; do not treat name resolution alone as proof of TCP reachability.
+
+Once you have both the inspected network subnet and the resolved server address, if the runtime reported an IPv4 subnet, use the Python standard library on the host to check the server address and a second candidate address against that prefix. Substitute the exact subnet and two IPv4 addresses from your own output:
+
+~~~console
+$ python3 -c 'import ipaddress
+network = ipaddress.ip_network(input("subnet (CIDR): "), strict=False)
+for label in ("resolved server address", "second candidate address"):
+    address = ipaddress.ip_address(input(f"{label}: "))
+    print(f"{address} in {network}: {address in network}")'
+~~~
+
+Explain how the prefix length determines membership. State whether the reported range is one of the RFC 1918 private IPv4 ranges (`10.0.0.0/8`, `172.16.0.0/12`, or `192.168.0.0/16`). Recognize that addresses such as `::1` use IPv6 notation. If the runtime reports no IPv6 subnet, record that as a limit of this fixture rather than inferring that IPv6 is unavailable on the host.
 
 Now request a name reserved for names that should not resolve:
 
@@ -169,7 +170,7 @@ Keep a short report containing:
 
 The exercise is complete when the report distinguishes process-visible routes from runtime/host network state, and separates name resolution from TCP listener behavior. If the observed output differs from the expected behavior, preserve it and investigate the runtime version rather than editing the result.
 
-Do not submit local command output, host paths, usernames, or private network details to Container Atlas. This is a structured local investigation and self-review; it does not mark a competency as independently demonstrated.
+Do not submit local command output, host paths, usernames, or private network details to Container Atlas. This is a structured local investigation and self-assessment; it does not mark a competency as independently demonstrated.
 
 ## Cleanup
 
