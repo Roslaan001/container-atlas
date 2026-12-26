@@ -28,6 +28,8 @@ atlas:
       url: https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html
     - title: AWS Batch troubleshooting
       url: https://docs.aws.amazon.com/batch/latest/userguide/troubleshooting.html
+  known_limitations:
+    - Conceptual checklist reviewed against AWS documentation; it contains no service-specific CLI commands or recorded AWS execution output.
 ---
 
 Treat a deployment as a resource lifecycle: check whether the account can create it, understand temporary peak capacity during rollout, then remove and verify every resource it created. A quota failure can look like a stuck deployment; incomplete cleanup can keep charging after the application is gone.
