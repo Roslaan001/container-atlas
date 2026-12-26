@@ -60,11 +60,11 @@ docker rm "$container_id"
 
 Run the last three commands only after `docker run` succeeds and returns an ID. If the sleep finishes before you inspect the container, the state is `exited`. Skip the stop step for an exited container and remove it by ID. For a one-shot task, `docker run --rm hello-world` removes the container automatically after it exits.
 
-## Common mistakes, security and practice
+## Common mistakes and security
 
 - `docker ps` shows running containers; `docker ps -a` includes stopped ones.
 - `docker run` creates a new container; `docker start` starts an existing one.
 - Docker can display `Up` while the application is failing requests. Check the application or its configured health status.
-- On Linux, access to the rootful Docker socket, including membership in the `docker` group, grants root-level privileges. Keep that socket out of untrusted containers.
+- On Linux, access to the rootful Docker socket, including membership in the `docker` group, grants root-level privileges. Keep that socket out of untrusted containers, and avoid mounting host directories or using `--privileged` for ordinary exercises.
 
 Next: [build and design images](/docker/build-and-image-design/).
