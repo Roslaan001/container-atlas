@@ -29,6 +29,7 @@ atlas:
     - title: Sidecar containers
       url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
   known_limitations:
+    - The example manifest and kubectl commands were reviewed against Kubernetes documentation rather than executed in a recorded local cluster run.
     - A manifest must use an API version supported by the target Kubernetes version; examples should be checked against the actual cluster.
 ---
 
@@ -67,7 +68,7 @@ spec:
 
 Save this example as `web.yaml`. The Deployment selector must match the labels in the Pod template. The image tag can change over time. To reproduce a specific release, use a digest for the intended image.
 
-A **namespace** scopes resource names and can have its own permissions and quotas. Choose an unused namespace on your disposable cluster. Replace `kind-atlas-local` with your confirmed local context before running the commands.
+A **namespace** scopes resource names and can have its own permissions and quotas, though namespaces are not a complete security isolation boundary by themselves. Choose an unused namespace on your disposable cluster. Replace `kind-atlas-local` with your confirmed local context before running the commands.
 
 ```sh
 LOCAL_CONTEXT=kind-atlas-local
