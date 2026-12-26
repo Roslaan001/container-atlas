@@ -24,6 +24,7 @@ atlas:
       url: https://kubernetes.io/docs/concepts/workloads/pods/probes/
   known_limitations:
     - REST is an architectural style with varying usage in practice; an HTTP API is not automatically RESTful.
+    - The probe behavior under Health and troubleshooting applies to Kubernetes; Docker health checks and Amazon ECS handle restarts and traffic routing differently.
 ---
 
 ## Learning objectives
@@ -47,7 +48,7 @@ Inside a container, a service bound only to `127.0.0.1` may be unreachable from 
 
 ## HTTP and APIs
 
-An HTTP request includes a method and target, and it can carry headers and a body. `GET` requests a representation of a resource. `POST` asks the target resource to process the submitted content, which can create a resource. `PUT` asks the server to create or replace the state at the target URI. `DELETE` asks the server to remove the resource’s association with that URI. The server decides what happens to any stored data.
+An HTTP request includes a method and target, and it can carry headers and a body. `GET` requests a representation of a resource. `POST` asks the target resource to process the submitted content, which can create a resource. `PUT` asks the server to create or replace the state at the target URI. `DELETE` asks the server to remove the resource's association with that URI. The server decides what happens to any stored data.
 
 For example, a client could ask a catalog service for item 42 with this HTTP/1.1 request:
 
