@@ -6,8 +6,9 @@ sidebar:
   label: First deployment and sizing
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-02
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   services: [EKS]
@@ -23,6 +24,8 @@ atlas:
       url: https://docs.aws.amazon.com/eks/latest/userguide/sample-deployment.html
     - title: Amazon EKS pricing
       url: https://aws.amazon.com/eks/pricing/
+  known_limitations:
+    - Conceptual planning guide reviewed against Kubernetes and AWS documentation without live AWS execution; hands-on execution is in the linked EKS Auto Mode lab.
 ---
 
 An EKS deployment has two related decisions: what resources each Pod asks for, and how the cluster supplies nodes that can run those Pods. EKS Auto Mode can provision compute when Pods cannot fit on available nodes, but it still needs realistic resource requests and a valid workload specification.

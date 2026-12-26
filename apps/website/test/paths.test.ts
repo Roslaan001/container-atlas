@@ -174,13 +174,13 @@ describe('EKS competencies coverage integrity', () => {
 		}
 	});
 
-	test('eks.deploy.auto-first retains verified lab backing without counting its draft lesson', () => {
+	test('eks.deploy.auto-first is backed by both its reviewed lesson and verified lab', () => {
 		const pages = pagesByCompetency.get('eks.deploy.auto-first') ?? [];
 		const status = classifyCompetency(pages);
 		assert.equal(status.isLabBacked, true);
-		assert.equal(status.isLessonBacked, false);
+		assert.equal(status.isLessonBacked, true);
 		assert.ok(pages.some((page) => page.href === '/eks/auto-mode-first-deployment/' && page.type === 'lab'));
-		assert.ok(pages.some((page) => page.href === '/eks/first-deployment-and-sizing/' && page.status === 'draft'));
+		assert.ok(pages.some((page) => page.href === '/eks/first-deployment-and-sizing/' && page.status === 'reviewed'));
 	});
 
 	test('eks.auto-mode.nodepools is backed by both a dedicated lesson and diagnostic incident', () => {
