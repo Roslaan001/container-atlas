@@ -5,8 +5,9 @@ sidebar:
   order: 24
 atlas:
   type: practice
-  status: draft
-  last_reviewed: 2026-12-16
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: local
   competencies:
@@ -26,6 +27,7 @@ atlas:
   known_limitations:
     - This local demonstration sends spans directly to Jaeger over OTLP and does not include an OpenTelemetry Collector, production sampling policy, durable storage, authentication, or TLS.
     - The synthetic checkout and inventory services do not perform a real purchase or reservation. Their delay and timeout are deterministic teaching controls, not production recommendations.
+    - The Podman Engine 6.2.1 and Docker Compose 5.7.1 run listed in tested_with occurred on 2026-12-16 (no raw run log is committed in the repository); OpenTelemetry and Jaeger guidance was rechecked on 2026-12-26. Finch Compose and Docker Engine were not separately verified against compose.yaml, and Docker Engine does not forward published host ports on an internal-only bridge network.
     - The exercise is self-assessed. A locally visible trace does not prove that a production deployment exports every trace or is independently verified.
   assessment:
     mode: practical
@@ -65,7 +67,7 @@ $ cd labs/trace-propagation/
 $ finch compose -p atlas-trace-practice -f compose.yaml up --build -d
 ~~~
 
-For Docker, replace `finch compose` with `docker compose`. The Compose network is internal, the checkout port is published only to `127.0.0.1`, and the Jaeger UI is also bound to loopback. Wait for the services to start, then confirm checkout is listening:
+The validated path used Podman with Compose (`podman compose`). `compose.yaml` attaches the services only to an `internal: true` network while publishing loopback ports (`127.0.0.1:18080` and `127.0.0.1:16686`). On Docker Engine, published host ports on an `internal: true`-only bridge network are not forwarded from the host, and Finch Compose has not yet been separately verified with this file; if your runtime blocks loopback access to `internal: true` published ports, record that runtime difference rather than exposing ports on `0.0.0.0`. Wait for the services to start, then confirm checkout is listening:
 
 ~~~console
 $ curl --fail http://127.0.0.1:18080/health
@@ -84,11 +86,11 @@ $ curl -i http://127.0.0.1:18080/checkout
 
 In Jaeger, search for service `checkout`. Open the trace that matches the response trace ID. Follow its server span, `checkout.process` and `checkout.reserve_inventory` work, HTTP client span, inventory server span, and `inventory.reserve`. Check that child spans share the trace ID and have the parent relationship expected from the call path.
 
-Read the service logs and match the `trace_id` in the structured JSON to the same trace. Record which service emitted each log and which active span was current.
+Read the service logs (`finch compose -p atlas-trace-practice -f compose.yaml logs checkout inventory`, or `podman compose`) and match the `trace_id` in the structured JSON to the same trace. Record which service emitted each log and which active span was current.
 
 ## Investigate a delayed dependency
 
-The `slow` query option makes inventory wait 1,200 ms. Checkout's outbound request has an 800 ms timeout, so the request should return HTTP 503 while inventory is still working:
+The `/checkout/slow` route makes inventory wait 1,200 ms. Checkout's outbound request has an 800 ms timeout, so the request should return HTTP 503 while inventory is still working:
 
 ~~~console
 $ curl -i http://127.0.0.1:18080/checkout/slow
