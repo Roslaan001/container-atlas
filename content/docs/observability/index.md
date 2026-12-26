@@ -6,11 +6,12 @@ sidebar:
   label: Overview
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
 ---
 
-The incidents on this site keep showing the same gap: the platform's own health view looked fine, or looked alarming, while users had a different experience. Beanstalk reported success during an outage; health turned Red for health-check traffic users never sent; Auto Mode moved a pod and nobody saw it but a synthetic check. This section is about closing that gap.
+Compare platform health with a signal that measures what users experience. Start with the load balancer alarm investigation, then use the reliability and tracing lessons to connect user-facing symptoms with service evidence.
 
 ## Pages
 
