@@ -5,8 +5,9 @@ sidebar:
   order: 2
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-14
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: conceptual
   competencies:
@@ -50,7 +51,7 @@ budget remaining      = allowed bad requests − bad requests
 
 At a 99.9% target, the allowed error fraction is 0.1%. If 20,000,000 requests are eligible in the rolling window, the budget is 20,000 bad requests. If 15,400 count as bad, 77% of that budget is consumed and 4,600 remain. The percentage target alone does not reveal the actual number of failures; request volume matters.
 
-This arithmetic is meaningful only when the SLI's good/bad definition and window are stable. An error budget is a decision aid, not permission to spend every remaining error. Teams need a policy for how they respond to a fast burn, a sustained degradation or an exhausted budget.
+Keep the eligibility rules and measurement window consistent. If there are no eligible requests, allowed bad requests is zero, so both the observed error rate and error budget consumed are undefined (there is no observed error fraction to divide by the allowed error fraction `1 − SLO target`). A negative remaining count means the service exceeded the budget. Agree in advance how to respond to rapid burn, sustained degradation and an exhausted budget.
 
 ## Use signals together
 
@@ -65,7 +66,7 @@ Temporal correlation helps form a hypothesis; it does not prove that a release c
 
 ## Burn-rate alerts and response
 
-An alert can measure how quickly the service is consuming its error budget relative to the full SLO window. Short windows can detect a severe incident quickly; longer windows help distinguish a sustained problem from a brief fluctuation. Choose thresholds and notification actions based on the service's own risk and response needs. A burn-rate alert should identify the SLO and user-facing symptom it protects.
+Burn rate is the observed bad-request fraction divided by the fraction allowed by the SLO. For a 99.9% SLO, a measured bad-request fraction of 1% is a 10× burn rate. That compares error fractions. The count of requests and how traffic varies over time affect how quickly the budget is spent. Use shorter windows to detect sharp changes and longer ones to confirm sustained impact. Choose thresholds and notification actions based on the service's own risk and response needs. A burn-rate alert should identify the SLO and user-facing symptom it protects.
 
 When the service is burning budget:
 
