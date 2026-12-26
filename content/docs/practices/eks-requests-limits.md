@@ -22,7 +22,8 @@ atlas:
     - title: Kubernetes, resource management for pods and containers
       url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
   known_limitations:
-    - Each measurement was repeated three times with one pod at a time on the node. AWS and Kubernetes resource guidance was rechecked against current documentation on 2026-12-26.
+    - The evidence table cites measurements from the AWS-verified CPU limits lesson captured on 2026-11-20 (three runs, one pod at a time on a c6a.large node in eu-west-2).
+    - AWS and Kubernetes resource guidance, along with the reproduction Pod manifests and kubectl wait commands on this page, was reviewed against documentation on 2026-12-26 and has not been separately executed in AWS.
   assessment:
     mode: practical
     objective: Set EKS workload requests and limits from observed behavior, then distinguish CPU throttling from memory-limit termination.
