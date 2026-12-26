@@ -28,7 +28,7 @@ atlas:
     - title: Amazon ECR pricing
       url: https://aws.amazon.com/ecr/pricing/
   known_limitations:
-    - Validated once in AWS eu-west-2 on 2026-12-20 with Podman 6.2.1; the image digest completed managed signing and the temporary resources were removed. The practice intentionally refuses to change a registry that already has any managed-signing rules.
+    - Validated once in AWS eu-west-2 on 2026-12-20 with Podman 6.2.1; the image digest completed managed signing and the temporary resources were removed (no raw run log is committed under evidence/ or labs/). AWS Signer and ECR managed-signing guidance was rechecked against documentation on 2026-12-26. The practice intentionally refuses to change a registry that already has any managed-signing rules.
     - Managed-signing configuration is registry-wide for the account and Region. The exercise adds a rule filtered to one unique repository, then deletes the signing configuration; use only an account and Region with no existing signing configuration.
     - A successful ECR signing status confirms the service generated a signature for the image digest. It does not establish source provenance, trusted publisher identity, vulnerability status, or deployment enforcement.
     - AWS Signer has no additional charge for ECR image signing; ECR image and signature storage remain billable until deleted.
@@ -64,13 +64,16 @@ pricing](https://aws.amazon.com/ecr/pricing/) for the selected Region.
 
 ## Confirm prerequisites and pre-existing configuration
 
-Use an account and Region approved for the exercise. The AWS identity needs
-ECR repository and image operations, `ecr:PutSigningConfiguration`,
-`ecr:GetSigningConfiguration`, `ecr:DescribeImageSigningStatus`, AWS Signer
-profile creation and cancellation, and `signer:SignPayload` on the newly
-created profile. `ecr:GetAuthorizationToken` requires `Resource: "*"`; scope
-repository actions to the unique repository. Do not add a broad permanent IAM
-policy for this practice.
+Use an account and Region approved for the exercise, with AWS CLI, Finch or
+Podman, and `jq` installed locally (`jq` is used by the cleanup guard). The AWS
+identity needs ECR repository and image operations,
+`ecr:PutSigningConfiguration`, `ecr:GetSigningConfiguration`,
+`ecr:DeleteSigningConfiguration`, `ecr:DescribeImageSigningStatus`, AWS Signer
+profile creation, inspection (`signer:GetSigningProfile`), and cancellation,
+and `signer:SignPayload` on the newly created profile.
+`ecr:GetAuthorizationToken` requires `Resource: "*"`; scope repository actions
+to the unique repository. Do not add a broad permanent IAM policy for this
+practice.
 
 ```bash
 export AWS_PROFILE=sandbox
@@ -86,8 +89,10 @@ AWS Signer profile names are 2–64 characters and accept only letters, digits,
 and underscores. Keep the `atlas_signer_lab_` prefix plus suffix within that
 limit; do not use hyphens in the profile suffix.
 
-Record the account ID and inspect the full response. If the command returns any
-signing rules, **stop**. This lab does not save or replace existing registry
+Record the account ID and inspect the full response. On a clean registry with
+no managed-signing rules, `aws ecr get-signing-configuration` returns
+`SigningConfigurationNotFoundException`; that error is the expected starting
+state. If the command instead returns any signing rules, **stop**. This lab does not save or replace existing registry
 configuration. Use an account/Region with no rules. Choose a fresh suffix for
 the repository and signing profile; do not reuse names from an earlier run.
 
@@ -193,6 +198,7 @@ is under your control and no other writer can change the configuration.
 Export the same values you used during setup and run the guard:
 
 ```bash
+export AWS_REGION=eu-west-2
 export REPOSITORY=atlas-signer-lab-UNIQUE_SUFFIX
 export SIGNING_PROFILE_ARN=arn:aws:signer:eu-west-2:ACCOUNT_ID:/signing-profiles/atlas_signer_lab_UNIQUE_SUFFIX
 ./labs/ecr-managed-signing/cleanup.sh
@@ -205,7 +211,7 @@ do not remove the configuration manually; ask the account owner to review the
 changed account-level state. Remove the local image and temporary JSON file:
 
 ```bash
-"$CONTAINER_ENGINE" rmi atlas-ecr-signing:local
+"$CONTAINER_ENGINE" rmi atlas-ecr-signing:local "$IMAGE"
 rm -f /tmp/atlas-ecr-signing-config.json
 ```
 
