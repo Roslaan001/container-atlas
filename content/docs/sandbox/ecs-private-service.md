@@ -7,8 +7,9 @@ sidebar:
   label: 'Lab: private ECS service'
 atlas:
   type: lab
-  status: draft
-  last_reviewed: 2026-11-21
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies:
@@ -24,7 +25,7 @@ atlas:
     - title: Start a session (AWS Systems Manager)
       url: https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html
   known_limitations:
-    - Written before the sandbox opened. The commands haven't been run end to end in it yet, so the output shown is what AWS documents, not what we measured. This page stays in draft until they have.
+    - The commands have not been run end to end in the hosted sandbox. This review checks the documented procedure only; the page remains unpublished and is not AWS-verified until an end-to-end run is recorded.
   lab:
     tier: sandbox
     prerequisites:
