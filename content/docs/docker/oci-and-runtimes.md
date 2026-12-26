@@ -5,8 +5,9 @@ sidebar:
   order: 7
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-07
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: conceptual
   competencies: [docker.oci.runtimes]
@@ -17,6 +18,10 @@ atlas:
       url: https://github.com/opencontainers/image-spec
     - title: OCI Runtime Specification
       url: https://github.com/opencontainers/runtime-spec
+    - title: OCI Distribution Specification
+      url: https://github.com/opencontainers/distribution-spec
+    - title: Docker Engine runtime integration
+      url: https://docs.docker.com/engine/daemon/alternative-runtimes/
     - title: containerd documentation
       url: https://containerd.io/docs/
     - title: containerd Runtime V2
@@ -25,6 +30,8 @@ atlas:
       url: https://cri-o.io/
     - title: Kubernetes container runtimes
       url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    - title: Kubernetes node debugging with crictl
+      url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
   known_limitations:
     - Runtime components and Kubernetes support policies evolve; verify current upstream and distribution compatibility for a target cluster version.
 ---
@@ -37,21 +44,21 @@ atlas:
 
 ## Standards and implementations
 
-The Open Container Initiative publishes specifications that support interoperability. The **image specification** describes image configuration, filesystem layers and manifests. The **runtime specification** describes how to configure and run a container process in a bundle. The **distribution specification** describes pushing and pulling artifacts through a registry protocol.
+The Open Container Initiative publishes specifications that support interoperability. The **image specification** describes image configuration, filesystem layers and manifests. The **runtime specification** defines the container lifecycle and the runtime bundle. The bundle includes `config.json` and makes the container root filesystem available to the runtime. The **distribution specification** defines a registry API for transferring artifacts such as images.
 
-Docker Engine is a product that exposes an API and manages images, containers, networking and volumes. It can use lower-level runtime components. **containerd** is a container lifecycle manager used by several platforms. **CRI-O** is a Kubernetes-focused runtime implementation. They are not all equivalent layers: a CLI/engine, a CRI implementation and an OCI runtime have distinct responsibilities.
+Docker Engine exposes an API for managing images, containers, networks and volumes. On Linux it uses **containerd** to manage the container lifecycle. **CRI-O** implements the Container Runtime Interface for Kubernetes and starts processes through a configured OCI runtime. The Docker API, Kubernetes CRI and OCI Runtime Specification serve different callers.
 
-Kubernetes speaks the Container Runtime Interface (CRI) to a compatible node runtime. The runtime pulls images and starts containers according to Kubernetes requests. The kubelet manages pod lifecycle on the node; the OCI runtime handles lower-level process/container setup. Exact implementation details vary by distribution and version.
+On a Kubernetes node, the kubelet uses CRI to ask the node runtime to pull images, prepare pod sandboxes and manage containers. The CRI implementation coordinates these operations. For an OCI-based setup, the lower-level OCI runtime configures and starts the container process.
 
 ### Where `runc` fits
 
-In a common containerd Runtime V2 setup, the kubelet sends pod and container requests over CRI to containerd's CRI plugin. containerd manages image and container lifecycle, then invokes a runtime shim such as `containerd-shim-runc-v2`. The shim keeps the container task connected to containerd; the shim uses **`runc`**, an OCI runtime implementation, to create and start the container process from an OCI runtime bundle. The OCI Runtime Specification defines the configuration and lifecycle interface; `runc` is one implementation of it.
+In a common containerd Runtime V2 setup, the kubelet sends pod and container requests over CRI to containerd's CRI plugin. containerd manages image and container lifecycle, then invokes a runtime shim such as `containerd-shim-runc-v2`. The shim accepts lifecycle requests from containerd and invokes **`runc`**, an OCI runtime implementation, to create and start the container from a runtime bundle. The shim can keep supervising the container after the `runc` invocation exits. The OCI Runtime Specification defines the configuration and lifecycle interface; `runc` is one implementation of it.
 
-This is a useful model for reading a process tree or runtime configuration, not a guarantee about every node. A distribution can select another shim or OCI runtime, and managed Kubernetes services can hide or restrict node-level details. Verify the runtime and its configured handler on the actual node instead of assuming that every Kubernetes container is started by `runc`.
+Distributions can select another shim or OCI runtime, and managed Kubernetes services can restrict access to node-level details. When you have access to the node, verify the configured runtime and handler there.
 
 ## Practical inspection and troubleshooting
 
-On Linux, `docker info` may report runtime configuration for Docker Engine. Kubernetes nodes are inspected with their distribution's supported tools and configuration; do not assume a Docker daemon exists on every node. `crictl` can inspect CRI-managed state when correctly configured and authorized.
+On Linux, use `docker info` on an approved Docker context to look up the Engine's default and registered runtimes. For a Kubernetes node, use the distribution's supported tools. If you have access and an explicitly configured CRI socket, `crictl info` and `crictl ps -a` can help inspect runtime information and containers.
 
 If an image behaves differently across runtimes, compare architecture, image manifest, environment, mounts, security settings and runtime version before blaming OCI compatibility. Keep Kubernetes versions and runtime versions within the upstream/distribution support window.
 
@@ -59,6 +66,6 @@ When you inspect a Linux node, distinguish the CRI endpoint and runtime configur
 
 ## Security and exercise
 
-An OCI-compatible image can still contain unsafe software or secrets. Specifications enable format compatibility; they do not certify security. Exercise: draw the path from a registry image manifest to a pod process, labeling registry, kubelet, CRI, containerd/CRI-O, the shim and OCI runtime responsibilities. Mark `runc` as an implementation, not as part of the specification. Then compare that with the Docker CLI → Engine path.
+An OCI-compatible image can still contain unsafe software or secrets. For practice, draw the path from a registry image manifest to a pod process in a containerd-based cluster. Show where image data is unpacked, where the kubelet calls CRI, where the shim receives instructions and where `runc` starts the process. Then trace the equivalent request from the Docker CLI through Docker Engine.
 
 Continue to [Kubernetes fundamentals](/kubernetes/) or [ECR](/ecr/).
