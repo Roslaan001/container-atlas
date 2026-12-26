@@ -37,6 +37,8 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html
     - title: OCI image index specification
       url: https://github.com/opencontainers/image-spec/blob/main/image-index.md
+  known_limitations:
+    - Conceptual troubleshooting guide reviewed against AWS documentation; runtime evidence comes from the linked AWS-verified lab and incident.
 ---
 
 An image pull is a chain of checks. The registry must contain the requested image, the runtime must request it with the right identity, network paths must reach ECR and its image layers, ECR must be able to use its grants when a repository uses KMS encryption, and the image must contain a platform variant the runtime can start.
@@ -85,7 +87,7 @@ Do not repeatedly restart the workload while changing several policies at once. 
 
 Before opening the hints in [Migration day: three services won't start](/incidents/image-pull-failures/), classify each task from its stopped reason: network timeout, missing permission, or unresolved image reference. For a KMS-encrypted repository, use the [ECR encryption documentation](https://docs.aws.amazon.com/AmazonECR/latest/userguide/encryption-at-rest.html) to identify which key and grants you would check.
 
-For each case, record the failed gate, the exact phrase that identifies it, which identity or resource owns the fix, and one verification step. Your diagnosis is complete when it separates `StatusCode: 0` with a timeout from `AccessDeniedException` on `ecr:GetAuthorizationToken`, and a missing manifest.
+For each case, record the failed gate, the exact phrase that identifies it, which identity or resource owns the fix, and one verification step. Your diagnosis is complete when it separates `StatusCode: 0` with a timeout, `AccessDeniedException` on `ecr:GetAuthorizationToken`, and a missing manifest.
 
 <details>
 <summary>Check the answer after you investigate</summary>
