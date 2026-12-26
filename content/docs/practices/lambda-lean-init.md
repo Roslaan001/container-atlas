@@ -4,8 +4,9 @@ description: What runs outside your handler runs on every cold start. AWS's guid
 atlas:
   type: practice
   services: [Lambda]
-  status: draft
-  last_reviewed: 2026-11-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: aws
   aws_region: eu-west-2
@@ -17,7 +18,7 @@ atlas:
     - title: Best practices for working with AWS Lambda functions (AWS documentation)
       url: https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html
   known_limitations:
-    - Our measurements come from two runs of the Lambda lab (six cold starts per version). The AWS guidance was checked against the AWS page on the date above.
+    - Our measurements come from two runs of the Lambda lab (six cold starts per version). AWS execution-environment reuse guidance was rechecked against current documentation on 2026-12-26.
 ---
 
 ## AWS guidance
