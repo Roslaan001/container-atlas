@@ -7,8 +7,9 @@ sidebar:
 atlas:
   type: lesson
   services: [ROSA]
-  status: draft
-  last_reviewed: 2026-12-14
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: aws
   aws_region: eu-west-2
