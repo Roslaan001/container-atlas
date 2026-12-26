@@ -6,10 +6,11 @@ sidebar:
   label: Compute models and sizing
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-02
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
-  environment: aws
+  environment: conceptual
   services: [EKS, Fargate]
   competencies:
     - eks.resources.requests-limits
@@ -26,7 +27,10 @@ atlas:
       url: https://docs.aws.amazon.com/eks/latest/userguide/automode.html
     - title: Maintain nodes yourself with self-managed nodes
       url: https://docs.aws.amazon.com/eks/latest/userguide/worker.html
+    - title: Amazon EKS Hybrid Nodes overview
+      url: https://docs.aws.amazon.com/eks/latest/userguide/hybrid-nodes-overview.html
   known_limitations:
+    - This comparison guide and its read-only inspection commands were reviewed against AWS documentation rather than executed in a live EKS cluster.
     - AWS compute options and available instance shapes vary by Region and change over time. Check the linked AWS documentation and pricing pages before deployment.
 ---
 
