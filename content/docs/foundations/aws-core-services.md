@@ -5,8 +5,9 @@ sidebar:
   order: 13
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-07
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies: [foundations.aws.building-blocks]
@@ -25,6 +26,14 @@ atlas:
       url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html
     - title: AWS Pricing Calculator
       url: https://calculator.aws/
+    - title: Elastic Load Balancing User Guide
+      url: https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html
+    - title: AWS Budgets
+      url: https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html
+    - title: AWS Systems Manager Parameter Store
+      url: https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html
+    - title: AWS Secrets Manager User Guide
+      url: https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html
   known_limitations:
     - Service features and prices vary by Region and change; use current service documentation and AWS pricing tools for decisions.
 ---
@@ -39,15 +48,15 @@ atlas:
 
 **Amazon EC2** provides virtual machine instances. You choose an instance type and configure the guest operating system, network and workload; managed container services build on compute but change which parts you operate.
 
-**Amazon EBS** provides block storage volumes for EC2 use cases such as a boot or data disk. **Amazon EFS** provides a managed shared file system accessed over a network by supported clients. **Amazon S3** is object storage addressed by buckets and keys; it is not a mounted block disk. Choose based on access pattern, durability, latency, sharing, lifecycle and cost—not only on a familiar name.
+**Amazon EBS** provides block storage volumes for EC2, such as a boot or data disk. An EBS volume attaches to an instance in the same Availability Zone. **Amazon EFS** provides a managed shared file system that supported clients mount over NFS. **Amazon S3** stores objects addressed by bucket and key. Start with how the application accesses the data, then compare sharing, latency, recovery and cost requirements.
 
-An Application Load Balancer works at the application layer for supported protocols such as HTTP/HTTPS; a Network Load Balancer handles connection-level traffic and other use cases. Both need listeners, targets and health behavior configured correctly. They do not repair an unhealthy application.
+An Application Load Balancer can route HTTP requests using fields such as the host or path. A Network Load Balancer routes traffic using transport protocols such as TCP or UDP. Both require listeners, target groups and health checks suitable for the application.
 
 ## Observe and audit
 
-CloudWatch holds metrics, logs and alarms used to understand runtime behavior. CloudTrail records AWS API activity and can help answer who called which AWS API and when. They answer different questions; enable and retain data according to security, privacy and cost requirements.
+CloudWatch collects operational data such as application logs and metrics and can trigger alarms. CloudTrail records AWS activity for auditing and can help identify the caller and time of a security group change. Which activity is recorded and how long you can query it depend on the CloudTrail event category and configuration.
 
-Systems Manager offers fleet-management capabilities for supported resources. Secrets Manager and Systems Manager Parameter Store can store application configuration/secrets with different feature and pricing details; select based on rotation, access and lifecycle needs. KMS manages cryptographic keys and policy, but encryption does not replace access control. AWS Budgets can notify on cost thresholds; notifications are not hard spending caps.
+Systems Manager includes fleet-management capabilities and Parameter Store, which can hold configuration and encrypted values. Secrets Manager also supports managing and rotating credentials. Select a store based on lifecycle and access requirements. For costs, AWS Budgets can send threshold notifications, which warn you about spending and can arrive after usage occurs.
 
 ## Cost and exercise
 
