@@ -6,8 +6,9 @@ sidebar:
   label: Diagnose container failures
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-02
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: conceptual
   services: [Local, ECS, EKS]
@@ -19,21 +20,29 @@ atlas:
     - eks.diagnose.crashloop
     - eks.deploy.graceful-termination
   references:
-    - title: Docker container exit status
-      url: https://docs.docker.com/engine/containers/run/
+    - title: Bash Reference Manual, exit status
+      url: https://www.gnu.org/software/bash/manual/html_node/Exit-Status.html
+    - title: execve(2), Linux manual page
+      url: https://man7.org/linux/man-pages/man2/execve.2.html
+    - title: Docker multi-platform builds
+      url: https://docs.docker.com/build/building/multi-platform/
     - title: Kubernetes Pod lifecycle
       url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
-    - title: Kubernetes debugging Pods
-      url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    - title: kubectl logs command reference
+      url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    - title: Kubernetes resource management
+      url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
     - title: Amazon ECS stopped task errors
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/stopped-task-errors.html
-    - title: Amazon EKS workload best practices
-      url: https://docs.aws.amazon.com/eks/latest/best-practices/scale-workloads.html
+    - title: Amazon ECS StopTask API
+      url: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_StopTask.html
+    - title: Amazon ECS RuntimePlatform API
+      url: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_RuntimePlatform.html
+  known_limitations:
+    - This lesson presents a conceptual investigation. The linked incidents document their own reproduction environments and evidence.
 ---
 
-When a container stops, the status is a clue, not a diagnosis. Start with what the platform recorded, then compare it with the process exit, recent logs, resource events, and the image's target architecture. This sequence avoids changing memory limits or restarting workloads before you know what failed.
-
-This is a conceptual first-pass guide; its overview is not a claim that every command or failure was reproduced on every platform. The incident pages linked below identify where their evidence was reproduced. For live AWS troubleshooting, use the matching [ECS playbook](/ecs/troubleshooting/) or [EKS workload guide](/eks/workloads/) and check its tested versions and limitations.
+You should know how to identify a container image and read basic container or Pod status. Use this guide to identify the failed attempt, distinguish a memory kill from other exits, and check for an architecture mismatch or a shutdown timeout. The incident exercises provide evidence to work through without deploying a workload.
 
 ## Start with the layer that failed
 
@@ -42,46 +51,46 @@ Container failures usually show up at one of four layers:
 1. **The process never started.** Look for image resolution, registry access, executable permissions, and CPU architecture errors.
 2. **The process started and exited.** Check the exit code and the logs from that specific attempt.
 3. **The runtime stopped the process.** Check for memory pressure, health check failures, eviction, or a requested termination.
-4. **The platform keeps replacing it.** Check the controller's events and restart history; repeated replacement can hide the first failure.
+4. **The platform keeps replacing it.** Check the controller's events and the history of earlier instances before their logs disappear.
 
-Use the earliest failing layer as your starting point. A later symptom such as `CrashLoopBackOff` describes a retry pattern; it does not identify the original cause.
+Use the earliest failing layer as your starting point. If Kubernetes shows `CrashLoopBackOff`, use the last terminated container attempt to investigate the cause.
 
 ## Separate an application exit from a runtime kill
 
-An exit code alone is incomplete evidence. In particular, code `137` means the process received `SIGKILL`; it does not prove that the out-of-memory killer sent it. A timeout, forced stop, or operator action can also end with that signal.
+Under the common `128 + signal number` convention, exit status `137` is consistent with `SIGKILL` (signal 9). A program can also choose to exit with status `137`. Use runtime evidence to distinguish a memory kill, a stop timeout, another forced kill, or an application exit.
 
 For a suspected memory kill, line up the process exit with the platform's evidence:
 
 | Runtime | Check first | What it helps establish |
 |---|---|---|
 | Local container | Inspect the container state and host/runtime events | Whether the runtime reports an OOM kill and what limit applied |
-| Kubernetes / EKS | Pod `lastState`, `reason`, events, and container or node metrics | Whether Kubernetes recorded `OOMKilled`, and whether the limit or node was under pressure |
-| ECS | Stopped reason, container reason and exit code, plus task memory settings and logs | Whether the task stopped for an application exit, a memory limit, or another launch/runtime failure |
+| Kubernetes / EKS | The container's terminated state (current or previous), Pod events, and container or node metrics | Whether Kubernetes recorded `OOMKilled` for that attempt, and whether usage approached the container limit or the node was under pressure |
+| ECS | Task `stopCode` and `stoppedReason`, plus container `reason` and `exitCode`, memory settings and logs | Whether the evidence points to an application exit, a memory kill, or another launch or runtime failure |
 
 If the runtime does not report an OOM event, keep other causes open. Compare the configured limit with observed usage and the application's own logs before raising a limit. A higher limit can mask a leak or move pressure to the host.
 
 ## Read restart states as history
 
-`CrashLoopBackOff` means Kubernetes is delaying another restart after repeated failures. Inspect the *previous* container attempt, not only the current Pod summary:
+`CrashLoopBackOff` means Kubernetes is delaying the next restart after repeated container exits. Replace the placeholders with the affected namespace, Pod and container, then inspect the Pod events and the previous instance's logs.
 
 ```sh
-kubectl describe pod POD
-kubectl logs POD --previous
+kubectl describe pod POD -n NAMESPACE
+kubectl logs POD -n NAMESPACE -c CONTAINER --previous
 ```
 
-Use the last termination reason and exit code to decide whether the process crashed, was killed, or completed normally. Then inspect configuration, mounted files, probes, and resource limits that could explain that exact attempt. A process that exits successfully may still be wrong for a Deployment if it is expected to keep serving traffic.
+The previous logs are available only if an earlier instance of that container in the same Pod produced logs the kubelet still retains. Use the termination reason, exit code and events to guide checks of configuration, mounts, probes and resource limits. Startup and liveness probe failures can trigger restarts. A readiness probe failure affects traffic routing. A successful exit can also cause repeated restarts if the Pod uses `restartPolicy: Always`, as Deployments do.
 
 ## Check architecture before changing the workload
 
-An `exec format error` often means the image contains an executable built for a different CPU architecture than the node. Compare the image manifest platforms with the target runtime (`amd64`/`x86_64` or `arm64`/`aarch64`). For a mixed-architecture Kubernetes cluster, also check which node the Pod selected and whether the image index includes that platform.
+An `exec format error` can mean the entrypoint is built for a different CPU architecture, has an unrecognised executable format, or is a script without a valid shebang. Compare the pulled image's platform with the target (`amd64`/`x86_64` or `arm64`/`aarch64`). If those match, inspect the entrypoint and any binaries copied into the image. On a mixed-architecture Kubernetes cluster, check the architecture of the node that received the Pod and the platform variants in the image index.
 
-Build or publish the needed platform variant, or constrain placement when the workload truly requires a particular architecture. Do not infer architecture from the image tag; inspect its manifest.
+If the architectures differ, publish the required variant or constrain placement when the workload requires a specific architecture. Use the registry manifest or image index for the exact image reference you deployed, since tags can move.
 
 ## Treat termination as a normal path
 
-Schedulers send `SIGTERM` when replacing, scaling in, or draining workloads. The process should stop accepting new work, finish or safely abandon in-flight work, flush required state, and exit before the grace period ends. If it ignores the signal or its wrapper fails to forward it, the runtime may later send `SIGKILL`.
+During a graceful stop, the runtime typically sends `SIGTERM` to the main process in a Linux container. Check the configured stop signal and grace period because they can vary by image and platform. The application should stop accepting new work, finish or safely abandon in-flight work, flush required state and exit before the deadline. If the entrypoint fails to forward the signal or the application misses the deadline, the runtime can end the remaining work with `SIGKILL`.
 
-Test the whole path: the application handler, PID 1 or entrypoint behavior, load balancer deregistration, and the platform's termination grace period. A graceful-shutdown practice is available for a local container, and the EKS Auto Mode lab demonstrates how termination settings affect requests during rollout.
+When testing shutdown, include the application handler, PID 1 or entrypoint behavior, load balancer deregistration, and the platform's termination grace period. Use the [local SIGTERM practice](/practices/handle-sigterm/) to observe how an entrypoint and application handler affect shutdown.
 
 ## A compact investigation order
 
@@ -93,19 +102,19 @@ Test the whole path: the application handler, PID 1 or entrypoint behavior, load
 
 ## AWS evidence drill
 
-Work through the [two-container exit-code-137 incident](/incidents/exit-code-137/) and the [EKS architecture-mismatch incident](/incidents/exec-format-error/) before opening their hints. For each workload, write down:
+Work through the [two-container exit-code-137 incident](/incidents/exit-code-137/) and the [architecture-mismatch incident](/incidents/exec-format-error/) before opening their hints. For each workload, write down:
 
 1. The stage that failed: image start, application process, runtime termination, or platform replacement.
 2. The single strongest piece of evidence and what it proves.
 3. The next AWS or Kubernetes check you would run before changing the workload.
 4. One targeted fix and the signal you would use to verify it.
 
-Your answer is complete when it distinguishes the two code-137 causes using AWS task or Pod evidence, and connects the Fargate startup failure to the image and task architectures. Calling a failure from its status alone does not pass the check.
+Use AWS task or Pod evidence to distinguish the two code-137 causes. Then connect the Fargate startup failure to both the image architecture and the task architecture.
 
 <details>
 <summary>Check the answer after you investigate</summary>
 
-The memory failure is confirmed by the platform's OOM evidence and the workload's memory usage against its configured limit. The separate shutdown failure follows an explicit stop: ECS waited for its configured stop timeout, and the process was then killed. For the architecture incident, the ECS task's `exec format error` means the executable in the pulled image did not match the task's CPU architecture. The first targeted checks are the task's `stoppedReason` and container details, then the image manifest and ECS `runtimePlatform`.
+The memory case had a container-level reason of `OutOfMemoryError` on ECS and `OOMKilled` on EKS. The other container reached exit status 137 after a user-initiated ECS stop, and the elapsed time and signal-handling comparison support a stop timeout. For the architecture case, the `exec format error` came from a `linux/arm64` executable in an `X86_64` Fargate task. Confirm those values in the image metadata and ECS task definition's `runtimePlatform` (which defaults to `X86_64` when omitted) after inspecting the task's `stoppedReason`, container details and logs.
 
 </details>
 
