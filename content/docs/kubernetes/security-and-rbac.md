@@ -23,8 +23,11 @@ atlas:
     - title: Admission controllers
       url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
   known_limitations:
+    - This lesson and exercise were reviewed against Kubernetes documentation rather than executed in a recorded local cluster run.
     - Authentication integration is distribution-specific; Kubernetes RBAC authorizes identities after authentication and does not itself create a human identity provider.
 ---
+
+Prerequisites: [Kubernetes architecture and local clusters](/kubernetes/architecture-and-local-clusters/) and [configuration and storage](/kubernetes/configuration-and-storage/).
 
 ## Learning objectives
 
@@ -46,8 +49,8 @@ Do not treat namespace separation as a complete security boundary. RBAC, network
 
 ## Troubleshooting and exercise
 
-`Forbidden` usually means the authenticated identity lacks an authorized verb/resource/scope under effective policy; inspect the exact identity and request. A missing API object can instead reflect namespace/context or resource name. Use `kubectl auth can-i VERB RESOURCE --as=...` only where permitted; impersonation itself requires authorization.
+`Forbidden` usually means the authenticated identity lacks an authorized verb/resource/scope under RBAC—or that an admission control such as Pod Security Admission rejected the request; inspect the exact identity, message, and request. A missing API object can instead reflect namespace/context or resource name. Use `kubectl auth can-i VERB RESOURCE --as=...` only where permitted; impersonation itself requires authorization.
 
-Exercise: write a namespaced Role granting `get` on ConfigMaps and a RoleBinding to a dedicated service account in a local cluster. Explain why it cannot list Secrets or act in another namespace. Do not use cluster-admin credentials for application processes.
+Exercise: write a namespaced Role granting `get` on ConfigMaps and a RoleBinding to a dedicated service account in a local cluster. Explain why it cannot list Secrets or act in another namespace. Delete the test Role, RoleBinding, and ServiceAccount (or scratch namespace) afterward. Do not use cluster-admin credentials for application processes.
 
 Next: [scaling and troubleshooting](/kubernetes/scaling-and-troubleshooting/).
