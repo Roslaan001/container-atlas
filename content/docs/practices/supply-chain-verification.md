@@ -6,8 +6,9 @@ sidebar:
 atlas:
   type: practice
   services: [Container images, Amazon ECR, Amazon EKS]
-  status: draft
-  last_reviewed: 2026-12-14
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: local
   competencies:
@@ -33,6 +34,7 @@ atlas:
     - A learner-generated key proves only that the local public key verifies the signature. It does not establish an organization's trust in the signer or build provenance.
     - Syft inventories components but does not perform vulnerability analysis; findings depend on the scanned image and catalogers available in the installed version.
     - The local-only Cosign commands below create a bundle without a transparency-log entry. They do not provide public timestamping or transparency auditability.
+    - The Docker 29.10.0 and 2026-12-14 Finch runs are summarized in prose without a committed raw run log in the repository; commands and tool references were rechecked on 2026-12-26.
   assessment:
     mode: practical
     objective: Produce a verifiable local record that binds an image identifier to an SBOM digest, then explain the limits of the evidence.
@@ -55,7 +57,7 @@ This is an opt-in local exercise using the sample in `labs/docker-health-check/`
 
 The workflow supports Docker and Finch. Record the exact versions you use; commands and archive behavior can vary by host, runtime and tool release. Install Syft and Cosign from their official release instructions, and check their CLI help if your version uses a different option. The Docker path was run on Linux x86_64 with rootless Docker Engine 29.10.0, Syft 1.57.2 and Cosign 3.1.6: Syft found 219 packages, the local signature verified, and verification failed after a signed field was changed.
 
-The Finch path was run on Fedora Linux 45 x86_64 on 2026-12-14 with Finch client commit `a7d1a28055983643f2c9f3362d02f3868274fe11`, nerdctl 2.0.3, containerd 2.4.3, runc 1.5.3, Syft 1.57.2 and Cosign 3.1.6. Finch built and exported the sample (an additional rootless container run also served `/health`). Syft generated an SPDX 2.3 inventory with 219 packages. The signed release statement recorded Finch's `images --no-trunc` `IMAGE ID` (`sha256:8b9f73bec73dfe77f21a2d73708440e7b37249040b8c523ca84549122bd6a443`) and the SBOM SHA-256 (`e2844de1169cb3aa2906935f6f8e158bd43b7979bb059915f1067ead073fa43b`). Offline Cosign verification passed; verification failed after changing a signed field. This page remains a draft pending human content review.
+The Finch path was run on Fedora Linux 45 x86_64 on 2026-12-14 with Finch client commit `a7d1a28055983643f2c9f3362d02f3868274fe11`, nerdctl 2.0.3, containerd 2.4.3, runc 1.5.3, Syft 1.57.2 and Cosign 3.1.6. Finch built and exported the sample (an additional rootless container run also served `/health`). Syft generated an SPDX 2.3 inventory with 219 packages. The signed release statement recorded Finch's `images --no-trunc` `IMAGE ID` (`sha256:8b9f73bec73dfe77f21a2d73708440e7b37249040b8c523ca84549122bd6a443`) and the SBOM SHA-256 (`e2844de1169cb3aa2906935f6f8e158bd43b7979bb059915f1067ead073fa43b`). Offline Cosign verification passed; verification failed after changing a signed field. This run was local and does not constitute AWS verification.
 
 ## Build and export the sample image
 
@@ -100,7 +102,7 @@ For Docker, also capture the `RepoDigests` field if present:
 $ docker image inspect --format 'Id={{.Id}} RepoDigests={{json .RepoDigests}}' atlas-supply-chain-exercise:local
 ~~~
 
-Record the runtime and field name. Do not assume Docker's `.Id` is the archive's config digest or a registry manifest digest. In the Docker 29.10.0 run recorded above, `.Id` matched `.RepoDigests`, while the exported archive's `manifest.json` named a different `Config` digest. With Finch, run `finch images --no-trunc atlas-supply-chain-exercise:local` and record the displayed `IMAGE ID` exactly; Finch documents this as an OCI digest. Do not call a value a registry manifest digest unless the runtime output identifies it as one.
+Record the runtime and field name. Do not assume Docker's `.Id` is always the archive's configuration digest or a registry manifest digest: with Docker's legacy graphdriver store, `.Id` is the image configuration digest (corresponding to `manifest.json`'s `.[0].Config` path), whereas with Docker's containerd image store (the default on fresh Docker Engine 29.x installs, including the Docker 29.10.0 run cited above), `.Id` is the top-level OCI image index/manifest digest (and can match `.RepoDigests`) while `manifest.json`'s `.[0].Config` names a different configuration blob path (`blobs/sha256/<hex>`). With Finch, run `finch images --no-trunc atlas-supply-chain-exercise:local` and record the displayed `IMAGE ID` exactly; Finch documents this as an OCI digest. Do not call a value a registry manifest digest unless the runtime output identifies it as one.
 
 Export the image archive. Docker:
 
@@ -193,4 +195,4 @@ For Finch, use `finch image rm atlas-supply-chain-exercise:local`. Remove `"$wor
 
 If the steps succeed, you have observed that Syft generated an inventory from a local image archive, that a release statement containing a runtime-reported image identifier and SBOM hash verifies under one public key, and that modifying the signed statement breaks that verification. You have **not** proved that the signer is trusted by your organization, that the source revision produced the image, that no vulnerabilities are present, or that ECS/EKS prevents an unsigned image from running.
 
-For a production workflow, identify the build identity you trust, verify provenance against that identity and source policy, scan against a current advisory database, sign the registry image digest or its attestation with an approved key/identity, and enforce verification at every deployment path. See the [AWS image-signing and EKS-verification guidance](/security/supply-chain-integrity/) before adapting the exercise to a real account.
+For a production workflow, identify the build identity you trust, verify provenance against that identity and source policy, scan against a current advisory database, sign the registry image digest or its attestation with an approved key/identity, and enforce verification at every deployment path. See the [supply-chain integrity guide](/security/supply-chain-integrity/) and the [ECR managed signing practice](/practices/aws-ecr-managed-signing/) before adapting the exercise to a real account.
