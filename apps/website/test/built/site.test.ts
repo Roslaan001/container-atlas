@@ -120,14 +120,21 @@ describe('roadmap', () => {
 	});
 	test('draft-only coverage is identified as draft content', () => {
 		const draftRefs = new Set(all.filter(published).filter((p) => p.fm.atlas?.status === 'draft').flatMap((p) => p.fm.atlas?.competencies ?? []));
-		const draftOnly = [...draftRefs].filter((id) => {
+		const draftOnly = new Set([...draftRefs].filter((id) => {
 			const pages = live.filter((p) => (p.fm.atlas?.competencies ?? []).includes(id));
 			return pages.length > 0 && pages.every((p) => p.fm.atlas?.status === 'draft');
-		});
-		assert.ok(draftOnly.length > 0, 'fixture should include draft-only competency coverage');
-		for (const id of draftOnly) {
-			const block = blocks.get(id)!;
-			assert.ok(block.includes('Draft content'), `${id} is covered only by draft pages but is not labelled draft`);
+		}));
+		for (const c of comps) {
+			const block = blocks.get(c.id)!;
+			const end = block.indexOf('</ol>');
+			const own = end === -1 ? block : block.slice(0, end);
+			assert.equal(
+				own.includes('Draft content'),
+				draftOnly.has(c.id),
+				draftOnly.has(c.id)
+					? `${c.id} is covered only by draft pages but is not labelled draft`
+					: `${c.id} is not draft-only but is labelled draft`,
+			);
 		}
 	});
 });
