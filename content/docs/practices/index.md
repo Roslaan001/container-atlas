@@ -1,12 +1,13 @@
 ---
 title: How best practices work here
-description: Every Container Atlas best practice links to its AWS source and adds measured evidence, trade-offs, and a way to check your environment.
+description: Explore container engineering practices with references, trade-offs, and checks for local or AWS environments.
 sidebar:
   order: 0
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   references:
     - title: Amazon EKS Best Practices Guide
       url: https://docs.aws.amazon.com/eks/latest/best-practices/introduction.html
@@ -16,16 +17,16 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/performance.html
 ---
 
-**AWS practices are based on official AWS documentation and link to the relevant section. Local practices use the applicable project or tool documentation. Container Atlas adds measured evidence, trade-offs, and checks.**
+**AWS practices are based on official AWS documentation and link to the relevant section. Local practices use the applicable project or tool documentation. Container Atlas adds evidence, trade-offs, and checks where available.**
 
 AWS maintains the guidance and updates it when the services change. Container Atlas adds what a guidance page usually can't:
 
 | Section | What it contains | Source |
 |---|---|---|
 | **AWS guidance** | What the AWS page recommends, summarised and linked to the section | AWS |
-| **Evidence** | What happens when you don't follow it, reproduced in AWS or locally, usually from an incident in the [Incident Library](/incidents/exit-code-137/) | Container Atlas, labelled as measured |
+| **Evidence** | Test results, incident evidence, or a labelled practice scenario | The page's evidence record |
 | **Trade-offs** | When following it costs something | Container Atlas |
-| **How to check** | A command or tool that tells you whether you comply | Container Atlas, tested |
+| **How to check** | A command or tool for evaluating the relevant setting or behaviour | The practice and its linked references |
 
 When evidence on a practice page differs from AWS documentation, the page says so explicitly and includes the evidence.
 
@@ -72,4 +73,4 @@ AWS documentation URLs return a normal page even when a page doesn't exist, so o
 
 ## Checking a real account
 
-Container Atlas never connects to your AWS account. To check an existing environment, use the tools that run with your own credentials: AWS Security Hub (with its ECS, EKS and ECR controls), EKS cluster insights, AWS Trusted Advisor, and open-source tools such as Prowler, kube-bench and Kubescape. Each practice page lists the relevant check. The reasoning is recorded in `docs/adr/0002-no-hosted-account-connection.md` in the repository.
+The public site does not request credentials for your AWS account. To check an existing environment, use tools that run with your approved credentials, such as AWS Security Hub (with its ECS, EKS and ECR controls), EKS cluster insights, AWS Trusted Advisor, and open-source tools such as Prowler, kube-bench and Kubescape. Applicable practice pages list the relevant check. The reasoning is recorded in `docs/adr/0002-no-hosted-account-connection.md` in the repository.
