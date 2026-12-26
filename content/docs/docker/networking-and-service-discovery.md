@@ -30,7 +30,7 @@ atlas:
 
 ## Network and port paths
 
-Containers attached to a user-defined bridge can reach one another on that network. Docker provides service/container name resolution on supported user-defined networks. A container's private address can change when it is recreated; applications should connect by stable service name rather than saving a temporary IP.
+Each container gets its own network namespace (its own virtual interface, IP address, routes, and loopback device). Containers attached to a user-defined bridge can reach one another across their namespaces on that network. Docker provides service/container name resolution on supported user-defined networks. A container's private address can change when it is recreated; applications should connect by stable service name rather than saving a temporary IP.
 
 Publishing a port creates a host-to-container path. `-p 127.0.0.1:8080:80` publishes container port 80 on host loopback port 8080. Without an explicit host address, publication may listen on broader host interfaces, depending on platform and configuration. A process must still listen on the container port and appropriate interface.
 
@@ -40,7 +40,7 @@ docker run -d --name web --network atlas-demo nginx:alpine
 docker run --rm --network atlas-demo busybox:1.36 wget -qO- http://web
 ```
 
-This local demonstration may download images and create a network/container. It is an example, not a tested lab. `--rm` removes the temporary client container; cleanup the named `web` container and network after inspecting them. Avoid relying on an unpinned tag for repeatable production builds.
+This local demonstration may download images and create a network/container. It is an example, not a tested lab. `--rm` removes the temporary client container; clean up the named `web` container and network after inspecting them (`docker stop web && docker rm web && docker network rm atlas-demo`). Avoid relying on an unpinned tag for repeatable production builds.
 
 ## Common failures
 
