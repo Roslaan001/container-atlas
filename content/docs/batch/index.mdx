@@ -6,8 +6,9 @@ sidebar:
   label: Overview
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-23
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   references:
     - title: What is AWS Batch?
       url: https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html
@@ -15,6 +16,8 @@ atlas:
       url: https://docs.aws.amazon.com/batch/latest/userguide/best-practices.html
     - title: AWS Batch pricing
       url: https://aws.amazon.com/batch/pricing/
+    - title: Amazon EC2 Spot pricing
+      url: https://aws.amazon.com/ec2/spot/pricing/
 ---
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
@@ -46,7 +49,7 @@ flowchart LR
 | **Job** | One submitted run of the container image described by a job definition, with its own parameters, lifecycle state, and logs. | You need to follow a run, find its exit code, or inspect why it is waiting. |
 | **Job queue** | Holds submitted jobs and links them to one or more compute environments in a chosen order. Queue priority affects which queue the scheduler evaluates first. | Jobs wait behind other work, use the wrong compute environment, or need separate priorities. |
 | **AWS Batch scheduler** | The managed scheduler evaluates queued jobs, checks their resource needs, and places runnable jobs on suitable capacity. It is operated by Batch; you configure queues and compute environments around it. | Jobs stay `RUNNABLE`; check queue priority, compute environment order and health, and available capacity. |
-| **Compute environment** | The capacity Batch can place jobs on: Fargate, EC2 instances, or ECS Managed Instances, in the configured VPC subnets. | Jobs cannot be placed, or you need different instance types, scaling, GPU, or Spot capacity. |
+| **Compute environment** | The capacity Batch can place jobs on: Fargate, EC2 instances, ECS Managed Instances, or Amazon EKS, in the configured VPC subnets. | Jobs cannot be placed, or you need different instance types, scaling, GPU, or Spot capacity. |
 | **IAM roles** | The job role grants the application in the container access to AWS APIs. The execution role lets the runtime pull images, write logs, and retrieve secrets. The Batch service role lets Batch manage compute; EC2 environments also need an instance role so their hosts can register with ECS. | A job starts but gets access denied, fails before its container starts, or its EC2 host does not register. |
 | **Job logs** | With the `awslogs` driver configured in the job definition, the container's stdout and stderr are sent to a CloudWatch Logs group and stream. | A job fails without useful output, or you need the application error behind a non-zero exit code. |
 
@@ -73,7 +76,7 @@ Follow this progressive engineering progression to master batch container archit
 
 *Establish core mental models of the Batch scheduling loop, compute environments, job queues, and compute models before submitting jobs.*
 
-- **What you'll understand**: The four core AWS Batch components (Job Definitions, Job Queues, Compute Environments, Jobs); the 6-state job lifecycle state machine (`SUBMITTED` → `PENDING` → `RUNNABLE` → `STARTING` → `RUNNING` → `SUCCEEDED` / `FAILED`); the scheduler evaluation loop; Fargate serverless compute vs. EC2 managed fleets (sizing caps, GPU access, storage limits, startup latency).
+- **What you'll understand**: The four core AWS Batch components (Job Definitions, Job Queues, Compute Environments, Jobs); the seven documented container-job states (`SUBMITTED` → `PENDING` → `RUNNABLE` → `STARTING` → `RUNNING` → `SUCCEEDED` / `FAILED`); the scheduler evaluation loop; Fargate serverless compute vs. EC2 managed fleets (sizing caps, GPU access, storage limits, startup latency).
 - **What you must already know**: Container virtualization fundamentals ([What is a container?](/foundations/what-is-a-container/)), EC2 instance families, and VPC networking basics.
 - **Documentation to read**:
   - [Architecture & Internals](/batch/architecture/) — Control plane, managed compute environments, job queues, job lifecycle state machine, and scheduler loop.
@@ -88,9 +91,9 @@ Follow this progressive engineering progression to master batch container archit
 *Provision a serverless compute environment, job queue, and execute a containerized job on AWS.*
 
 - **What you'll understand**: Provisioning a managed Fargate compute environment, creating job queues with priorities, registering container job definitions, and submitting jobs via the AWS CLI.
-- **What you must already know**: Stage 1 architecture, AWS CLI configured, container image available in Amazon ECR.
+- **What you must already know**: Stage 1 architecture, AWS CLI configured (the lab pulls `python:3.13-alpine` directly from Amazon ECR Public without requiring a private ECR image).
 - **Practical lab**:
-  - [Lab: Your first AWS Batch jobs on Fargate](/batch/first-job/) — Provision a serverless Batch environment, register a container job definition, and submit your first containerized job to observe its transition through the state machine to `SUCCEEDED` (~US$0.05, ~15 minutes).
+  - [Lab: Your first AWS Batch jobs on Fargate](/batch/first-job/) — Provision a serverless Batch environment, register a container job definition, and submit your first containerized job to observe its transition through the state machine to `SUCCEEDED` (well under US$0.01 in Fargate time, ~40 minutes).
 - **Evidence of completion**: A job successfully transitioning to `SUCCEEDED`, verified via `aws batch describe-jobs` with CloudWatch log streams capturing execution output.
 - **Observable capability**: You can provision Batch compute environments, configure job queues, register job definitions with container resource requirements, and submit jobs using the AWS CLI or SDKs.
 - **What comes next**: Scaling out with allocation strategies and parameter sweeps in [Stage 3: Operate](#stage-3-operate--allocation-strategies-array-jobs-and-hpc).
@@ -99,13 +102,13 @@ Follow this progressive engineering progression to master batch container archit
 
 *Scale batch processing to thousands of concurrent containers using allocation strategies, array jobs, and distributed Multi-Node Parallel execution.*
 
-- **What you'll understand**: EC2 compute allocation strategies (`BEST_FIT_PROGRESSIVE`, `SPOT_CAPACITY_OPTIMIZED`, `SPOT_PRICE_CAPACITY_OPTIMIZED`); Array jobs for parameter sweeps using `AWS_BATCH_JOB_ARRAY_INDEX`; array concurrency throttling; job dependencies (`N_TO_N`, `SEQUENTIAL`); Multi-Node Parallel (MNP) architectures for distributed HPC using OpenMPI and Elastic Fabric Adapter (EFA).
+- **What you'll understand**: EC2 compute allocation strategies (`BEST_FIT_PROGRESSIVE`, `SPOT_CAPACITY_OPTIMIZED`, `SPOT_PRICE_CAPACITY_OPTIMIZED`); Array jobs for parameter sweeps using `AWS_BATCH_JOB_ARRAY_INDEX`; bounding array concurrency through compute environment `maxvCpus` or `SEQUENTIAL` dependencies; job dependencies (`N_TO_N`, `SEQUENTIAL`); Multi-Node Parallel (MNP) architectures for distributed HPC using OpenMPI and Elastic Fabric Adapter (EFA).
 - **What you must already know**: AWS EC2 Spot market dynamics, cluster placement groups, MPI paradigms.
 - **Documentation to read**:
   - [Allocation Strategies](/batch/allocation-strategies/) — Instance type selection, compute environment sizing, and capacity-optimized Spot placement.
   - [Array Jobs & Dependencies](/batch/array-jobs/) — Parameter sweeps, array indexes, concurrency limits, and upstream job dependencies.
   - [Multi-Node Parallel (MNP)](/batch/multi-node-parallel/) — Distributed HPC, OpenMPI communication, Elastic Fabric Adapter (EFA), and cluster placement groups.
-- **Practical activity**: Submit an array job of 50 child tasks with concurrency limited to 10, passing dynamic parameters via `AWS_BATCH_JOB_ARRAY_INDEX`, and configure an upstream dependency.
+- **Practical activity**: Submit a multi-child array job passing per-child inputs via `AWS_BATCH_JOB_ARRAY_INDEX`, bound concurrent execution using compute environment capacity or `SEQUENTIAL` dependencies, and attach a downstream dependent job.
 - **Evidence of completion**: Array job execution history in the AWS Management Console showing ordered processing within concurrency limits and successful dependent job execution.
 - **Observable capability**: You can design large-scale parameter sweeps, manage job dependency DAGs, configure Spot allocation strategies, and architect multi-node distributed HPC clusters.
 - **What comes next**: Investigating and reproducing job scheduling deadlocks in [Stage 4: Break](#stage-4-break--job-stalls-and-container-crashes).
@@ -138,15 +141,15 @@ Follow this progressive engineering progression to master batch container archit
 
 ### Stage 6: Secure and Optimize — Spot Interruption Resilience and Cost Optimization
 
-*Achieve up to 70-90% cost savings using Spot instances with automated retry rules and S3 state checkpointing.*
+*Use EC2 Spot capacity where the workload tolerates interruption, and combine retry rules with application-level checkpointing to limit rework.*
 
 - **What you'll understand**: Handling EC2 Spot two-minute interruption notices; configuring intelligent retry strategies using `evaluateOnExit` rules; differentiating retryable infrastructure interruptions from non-retryable application bugs; S3 state checkpointing to prevent repeated computation.
 - **What you must already know**: Spot instance reclamation mechanics, Amazon S3 API, container signal handling.
 - **Documentation to read**:
   - [Spot Interruption Resilience](/batch/spot-interruption/) — 2-minute interruption notices, `evaluateOnExit` fail-fast rules, and S3 checkpointing.
-- **Practical activity**: Configure a job definition with `retryStrategy` containing `evaluateOnExit` rules that retry automatically on Spot interruption exit codes while failing immediately on application syntax or validation errors (exit code 1).
+- **Practical activity**: Configure a job definition with `retryStrategy` containing `evaluateOnExit` rules that retry automatically on EC2 Spot host reclamation using `onStatusReason` (for example, `"Host EC2*"`) while failing immediately on application syntax or validation errors (exit code 1).
 - **Evidence of completion**: A verified Job Definition JSON manifest demonstrating automated retries on Spot reclamation with zero retries on fatal application errors.
-- **Observable capability**: You can design fault-tolerant batch workloads that leverage discounted Spot capacity safely, saving 70%+ on compute without data corruption or endless retry loops.
+- **Observable capability**: You can assess Spot capacity against interruption tolerance, design retries and checkpointing for recoverable work, and compare actual compute costs with On-Demand pricing. AWS advertises Spot discounts of up to 90% versus On-Demand instance pricing; workload-level savings vary with capacity choices and recovery overhead.
 - **What comes next**: Validating full operational readiness across the complete batch pipeline in [Stage 7: Production Readiness](#stage-7-production-readiness--pipeline-resilience-and-production-verification).
 
 ### Stage 7: Production Readiness — Pipeline Resilience and Production Verification
