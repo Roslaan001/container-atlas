@@ -6,11 +6,12 @@ sidebar:
   label: Overview
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
 ---
 
-Container security on AWS is mostly about four things: **what's in the image**, **which image actually runs**, **what the running container is allowed to do**, and **what the platform around it is allowed to do**. These pages are spread across the site, next to the service they apply to; this overview collects them.
+Use these guides to review image contents and provenance, the permissions available to a running container, and the controls its deployment platform enforces.
 
 ## Pages
 
