@@ -8,10 +8,7 @@ atlas:
   reviewed_by: [Roslaan001]
   last_reviewed: 2026-12-26
   level: intermediate
-  environment: aws
-  aws_region: eu-west-2
-  tested_with:
-    - Arbitrary UID verification using local container runtimes (--user 1000670000:0) and live ROSA HCP restricted-v2 validation (evidence/rosa-hcp/smoke-test-2026-11-26.md)
+  environment: conceptual
   competencies:
     - rosa.security.scc
     - rosa.diagnose.scc-permissions
@@ -20,6 +17,10 @@ atlas:
       url: https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/4/html/authentication_and_authorization/managing-pod-security-policies
     - title: Support arbitrary user IDs (OpenShift image creation guidelines)
       url: https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/4/html/images/creating-images
+  known_limitations:
+    - Reviewed against Red Hat ROSA/OpenShift documentation on 2026-12-26; neither the example Node.js Dockerfile nor the local docker run check has a recorded execution log.
+    - The repository's separate ROSA HCP smoke test (evidence/rosa-hcp/smoke-test-2026-11-26.md) validated a BusyBox HTTP server and a root-user pod rejection under restricted-v2, not this Node.js Dockerfile.
+    - Local --user 1000670000:0 runs catch common UID and file-permission bugs but do not verify cluster SCC admission, SELinux labeling, persistent volume fsGroup, or project-specific UID ranges.
 ---
 
 ## Why standard images fail on ROSA
@@ -28,9 +29,9 @@ On Amazon EKS or local Docker, an image that runs as `root` (UID `0`) or writes 
 
 On ROSA, OpenShift's default **`restricted-v2`** Security Context Constraint (SCC) enforces three rules on every Pod:
 
-1. **No root execution:** Pods requesting `runAsUser: 0` are rejected at admission.
-2. **Arbitrary namespace-allocated UID:** OpenShift assigns a random high UID from the project's allocated range (for example, `1000670000`) and always sets the container's primary group to **`0` (root group)**.
-3. **No privilege escalation and dropped Linux capabilities:** Containers cannot bind privileged ports (`< 1024`) or escalate privileges.
+1. **No root or out-of-range UID:** Under `MustRunAsRange`, Pods requesting `runAsUser: 0` or any hardcoded `runAsUser` outside the namespace's allocated UID range are rejected at admission.
+2. **Arbitrary namespace-allocated UID:** OpenShift assigns a random high UID from the project's allocated range (for example, `1000670000`) and sets the container's primary group to **`0` (root group)**.
+3. **No privilege escalation and dropped Linux capabilities:** `restricted-v2` drops `ALL` capabilities by default (so containers cannot bind privileged ports `< 1024` unless `NET_BIND_SERVICE` is explicitly requested) and forbids privilege escalation. Listening on a port `>= 1024` avoids needing any capabilities.
 
 When an image assumes it owns `/var/cache/nginx`, `/app/tmp`, or port `80`, it crashes immediately on ROSA with `Permission denied` or `bind() to 0.0.0.0:80 failed`.
 
@@ -82,9 +83,12 @@ docker run --rm \
   --security-opt=no-new-privileges \
   --read-only \
   --tmpfs /tmp \
+  --tmpfs /app/tmp \
   -p 127.0.0.1:8080:8080 \
   my-app:scc-test
 ```
+
+With `--read-only`, every writable directory such as `/app/tmp` needs a writable `tmpfs` (or `emptyDir` volume in Kubernetes). If you want to verify the Dockerfile's image-layer group-`0` permissions on `/app/tmp` without a writable mount, omit `--read-only` and `--tmpfs /app/tmp` for that check.
 
 If the container starts cleanly, passes its HTTP health check on port `8080`, and writes no permission errors under `--user 1000670000:0`, the local check has covered common UID and file-permission issues. It does not prove that the image passes SCC admission or works with every ROSA cluster's namespace allocation, storage, and security settings. Verify the built image in the target project and inspect the admitted SCC and runtime identity.
 
