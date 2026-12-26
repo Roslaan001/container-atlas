@@ -94,7 +94,7 @@ A cluster groups services and tasks. The interesting question is **what the task
 | | Task execution role | Task role |
 |---|---|---|
 | **Used by** | The ECS container or Fargate agent | Your application code, while it runs |
-| **For** | Pulling private ECR images on Fargate, sending configured logs to CloudWatch, and fetching secrets referenced in the task definition | Calling AWS APIs: reading from S3, writing to DynamoDB, and so on |
+| **For** | Pulling private ECR images on Fargate or ECS Managed Instances, sending configured logs to CloudWatch, and fetching secrets referenced in the task definition | Calling AWS APIs: reading from S3, writing to DynamoDB, and so on |
 | **When it's wrong** | Startup may fail with an image-pull or resource-initialization error. See [image pull failures](/incidents/image-pull-failures/). | Your code starts, then gets `AccessDenied` errors in its own logs |
 
 ## Which one do I change?
@@ -121,7 +121,7 @@ Saving created a **new revision**. Existing tasks keep running the revision they
 <details>
 <summary>A nightly script is deployed as an ECS service. It runs, prints "done" and exits with code 0. A minute later it runs again, a few times, and then the service shows 0 of 1 tasks running and a failed deployment. What's going on?</summary>
 
-A service's job is to keep tasks running, so it replaced the task that stopped, even though it finished successfully. When we reproduced this on Fargate, the service started a new task about every 50 seconds. After three tasks had stopped, the **deployment circuit breaker** marked the deployment `FAILED` with the reason "tasks failed to start" (even though they had started and succeeded) and the service stopped launching tasks. Schedule a standalone task with Amazon EventBridge Scheduler for a job that should run and finish. See [Container exits immediately](/incidents/container-exits-immediately/).
+A service's job is to keep tasks running, so it replaced the task that stopped, even though it finished successfully. When we reproduced this on Fargate, the service started a new task about every 50 seconds. After repeated task exits hit the **deployment circuit breaker** failure threshold (four stopped tasks recorded in the incident), the circuit breaker marked the deployment `FAILED` with the reason "tasks failed to start" (even though they had started and succeeded) and the service stopped launching tasks. Schedule a standalone task with Amazon EventBridge Scheduler for a job that should run and finish. See [Container exits immediately](/incidents/container-exits-immediately/).
 
 </details>
 
