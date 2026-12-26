@@ -6,8 +6,9 @@ sidebar:
   label: Overview
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-23
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   references:
     - title: What is AWS Elastic Beanstalk?
       url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html
@@ -79,7 +80,7 @@ Elastic Beanstalk offers two fundamentally different container runtimes:
 
 ---
 
-<span id="the-6-stage-elastic-beanstalk-engineering-roadmap"></span>
+<span id="the-7-stage-elastic-beanstalk-engineering-roadmap"></span>
 
 ## The 7-Stage Elastic Beanstalk Engineering Roadmap
 
@@ -114,14 +115,14 @@ Follow this progressive engineering progression from PaaS evaluation through dua
 
 ### Stage 3: Operate and Deploy — Deployment Policies and Platform Hooks
 
-*Configure zero-downtime deployment policies and custom platform lifecycle hooks on Beanstalk.*
+*Choose deployment policies to manage service disruption and configure platform lifecycle hooks on Beanstalk.*
 
-- **What you'll understand**: The four deployment policies (All-at-Once, Rolling, Rolling with Additional Batch, Immutable); why All-at-Once default creates production downtime; platform hook lifecycle directories (`.platform/hooks/prebuild`, `predeploy`, `postdeploy`).
+- **What you'll understand**: Common Standard deployment policies (All-at-Once, Rolling, Rolling with Additional Batch, Immutable, and Traffic Splitting); how All-at-Once can interrupt service while instances are being updated; platform hook lifecycle directories (`.platform/hooks/prebuild`, `predeploy`, `postdeploy`).
 - **What you must already know**: Stage 2 deployment experience, bash scripting, HTTP health checks.
 - **Documentation to read**:
   - [Beanstalk Standard deployment strategies and platform hooks](/elastic-beanstalk/standard-deployments-and-hooks/) — Detailed analysis of rolling and immutable deployment mechanics, batch sizing calculations, and platform hook execution order.
 - **Practical activity**: Update a Beanstalk Standard environment from All-at-Once to Rolling with Additional Batch, add a custom `.platform/hooks/predeploy` script, and deploy an application update under simulated traffic.
-- **Evidence of completion**: Zero HTTP 502 errors recorded during an active deployment update under load.
+- **Evidence of completion**: Deployment health and HTTP responses observed during an update under load, including any failed requests.
 - **Observable capability**: You can configure production-safe deployment policies on Elastic Beanstalk and execute custom container preparation logic via platform hooks.
 - **What comes next**: Investigating and reproducing deployment failures and quota hangs in [Stage 4: Break](#stage-4-break--deployment-failure-modes).
 
@@ -176,7 +177,7 @@ In one of the investigations above, build a timeline from the environment events
   - [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/) — Step-by-step transition: converting container definitions, decoupling routing, migrating environment variables to Secrets Manager, and executing blue/green DNS cutover.
 - **Practical validation**: Execute a complete migration of a containerized application from Beanstalk Standard to Amazon ECS on Fargate, verifying identical functionality with improved deployment control and lower baseline cost.
 - **Evidence of completion**: Successful DNS cutover to an ECS service with verified automated circuit breaker rollbacks and full task isolation.
-- **Observable capability**: You can plan and execute seamless production migrations from Elastic Beanstalk to modern, enterprise-ready Amazon ECS architectures.
+- **Observable capability**: You can plan and execute controlled migrations from Elastic Beanstalk to Amazon ECS, while tracking service behavior and rollback options.
 
 ---
 
