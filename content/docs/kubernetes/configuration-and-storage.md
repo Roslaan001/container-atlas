@@ -5,8 +5,9 @@ sidebar:
   order: 4
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-07
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies: [kubernetes.configuration.storage]
@@ -19,11 +20,16 @@ atlas:
       url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
     - title: Storage Classes
       url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    - title: Volumes
+      url: https://kubernetes.io/docs/concepts/storage/volumes/
     - title: CSI drivers
       url: https://kubernetes-csi.github.io/docs/
   known_limitations:
-    - Secret encryption at rest and storage behavior depend on cluster configuration; Kubernetes Secret objects are not automatically encrypted merely because their data is base64 encoded.
+    - The example PVC manifest and kubectl steps were reviewed against Kubernetes documentation rather than executed in a recorded local cluster run.
+    - Secret encryption at rest, default StorageClass settings and supported volume access modes depend on the cluster.
 ---
+
+You should know how Pods use container filesystems and how to identify the context and namespace of your disposable local cluster.
 
 ## Learning objectives
 
@@ -33,13 +39,13 @@ atlas:
 
 ## Configuration
 
-A **ConfigMap** stores non-confidential key/value configuration. A **Secret** is intended for sensitive values, but its API representation is not a complete secret-management system. Base64 encoding is reversible, RBAC controls access, and encryption at rest must be configured where required. Avoid putting real credentials in manifests, source control or command-line arguments; use an approved external secret workflow when available.
+A **ConfigMap** stores non-confidential key/value configuration. A **Secret** holds sensitive values, and its base64-encoded `data` field can be decoded by anyone who can read it. Limit API access and permission to create Pods in namespaces that contain sensitive Secrets, because a user who can create a Pod may be able to mount those Secrets. Check whether the cluster has configured encryption at rest for Secrets. Use your approved secret workflow for real credentials and keep them out of source control and shell history.
 
-Environment variables sourced from ConfigMaps/Secrets are set when a container starts; changing the source does not necessarily update already-running process environments. Mounted projected data can update according to Kubernetes behavior, but the application must reload it. Verify the documented semantics for the consumption method.
+ConfigMap and Secret values supplied as environment variables are set when the container starts. Restart the container, for example through a Deployment rollout, to pick up a change. When the same data is mounted as a volume, Kubernetes updates the projected files after a delay, and the application must reread them. Mounts using `subPath` keep the original contents for that container.
 
 ## Persistent data
 
-A container writable layer disappears with the container. A **PersistentVolume (PV)** represents storage available to the cluster. A **PersistentVolumeClaim (PVC)** requests storage. A **StorageClass** describes a class of dynamic provisioning, usually through a CSI driver. Access modes and topology constrain where/how storage can be attached; they do not guarantee application-level replication or backup.
+A container's writable layer is tied to that container instance. For data that must outlive the Pod (not just a single container restart), a Pod can mount storage through a namespaced **PersistentVolumeClaim (PVC)**. The claim requests capacity and an access mode. It binds to a **PersistentVolume (PV)**, a cluster-scoped record for the backing storage. A relevant **StorageClass** identifies the dynamic provisioner and its settings when new storage must be created. Many provisioners use the Container Storage Interface (CSI). A claim can also bind to a suitable pre-existing PV.
 
 ```yaml
 apiVersion: v1
@@ -53,12 +59,12 @@ spec:
       storage: 1Gi
 ```
 
-This illustrative claim omits a StorageClass and depends on a cluster default provisioner. It is not portable evidence that a volume will be provisioned. A local cluster, EKS and other environments may use different drivers and reclaim behavior.
+This example requests 1 GiB with `ReadWriteOnce`, meaning the volume can be mounted read-write by one node at a time. Multiple Pods on that node can still use it. Since the manifest omits `storageClassName`, Kubernetes uses the default class if one exists. Binding depends on a matching PV or working dynamic provisioner. A class configured to `WaitForFirstConsumer` can leave the claim Pending until a Pod uses it so that provisioning can account for where that Pod can run.
 
 ## Troubleshooting, cost and exercise
 
-If a PVC is Pending, inspect its events, StorageClass, requested access mode, capacity, topology and CSI controller/node components. If a Pod cannot mount, inspect Pod events and the driver. Deleting a PVC can affect data according to PV reclaim policy and storage platform behavior; back up before cleanup.
+If a PVC is Pending, check the claim's events, the StorageClass and binding mode, requested capacity and access mode, and any topology constraints. If a Pod cannot mount a bound claim, check its events for attach or mount errors. Before deleting a claim, inspect the bound PV's reclaim policy. `Delete` can remove the backing storage if the driver supports it. `Retain` leaves the backing volume intact for an administrator to reclaim, which can leave orphaned cloud volumes incurring storage charges until removed. Back up any needed data before deleting a claim.
 
-Exercise: draw a PVC → PV → CSI provisioner → storage device relationship for a local cluster. Check the default StorageClass and create a disposable claim only if you know its cleanup/reclaim behavior. Never store real secrets in the exercise.
+On your disposable local cluster, use `kubectl --context CONTEXT get storageclass` with the local context name and record the default class, provisioner, binding mode and reclaim policy. If the default uses disposable local storage and you know how it is reclaimed, apply the example claim in a scratch namespace. Describe it and record either the bound PV and backing storage type or the event explaining why it is Pending. Delete the test claim and check whether the PV was removed or retained according to its policy.
 
 Next: [resources and scheduling](/kubernetes/resources-and-scheduling/).
