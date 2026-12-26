@@ -5,8 +5,9 @@ sidebar:
   order: 23
 atlas:
   type: practice
-  status: draft
-  last_reviewed: 2026-12-16
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: local
   competencies:
@@ -30,7 +31,7 @@ atlas:
     - This exercise validates local container-name resolution and TCP reachability. It does not require or prove a particular host bridge, veth, firewall backend, CNI, or Kubernetes Service implementation.
     - Finch on macOS and Windows runs Linux containers inside a managed Linux VM. The workstation's interfaces are not the Linux container host's interfaces; use Finch's documented VM access when inspecting host-side Linux state.
     - Treat the named network as a connectivity fixture, not a security boundary; keep this exercise to disposable images and do not use it for untrusted workloads.
-    - The exercise is local and self-reviewed. Container Atlas does not receive command output or independently verify competency.
+    - The exercise is local and self-assessed. Container Atlas does not receive command output or independently verify competency.
   tested_with:
     - Finch a7d1a28055983643f2c9f3362d02f3868274fe11 on Linux/amd64, nerdctl 2.0.3, containerd 2.4.2, runc 1.5.3
     - docker.io/library/nginx:1.27-alpine, resolved index sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
@@ -72,13 +73,7 @@ $ finch network inspect atlas-path
 
 `finch network inspect` shows the runtime's view of the network. Record its driver and any subnet or gateway information shown; output differs by runtime and platform. Do not infer a Linux bridge from the network name alone.
 
-Inspect the resolver entry available to the probe container and compare the server address with the runtime's subnet:
-
-~~~console
-$ finch exec atlas-probe grep atlas-web /etc/hosts
-~~~
-
-Finch/nerdctl may place container-name aliases in `/etc/hosts`, so this entry is not evidence that a DNS query returned the address. State whether your name-based request used a runtime-managed hosts entry or DNS evidence. If the runtime reports an IPv4 subnet, use the Python standard library on the host to check the server address and a second candidate address against that prefix. Substitute the exact subnet and two IPv4 addresses from your own output:
+If the runtime reports an IPv4 subnet, use the Python standard library on the host to check the server address and a second candidate address against that prefix. Substitute the exact subnet and two IPv4 addresses from your own output:
 
 ~~~console
 $ python3 -c 'import ipaddress
@@ -98,6 +93,14 @@ Start a disposable web server and a long-lived client on the same network:
 $ finch run --detach --name atlas-web --network atlas-path docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
 $ finch run --detach --name atlas-probe --network atlas-path docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662 sleep 300
 ~~~
+
+Inspect the resolver entry available to the probe container:
+
+~~~console
+$ finch exec atlas-probe grep atlas-web /etc/hosts
+~~~
+
+Finch/nerdctl may place container-name aliases in `/etc/hosts`, so this entry is not evidence that a DNS query returned the address. State whether your name-based request used a runtime-managed hosts entry or DNS evidence.
 
 Ask the probe container to request the server by its container name:
 
