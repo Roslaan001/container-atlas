@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   check:
-    runs-on: [self-hosted, linux, x64, ec2-spot]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,21 +26,16 @@ jobs:
         run: npm run check
 
   examples:
-    runs-on: [self-hosted, linux, x64, ec2-spot]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Ensure ripgrep is installed
-        run: |
-          if ! command -v rg >/dev/null 2>&1; then
-            apt-get update -qq && apt-get install -y -qq ripgrep
-          fi
       - name: Static technical example validation
         run: bash scripts/check-examples.sh
 
   sandbox:
-    runs-on: [self-hosted, linux, x64, ec2-spot]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
