@@ -49,7 +49,7 @@ Read [Choosing an AWS container service](/architecture/choosing-a-service/) and 
 - **ECS** provides AWS-native container orchestration. **EKS** provides managed Kubernetes.
 - **Lambda** can deploy function code packaged as a container image. **AWS Batch** queues jobs and schedules them onto available compute.
 - **Elastic Beanstalk** provisions infrastructure for web applications. Standard environments run on EC2, and Cluster environments run on EKS.
-- **Fargate** provides managed compute for ECS tasks, supported EKS pods and AWS Batch jobs in ECS compute environments.
+- **Fargate** provides managed compute for ECS tasks, supported EKS pods and AWS Batch jobs in Fargate compute environments (ECS-orchestrated).
 - **ECR** stores container images. **ROSA** provides managed Red Hat OpenShift on AWS.
 
 The [ECS](/ecs/), [EKS](/eks/), [Lambda](/lambda/), [Batch](/batch/), [Elastic Beanstalk](/elastic-beanstalk/), [Fargate](/fargate/), [ECR](/ecr/) and [ROSA](/rosa/) overviews link into the service material. Use the chooser's questions to compare the services against your workload's requirements.
