@@ -5,8 +5,9 @@ sidebar:
   order: 0
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-23
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   references:
     - title: Amazon ECS developer guide
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html
@@ -144,14 +145,14 @@ Follow this progressive engineering progression from fundamental architecture th
 
 *Harden cluster security, isolate application identities, tune network boundaries, and optimize compute economics.*
 
-- **What you'll understand**: The critical distinction between Task Execution Role and Task Role, secret injection via Secrets Manager and SSM Parameter Store, hard memory limits vs soft reservations, Linux OOM killer dynamics, and ALB connection pre-warming.
+- **What you'll understand**: The critical distinction between Task Execution Role and Task Role, secret injection via Secrets Manager and SSM Parameter Store, hard memory limits vs soft reservations, Linux OOM killer dynamics, and load-balancer connection draining and keep-alive behavior.
 - **What you must already know**: AWS IAM policy grammar, Linux cgroups memory management.
 - **Documentation to read**:
   - [Security & IAM Roles](/ecs/security-iam/) — Task Execution Role vs Task Role vs EC2 Instance Profile, credential isolation endpoint, and secure secret injection.
   - [Task & Container Memory Sizing](/ecs/task-memory/) — Hard memory limits (`memory`) vs soft memory reservation (`memoryReservation`), Linux OOM killer dynamics, and container rightsizing.
   - [Load Balancer Connection Tuning](/practices/ecs-load-balancer-tuning/) — Tuning ALB idle timeouts and keep-alive settings to prevent intermittent 502 Bad Gateway errors.
   - [Handle SIGTERM in every container](/practices/handle-sigterm/) — Coordinating container graceful shutdown with ECS task stopping lifecycle.
-- **Practical activity**: Configure dual IAM roles (Execution Role with KMS/ECR permissions and Task Role with application-only permissions), set container soft memory limits with task hard caps, and tune ALB keep-alive timeouts.
+- **Practical activity**: Configure dual IAM roles (Execution Role with KMS/ECR permissions and Task Role with application-only permissions), set container soft memory limits with task hard caps, and tune the load balancer and target-group connection settings for the service's request lifetimes.
 - **Evidence of completion**: Verified IAM credential isolation inside the container; empirical memory consumption graphs in CloudWatch without OOM kills.
 - **Observable capability**: You can eliminate credential leakage, prevent container memory thrashing, and tune network proxies to handle high-throughput traffic cleanly.
 - **What comes next**: Validating full operational readiness across the complete lifecycle in [Stage 7: Production Readiness](#stage-7-production-readiness--independent-operational-competence).
