@@ -4,8 +4,9 @@ description: Use ECR managed signing for one disposable private repository, veri
 atlas:
   type: practice
   services: [ECR, AWS Signer]
-  status: draft
-  last_reviewed: 2026-12-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: aws
   aws_region: eu-west-2
