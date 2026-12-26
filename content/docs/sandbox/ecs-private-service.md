@@ -33,6 +33,7 @@ atlas:
       - Browser and a terminal; no AWS account is needed
     duration_minutes: 40
     resources:
+      - An Amazon ECR repository (`lab/web`) with one image
       - An ECS cluster, task definition and service (two Fargate tasks, 0.25 vCPU and 512 MiB each)
       - An internal Application Load Balancer and target group
       - Optional, step 7, a public Application Load Balancer and target group, reachable only from your IP address
@@ -133,7 +134,7 @@ aws elbv2 create-listener --load-balancer-arn $ALB --protocol HTTP --port 80 \
 aws ecs create-cluster --cluster-name lab --query 'cluster.status'
 aws ecs create-service --cluster lab --service-name web --task-definition web --desired-count 2 \
   --launch-type FARGATE --enable-execute-command \
-  --network-configuration "awsvpcConfiguration={subnets=[${SUBNETS// /,}],securityGroups=[$TASKS_SG],assignPublicIp=ENABLED}" \
+  --network-configuration "awsvpcConfiguration={subnets=[${SUBNETS//[[:space:]]/,}],securityGroups=[$TASKS_SG],assignPublicIp=ENABLED}" \
   --load-balancers targetGroupArn=$TG,containerName=web,containerPort=80 --query 'service.status'
 aws ecs wait services-stable --cluster lab --services web && echo stable
 ```
@@ -204,7 +205,7 @@ A target group can belong to only one load balancer, which is why the service no
 
 ## 8. Finish
 
-You don't need to delete anything. When you choose **End the session** on your session page, or when the hour is up, the sandbox deletes the service, cluster, load balancers, target groups, task definition and logs, and checks that the account is empty before the next learner gets it.
+You don't need to delete anything. When you choose **End the session** on your session page, or when the hour is up, the sandbox deletes the service, cluster, ECR repository, load balancers, target groups, task definition and logs, and checks that the account is empty before the next learner gets it.
 
 ## What you practised
 
