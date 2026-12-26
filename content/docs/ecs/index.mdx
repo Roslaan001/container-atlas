@@ -5,8 +5,9 @@ sidebar:
   order: 0
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-23
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   references:
     - title: Amazon ECS developer guide
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html
@@ -90,7 +91,7 @@ Follow this progressive engineering progression from fundamental architecture th
   - [Deploy your ECR image to an ECS Fargate service](/ecs/ecr-to-fargate-first-service/) — AWS-verified in `eu-west-2`. Build and push an image, deploy it through an explicit task definition and standard Fargate service, inspect its health and logs, update by digest, roll back, and verify cleanup.
   - [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) — A separately AWS-verified comparison that shows the resources Express Mode manages for you; it uses pinned public nginx images rather than the learner's ECR image.
   - [Standard ECS service on Fargate](/ecs/standard-fargate-service/) — Write and inspect task definitions, roles, networking and ALB health checks, then roll out a new revision (~US$0.10, ~45 minutes).
-  - [Shared Ingress with Amazon ECS Gateway](/ecs/gateway-shared-ingress/) — Share a single Application Load Balancer across multiple independent microservices using Amazon ECS Gateway and host-based routing (~US$0.15, ~20 minutes).
+  - [Shared Ingress with Amazon ECS Gateway](/ecs/gateway-shared-ingress/) — Share a single Application Load Balancer across multiple independent microservices using Amazon ECS Gateway and host-based routing (~US$0.05, ~20 minutes).
   - [Practice: release an ECR image to ECS Express Mode](/ecs/ecr-to-express-release/) — Connect image build, private ECR publishing, digest-based deployment, rollout verification, rollback, and cleanup.
 - **Evidence of completion**: Verified HTTP 200 response from a live Application Load Balancer endpoint backed by healthy ECS tasks.
 - **Observable capability**: You can provision an ECS cluster, register a task definition, and configure a public-facing service behind an ALB using either the AWS CLI or CloudFormation.
@@ -120,9 +121,9 @@ Follow this progressive engineering progression from fundamental architecture th
 - **What you'll understand**: Why containers crash immediately, how health check timeouts trigger rolling deployment deadlocks, and how Spot capacity reclamations impact running services.
 - **What you must already know**: Stage 3 deployment and networking mechanics.
 - **Failure reproductions to inspect and reproduce**:
-  - [Service never stable: essential container exit](/incidents/service-never-stable/) — Essential container exits immediately, causing continuous task thrashing and service flapping.
+  - [Release day: the services that never become stable](/incidents/service-never-stable/) — Four services fail ALB and container health checks (`Target.ResponseCodeMismatch`, `Target.Timeout`, missing `healthCheckGracePeriodSeconds`, and a failing container health check).
   - [ECS deployment circuit breaker rollback](/incidents/ecs-circuit-breaker-rollback/) — Failing application health checks prevent deployment stabilization, triggering circuit breaker threshold evaluation and automatic rollback.
-  - [Mismatched ALB deregistration delay and Fargate Spot termination](/incidents/fargate-spot-interruption-drain/) — 502 Bad Gateway bursts during Spot reclamations caused by mismatched ALB deregistration delays and container stop timeouts.
+  - [Fargate Spot interruption and ALB draining](/incidents/fargate-spot-interruption-drain/) — Illustrative investigation of Spot interruption timing, ALB deregistration delay, and container `stopTimeout` without assuming 502s from an interruption notice alone.
 - **Evidence of completion**: Identification of exact exit codes (0, 1, 137, 139) and service event messages in task stop metadata.
 - **Observable capability**: You can predict system behavior under negative conditions and induce controlled failures to test alerting and auto-recovery mechanisms.
 - **What comes next**: Mastering the diagnostic tooling and playbooks required to resolve these issues in [Stage 5: Investigate](#stage-5-investigate--systematic-diagnostics-and-telemetry).
@@ -144,14 +145,14 @@ Follow this progressive engineering progression from fundamental architecture th
 
 *Harden cluster security, isolate application identities, tune network boundaries, and optimize compute economics.*
 
-- **What you'll understand**: The critical distinction between Task Execution Role and Task Role, secret injection via Secrets Manager and SSM Parameter Store, hard memory limits vs soft reservations, Linux OOM killer dynamics, and ALB connection pre-warming.
+- **What you'll understand**: The critical distinction between Task Execution Role and Task Role, secret injection via Secrets Manager and SSM Parameter Store, hard memory limits vs soft reservations, Linux OOM killer dynamics, and load-balancer health checks, grace periods, and connection draining.
 - **What you must already know**: AWS IAM policy grammar, Linux cgroups memory management.
 - **Documentation to read**:
   - [Security & IAM Roles](/ecs/security-iam/) — Task Execution Role vs Task Role vs EC2 Instance Profile, credential isolation endpoint, and secure secret injection.
   - [Task & Container Memory Sizing](/ecs/task-memory/) — Hard memory limits (`memory`) vs soft memory reservation (`memoryReservation`), Linux OOM killer dynamics, and container rightsizing.
-  - [Load Balancer Connection Tuning](/practices/ecs-load-balancer-tuning/) — Tuning ALB idle timeouts and keep-alive settings to prevent intermittent 502 Bad Gateway errors.
+  - [Tune load balancer health checks and draining for ECS](/practices/ecs-load-balancer-tuning/) — Coordinating ALB health-check intervals, `healthCheckGracePeriodSeconds`, and target-group `deregistration_delay.timeout_seconds`.
   - [Handle SIGTERM in every container](/practices/handle-sigterm/) — Coordinating container graceful shutdown with ECS task stopping lifecycle.
-- **Practical activity**: Configure dual IAM roles (Execution Role with KMS/ECR permissions and Task Role with application-only permissions), set container soft memory limits with task hard caps, and tune ALB keep-alive timeouts.
+- **Practical activity**: Configure dual IAM roles (Execution Role with KMS/ECR permissions and Task Role with application-only permissions), set container soft memory limits with task hard caps, and tune ALB health checks, grace period, and target-group deregistration delay to match container shutdown timing.
 - **Evidence of completion**: Verified IAM credential isolation inside the container; empirical memory consumption graphs in CloudWatch without OOM kills.
 - **Observable capability**: You can eliminate credential leakage, prevent container memory thrashing, and tune network proxies to handle high-throughput traffic cleanly.
 - **What comes next**: Validating full operational readiness across the complete lifecycle in [Stage 7: Production Readiness](#stage-7-production-readiness--independent-operational-competence).
@@ -163,7 +164,7 @@ Follow this progressive engineering progression from fundamental architecture th
 - **What you'll understand**: Production architectural criteria spanning multi-AZ redundancy, deployment safety, secret hygiene, observability, scaling, and cost governance.
 - **What you must already know**: Successful completion of Stages 1 through 6.
 - **Documentation to read**:
-  - [Production Readiness Checklist](/ecs/production-readiness/) — Rigorous 28-point operational checklist across architecture, security, networking, safety, observability, scaling, and cost governance.
+  - [Production Readiness Checklist](/ecs/production-readiness/) — Rigorous 30-point operational checklist across architecture, security, networking, safety, observability, scaling, and cost governance.
 - **Practical validation**: Conduct an end-to-end production readiness audit of an ECS service against the checklist, documenting compliance, risks, and remediation actions.
 - **Evidence of completion**: A signed-off Production Readiness Review covering all 7 operational domains.
 - **Observable capability**: You can independently architect, provision, deploy, operate, secure, and troubleshoot production microservices on Amazon ECS with documented operational resilience.
@@ -177,6 +178,7 @@ Follow this progressive engineering progression from fundamental architecture th
 | [Task definitions, tasks, services and clusters](/ecs/concepts/) | Stage 1 (Understand) | Core building blocks, task definition families, essential containers |
 | [Architecture & internals](/ecs/architecture/) | Stage 1 (Understand) | Control plane vs data plane, Service Scheduler loop, launch types |
 | [Understand a first service with ECS Express Mode](/ecs/express-mode-primer/) | Stage 2 (Understand) | Request path, managed resources, health, rollout, and cleanup |
+| [Deploy your ECR image to an ECS Fargate service](/ecs/ecr-to-fargate-first-service/) | Stage 2 (Build) | Hands-on lab: private ECR digest push, explicit task definition, Fargate rollout, rollback, and cleanup |
 | [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) | Stage 2 (Build) | Hands-on lab: real AWS deployment, ALB routing, public verification |
 | [Standard ECS service on Fargate](/ecs/standard-fargate-service/) | Stage 2 (Build) | Hands-on lab: explicit task definitions, task roles, ALB health and rolling update |
 | [Practice: release an ECR image to ECS Express Mode](/ecs/ecr-to-express-release/) | Stage 2 (Build) | End-to-end private image release, canary rollout, rollback, and cleanup |
@@ -189,7 +191,7 @@ Follow this progressive engineering progression from fundamental architecture th
 | [Troubleshooting Playbook](/ecs/troubleshooting/) | Stage 5 (Investigate) | 5-step diagnostic loop, exit code taxonomy, CLI diagnostic recipes |
 | [Security & IAM Roles](/ecs/security-iam/) | Stage 6 (Secure & Optimize) | Task Execution Role vs Task Role, secret injection, credential isolation |
 | [Task & Container Memory Sizing](/ecs/task-memory/) | Stage 6 (Secure & Optimize) | Hard memory limits vs soft reservations, Linux OOM killer dynamics |
-| [Production Readiness Checklist](/ecs/production-readiness/) | Stage 7 (Production Readiness) | 28-point operational checklist across architecture, security, and resilience |
+| [Production Readiness Checklist](/ecs/production-readiness/) | Stage 7 (Production Readiness) | 30-point operational checklist across architecture, security, and resilience |
 
 ---
 
