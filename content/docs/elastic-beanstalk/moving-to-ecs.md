@@ -1,14 +1,15 @@
 ---
 title: Moving from Elastic Beanstalk to Amazon ECS
-description: What each Elastic Beanstalk setting becomes on Amazon ECS, what you gain and lose, and how to move a containerised environment with no downtime.
+description: What each Elastic Beanstalk setting becomes on Amazon ECS, what you gain and lose, and how to move a containerized environment with a controlled traffic shift.
 sidebar:
   order: 3
   label: Moving to ECS
 atlas:
   type: lesson
   services: [Elastic Beanstalk, ECS, Fargate]
-  status: draft
-  last_reviewed: 2026-11-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: advanced
   environment: conceptual
   competencies:
@@ -36,7 +37,7 @@ atlas:
     - This is a planning guide. The mapping comes from the AWS documentation above; the measured comparison comes from our three labs. We haven't migrated a real environment end to end for this page.
 ---
 
-Elastic Beanstalk and Amazon ECS can run the same container image, so moving is mostly a matter of **translating settings** and **cutting traffic over safely**. This page maps the settings, shows what our labs measured on each side, and lays out a migration with no downtime.
+Elastic Beanstalk and Amazon ECS can run the same container image, so moving is mostly a matter of **translating settings** and **cutting traffic over safely**. This page maps the settings, shows what our labs measured on each side, and lays out a migration designed to reduce traffic interruption.
 
 ## Should you move?
 
@@ -78,7 +79,7 @@ All three were measured in eu-west-2 on 2026-11-19 and 2026-11-20 with a small c
 | `xxx.elasticbeanstalk.com` CNAME | The load balancer's DNS name, or your own domain | Your users should already be on your own domain; if not, fix that first. |
 | `.ebextensions` and `.platform` hooks | Nothing equivalent | Move setup into the image, the task definition or infrastructure as code. This is often the biggest part of a real migration. |
 
-## A migration with no downtime
+## A migration with a controlled traffic shift
 
 1. **Inventory the environment.** Export its settings with `aws elasticbeanstalk describe-configuration-settings`, and list everything in `.ebextensions`, `.platform` and environment properties. Anything you can't map yet is the real work.
 2. **Build the ECS side next to it.** The same image digest, the same environment variables (secrets via `secrets`), a task role with only what the app needs, a target group health check on a path that proves the app works, and the circuit breaker turned on.
