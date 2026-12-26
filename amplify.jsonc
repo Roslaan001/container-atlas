@@ -10,6 +10,18 @@
       "maxBackendCapacityUnits": 1,
       "backupRetentionDays": 1
     },
-    "migrationsDir": "apps/website/migrations"
+    "migrationsDir": "apps/website/migrations",
+    "auth": {
+      "appName": "Container Atlas",
+      "emailAndPassword": {
+        "enabled": false
+      },
+      "socialProviders": {
+        "github": {
+          "clientId": "Ov23li9eT87yxihlSbjK",
+          "clientSecret": "${env:GITHUB_CLIENT_SECRET}"
+        }
+      }
+    }
   }
 }
