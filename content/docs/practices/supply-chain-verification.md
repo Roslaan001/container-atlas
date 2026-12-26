@@ -34,6 +34,7 @@ atlas:
     - A learner-generated key proves only that the local public key verifies the signature. It does not establish an organization's trust in the signer or build provenance.
     - Syft inventories components but does not perform vulnerability analysis; findings depend on the scanned image and catalogers available in the installed version.
     - The local-only Cosign commands below create a bundle without a transparency-log entry. They do not provide public timestamping or transparency auditability.
+    - The Docker 29.10.0 and 2026-12-14 Finch runs are summarized in prose without a committed raw run log in the repository; commands and tool references were rechecked on 2026-12-26.
   assessment:
     mode: practical
     objective: Produce a verifiable local record that binds an image identifier to an SBOM digest, then explain the limits of the evidence.
@@ -101,7 +102,7 @@ For Docker, also capture the `RepoDigests` field if present:
 $ docker image inspect --format 'Id={{.Id}} RepoDigests={{json .RepoDigests}}' atlas-supply-chain-exercise:local
 ~~~
 
-Record the runtime and field name. Docker's `.Id` is the digest of the image configuration; `RepoDigests`, when present, identifies registry manifest digests. In a Docker image archive, `manifest.json`'s `Config` field identifies the configuration object and should match `.Id`; compare the exact values from your own run. With Finch, run `finch images --no-trunc atlas-supply-chain-exercise:local` and record the displayed `IMAGE ID` exactly; Finch documents this as an OCI digest. Do not call a value a registry manifest digest unless the runtime output identifies it as one.
+Record the runtime and field name. Do not assume Docker's `.Id` is always the archive's configuration digest or a registry manifest digest: with Docker's legacy graphdriver store, `.Id` is the image configuration digest (corresponding to `manifest.json`'s `.[0].Config` path), whereas with Docker's containerd image store (the default on fresh Docker Engine 29.x installs, including the Docker 29.10.0 run cited above), `.Id` is the top-level OCI image index/manifest digest (and can match `.RepoDigests`) while `manifest.json`'s `.[0].Config` names a different configuration blob path (`blobs/sha256/<hex>`). With Finch, run `finch images --no-trunc atlas-supply-chain-exercise:local` and record the displayed `IMAGE ID` exactly; Finch documents this as an OCI digest. Do not call a value a registry manifest digest unless the runtime output identifies it as one.
 
 Export the image archive. Docker:
 
@@ -194,4 +195,4 @@ For Finch, use `finch image rm atlas-supply-chain-exercise:local`. Remove `"$wor
 
 If the steps succeed, you have observed that Syft generated an inventory from a local image archive, that a release statement containing a runtime-reported image identifier and SBOM hash verifies under one public key, and that modifying the signed statement breaks that verification. You have **not** proved that the signer is trusted by your organization, that the source revision produced the image, that no vulnerabilities are present, or that ECS/EKS prevents an unsigned image from running.
 
-For a production workflow, identify the build identity you trust, verify provenance against that identity and source policy, scan against a current advisory database, sign the registry image digest or its attestation with an approved key/identity, and enforce verification at every deployment path. See the [AWS image-signing and EKS-verification guidance](/security/supply-chain-integrity/) before adapting the exercise to a real account.
+For a production workflow, identify the build identity you trust, verify provenance against that identity and source policy, scan against a current advisory database, sign the registry image digest or its attestation with an approved key/identity, and enforce verification at every deployment path. See the [supply-chain integrity guide](/security/supply-chain-integrity/) and the [ECR managed signing practice](/practices/aws-ecr-managed-signing/) before adapting the exercise to a real account.
