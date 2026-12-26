@@ -18,7 +18,7 @@ atlas:
   references:
     - title: Elastic Beanstalk service roles and instance profiles
       url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/concepts-roles.html
-    - title: Amazon ECS IAM roles for tasks
+    - title: IAM roles for Amazon ECS
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/security-iam-roles.html
     - title: Amazon EKS cluster IAM role
       url: https://docs.aws.amazon.com/eks/latest/userguide/cluster-iam-role.html
@@ -26,6 +26,8 @@ atlas:
       url: https://docs.aws.amazon.com/eks/latest/userguide/create-node-role.html
     - title: Configure the instance metadata service
       url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-options.html
+  known_limitations:
+    - Conceptual guide reviewed against official AWS documentation without a recorded live AWS execution; EKS Pod Identity/IRSA configuration and platform-specific IMDS blocking controls are covered in their service guides.
   practice_rubric:
     mode: practical
     objective: Trace the roles used by an EC2-backed container platform and verify IMDSv2 on the running host without accessing credentials.
@@ -52,7 +54,7 @@ Container platforms use several identities because different components perform 
 | Task or Pod role | Lets application code call AWS APIs | Grant only the APIs and resources that application needs |
 | Task execution role | Lets ECS retrieve images, write logs, and fetch configured secrets before the application runs | Keep it distinct from the application's runtime role |
 
-Elastic Beanstalk Standard and Cluster environments create different combinations of service, instance, cluster, and node roles. ECS and EKS separate control-plane, node, and workload identities; ECS also has a distinct task execution role. Use the service's role documentation to build an inventory before editing policies.
+Elastic Beanstalk Standard and Cluster environments use different combinations of service, instance, cluster, observability, and node roles. ECS and EKS separate control-plane, node, and workload identities; ECS also has a distinct task execution role. Use the service's role documentation to build an inventory before editing policies.
 
 ## Review roles safely
 
@@ -60,6 +62,21 @@ For every role, inspect its trust relationship, attached managed policies, inlin
 
 ## Require IMDSv2 on EC2 container hosts
 
-The EC2 instance metadata service can provide temporary credentials to software on a host. Requiring IMDSv2 means requests must use its session-token flow; it does not replace least-privilege IAM or host and network isolation. Configure the instance metadata options so `HttpTokens` is `required`, then verify the setting on the launched instances, including instances created by the managed platform.
+The EC2 instance metadata service can provide temporary credentials from the host's instance profile to software on that host. Requiring IMDSv2 (`HttpTokens: required`) forces requests to use the session-token flow, but it does not replace least-privilege IAM or container isolation.
 
-During verification, check the actual instance metadata options rather than only the launch template or environment configuration. A managed service may create instances through a different resource path than expected. The [Elastic Beanstalk Standard lab](/elastic-beanstalk/standard-first-environment/) demonstrates instance-level verification; the [security overview](/security/) links the related workload identity lessons.
+For container hosts, `HttpPutResponseHopLimit` is equally important:
+
+- **Hop limit `1`** limits the IMDSv2 token response TTL to 1 network hop, blocking containers running in a separate bridged or Pod network namespace from obtaining IMDSv2 tokens while still allowing host-level agents (such as the ECS agent or kubelet) to reach IMDS.
+- **Hop limit `2`** allows IMDSv2 token responses to traverse the extra container network hop, exposing the host instance role to containers unless blocked by firewall/network policy or disabled.
+- **Host networking bypasses hop limit `1`:** containers using `hostNetwork: true` (Kubernetes) or `networkMode: host` (ECS) share the host network namespace, so they reach IMDS in a single hop even with `HttpPutResponseHopLimit: 1`. Avoid host networking for untrusted or application workloads, and grant application AWS permissions through workload roles (ECS task roles or EKS Pod Identity) rather than the node's instance profile.
+
+Verify settings on the actual launched instances rather than relying only on a launch template or environment default, using read-only AWS CLI queries (do not request metadata credentials):
+
+```bash
+aws ec2 describe-instances --instance-ids <instance-id> \
+  --query 'Reservations[].Instances[].{Id:InstanceId,Metadata:MetadataOptions.{HttpTokens:HttpTokens,HopLimit:HttpPutResponseHopLimit,HttpEndpoint:HttpEndpoint}}'
+aws iam get-role --role-name <role-name> --query 'Role.AssumeRolePolicyDocument'
+aws iam list-attached-role-policies --role-name <role-name>
+```
+
+A managed service may create instances through a different resource path than expected. The [Elastic Beanstalk Standard lab](/elastic-beanstalk/standard-first-environment/) demonstrates instance-level verification; see [ECS IAM roles](/ecs/security-iam/), [EKS Pod Identity](/eks/pod-identity/), and the [security overview](/security/) for related workload identity guides.
