@@ -25,7 +25,8 @@ atlas:
     - title: Minikube documentation
       url: https://minikube.sigs.k8s.io/docs/start/
   known_limitations:
-    - Local networking and storage depend on the kind or Minikube configuration and driver.
+    - Commands and guidance were reviewed against Kubernetes documentation rather than executed in a recorded local cluster run.
+    - Local networking and storage depend on the kind or Minikube configuration and driver and do not reproduce all managed or production cluster (such as EKS) behavior.
 ---
 
 You should be comfortable running a container and using the terminal. For the exercise, install `kubectl` and a supported local cluster tool and driver. Choose a `kubectl` version within one minor release of the cluster's API server.
@@ -38,7 +39,7 @@ You should be comfortable running a container and using the terminal. For the ex
 
 ## Cluster components
 
-The **API server** exposes the Kubernetes API and validates requests. **etcd** stores cluster state. The **scheduler** selects a suitable node for an unscheduled Pod when one is available. The **controller manager** runs controllers that compare observed and desired state and act on differences. These components form the control plane.
+The **API server** exposes the Kubernetes API and validates requests. **etcd** stores cluster state. The **scheduler** selects a suitable node for an unscheduled Pod when one is available. The **controller manager** runs controllers that compare observed and desired state and act on differences. These components form the control plane; managed services such as Amazon EKS operate them for you, while their conceptual roles remain.
 
 On each node, the **kubelet** works with a runtime through the Container Runtime Interface (CRI) to run assigned Pods. **kube-proxy** implements part of the Service networking model on many clusters. Some network implementations provide Service forwarding themselves.
 
