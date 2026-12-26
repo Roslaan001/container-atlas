@@ -28,6 +28,8 @@ atlas:
       url: https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html
     - title: Managing your costs with AWS Budgets
       url: https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html
+  known_limitations:
+    - This conceptual guide's AWS CLI commands were checked for Bash syntax and reviewed against AWS documentation rather than executed in a live account; sign-in flows and organization policies vary.
 ---
 
 This guide is for learners who are new to AWS. It gets you ready to run a container lab without using production resources or granting broad access. It does not replace your organization's account and security instructions.
@@ -53,7 +55,7 @@ aws configure sso --profile atlas-lab
 aws sso login --profile atlas-lab
 ```
 
-Use the start URL, IAM Identity Center Region and account role supplied by your administrator. The IAM Identity Center Region is where you sign in. The lab's Region is where you deploy resources, and it can differ. If your account uses another sign-in method, follow the setup your administrator provides.
+Use the start URL, IAM Identity Center Region and account role supplied by your administrator. The IAM Identity Center Region is where you sign in. The lab's Region is where you deploy resources, and it can differ. If your account uses another sign-in method, follow the setup your administrator provides; avoid creating long-lived IAM user access keys just to get a lab working.
 
 ## 3. Confirm the account and Region before creating anything
 
