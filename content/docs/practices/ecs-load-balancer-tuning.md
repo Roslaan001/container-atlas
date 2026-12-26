@@ -4,8 +4,9 @@ description: AWS's recommendations for health check intervals, thresholds and de
 atlas:
   type: practice
   services: [ECS]
-  status: draft
-  last_reviewed: 2026-11-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: aws
   aws_region: eu-west-2
@@ -22,7 +23,7 @@ atlas:
     - title: Amazon ECS service definition parameters (healthCheckGracePeriodSeconds)
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service_definition_parameters.html
   known_limitations:
-    - The AWS guidance was checked against the AWS pages on the date above.
+    - ECS and ALB health-check, draining, and fail-open guidance was rechecked against current AWS documentation on 2026-12-26.
 ---
 
 ## AWS guidance
