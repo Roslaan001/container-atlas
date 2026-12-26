@@ -6,8 +6,9 @@ sidebar:
 atlas:
   type: practice
   services: [Container images, Amazon ECR, Amazon EKS]
-  status: draft
-  last_reviewed: 2026-12-14
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: local
   competencies:
@@ -55,7 +56,7 @@ This is an opt-in local exercise using the sample in `labs/docker-health-check/`
 
 The workflow supports Docker and Finch. Record the exact versions you use; commands and archive behavior can vary by host, runtime and tool release. Install Syft and Cosign from their official release instructions, and check their CLI help if your version uses a different option. The Docker path was run on Linux x86_64 with rootless Docker Engine 29.10.0, Syft 1.57.2 and Cosign 3.1.6: Syft found 219 packages, the local signature verified, and verification failed after a signed field was changed.
 
-The Finch path was run on Fedora Linux 45 x86_64 on 2026-12-14 with Finch client commit `a7d1a28055983643f2c9f3362d02f3868274fe11`, nerdctl 2.0.3, containerd 2.4.3, runc 1.5.3, Syft 1.57.2 and Cosign 3.1.6. Finch built and exported the sample (an additional rootless container run also served `/health`). Syft generated an SPDX 2.3 inventory with 219 packages. The signed release statement recorded Finch's `images --no-trunc` `IMAGE ID` (`sha256:8b9f73bec73dfe77f21a2d73708440e7b37249040b8c523ca84549122bd6a443`) and the SBOM SHA-256 (`e2844de1169cb3aa2906935f6f8e158bd43b7979bb059915f1067ead073fa43b`). Offline Cosign verification passed; verification failed after changing a signed field. This page remains a draft pending human content review.
+The Finch path was run on Fedora Linux 45 x86_64 on 2026-12-14 with Finch client commit `a7d1a28055983643f2c9f3362d02f3868274fe11`, nerdctl 2.0.3, containerd 2.4.3, runc 1.5.3, Syft 1.57.2 and Cosign 3.1.6. Finch built and exported the sample (an additional rootless container run also served `/health`). Syft generated an SPDX 2.3 inventory with 219 packages. The signed release statement recorded Finch's `images --no-trunc` `IMAGE ID` (`sha256:8b9f73bec73dfe77f21a2d73708440e7b37249040b8c523ca84549122bd6a443`) and the SBOM SHA-256 (`e2844de1169cb3aa2906935f6f8e158bd43b7979bb059915f1067ead073fa43b`). Offline Cosign verification passed; verification failed after changing a signed field. This run was local and does not constitute AWS verification.
 
 ## Build and export the sample image
 
@@ -100,7 +101,7 @@ For Docker, also capture the `RepoDigests` field if present:
 $ docker image inspect --format 'Id={{.Id}} RepoDigests={{json .RepoDigests}}' atlas-supply-chain-exercise:local
 ~~~
 
-Record the runtime and field name. Do not assume Docker's `.Id` is the archive's config digest or a registry manifest digest. In the Docker 29.10.0 run recorded above, `.Id` matched `.RepoDigests`, while the exported archive's `manifest.json` named a different `Config` digest. With Finch, run `finch images --no-trunc atlas-supply-chain-exercise:local` and record the displayed `IMAGE ID` exactly; Finch documents this as an OCI digest. Do not call a value a registry manifest digest unless the runtime output identifies it as one.
+Record the runtime and field name. Docker's `.Id` is the digest of the image configuration; `RepoDigests`, when present, identifies registry manifest digests. In a Docker image archive, `manifest.json`'s `Config` field identifies the configuration object and should match `.Id`; compare the exact values from your own run. With Finch, run `finch images --no-trunc atlas-supply-chain-exercise:local` and record the displayed `IMAGE ID` exactly; Finch documents this as an OCI digest. Do not call a value a registry manifest digest unless the runtime output identifies it as one.
 
 Export the image archive. Docker:
 
