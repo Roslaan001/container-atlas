@@ -5,8 +5,9 @@ sidebar:
   order: 12
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-07
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies: [foundations.aws.vpc]
@@ -19,6 +20,10 @@ atlas:
       url: https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html
     - title: Network ACLs
       url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html
+    - title: NAT gateways
+      url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html
+    - title: How route priority works
+      url: https://docs.aws.amazon.com/vpc/latest/userguide/route-tables-priority.html
   known_limitations:
     - AWS reserves addresses within each IPv4 subnet; exact usable capacity and service behavior should be checked against current VPC documentation.
 ---
@@ -31,18 +36,18 @@ atlas:
 
 ## VPC building blocks
 
-A VPC is a logically isolated network in one Region. A subnet is a range of VPC addresses in one Availability Zone. Each subnet is associated with a route table. Routes determine the next hop for matching destinations; a route is not itself a firewall permission.
+A VPC is a logically isolated network in one Region. A subnet is a range of VPC addresses in one Availability Zone. Each subnet uses an explicitly associated route table or the VPC's main route table. The most specific matching destination prefix takes precedence. Check traffic permissions separately from the route.
 
-A route to an internet gateway supports internet routing for resources with appropriate public addressing and policy. A private subnet commonly sends selected outbound IPv4 traffic through a NAT gateway in a public subnet; NAT does not make the private resource directly addressable from the internet. NAT gateways have hourly and data processing charges, so account for them in estimates and clean up lab resources.
+A public subnet has a route to an internet gateway. For direct IPv4 Internet access through that gateway, an instance also needs public IPv4 addressing and the applicable traffic permissions. An instance in a private subnet can send outbound IPv4 traffic through a public NAT gateway. In this example, the NAT gateway sits in a public subnet and has an Elastic IP. The translation supports responses to connections that started inside the VPC. NAT gateways have hourly and data processing charges, so account for them in estimates and clean up lab resources.
 
-Security groups are stateful filters attached to network interfaces/resources: response traffic for an allowed flow is tracked. Network ACLs are stateless subnet-level filters, so return traffic often needs separate rules. Both policy layers matter alongside routes, addresses and listeners.
+Security groups are stateful filters associated with resources such as network interfaces. For a tracked outbound connection, the security group allows the response without a separate ingress rule. Network ACLs are stateless subnet-level filters. If you use restrictive ACLs, allow the outbound traffic and allow the response in the opposite direction, including the client's ephemeral destination port when applicable.
 
 ```text
-workload ENI → subnet route table → NAT gateway → internet gateway → destination
-       ↘ security group and subnet network ACL policy ↙
+Private workload → private subnet default route → public NAT gateway
+                 → public subnet default route → internet gateway → destination
 ```
 
-This diagram shows a common outbound path, not every possible VPC topology. VPC endpoints, peering, Transit Gateway, IPv6 and service-specific routing change the path.
+On the way back, the internet gateway and NAT gateway reverse the translation so the response can reach the original private address. VPC endpoints, peering and IPv6 use different routes depending on the design.
 
 ## Debug in a fixed order
 
