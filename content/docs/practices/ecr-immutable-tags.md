@@ -4,8 +4,9 @@ description: AWS lets you stop ECR tags from being overwritten. Why that matters
 atlas:
   type: practice
   services: [ECR]
-  status: draft
-  last_reviewed: 2026-11-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: aws
   aws_region: eu-west-2
@@ -35,7 +36,7 @@ atlas:
     evaluation: self-assessed
   known_limitations:
     - The moving-tag example is from Amazon ECR Public, which private repository settings don't control. The immutability setting itself was tested on private repositories in eu-west-2 on 2026-11-21 (evidence/ecr-immutable-tags in the repository).
-    - The AWS guidance was checked against the AWS page on the date above.
+    - AWS immutability and Security Hub guidance was rechecked against current AWS documentation on 2026-12-26.
 ---
 
 ## AWS guidance
