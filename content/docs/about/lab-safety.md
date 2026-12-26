@@ -20,7 +20,7 @@ AWS labs may create billable resources in an account you control. Each lab lists
 ## Before you start any AWS lab
 
 1. **Use a sandbox account, not production.** A dedicated account (for example, a member account in AWS Organizations) keeps lab resources and their permissions away from anything that matters.
-2. **Set up a budget alert.** In AWS Budgets, create a monthly cost budget with an email alert at a low threshold, such as US$5. The alert warns when actual or forecast spend crosses a threshold. Alerts can be delayed, so use the lab's resource checks to confirm cleanup.
+2. **Set up a budget alert.** In AWS Budgets, create a monthly cost budget with an email alert at a low threshold, such as US$5. A budget alert does **not** stop spending; it warns when actual or forecast spend crosses a threshold. Alerts can be delayed, so use the lab's resource checks to confirm cleanup.
 3. **Use credentials with only the permissions the lab lists,** and don't use the account's root user.
 4. **Check the Region.** Check the Region used for the price estimate and any recorded AWS run. Prices can differ between Regions.
 
