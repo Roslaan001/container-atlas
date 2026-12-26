@@ -6,13 +6,14 @@ sidebar:
   label: All incidents
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
 ---
 
 import IncidentTables from '../../../apps/website/src/components/IncidentTables.astro';
 
-Each incident is an investigation, not a quiz. Read the briefing and inspect the logs, events, or API output. Form a hypothesis, then open the hints one at a time. Each page identifies where its evidence came from.
+Pick an incident by service or symptom. Read the briefing and inspect the logs, events or API output before opening the hints. Each incident identifies its evidence source so you can distinguish an observed run from a documentation-based example.
 
 <IncidentTables table="list" />
 
