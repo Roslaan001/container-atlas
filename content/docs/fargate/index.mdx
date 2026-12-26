@@ -24,7 +24,7 @@ atlas:
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
-AWS Fargate is the serverless compute engine for Amazon ECS, Amazon EKS, and AWS Batch. Fargate eliminates the need to provision, configure, patch, and scale virtual machine clusters. Instead of managing EC2 instances, you specify container resource requirements and pay per second for provisioned vCPU, memory, and storage, subject to a one-minute minimum charge.
+AWS Fargate is the serverless compute engine for Amazon ECS, Amazon EKS, and AWS Batch. Fargate eliminates the need to provision, configure, patch, and scale virtual machine clusters. Instead of managing EC2 instances, you specify container resource requirements and pay per second for provisioned vCPU, memory, and ephemeral storage above the included 20 GiB, subject to a one-minute minimum charge for Linux tasks/Pods (5 minutes for Windows containers on ECS Fargate).
 
 The [roadmap](/roadmap/#fargate) lists every Fargate competency and where each is taught.
 
@@ -91,7 +91,7 @@ Follow this progressive engineering progression to master serverless container c
 - **What you'll understand**: Selecting Fargate as the compute capacity provider in Amazon ECS or AWS Batch, configuring execution roles, and launching tasks directly into AWS-managed microVMs.
 - **What you must already know**: Stage 1 architecture, AWS CLI configured, container image available in Amazon ECR.
 - **Hands-on implementation guides**:
-  - [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) — Deploy a serverless web service on Fargate behind an Application Load Balancer (~US$0.10, ~15 minutes).
+  - [Your first deployment with ECS Express Mode](/ecs/express-first-deployment/) — Deploy a serverless web service on Fargate behind an Application Load Balancer (~US$0.10, ~60 minutes).
   - [Lab: Your first AWS Batch jobs on Fargate](/batch/first-job/) — Submit and run serverless batch compute tasks on Fargate.
   - [Lab: run and size AWS Fargate tasks](/fargate/task-sizing-lab/) — Compare two short-lived task sizes without creating a NAT gateway or load balancer.
 - **Evidence of completion**: A live task or job running with launch type `FARGATE`, verified via `aws ecs describe-tasks` showing the task reached `RUNNING` with launch type `FARGATE`; the underlying microVM is managed by AWS and is not exposed as a host to inspect.
@@ -107,30 +107,30 @@ Follow this progressive engineering progression to master serverless container c
 - **Documentation to read**:
   - [Fargate platform versions and private networking](/fargate/platform-versions-and-networking/) — Platform Version 1.4.0 vs LATEST, private subnet connectivity, S3 Gateway endpoint requirements, and `ResourceInitializationError` diagnostics.
   - [Work within Fargate task storage](/fargate/ephemeral-storage/) — Default 20 GiB ephemeral storage, configuring `ephemeralStorage` up to 200 GiB, storage billing math, and when to mount Amazon EFS or EBS volumes.
-- **Practical activity**: Configure an ECS task definition with 50 GiB ephemeral storage in a private subnet, route image pulls through an S3 Gateway endpoint, and mount an Amazon EFS volume.
+- **Practical activity**: Configure an ECS task definition with 50 GiB ephemeral storage in a private subnet, route private image pulls through ECR interface endpoints (`ecr.api`, `ecr.dkr`) and an S3 Gateway endpoint, and mount an Amazon EFS volume.
 - **Evidence of completion**: Successful task launch in a private subnet with zero internet gateway access, verified via task metadata.
 - **Observable capability**: You can design secure private VPC networking for Fargate tasks, eliminate costly NAT gateway data transfer for image layers, and manage task storage up to 200 GiB.
 - **What comes next**: Handling Spot capacity reclamations and network failures in [Stage 4: Break](#stage-4-break--spot-reclamations-and-failure-reproductions).
 
 ### Stage 4: Break — Spot Reclamations and Failure Reproductions
 
-*Intentionally reproduce Fargate Spot terminations and private network failures to observe system recovery.*
+*Investigate Fargate Spot interruption handling (using controlled stops since AWS does not offer on-demand Spot interruption triggers) and private network failures.*
 
 - **What you'll understand**: How AWS reclaims Fargate Spot capacity; the two-minute warning signal; why mismatched ALB deregistration delays produce 502 Bad Gateway bursts; how missing S3 Gateway endpoints cause image pull failures.
 - **What you must already know**: Stage 3 networking and Application Load Balancer target group configurations.
 - **Failure reproductions to inspect and reproduce**:
-  - [Run interruptible work on Fargate Spot](/fargate/spot/) — Measured Spot interruption behavior, mixed capacity provider strategies, and graceful replacement dynamics.
-  - [Mismatched ALB deregistration delay and Fargate Spot termination](/incidents/fargate-spot-interruption-drain/) — Resolve HTTP 502 Bad Gateway bursts during Spot reclamations by synchronizing ALB deregistration delay with container `stopTimeout`.
-  - [Image pull failures and network routing](/incidents/image-pull-failures/) — Trace `CannotPullContainerError` caused by missing VPC endpoints or incorrect private routing.
-- **Evidence of completion**: Identification of `fargate-spot-termination` notices in CloudWatch Events and zero 502 errors during capacity reclamation.
-- **Observable capability**: You can predict and reproduce Spot termination failures, diagnose private subnet routing errors, and configure resilient multi-capacity provider strategies.
+  - [Run interruptible work on Fargate Spot](/fargate/spot/) — Controlled-stop validation, mixed capacity provider strategies, and replacement dynamics (real Spot interruptions cannot be triggered on demand).
+  - [Fargate Spot interruption and ALB draining](/incidents/fargate-spot-interruption-drain/) — Illustrative scenario and local simulation exploring ALB deregistration delay and `stopTimeout` evidence without assuming timer alignment alone guarantees zero 502s.
+  - [Image pull failures and network routing](/incidents/image-pull-failures/) — Separate `ResourceInitializationError` (missing VPC endpoints or private routing) from `AccessDeniedException` and `CannotPullContainerError` (missing image tag).
+- **Evidence of completion**: Identification of EventBridge `ECS Task State Change` events (`detail.stopCode: "SpotInterruption"` on real reclamations, or `UserInitiated` during controlled `ecs stop-task` tests) alongside observed request errors and drain logs.
+- **Observable capability**: You can test graceful draining with controlled stops, diagnose private subnet image-pull errors, and configure resilient multi-capacity provider strategies.
 - **What comes next**: Using task metadata and failure diagnostics in [Stage 5: Investigate](#stage-5-investigate--task-metadata-and-failure-diagnostics).
 
 ### Stage 5: Investigate — Task Metadata and Failure Diagnostics
 
 *Extract deep diagnostic telemetry directly from running and stopped Fargate tasks.*
 
-- **What you'll understand**: The Task Metadata v4 endpoint (`169.254.170.2/v4`), decoding `stopCode` and `stoppedReason`, distinguishing application crashes from infrastructure initialization errors.
+- **What you'll understand**: The ECS Fargate Task Metadata v4 endpoint (`169.254.170.2/v4`, ECS-specific rather than EKS Fargate), decoding `stopCode` and `stoppedReason`, distinguishing application crashes from infrastructure initialization errors.
 - **What you must already know**: `curl` commands, AWS CLI `describe-tasks`, and CloudWatch Logs query syntax.
 - **Diagnostic workflow**:
   - Query `${ECS_CONTAINER_METADATA_URI_V4}/task` from inside the container to inspect task ARN, ENI private IP, cluster, and container limits.
@@ -142,7 +142,7 @@ Follow this progressive engineering progression to master serverless container c
 
 ### Stage 6: Secure and Optimize — Spot Sizing, Graviton, and Graceful Draining
 
-*Harden microVM boundaries, reduce compute spend by up to 70%, and coordinate graceful container shutdown.*
+*Harden container and task settings, evaluate Graviton and Spot cost trade-offs, and coordinate graceful container shutdown.*
 
 - **What you'll understand**: Arm/Graviton2 processor architecture on Fargate (up to 20% cost savings over x86); mixed Fargate and Fargate Spot capacity provider ratios; coordinating SIGTERM handling within the two-minute warning window; container rightsizing.
 - **What you must already know**: Multi-architecture Docker builds, Linux signal handling (`SIGTERM`, `SIGINT`).
