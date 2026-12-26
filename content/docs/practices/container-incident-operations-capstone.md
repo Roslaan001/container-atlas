@@ -5,8 +5,9 @@ sidebar:
   order: 24
 atlas:
   type: practice
-  status: draft
-  last_reviewed: 2026-12-22
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: advanced
   environment: local
   services: [Containers, Kubernetes, Amazon ECS]
