@@ -5,14 +5,21 @@ sidebar:
   order: 24
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-15
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: conceptual
   competencies: [foundations.distributed.resilience]
   references:
     - title: AWS Builders' Library — Timeouts, retries, and backoff with jitter
       url: https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/
+    - title: AWS Builders' Library — Making retries safe with idempotent APIs
+      url: https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/
+    - title: gRPC deadlines and deadline propagation
+      url: https://grpc.io/docs/guides/deadlines/
+    - title: Amazon ECS deployment circuit breaker
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html
     - title: Google SRE Book — Addressing Cascading Failures
       url: https://sre.google/sre-book/addressing-cascading-failures/
     - title: Google SRE Book — Handling Overload
@@ -36,15 +43,15 @@ Before starting this lesson, review [Applications and REST APIs](/foundations/ap
 
 ## Start with the caller's deadline
 
-A timeout limits how long one operation waits. A deadline limits the total time available for the whole request. If a client gives a service 2 seconds to respond, every step—validation, dependency calls, retries, and response serialization—must fit within that budget. A downstream call should receive only the remaining time, not a fresh full timeout at every layer.
+A timeout limits how long one operation waits. A deadline limits the total time available for the whole request. If a client gives a service 2 seconds to respond, every step—validation, dependency calls, retries, and response serialization—must fit within that budget. Cap each downstream call at the time remaining after reserving time for any later steps and the response.
 
 For example, if an API has a 2-second request deadline and reserves 200 ms for local work and response handling, its dependency calls together have at most 1.8 seconds. Three sequential attempts each allowed 750 ms can consume 2.25 seconds before any backoff or local work. The caller may already have abandoned the request while the service continues to consume threads, sockets and dependency capacity. These are constructed figures to reason about; a real timeout should be selected from the service's latency distribution, acceptable false-timeout rate and user-facing deadline.
 
-Distinguish connection establishment from waiting for the response where the client supports separate limits. Propagate the remaining deadline across service boundaries when the protocol and framework support it. Cancel work when the caller's deadline expires if doing so is safe; cancellation is not guaranteed to undo side effects already accepted by a dependency.
+Check what each client timeout covers, including DNS lookup, connection establishment and the TLS handshake. Propagate the remaining deadline across service boundaries when the protocol and framework support it. When the deadline expires, have each service stop work it can safely cancel. Side effects already accepted by a dependency can survive cancellation.
 
 ## Retry only when the operation and failure allow it
 
-A timeout tells the caller it did not receive a result in time. It does not prove that the dependency did no work. A payment or order creation may have completed even if its response was lost. Retrying such a request can create a duplicate unless the operation is naturally idempotent or uses a server-supported idempotency key with a defined retention and scope.
+A timeout tells the caller it did not receive a result in time. It does not prove that the dependency did no work. A payment or order creation may have completed even if its response was lost. Retrying such a request can create a duplicate unless the operation is naturally idempotent or the server deduplicates requests. With idempotency keys, reuse the same key for retries of one logical operation and check how the server scopes the key and how long it retains it.
 
 Before retrying, answer three questions:
 
@@ -52,16 +59,16 @@ Before retrying, answer three questions:
 2. **Is repeating the operation safe?** Use idempotent semantics or an idempotency mechanism for side effects. Do not infer safety from a client-side timeout.
 3. **Is there enough deadline and capacity left?** Do not start another attempt if it cannot finish usefully within the remaining deadline or is likely to worsen overload.
 
-Keep retries bounded. Choose a maximum total attempt count and a retryable error set. Use increasing backoff with jitter so many clients do not retry together after a shared failure. Put the retry budget at a deliberate layer: if each of three service layers makes three attempts, one user request can cause up to 27 downstream attempts. Avoid stacking independent retries without accounting for their combined maximum.
+Keep retries bounded. Choose a maximum total attempt count, including the first try, and a retryable error set. Use capped exponential backoff with jitter to spread retries after a shared failure. Choose where retries happen along the call chain. If each of three layers can make three attempts per incoming call, one user request can cause up to 27 attempts against the deepest dependency. Consider a shared retry budget, such as a cap on retries per minute, to limit extra traffic across requests.
 
 ## Protect dependencies when they are unhealthy
 
 Retries can help with a brief, isolated failure. During overload, each retry adds work to the component already struggling. Pair a bounded retry policy with controls appropriate to the workload:
 
 - **Concurrency limits or bulkheads** cap in-flight work and keep one dependency from consuming every worker, connection or file descriptor.
-- **Bounded queues** absorb a limited burst when work can wait. Queue depth and oldest-message age need limits and monitoring; an unbounded queue turns overload into growing latency and memory use.
+- **Bounded queues** absorb a limited burst when work can wait. Cap queue depth and how long work can wait, and monitor both. An unbounded queue turns overload into growing latency and can exhaust memory.
 - **Load shedding** rejects lower-priority or expired work early when accepting it would delay more valuable work.
-- **Circuit breakers** can temporarily stop calls after a failure threshold and later allow limited probes. They are one possible control, not a substitute for deadlines, idempotency or a recovery plan. Do not confuse a client-side dependency breaker with an orchestrator's deployment rollback circuit breaker.
+- **Circuit breakers** can temporarily stop calls after a failure threshold and later allow limited probes. Keep deadline and idempotency rules in force when a breaker allows those probes. The Amazon ECS deployment circuit breaker applies to rolling deployments and can trigger a rollback when a deployment fails.
 
 Watch user-facing success and latency alongside dependency latency, in-flight calls, queue depth or age, rejection counts, and retry attempts. A breaker opening is not by itself proof that users recovered; validate the service-level signal and confirm that recovery traffic does not immediately overload the dependency again.
 
@@ -82,5 +89,7 @@ There is no single correct timeout split without latency and product requirement
 ## Further reading
 
 - AWS Builders' Library, [Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
+- AWS Builders' Library, [Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)
+- gRPC, [Deadlines](https://grpc.io/docs/guides/deadlines/)
 - Google SRE Book, [Addressing Cascading Failures](https://sre.google/sre-book/addressing-cascading-failures/)
 - Google SRE Book, [Handling Overload](https://sre.google/sre-book/handling-overload/)
