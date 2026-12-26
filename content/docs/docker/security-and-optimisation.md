@@ -48,6 +48,6 @@ Scan images for known vulnerabilities, but interpret findings using package reac
 
 Compare an application image before and after multi-stage build. Record image size, base image, packages retained and supported platforms. Check whether the application can run as a non-root user and whether it writes to expected directories. Do not label the build verified unless you ran it.
 
-`exec format error` may indicate an architecture mismatch, but also inspect entrypoint format and permissions. A permission error after switching to non-root may reveal a required writable path; fix ownership or use a safer writable location rather than reverting to root automatically.
+`exec format error` (`ENOEXEC`) may indicate an architecture mismatch, an unrecognised binary format, or a script missing a valid `#!` shebang (missing execute permissions instead return `permission denied` / `EACCES`). A permission error after switching to non-root may reveal a required writable path; fix ownership or use a safer writable location rather than reverting to root automatically.
 
 Next: [OCI specifications and runtimes](/docker/oci-and-runtimes/).
