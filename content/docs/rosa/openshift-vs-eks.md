@@ -6,8 +6,9 @@ sidebar:
   label: ROSA compared with EKS
 atlas:
   type: concept
-  status: draft
-  last_reviewed: 2026-12-14
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies:
@@ -35,7 +36,7 @@ atlas:
     - The AWS documentation disagrees with itself about which AWS Support plan you need to open ROSA technical cases, so this page doesn't state one. Check the ROSA support page for your account.
 ---
 
-**Red Hat OpenShift Service on AWS (ROSA)** runs Red Hat's OpenShift, a Kubernetes distribution with a lot added on top, as a managed service in AWS. **Amazon EKS** runs upstream Kubernetes and leaves most of what goes on top to you. Both run your containers on EC2 instances in your account. The differences are in what's included, who operates it and what you pay.
+**Red Hat OpenShift Service on AWS (ROSA)** runs Red Hat's OpenShift, a Kubernetes distribution with a lot added on top, as a managed service in AWS. **Amazon EKS** runs upstream Kubernetes and leaves most of what goes on top to you. ROSA runs worker nodes on EC2 capacity in your account. EKS supports EC2-backed nodes and Fargate, with Auto Mode available for managed EC2 capacity. The differences are in what's included, who operates it and what you pay.
 
 <!-- This is a concept page: it's built from documentation, not from a cluster we ran. -->
 
@@ -66,20 +67,20 @@ The AWS and Red Hat pages name these as part of ROSA:
 - **Built-in services**: logging, metrics and monitoring; an integrated image registry backed by Amazon S3; and a built-in OAuth server for logins.
 - **A stricter security model by default**, built around **Security Context Constraints (SCCs)**. That's the subject of the next ROSA page on this site, so it isn't covered here.
 
-On EKS you can get most of these capabilities too, but you choose, install and maintain them yourself: an ingress controller, a GitOps tool, a monitoring stack, a registry (usually Amazon ECR), and so on.
+On EKS you can get most of these capabilities too. Some require you to select and operate add-ons or AWS integrations, while EKS Auto Mode and EKS Capabilities manage specific platform features. Examples include ingress, GitOps, monitoring, and registry services such as Amazon ECR.
 
 ## What it costs
 
 | | ROSA with hosted control planes | Amazon EKS |
 |---|---|---|
 | Per cluster | **US$0.25 per hour** | **US$0.10 per hour** in standard support; US$0.60 in extended support |
-| Per worker capacity | **US$0.171 per hour for every 4 vCPUs** of worker nodes | None |
+| Per worker capacity | **US$0.171 per hour for every 4 vCPUs** of worker nodes | No EKS worker service fee for standard EC2 capacity; Auto Mode adds an instance-type-based management fee |
 | AWS infrastructure (EC2, EBS, load balancers, data transfer) | Billed separately, on top | Billed separately, on top |
 | Commitments | Optional 1-year and 3-year service-fee contracts, 33–55% off the worker fee | None |
 
 Prices from the [ROSA](https://aws.amazon.com/rosa/pricing/) and [EKS](https://aws.amazon.com/eks/pricing/) pricing pages, 2026-11-20.
 
-A worked example, service fees only: a cluster with **three 4-vCPU workers** costs about **US$0.76 per hour** on ROSA (0.25 + 3 × 0.171) and **US$0.10** on EKS, before the same EC2 bill on both. The per-vCPU fee means the gap grows with the size of your cluster.
+A worked example, service fees only: a cluster with **three 4-vCPU workers** costs about **US$0.76 per hour** on ROSA (0.25 + 3 × 0.171) and **US$0.10** on an EKS cluster with standard EC2 worker capacity, before the same EC2 bill on both. EKS Auto Mode adds a separate management fee. The per-vCPU fee means the gap grows with the size of your cluster.
 
 ## Getting started is heavier
 
