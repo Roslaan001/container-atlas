@@ -5,8 +5,9 @@ sidebar:
   order: 25
 atlas:
   type: practice
-  status: draft
-  last_reviewed: 2026-12-22
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: local
   competencies:
@@ -25,7 +26,7 @@ atlas:
     - The TLS certificate is generated for this local exercise only. It is not a production certificate authority or a recommendation to disable certificate verification.
     - The reserved .invalid name is used for a deliberate resolution failure; local resolver, proxy, and hosts-file behavior can change the exact error text.
     - The exercise exposes two host ports on loopback and tests one local container. It does not test VPC routing, Kubernetes Service networking, public DNS, a load balancer, or AWS TLS configuration.
-    - Local command output is learner-maintained and self-reviewed. It does not independently verify a competency.
+    - Local command output is learner-maintained and self-assessed. It does not independently verify a competency.
   assessment:
     mode: practical
     objective: Separate DNS resolution, TCP connection, HTTP status, TLS certificate trust, and hostname verification using client evidence.
@@ -87,7 +88,7 @@ Record the exact runtime and version. If the runtime cannot build or run the fix
 
 ~~~console
 $ getent ahosts localhost
-$ curl --noproxy '*' --verbose http://localhost:18080/healthz
+$ curl --noproxy '*' --ipv4 --verbose http://localhost:18080/healthz
 ~~~
 
 Record the resolved address, connection target, HTTP status and response. Name resolution returns candidate addresses. A successful HTTP response also establishes that a TCP connection and HTTP exchange completed for this request.
@@ -121,13 +122,13 @@ The fixture returns HTTP 404 for this path. Explain why this is different from D
 First use the default trust store:
 
 ~~~console
-$ curl --noproxy '*' --verbose https://localhost:18443/healthz
+$ curl --noproxy '*' --ipv4 --verbose https://localhost:18443/healthz
 ~~~
 
 The local endpoint uses a self-signed certificate, so default trust should fail. Then explicitly trust this generated certificate for the one request:
 
 ~~~console
-$ curl --noproxy '*' --cacert certs/server.crt --verbose https://localhost:18443/healthz
+$ curl --noproxy '*' --ipv4 --cacert certs/server.crt --verbose https://localhost:18443/healthz
 ~~~
 
 Finally, keep the same trust file but use an IP URL:
@@ -168,7 +169,8 @@ $ finch ps --all
 This practice uses the upstream Node image and does not build a project image. Keep that base image unless you have checked that no other local project uses it. Remove the locally generated certificate files yourself after stopping the lab:
 
 ~~~console
-$ rm -rf certs
+$ rm -f certs/server.key certs/server.crt
+$ rmdir certs 2>/dev/null || true
 ~~~
 
 For Docker, replace `finch` with `docker`. Do not run a global prune command.
