@@ -6,8 +6,9 @@ sidebar:
   label: Overview
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-23
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   references:
     - title: What is Amazon Elastic Container Registry?
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html
@@ -17,6 +18,8 @@ atlas:
       url: https://aws.amazon.com/ecr/pricing/
     - title: Sync an upstream registry with an Amazon ECR private registry
       url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/pull-through-cache.html
+    - title: Using Amazon ECR Images with Amazon EKS
+      url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/ECR_on_EKS.html
     - title: Create a Lambda function using a container image
       url: https://docs.aws.amazon.com/lambda/latest/dg/images-create.html
 ---
@@ -85,7 +88,7 @@ Follow this progressive engineering progression to master container registry ope
 - **Key concepts**:
   - Repositories exist per application, not per deployment.
   - Image pulls within the same AWS Region are free of data transfer charges across ECS, EKS, Lambda, and Fargate.
-  - The identity that authenticates to pull images is the execution role (e.g. ECS Task Execution Role), not the container application role.
+  - Image-pull identity depends on the service and compute mode: ECS uses its task execution role; EKS on EC2 uses node credentials and EKS Fargate uses its Pod execution role. Lambda needs read permission through the function execution role or ECR repository policy. These startup identities are separate from application permissions.
 - **Practical activity**: Review repository pricing models and calculate monthly storage and transfer costs for a multi-service application with 50 daily builds.
 - **Evidence of completion**: A documented storage budget accounting for untagged image growth and cross-region replication data transfer.
 - **Observable capability**: You can explain the ECR pricing model, structure repository hierarchies, and understand the difference between registry authentication and repository resource permissions.
