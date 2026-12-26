@@ -23,7 +23,7 @@ atlas:
       url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
   known_limitations:
     - The evidence table cites measurements from the AWS-verified CPU limits lesson captured on 2026-11-20 (three runs, one pod at a time on a c6a.large node in eu-west-2).
-    - AWS and Kubernetes resource guidance, along with the reproduction Pod manifests and kubectl wait commands on this page, was reviewed against documentation on 2026-12-26 and has not been separately executed in AWS.
+    - The 2026-12-26 EKS Auto Mode run used one c6a.large node and one bounded CPU comparison plus a 128Mi memory-limit case. It is a single synthetic run, not production sizing evidence; results and cleanup are recorded in evidence/eks/practice-runs-2026-12-26.md.
   assessment:
     mode: practical
     objective: Set EKS workload requests and limits from observed behavior, then distinguish CPU throttling from memory-limit termination.
@@ -59,6 +59,10 @@ From the [CPU limits lesson](/foundations/cpu-limits/): the same half-second of 
 | 250m | 2.0–2.1 s | most periods |
 
 The CPU used was the same every time. A limit doesn't make work cheaper; it makes it **wait**, and that shows up as latency, not errors. Every pod reported 2 CPUs (`nproc`), whatever its limit, so runtimes that size thread pools from the CPU count will start more threads than the limit allows.
+
+## AWS run (2026-12-26)
+
+On EKS 1.37.3 with a `c6a.large` Auto Mode node, the 20-second CPU workload ran with a `200m` limit and without a CPU limit, keeping its `100m` request and memory settings the same. The limited container reported `cpu.max=20000 100000` and 179 throttled periods out of 200; the no-limit container reported `cpu.max=max 100000` and no throttled periods. A separate container attempting to allocate 256 MiB under a 128 MiB limit was `OOMKilled` with exit code 137. This confirms the expected mechanisms for this short run only. The [run record](https://github.com/Roslaan001/container-atlas/blob/main/evidence/eks/practice-runs-2026-12-26.md) includes the counts and cleanup verification.
 
 ## How to apply
 

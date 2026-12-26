@@ -20,7 +20,7 @@ atlas:
     - title: Kubernetes, configure liveness, readiness and startup probes
       url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
   known_limitations:
-    - Each probe configuration was run twice, for about five minutes each, on 2026-11-19 and 2026-11-21, with the same results (evidence/eks and evidence/eks-fargate in the repository). AWS and Kubernetes probe guidance was rechecked against current documentation on 2026-12-26.
+    - Probe scenarios were run on EKS Auto Mode on 2026-11-19, 2026-11-21, and again on 2026-12-26. The latest run and cleanup results are recorded in evidence/eks/practice-runs-2026-12-26.md.
 ---
 
 ## AWS guidance
@@ -42,6 +42,10 @@ From the [health checks lesson](/foundations/health-checks/), on EKS Auto Mode:
 | 60-second startup, liveness probe only | **5 restarts, never ready**: killed before it could finish starting |
 | 60-second startup, with a startup probe | **Ready, 0 restarts** |
 | Readiness probe on a path that returns 404 | Never ready, 0 restarts, silently removed from the Service's endpoints |
+
+## Latest AWS run
+
+The 2026-12-26 rerun on EKS 1.37.3 reproduced the outcomes above: the wrong readiness path stayed unready without restarts and had no Service endpoint; the wrong liveness path and the slow-starting app without a startup probe each reached five restarts; and the startup-probe case became ready with zero restarts. The temporary cluster and namespaces were removed after the run. See the [run record](https://github.com/Roslaan001/container-atlas/blob/main/evidence/eks/practice-runs-2026-12-26.md).
 
 ## How to apply
 
