@@ -5,8 +5,9 @@ sidebar:
   order: 5
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-07
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies: [docker.storage.compose]
@@ -59,7 +60,7 @@ Run `docker compose config` to render/validate configuration, `docker compose up
 - If a bind mount appears empty, check the host path, project working directory and desktop file-sharing permissions.
 - If a service cannot resolve another by name, check that Compose placed both on a shared network.
 - If startup order is not readiness, use application retries or a health-aware dependency supported by the Compose version.
-- Do not commit real credentials in a Compose file; environment substitution still may expose values in process metadata or rendered config.
+- Do not commit real credentials in a Compose file; environment substitution can expose values through container inspection or rendered configuration.
 
 Exercise: create a local static web page mounted read-only into a web server, expose it on loopback, verify persistence of a separate named volume in a disposable experiment, then remove only containers you intend. Record which cleanup option would erase data.
 
