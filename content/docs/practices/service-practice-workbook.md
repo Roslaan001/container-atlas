@@ -6,8 +6,9 @@ sidebar:
   label: Service practice workbook
 atlas:
   type: practice
-  status: draft
-  last_reviewed: 2026-12-05
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies:
@@ -69,20 +70,20 @@ Remember that **ECR stores images**, while ECS, EKS, Lambda, Batch and Elastic B
 
 ## Exercise 3: deploy, observe and clean up using existing labs
 
-**These activities create AWS resources or use a hosted sandbox. Costs and prerequisites vary.** Do only the paths relevant to your work. Check each page before starting; some pages are drafts and must not be treated as verified instructions.
+**These activities create AWS resources or use a hosted sandbox. Costs and prerequisites vary.** Do only the paths relevant to your work. Check each page's current status before starting; some linked practices are conceptually reviewed rather than AWS-verified end-to-end.
 
 | What to practise | Atlas material | Record this evidence |
 |---|---|---|
-| Publish an image to a registry | [Push an immutable image to ECR](/ecr/immutable-image-lab/) — draft lab | Repository URI, tag immutability behavior, and the digest of each image. |
+| Publish an image to a registry | [Push an immutable image to ECR](/ecr/immutable-image-lab/) — AWS-verified lab | Repository URI, tag immutability behavior, and the digest of each image. |
 | Run and size a task | [Run and size Fargate tasks](/fargate/task-sizing-lab/) — AWS-verified lab | Task definition CPU and memory, task IP/network mode, and what happened after cleanup. |
 | Run an HTTP service | [First ECS Express Mode deployment](/ecs/express-first-deployment/) — AWS-verified lab | Service endpoint, deployment result, and the AWS resources Express Mode created. |
 | Configure an ordinary ECS service yourself | [Standard ECS Fargate service](/ecs/standard-fargate-service/) — AWS-verified lab | Task definition, service deployment, ALB target health, task ENI security group, and cleanup verification. |
-| Roll out a private image | [ECR-to-ECS release practice](/ecs/ecr-to-express-release/) — draft practice | Deployed image digest, response before and after release, rollback result, and cleanup verification. |
+| Roll out a private image | [ECR-to-ECS release practice](/ecs/ecr-to-express-release/) — reviewed practice (not yet AWS-verified end-to-end) | Deployed image digest, response before and after release, rollback result, and cleanup verification. |
 | Run a Kubernetes workload | [First deployment on EKS Auto Mode](/eks/auto-mode-first-deployment/) — AWS-verified lab | Manifest applied, endpoint verified, rollout behavior, and cluster cleanup. |
 | Run a container as a function | [First Lambda function from a container image](/lambda/container-first-function/) — AWS-verified lab | Image digest, invocation result, and cold versus warm measurement. |
 | Run work that starts and finishes | [First AWS Batch jobs on Fargate](/batch/first-job/) — AWS-verified lab | Job state sequence, retry or array-job result, and cleanup check. |
 | Compare managed application platforms | [Beanstalk Standard](/elastic-beanstalk/standard-first-environment/) and [Beanstalk Cluster](/elastic-beanstalk/cluster-first-environment/) labs — AWS-verified | What each environment created, what it hides, release behavior, and what continues to cost while resources remain. |
-| Try OpenShift on AWS | [First ROSA application](/rosa/first-application-lab/) — draft lab; requires an existing ROSA cluster | Project/namespace, route, application response, and cleanup result. |
+| Try OpenShift on AWS | [First ROSA application](/rosa/first-application-lab/) — AWS-verified lab; requires an existing ROSA cluster | Project/namespace, route, application response, and cleanup result. |
 
 For each AWS activity, use a sandbox account, follow the lab's listed permissions and cost estimate, and run its cleanup verification. Do not copy an `aws-verified` label from this table as a substitute for checking the page's current status and review date.
 
@@ -92,7 +93,7 @@ The repository does **not** provide the same guided AWS practice for every servi
 
 - [Build a standard ECS Fargate service](/ecs/standard-fargate-service/) walks through a task definition, service, VPC networking, ALB target health and cleanup. The standalone Fargate task and ECS Express Mode labs cover different deployment models.
 - The ROSA lab deploys into an existing cluster; it does not teach cluster creation or its full cost and access setup.
-- The ECR-to-ECS release workflow is a draft practice, and the ECR and ROSA lab pages are also marked draft. Treat them as material for review, not verified lab runs.
+- The ECR-to-ECS release workflow is a reviewed conceptual practice rather than an end-to-end AWS-verified lab (its two component labs are AWS-verified individually). The ECR immutable-image and ROSA application labs in the table have their own AWS-verified status; check each page's current review and verification dates before starting.
 
 These are real limits of the current practice set. If a step is missing, record it as a gap in your evidence log rather than guessing at an AWS command or assuming that one service's workflow transfers unchanged to another.
 
