@@ -5,8 +5,9 @@ sidebar:
   order: 10
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-15
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: conceptual
   tested_with:
@@ -43,7 +44,7 @@ atlas:
 - Explain the separate responsibilities of the Pod network namespace, a CNI implementation, the node/network topology, Service proxying and network-policy enforcement.
 - Choose safe evidence for a connectivity failure and identify the data that is unavailable in a managed cluster.
 
-Prerequisites: [Kubernetes networking and DNS](/kubernetes/networking-and-dns/), [Linux network namespaces and cgroup limits](/foundations/what-is-a-container/), and [the Linux networking model](/foundations/networking-model/).
+Prerequisites: [Kubernetes networking and DNS](/kubernetes/networking-and-dns/), [Linux network namespaces and cgroup limits](/foundations/what-is-a-container/), and [the networking model](/foundations/networking-model/).
 
 ## Start with the API view
 
@@ -102,7 +103,7 @@ When a connection fails, first establish whether the source and destination Pods
 
 ## Observe a safe packet path
 
-Use a disposable local Kind or Minikube cluster, or the existing [EKS Kubernetes competency practice](/eks/kubernetes-competency-practice/). Confirm the context before applying or removing any resources. For the existing web workload, collect read-only API evidence:
+Use a disposable local Kind or Minikube cluster, or the existing [EKS Kubernetes competency practice](/eks/kubernetes-competency-practice/). Confirm the context before applying or removing any resources. For the existing web workload (using `-n atlas-k8s-practice` from the EKS practice, or replace the namespace with `atlas-workloads` if you created `web` on a local cluster), collect read-only API evidence:
 
 ```sh
 kubectl get pods -n atlas-k8s-practice -l app=web -o wide
@@ -140,7 +141,7 @@ bpftool net
 bpftool prog show
 ```
 
-Correlate a Service's ClusterIP and ready EndpointSlice addresses with node routes and any matching Service forwarding rules. `bpftool net` shows attached programs and hook locations; `bpftool prog show` can identify owning processes. A rule counter that advances after a test request is evidence that the rule matched that traffic, but one request does not prove every endpoint or path works. Do not change rules, routes, BPF programs or node configuration during diagnosis.
+Correlate a Service's ClusterIP and ready EndpointSlice addresses with node routes and any matching Service forwarding rules. `bpftool net` shows attached programs and hook locations; `bpftool prog show` provides program metadata, with process details depending on kernel and tool support. A rule counter that advances after a test request is evidence that the rule matched that traffic, but one request does not prove every endpoint or path works. Do not change rules, routes, BPF programs or node configuration during diagnosis.
 
 After exiting the debug container, delete the `node-debugger-*` pod that `kubectl debug` created (use the exact pod name printed when the session started):
 
@@ -148,7 +149,7 @@ After exiting the debug container, delete the `node-debugger-*` pod that `kubect
 kubectl delete pod <node-debugger-pod-name>
 ```
 
-In a short-lived AWS run on 2026-12-15, a two-replica nginx ClusterIP Service returned its page from an in-cluster request. The node showed `kube-proxy` running, and `iptables-save -c` showed a ClusterIP rule selecting one of the ready pod IPs; that backend's DNAT counter incremented after the request. The node had routes to both pod IPs through separate ENI-backed interfaces, and the EC2 ENI carried a `/28` prefix containing both pod addresses. `bpftool` showed `aws-network-pol` owning `sched_cls` programs attached at TC ingress and egress on those interfaces. No NetworkPolicy was applied, so this run did not test policy enforcement behavior. This was a separate minimal test workload, not a run of the full EKS competency practice.
+In a short-lived AWS run on 2026-12-15, a two-replica nginx ClusterIP Service returned its page from an in-cluster request. The node showed `kube-proxy` running, and `iptables-save -c` showed a ClusterIP rule selecting one of the ready pod IPs; that backend's DNAT counter incremented after the request. The node had routes to both pod IPs through separate per-pod host-side `veth` interfaces (named with an `eni` prefix), backed by the node's EC2 ENI carrying a `/28` prefix containing both pod addresses. `bpftool` showed `aws-network-pol` owning `sched_cls` programs attached at TC ingress and egress on those interfaces. No NetworkPolicy was applied, so this run did not test policy enforcement behavior. This was a separate minimal test workload, not a run of the full EKS competency practice.
 
 ## Further reading
 
