@@ -9,7 +9,7 @@ atlas:
   reviewed_by: [Roslaan001]
   last_reviewed: 2026-12-26
   level: intermediate
-  environment: local
+  environment: conceptual
   competencies:
     - observability.tracing.propagate-context
     - observability.events.correlate
@@ -25,6 +25,7 @@ atlas:
     - title: Jaeger getting started
       url: https://www.jaegertracing.io/docs/2.23/getting-started/
   known_limitations:
+    - This page is a conceptual review-only lesson; hands-on local execution steps live in the linked trace propagation practice.
     - The local practice uses a small Node.js example and Jaeger; it does not establish production sampling, retention, access-control, or high-availability settings.
     - OpenTelemetry JavaScript traces are stable, while its logs signal remains in development; the practice correlates ordinary structured application logs with trace IDs instead of using the OpenTelemetry Logs SDK.
 ---
@@ -54,7 +55,7 @@ Structured logs can include the active trace ID and span ID so an operator can m
 ## Operational limits
 
 - Sampling reduces telemetry volume, but head sampling can omit a trace before a later error is known. Choose a policy based on the questions operators must answer.
-- High-cardinality attributes can increase storage and query costs. Prefer bounded route templates and stable operation names to raw paths or request IDs as metric labels.
+- High-cardinality attributes can increase storage and query costs. Prefer bounded route templates and stable operation names over raw paths or request IDs in span names, span attributes, and metric labels.
 - Exporters can fail or queue data. Application availability should not depend on a tracing backend being reachable; bound buffers and observe dropped spans.
 - Trace data may contain sensitive operational context. Apply access controls, retention limits, and redaction before sending it to a shared backend.
 - Instrumentation adds overhead and may behave differently across libraries and runtime versions. Validate the actual deployed combination.
