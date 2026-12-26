@@ -52,7 +52,7 @@ curl -v --connect-timeout 3 --max-time 10 https://example.com/
 
 Verbose output shows connection details, including TLS negotiation, and displays the HTTP response headers if the server responds. `--connect-timeout` bounds the connection phase, including DNS and TLS when applicable. `--max-time` bounds the whole transfer. A proxy can change which connection you see. Redact cookies, authorization headers and tokens before sharing output.
 
-For HTTPS, the client validates the certificate chain against its trust store and checks that the certificate matches the hostname it intended to reach. A valid certificate establishes server identity for that connection. Application health and security require their own checks. Keep certificate verification enabled while troubleshooting so a trust or hostname failure remains visible.
+For HTTPS, TLS encrypts traffic in transit to protect confidentiality and integrity, while the client validates the certificate chain against its trust store and checks that the certificate matches the hostname it intended to reach. A valid certificate establishes server identity for that connection. Application health and security require their own checks. Keep certificate verification enabled while troubleshooting—do not use `curl -k` (`--insecure`) as a fix—so a trust or hostname failure remains visible.
 
 ## Troubleshooting and exercise
 
