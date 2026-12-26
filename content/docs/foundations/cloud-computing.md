@@ -5,11 +5,8 @@ sidebar:
   order: 9
 atlas:
   type: lesson
-  status: reviewed
-  review_mode: sole-maintainer
-  reviewed_by:
-    - Roslaan001
-  last_reviewed: 2026-12-24
+  status: draft
+  last_reviewed: 2026-12-07
   level: beginner
   environment: conceptual
   competencies: [foundations.cloud.concepts]
