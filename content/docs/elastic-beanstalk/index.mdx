@@ -104,11 +104,11 @@ Follow this progressive engineering progression from PaaS evaluation through dua
 
 *Deploy sample containerized applications to both Beanstalk runtimes and observe provisioning dynamics.*
 
-- **What you'll understand**: Launching containerized environments via the AWS Management Console and AWS CLI (`eb create`); package structure (`Dockerrun.aws.json`); CLI requirements (AWS CLI 2.36.47+ for Cluster Mode).
+- **What you'll understand**: Launching containerized environments via the AWS Management Console, AWS CLI (`aws elasticbeanstalk create-environment`), or the separate EB CLI (`eb create`); package structure (`Dockerrun.aws.json`); CLI requirements (AWS CLI 2.36.47+ for Cluster Mode).
 - **What you must already know**: Stage 1 architecture, AWS CLI configured.
 - **Practical labs**:
-  - [Lab: your first Beanstalk Cluster environment](/elastic-beanstalk/cluster-first-environment/) — Deploy a containerized application to Beanstalk Cluster running on EKS Auto Mode (~US$0.50 plus up to ~US$1.00 while cluster persists, ~20 minutes).
-  - [Lab: your first Beanstalk Standard environment](/elastic-beanstalk/standard-first-environment/) — Deploy a containerized application to Beanstalk Standard running on dedicated EC2 instances (~US$0.10, ~15 minutes).
+  - [Lab: your first Beanstalk Cluster environment](/elastic-beanstalk/cluster-first-environment/) — Deploy a containerized application to Beanstalk Cluster running on EKS Auto Mode (~US$0.50 plus up to ~US$1.00 while cluster persists, ~90 minutes).
+  - [Lab: your first Beanstalk Standard environment](/elastic-beanstalk/standard-first-environment/) — Deploy a containerized application to Beanstalk Standard running on dedicated EC2 instances (~US$0.10, ~75 minutes).
 - **Evidence of completion**: Verified public HTTP endpoints responding with 200 OK from both Beanstalk environments.
 - **Observable capability**: You can provision both Standard and Cluster environments, deploy containerized workloads, and observe differences in startup latency and compute provisioning.
 - **What comes next**: Operating deployment policies and platform hooks in [Stage 3: Operate and Deploy](#stage-3-operate-and-deploy--deployment-policies-and-platform-hooks).
@@ -137,7 +137,7 @@ Follow this progressive engineering progression from PaaS evaluation through dua
 - **Failure reproductions to inspect and reproduce**:
   - [Deploy that succeeded: All-at-Once outage](/incidents/beanstalk-deploy-that-succeeded/) — Broken release reported as success while 92 of 98 user requests fail with HTTP 502.
   - [Immutable deployment stuck: Quota exhaustion](/incidents/beanstalk-immutable-stuck/) — Immutable deployment hangs when the Auto Scaling Group cannot launch a temporary batch due to account instance limits.
-  - [Release never live: Health check deadlock](/incidents/beanstalk-release-never-live/) — Cluster deployment rejected and rolled back automatically after failing application health checks.
+  - [Release never live: ALB port mismatch](/incidents/beanstalk-release-never-live/) — Cluster deployment rejected and rolled back after failing ALB target health checks on a mismatched port.
 - **What comes next**: Use [Stage 5: Investigate](#stage-5-investigate--engine-log-forensics) to distinguish a rollout failure from a capacity or application health problem.
 
 ### Stage 5: Investigate — Engine Log Forensics
@@ -174,8 +174,8 @@ In one of the investigations above, build a timeline from the environment events
 - **What you'll understand**: When an application has outgrown Elastic Beanstalk (inflexible deployment policies, lack of sidecar support, rigid scaling, custom hook fragility); mapping `Dockerrun.aws.json` to ECS Task Definitions; decoupling Application Load Balancers; setting up ECS deployment circuit breakers.
 - **What you must already know**: Stages 1 through 6, Amazon ECS core concepts ([ECS Concepts](/ecs/concepts/)).
 - **Capstone migration guide**:
-  - [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/) — Step-by-step transition: converting container definitions, decoupling routing, migrating environment variables to Secrets Manager, and executing blue/green DNS cutover.
-- **Practical validation**: Execute a complete migration of a containerized application from Beanstalk Standard to Amazon ECS on Fargate, verifying identical functionality with improved deployment control and lower baseline cost.
+  - [Moving from Elastic Beanstalk to ECS](/elastic-beanstalk/moving-to-ecs/) — Setting-by-setting mapping from Beanstalk to ECS, lab measurements, and a gradual Route 53 weighted DNS cutover.
+- **Practical validation**: Execute a migration of a containerized application from Beanstalk to Amazon ECS on Fargate, verifying identical functionality, deployment circuit breaker control, and the resulting cost shape (Beanstalk Standard and single-task ECS Express Mode have similar baseline hourly costs; Beanstalk Cluster is higher).
 - **Evidence of completion**: Successful DNS cutover to an ECS service with verified automated circuit breaker rollbacks and full task isolation.
 - **Observable capability**: You can plan and execute controlled migrations from Elastic Beanstalk to Amazon ECS, while tracking service behavior and rollback options.
 
