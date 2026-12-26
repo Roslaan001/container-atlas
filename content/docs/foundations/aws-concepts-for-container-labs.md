@@ -37,6 +37,8 @@ atlas:
       url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-deletionpolicy.html
     - title: Amazon VPC quotas
       url: https://docs.aws.amazon.com/vpc/latest/userguide/amazon-vpc-limits.html
+  known_limitations:
+    - This conceptual guide was reviewed against AWS documentation rather than executed as a live lab; IAM behavior, VPC endpoints and service quotas vary by service, platform version and Region.
 ---
 
 The [first AWS lab guide](/foundations/first-aws-container-lab/) covers account choice, sign-in, CLI setup, Region checks, budgets and cleanup. This page explains the AWS concepts those setup steps rely on, so that an IAM or networking error is something you can investigate rather than a reason to request broad access.
