@@ -6,8 +6,9 @@ sidebar:
   label: Overview
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-23
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   references:
     - title: Create a Lambda function using a container image
       url: https://docs.aws.amazon.com/lambda/latest/dg/images-create.html
@@ -21,7 +22,7 @@ atlas:
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
-AWS Lambda container images allow developers to package serverless functions up to 10 GB using standard Docker tools, custom Linux runtimes, and system-level dependencies. Instead of managing operating systems or server clusters, Lambda provisions isolated Firecracker microVMs per request, scaling automatically from zero to thousands of concurrent executions.
+AWS Lambda container images allow developers to package serverless functions as container images up to 10 GB uncompressed, using standard Docker tools, custom Linux runtimes, and system-level dependencies. Instead of managing operating systems or server clusters, Lambda creates isolated execution environments as invocation demand grows; those environments can be reused for later invocations, and concurrency is subject to account and function quotas.
 
 The [roadmap](/roadmap/#lambda) tracks all AWS Lambda container competencies across developer, DevOps, SRE, and platform engineering roles.
 
@@ -68,13 +69,13 @@ For how Lambda connects to image storage, event sources, IAM, and CloudWatch, se
 
 ## The 7-Stage Lambda Container Engineering Roadmap
 
-Follow this progressive engineering progression to master containerized serverless functions from Firecracker runtime internals through local emulation, SnapStart cold start elimination, and production SLAs.
+Follow this progressive engineering progression to master containerized serverless functions from Firecracker runtime internals through local emulation, SnapStart startup-latency reduction, and production SLAs.
 
 ### Stage 1: Understand — Serverless Container Architecture and Runtimes
 
 *Establish core mental models of the Lambda execution lifecycle, sparse block caching, and proportional vCPU scaling before writing code.*
 
-- **What you'll understand**: How Lambda mounts and caches container images up to 10 GB using sparse block chunking; the Firecracker microVM execution environment; the HTTP Runtime API loop (`/runtime/invocation/next` and `/runtime/invocation/{AwsRequestId}/response`); proportional vCPU scaling (exactly 1 full dedicated vCPU allocated at 1,769 MB memory); synchronous vs asynchronous timeout boundaries (15 minutes for standard invocations; up to 90 minutes on Lambda Managed Instances).
+- **What you'll understand**: How Lambda mounts and caches container images up to 10 GB using sparse block chunking; the Firecracker microVM execution environment; the HTTP Runtime API loop (`/runtime/invocation/next` and `/runtime/invocation/{AwsRequestId}/response`); proportional vCPU scaling (1 vCPU allocated at 1,769 MB of memory); invocation timeout boundaries (up to 30 minutes for standard functions; up to 90 minutes only for asynchronous and event source mapping invocations on Lambda Managed Instances, with documented exceptions).
 - **What you must already know**: Container images, Dockerfiles, HTTP client/server communication, and event-driven architectures.
 - **Documentation to read**:
   - [Architecture & Runtime API](/lambda/architecture/) — Firecracker MicroVMs, sparse block caching, HTTP Runtime API loop, and vCPU allocation math.
@@ -101,13 +102,13 @@ Follow this progressive engineering progression to master containerized serverle
 
 *Operate container functions with minimal latency, configure SnapStart snapshots, and manage execution concurrency.*
 
-- **What you'll understand**: Anatomy of serverless cold starts (sandbox creation vs image download vs runtime initialization); memory allocation impacts on execution speed; Graviton2 (`arm64`) price-performance; AWS Lambda SnapStart for container images (launched September 2, 2026); Provisioned Concurrency vs SnapStart cost trade-offs.
+- **What you'll understand**: Anatomy of serverless cold starts (execution-environment creation, image loading, and runtime initialization); memory allocation impacts on execution speed; Graviton2 (`arm64`) price-performance; SnapStart for supported runtimes and container images; Provisioned Concurrency vs SnapStart trade-offs.
 - **What you must already know**: CloudWatch Logs metrics, container initialization performance profiling.
 - **Documentation to read**:
   - [Cold Starts & Performance](/lambda/cold-starts-and-performance/) — Anatomy of cold starts, memory-to-vCPU allocation, `arm64` Graviton2, SnapStart snapshot lifecycle, and Provisioned Concurrency economics.
 - **Practical activity**: Enable SnapStart on a containerized function version, publish an alias, and compare cold start latency against an un-snapshotted version in CloudWatch metrics.
-- **Evidence of completion**: CloudWatch `REPORT` line showing `Restore Duration` replacing `Init Duration`, delivering sub-second cold starts without continuous idle provisioned concurrency charges.
-- **Observable capability**: You can eliminate cold start spikes for latency-sensitive APIs using Lambda SnapStart or Provisioned Concurrency and optimize compute spend with Graviton2.
+- **Evidence of completion**: CloudWatch `REPORT` line showing `Restore Duration` replacing `Init Duration`, reducing initialization latency for the tested function without reserving provisioned concurrency.
+- **Observable capability**: You can reduce cold-start latency for supported functions with SnapStart or Provisioned Concurrency and compare compute performance across architectures.
 - **What comes next**: Investigating and reproducing runtime filesystem crashes and architecture mismatches in [Stage 4: Break](#stage-4-break--filesystem-and-architecture-failures).
 
 ### Stage 4: Break — Filesystem and Architecture Failures
@@ -140,7 +141,7 @@ Follow this progressive engineering progression to master containerized serverle
 
 *Enforce non-root execution, configure ephemeral storage up to 10 GB, and optimize initialization code.*
 
-- **What you'll understand**: Running container images as non-root users (`USER 10001`); configuring ephemeral `/tmp` storage from 512 MiB up to 10,240 MiB; Hyperplane VPC ENIs (zero cold start penalty for VPC connectivity); lazy-loading heavy libraries and caching database connections across invocations.
+- **What you'll understand**: Running container images as non-root users (`USER 10001`); configuring ephemeral `/tmp` storage from 512 MiB up to 10,240 MiB; Hyperplane VPC networking and its initialization behavior; lazy-loading heavy libraries and caching database connections across invocations.
 - **What you must already know**: Linux user management in Dockerfiles, AWS VPC subnets and security groups.
 - **Documentation to read**:
   - [Security & Networking](/lambda/security-and-networking/) — Read-only root filesystem, `/tmp` storage quotas (up to 10 GB), non-root users, Hyperplane VPC ENIs, and security group isolation.
