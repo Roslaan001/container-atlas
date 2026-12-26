@@ -5,13 +5,19 @@ sidebar:
   order: 1
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-12-07
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
+  references:
+    - title: Kubernetes overview
+      url: https://kubernetes.io/docs/concepts/overview/
+    - title: Kubernetes version skew policy
+      url: https://kubernetes.io/releases/version-skew-policy/#kubectl
 ---
 
-Kubernetes is an open-source system for declaring and reconciling containerized workloads. It is useful to learn its API and operational model before adding a cloud provider's networking, identity and managed control plane. This sequence is **not an EKS guide**. It assumes familiarity with [Linux, networking and applications](/foundations/) and [Docker](/docker/).
+Kubernetes is an open-source platform for running containerized workloads. You declare the desired state in the Kubernetes API, and the platform works to bring workloads toward that state. The sequence assumes familiarity with [Linux, networking and applications](/foundations/) and [container images](/docker/).
 
-All lessons are **Draft** and command examples have not been claimed as executed. Use an isolated local [Kind](https://kind.sigs.k8s.io/) or [Minikube](https://minikube.sigs.k8s.io/docs/) environment; local clusters still use CPU, memory and disk on your computer. Check current tool installation docs and version compatibility first.
+Use an isolated local [kind](https://kind.sigs.k8s.io/docs/user/quick-start/) or [Minikube](https://minikube.sigs.k8s.io/docs/start/) cluster for exercises. Check the installation and resource requirements for your environment and the supported version difference between the API server and `kubectl`. Each lesson's verification label describes its own evidence.
 
 ## Learning sequence
 
@@ -26,4 +32,4 @@ All lessons are **Draft** and command examples have not been claimed as executed
 9. [Extend the Kubernetes API safely](/kubernetes/api-extensibility/)
 10. [Trace the Kubernetes networking data plane](/kubernetes/networking-dataplane/)
 
-Only after this sequence should a learner move to [Amazon EKS](/eks/), where AWS-managed control-plane behavior, IAM integration and VPC networking add provider-specific concerns.
+For AWS-managed control planes, IAM integration and VPC networking, continue to [Amazon EKS](/eks/).
