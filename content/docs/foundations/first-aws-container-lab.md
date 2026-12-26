@@ -6,8 +6,9 @@ sidebar:
   label: Before your first AWS lab
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-11-26
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies:
@@ -19,6 +20,12 @@ atlas:
       url: https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html
     - title: Use AWS CloudShell to work with AWS services
       url: https://docs.aws.amazon.com/cloudshell/latest/userguide/working-with-aws-cli.html
+    - title: Configuring environment variables for the AWS CLI
+      url: https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html
+    - title: AWS STS get-caller-identity
+      url: https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html
+    - title: IAM security best practices
+      url: https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html
     - title: Managing your costs with AWS Budgets
       url: https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html
 ---
@@ -46,11 +53,11 @@ aws configure sso --profile atlas-lab
 aws sso login --profile atlas-lab
 ```
 
-Use the start URL, Region and account role supplied by your administrator. If your account uses another approved sign-in method, follow that setup instead; do not create long-lived access keys just to get a lab working.
+Use the start URL, IAM Identity Center Region and account role supplied by your administrator. The IAM Identity Center Region is where you sign in. The lab's Region is where you deploy resources, and it can differ. If your account uses another sign-in method, follow the setup your administrator provides.
 
 ## 3. Confirm the account and Region before creating anything
 
-Every AWS lab lists the Region it uses and the permissions it needs. Confirm the account and Region before running its commands. In CloudShell, AWS CLI commands use the credentials of the identity signed in to the console. Set the Region for the lab, and leave `AWS_PROFILE` unset so it does not select a profile from another environment:
+Every AWS lab lists its Region and required permissions. Run the checks in the same terminal you will use for the lab. The Bash examples use `eu-west-2`, the Region of the ECR lab below. In a new CloudShell session, start with the console sign-in and set the lab Region.
 
 ```bash
 unset AWS_PROFILE
@@ -60,17 +67,18 @@ aws sts get-caller-identity
 aws configure list
 ```
 
-In a local terminal using the IAM Identity Center profile from the previous step, set that profile's Region instead:
+In a local Bash terminal, use the IAM Identity Center profile from the previous step. Clear any previously exported credential values in this shell so they cannot override the named profile.
 
 ```bash
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
 export AWS_PROFILE=atlas-lab
 export AWS_REGION=eu-west-2
-aws configure set region "$AWS_REGION" --profile "$AWS_PROFILE"
+export AWS_DEFAULT_REGION="$AWS_REGION"
 aws sts get-caller-identity
 aws configure list
 ```
 
-Check that the returned account and Region are the ones you intended. Stop if they are not. The account ID in the identity response is not a credential, but redact it before sharing screenshots or logs publicly.
+Check the account ID and role in the `get-caller-identity` output, and check the effective Region in `aws configure list`. Proceed only when all three match your lab setup. Check any explicit `--region` or `--profile` options in the lab commands because they can override these defaults. Keep the credential and identity output private when sharing terminal logs or screenshots.
 
 ## 4. Set a cost alert and understand its limits
 
@@ -82,9 +90,9 @@ If your account role cannot create a budget, ask the account administrator to se
 
 First, complete the local [container](/foundations/what-is-a-container/) and [image](/foundations/images-layers-platforms/) lessons if you have not used Docker or Podman.
 
-For your first AWS lab, try [pushing an immutable image to Amazon ECR](/ecr/immutable-image-lab/). It creates a small image repository, has an estimated cost below US$0.01, and does not create compute, a cluster, or a load balancer. It still requires AWS CLI access, the listed ECR permissions, and Docker or Podman. Check the status on the lab page before you start; draft pages are awaiting technical review.
+For your first AWS lab, try [pushing an immutable image to Amazon ECR](/ecr/immutable-image-lab/). Its only AWS resource is a private image repository that holds the small sample images. The lab estimates less than US$0.01 for the sample image and up to an hour of storage in `eu-west-2`. Use a terminal with AWS CLI v2 and a working Docker or Podman installation, and check the lab's permission list and cost card before you start.
 
-Before moving to EKS or ROSA labs, learn the AWS IAM and VPC concepts those labs require. Start with the [AWS networking guides](/networking/) and [security guides](/security/). Cluster labs can keep charging for control planes, worker instances, storage and load balancers while they run. Compare every lab's cost card before choosing one.
+Before moving to EKS or ROSA, read [AWS concepts behind the container labs](/foundations/aws-concepts-for-container-labs/) for IAM roles, VPC paths and CloudFormation. Cluster labs can keep charging for control planes, worker instances, storage and load balancers while they run. Compare every lab's cost card before choosing one.
 
 When you're ready, choose a role in the [learning paths](/paths/) or open a service roadmap.
 
