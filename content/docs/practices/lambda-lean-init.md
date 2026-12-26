@@ -18,7 +18,7 @@ atlas:
     - title: Best practices for working with AWS Lambda functions (AWS documentation)
       url: https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html
   known_limitations:
-    - Our measurements come from two runs of the Lambda lab (six cold starts per version). AWS execution-environment reuse guidance was rechecked against current documentation on 2026-12-26.
+    - Cold-start measurements come from two runs of the AWS-verified Lambda lab on 2026-11-22 (six cold starts per version, eu-west-2). AWS execution-environment reuse guidance and the CloudWatch Logs check command on this page were rechecked against documentation on 2026-12-26 and not separately re-run in AWS.
 ---
 
 ## AWS guidance
@@ -44,7 +44,7 @@ One import added roughly half a second to **every** cold start. Once loaded, it 
 
 1. Create SDK clients, connections and configuration **outside** the handler, as AWS recommends, so warm invocations reuse them.
 2. Import heavy libraries **only if most invocations need them**. If only one code path uses a library, import it inside that path, so the cost lands on the invocations that need it.
-3. Remove dependencies you don't use. They cost cold-start time even if your code never calls them.
+3. Remove unused imports and dependencies. Unused module-level imports execute during `Init Duration` even if your handler never calls them, and unused installed packages increase image size, maintenance overhead, and vulnerability surface.
 
 ## How to check
 
