@@ -5,8 +5,9 @@ sidebar:
   order: 8
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-07
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies: [foundations.networking.dns-http-tls]
@@ -17,6 +18,8 @@ atlas:
       url: https://www.rfc-editor.org/rfc/rfc9110
     - title: RFC 8446 — TLS 1.3
       url: https://www.rfc-editor.org/rfc/rfc8446
+    - title: RFC 9525 — Service Identity in TLS
+      url: https://www.rfc-editor.org/rfc/rfc9525.html
     - title: curl man page
       url: https://curl.se/docs/manpage.html
   known_limitations:
@@ -31,25 +34,25 @@ atlas:
 
 ## DNS first
 
-DNS is a distributed naming system. A resolver follows configured search domains and recursive resolvers to obtain records such as A (IPv4) or AAAA (IPv6). An application may cache results, use a local stub resolver, or use a different library path from a command-line tool.
+DNS is a distributed naming system. A records hold IPv4 addresses, and AAAA records hold IPv6 addresses. A client typically asks a configured recursive resolver, which can answer from its cache or query other DNS servers. Local name-service settings can also add a search suffix to a short name or use a hosts file. Applications may cache results or use a different resolver from a command-line tool.
 
 ```sh
 getent ahosts example.com
 ```
 
-The command asks the host's name service for addresses. A missing result can mean no matching record, resolver trouble or local configuration; compare with `dig example.com A` if installed, and inspect the resolver configuration before changing it.
+On Linux, `getent` asks the host's configured name service for addresses. If installed, `dig example.com A` and `dig example.com AAAA` make DNS queries for those individual record types. Compare results from the same environment as the affected application, since local name-service settings can explain a difference.
 
 ## HTTP and HTTPS
 
 HTTP defines request and response semantics. Common methods include GET for retrieval and POST for submitting data; the server's behavior is application-specific. A status such as 404 is an HTTP response, which means the client reached an HTTP-speaking endpoint. It does not mean every backend dependency is healthy.
 
 ```sh
-curl -v --connect-timeout 3 https://example.com/
+curl -v --connect-timeout 3 --max-time 10 https://example.com/
 ```
 
-Verbose output shows resolution, connection and TLS negotiation details, followed by the HTTP response if the request succeeds. Redact cookies, authorization headers and tokens before sharing output.
+Verbose output shows connection details, including TLS negotiation, and displays the HTTP response headers if the server responds. `--connect-timeout` bounds the connection phase, including DNS and TLS when applicable. `--max-time` bounds the whole transfer. A proxy can change which connection you see. Redact cookies, authorization headers and tokens before sharing output.
 
-TLS provides a protected channel and, when certificate validation succeeds, authenticates the server name against a certificate chain trusted by the client. HTTPS does not prove the website is honest, the application is secure, or a request should be trusted. Do not use `curl -k` as a fix: it disables certificate verification and can hide an active interception or wrong endpoint.
+For HTTPS, TLS encrypts traffic in transit to protect confidentiality and integrity, while the client validates the certificate chain against its trust store and checks that the certificate matches the hostname it intended to reach. A valid certificate establishes server identity for that connection. Application health and security require their own checks. Keep certificate verification enabled while troubleshooting—do not use `curl -k` (`--insecure`) as a fix—so a trust or hostname failure remains visible.
 
 ## Troubleshooting and exercise
 
@@ -57,8 +60,8 @@ TLS provides a protected channel and, when certificate validation succeeds, auth
 - Refused: check the selected IP, route and listener.
 - Timeout: check routes, filtering, remote health and timeout location.
 - Certificate error: inspect the hostname, validity interval, trust chain and system clock.
-- HTTP error status: inspect response headers/body and server-side application logs.
+- HTTP error status: inspect the response and application logs. curl normally returns exit status `0` for a completed transfer even when the server responds with `404`. With `--fail`, an HTTP error such as `404` results in exit status `22`.
 
-Exercise: compare `getent ahosts example.com` and `curl -I https://example.com/`; record which stages each command demonstrates. A successful DNS result alone does not prove a TLS connection.
+For the exercise, compare the output of `getent ahosts example.com` with the verbose curl command above. Record the returned address, where curl actually connected, whether certificate verification succeeded, and the HTTP status if present. If a stage fails, use the earliest failure to choose your next check.
 
 Next: [navigate an AWS account and CLI safely](/foundations/aws-accounts-and-cli/).
