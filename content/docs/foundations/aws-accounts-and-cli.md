@@ -5,8 +5,9 @@ sidebar:
   order: 10
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-07
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies: [foundations.aws.account-cli]
@@ -17,10 +18,12 @@ atlas:
       url: https://docs.aws.amazon.com/awsconsolehelpdocs/latest/gsg/what-is.html
     - title: AWS CLI configuration
       url: https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html
+    - title: AWS CLI environment variables and precedence
+      url: https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html
     - title: GetCallerIdentity API
       url: https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html
   known_limitations:
-    - CLI output and authentication setup depend on AWS CLI version and organization policy; no cloud operation is run by this lesson.
+    - CLI output and authentication setup depend on AWS CLI version and organization policy. The optional identity lookup is read-only and uses an existing sandbox profile.
 ---
 
 ## Learning objectives
@@ -37,21 +40,21 @@ The Management Console is a browser interface authenticated through its own sess
 
 ## Verify before you act
 
+Run `aws --version` to check the installed CLI. If you have a provisioned sandbox profile, substitute its name for `training` and run these checks:
+
 ```sh
-aws --version
-aws configure list
-aws sts get-caller-identity
+aws configure list --profile training
 aws sts get-caller-identity --profile training
 ```
 
-The first prints the installed CLI version. `configure list` shows where settings were sourced; redact account and credential metadata before sharing. `get-caller-identity` returns the account ID and principal ARN associated with the request. The named-profile command works only if that profile is configured and authorized.
+`configure list` shows where settings came from, including the effective Region when one is configured. `get-caller-identity` uses the active credentials to return the account ID and principal ARN. It requires valid credentials, including a current sign-in for profiles that use IAM Identity Center. Keep configuration and identity output private unless you have redacted it.
 
 Before a create, update or delete command, check the profile, account, Region, resource name, estimated charge and cleanup plan. Prefer read-only `describe` or `list` commands while learning. Never paste access keys into a lesson, terminal transcript or repository.
 
 ## Cost, mistakes and exercise
 
-Regions can have different prices and service availability. The CLI's default Region is not necessarily the one you expect; use `aws configure get region --profile training` and pass `--region` explicitly when appropriate. A successful identity check verifies who signed the request, not whether a requested action is safe.
+Regions can have different prices and service availability. `aws configure get region --profile training` reads the saved profile setting. Environment variables can override that setting. Check the effective value with `aws configure list --profile training` and pass `--region` on regional service commands when you need to pin the target. Use the identity check to confirm which principal signed the request, then check its permissions for the operation you intend to run.
 
-Exercise: using a sandbox profile only if one has already been provisioned, run the identity checks and record the selected account suffix and ARN role name privately. If you do not have a profile, inspect `aws --version` and read the CLI configuration docs; do not create credentials or resources just to complete the exercise.
+For the exercise, compare the effective Region and caller identity with the values you expect for your sandbox. If you have no sandbox profile, inspect `aws --version` and use the CLI configuration guide to identify where the profile and Region would come from. Creating credentials and provisioning resources are outside the exercise.
 
 Next: [understand AWS IAM](/foundations/aws-iam-basics/).
