@@ -5,8 +5,9 @@ sidebar:
   order: 26
 atlas:
   type: practice
-  status: draft
-  last_reviewed: 2026-12-16
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: advanced
   environment: local
   services: [Kubernetes, Kyverno, Container images]
