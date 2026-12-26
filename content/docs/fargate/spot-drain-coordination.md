@@ -6,8 +6,9 @@ sidebar:
   label: Spot draining and traffic
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-02
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: advanced
   environment: conceptual
   services: [Fargate, ECS]
@@ -22,6 +23,8 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html
     - title: Modify target group attributes for your Application Load Balancer
       url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html
+  known_limitations:
+    - Conceptual guide reviewed against AWS documentation; real Fargate Spot interruptions cannot be triggered on demand, so local validation relies on controlled stops and production interruption telemetry.
 ---
 
 Fargate Spot can reclaim capacity with a two-minute interruption notice. ECS emits a task state change event and sends the container a termination signal. In that short window, the application must stop taking new work, the load balancer must stop routing new requests to the task, and in-flight work must finish or be handed off.
@@ -44,4 +47,4 @@ The available interruption window is finite. Choose a drain delay and applicatio
 - Set the target group's deregistration delay to cover the normal in-flight request duration while staying inside the interruption budget.
 - Keep the service able to replace interrupted tasks, and ensure work is retryable or checkpointed when it cannot finish in time.
 
-After a controlled stop, compare the event time, target health, application shutdown logs, task stop time, and replacement readiness. The [Fargate Spot lesson](/fargate/spot/) explains interruption behavior; the [Spot drain incident](/incidents/fargate-spot-interruption-drain/) shows what goes wrong when the clocks do not align.
+After a controlled stop, compare the event time, target health, application shutdown logs, task stop time, and replacement readiness. The [Fargate Spot lesson](/fargate/spot/) explains interruption behavior; the [Spot drain incident](/incidents/fargate-spot-interruption-drain/) illustrates how to investigate Spot interruption timing, draining, and error evidence before assigning cause.
