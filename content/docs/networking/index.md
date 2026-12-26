@@ -6,11 +6,12 @@ sidebar:
   label: Overview
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
 ---
 
-The labs on this site use public subnets to keep them cheap. Production rarely does. This section covers what changes when tasks have no public addresses, and how services reach each other.
+A container without a public IP can still serve clients through a load balancer and reach dependencies through a configured network path. These pages show both directions of traffic, including the routes, endpoints, security groups and costs involved.
 
 ## Pages
 
