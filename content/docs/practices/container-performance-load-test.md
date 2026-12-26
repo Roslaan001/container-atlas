@@ -25,6 +25,7 @@ atlas:
       url: https://curl.se/docs/manpage.html#--retry-all-errors
   tested_with:
     - Podman 6.2.1 with crun on Linux/amd64; Node.js v24.21.0
+    - Docker CLI 29.10.0 with Podman 6.2.1 through its Docker-compatible API on Fedora Linux 45 x86_64
     - Finch a7d1a28055983643f2c9f3362d02f3868274fe11, nerdctl 2.0.3, BuildKit 0.34.2, containerd 2.4.3, and runc 1.5.3 on Fedora Linux 45 x86_64
     - Node.js v24.21.0 load generator; fixture built from docker.io/library/node:22-alpine
   verified_by:
