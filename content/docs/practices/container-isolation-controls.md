@@ -5,8 +5,9 @@ sidebar:
   order: 22
 atlas:
   type: practice
-  status: draft
-  last_reviewed: 2026-12-14
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: local
   competencies:
@@ -23,6 +24,7 @@ atlas:
     - This is a local evidence exercise and self-review. It does not upload evidence, automatically validate the learner's host policy, or verify a competency.
     - The exercise does not test a custom seccomp, AppArmor, or SELinux profile, and does not establish how ECS or EKS configures those controls.
     - Runtime versions and operating systems differ. Record observations from the exact runtime used; do not substitute expected output for observed evidence.
+    - Commands were reviewed against Finch and Linux capabilities documentation on 2026-12-26 without a recorded local execution log.
 ---
 
 ## Scenario
