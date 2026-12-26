@@ -1,14 +1,15 @@
 ---
 title: Moving from Elastic Beanstalk to Amazon ECS
-description: What each Elastic Beanstalk setting becomes on Amazon ECS, what you gain and lose, and how to move a containerised environment with no downtime.
+description: What each Elastic Beanstalk setting becomes on Amazon ECS, what you gain and lose, and how to move a containerized environment with a controlled traffic shift.
 sidebar:
   order: 3
   label: Moving to ECS
 atlas:
   type: lesson
   services: [Elastic Beanstalk, ECS, Fargate]
-  status: draft
-  last_reviewed: 2026-11-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: advanced
   environment: conceptual
   competencies:
@@ -36,7 +37,7 @@ atlas:
     - This is a planning guide. The mapping comes from the AWS documentation above; the measured comparison comes from our three labs. We haven't migrated a real environment end to end for this page.
 ---
 
-Elastic Beanstalk and Amazon ECS can run the same container image, so moving is mostly a matter of **translating settings** and **cutting traffic over safely**. This page maps the settings, shows what our labs measured on each side, and lays out a migration with no downtime.
+Elastic Beanstalk and Amazon ECS can run the same container image, so moving is mostly a matter of **translating settings** and **cutting traffic over safely**. This page maps the settings, shows what our labs measured on each side, and lays out a migration designed to reduce traffic interruption.
 
 ## Should you move?
 
@@ -51,9 +52,9 @@ All three were measured in eu-west-2 on 2026-11-19 and 2026-11-20 with a small c
 | | [Beanstalk Standard](/elastic-beanstalk/standard-first-environment/) | [Beanstalk Cluster](/elastic-beanstalk/cluster-first-environment/) | [ECS Express Mode](/ecs/express-first-deployment/) |
 |---|---|---|---|
 | First environment or service ready | About 3 min | About 12–15 min | About 4 min |
-| Running cost in our test | About US$0.07/h | About US$0.36/h, plus about 3 h after the last environment is gone | About US$0.07/h |
+| Running cost in our test | About US$0.07/h | About US$0.36/h, plus about 3 h after the last environment is gone | About US$0.06/h |
 | HTTPS out of the box | No | Yes | Yes |
-| Default deployment | All at once (~19 s of 502s on a healthy release) | Rolling (0–1 failed requests) | Canary, 5% then the rest (0 failed requests, about 9 min) |
+| Default deployment | All at once (~19 s of 502s on a healthy release) | Rolling (0 failed requests in our runs) | Canary, 5% then the rest (0 failed requests, about 9 min) |
 | Broken release, default settings | Reported success; 92 of 98 requests failed; no rollback | Rolled back after 12 min; 0 failed requests | Not tested |
 | Broken release, safer settings | Immutable: failed after 14 min; 0 of 470 requests failed | Readiness probe: rolled back after 11 min; 0 failed requests | |
 
@@ -78,7 +79,7 @@ All three were measured in eu-west-2 on 2026-11-19 and 2026-11-20 with a small c
 | `xxx.elasticbeanstalk.com` CNAME | The load balancer's DNS name, or your own domain | Your users should already be on your own domain; if not, fix that first. |
 | `.ebextensions` and `.platform` hooks | Nothing equivalent | Move setup into the image, the task definition or infrastructure as code. This is often the biggest part of a real migration. |
 
-## A migration with no downtime
+## A migration with a controlled traffic shift
 
 1. **Inventory the environment.** Export its settings with `aws elasticbeanstalk describe-configuration-settings`, and list everything in `.ebextensions`, `.platform` and environment properties. Anything you can't map yet is the real work.
 2. **Build the ECS side next to it.** The same image digest, the same environment variables (secrets via `secrets`), a task role with only what the app needs, a target group health check on a path that proves the app works, and the circuit breaker turned on.
