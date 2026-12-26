@@ -6,8 +6,9 @@ sidebar:
 atlas:
   type: practice
   services: [Containers, Kubernetes, Amazon ECS]
-  status: draft
-  last_reviewed: 2026-12-16
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: simulated
   competencies:
