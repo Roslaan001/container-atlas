@@ -6,17 +6,16 @@ sidebar:
   label: "Practice: ECR to ECS release"
 atlas:
   type: practice
-  status: draft
-  last_reviewed: 2026-12-02
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
-  environment: aws
-  aws_region: eu-west-2
+  environment: conceptual
   services: [ECR, ECS, Fargate]
   competencies:
     - ecr.basics.push-pull
     - security.images.pin
     - ecs.deploy.express-first
-    - ecs.deploy.rolling-circuit-breaker
   references:
     - title: Amazon ECS Express Mode overview
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-overview.html
@@ -29,6 +28,7 @@ atlas:
     - title: AWS Fargate pricing
       url: https://aws.amazon.com/fargate/pricing/
   known_limitations:
+    - While the two component labs were individually verified in AWS, this combined ECR-to-Express workflow was reviewed conceptually against AWS CLI and ECS documentation and has not yet been executed end-to-end as a single recorded run.
     - This workflow combines the ECR immutable-image and ECS Express Mode labs. Use the cost, permissions, and cleanup details in both component labs, and run it in a sandbox account.
 ---
 
@@ -40,7 +40,7 @@ The workflow creates a private ECR repository and two small images, plus the VPC
 
 ## 1. Build and publish both releases
 
-Use the ECR lab's repository and its nginx sample app. The two Dockerfiles pin the upstream nginx base image by digest and replace the web page with a version marker:
+Use the ECR lab's repository and its nginx sample app in a dedicated terminal session (`source ./setup.sh` enables `set -euo pipefail` in the current shell). The two Dockerfiles pin the upstream nginx base image by digest and replace the web page with a version marker:
 
 ```bash
 export AWS_REGION=eu-west-2
@@ -92,7 +92,7 @@ The task execution role has `AmazonECSTaskExecutionRolePolicy`, which lets ECS p
 ## 3. Deploy release 1 by digest
 
 ```bash
-aws ecs create-express-gateway-service \
+ENDPOINT=$(aws ecs create-express-gateway-service \
   --cluster atlas-lab-express --service-name hello-express \
   --execution-role-arn "$EXEC_ROLE" --infrastructure-role-arn "$INFRA_ROLE" \
   --primary-container "image=${V1},containerPort=80" \
@@ -100,37 +100,50 @@ aws ecs create-express-gateway-service \
   --network-configuration "subnets=${SUBNETS}" \
   --scaling-target minTaskCount=1,maxTaskCount=2 \
   --tags key=project,value=container-atlas key=lab,value=ecs-express-first-deployment \
-  --query 'service.activeConfigurations[0].ingressPaths[0].endpoint' --output text
-```
-
-Save the returned HTTPS endpoint and wait for the service to stabilize:
-
-```bash
-ENDPOINT=https://paste-your-endpoint-here
+  --query 'service.activeConfigurations[0].ingressPaths[0].endpoint' --output text)
+echo "endpoint: $ENDPOINT"
 aws ecs wait services-stable --cluster atlas-lab-express --services hello-express
-curl -fsS "$ENDPOINT/"
+curl -fsS --retry 5 --retry-all-errors --retry-delay 5 "$ENDPOINT/"
 ```
 
 The page should say `Container Atlas release 1`. ECS pulled the image from private ECR using the task execution role; it did not use the credentials from your local container runtime.
 
 ## 4. Release version 2 and verify the rollback path
 
+An Express Mode update runs a managed canary rollout (~9 minutes including bake time), and `update-express-gateway-service` starts that deployment asynchronously. Wait until the new task definition is the sole `COMPLETED` deployment before checking the endpoint (calling `aws ecs wait services-stable` immediately can return before the rollout starts or hit its 10-minute timeout):
+
 ```bash
 SERVICE_ARN=$(aws ecs describe-services --cluster atlas-lab-express --services hello-express \
   --query 'services[0].serviceArn' --output text)
+wait_for_rollout() {
+  local prev_td="$1"
+  until [ "$(aws ecs describe-services --cluster atlas-lab-express --services hello-express \
+      --query 'services[0].taskDefinition' --output text)" != "$prev_td" ] \
+    && [ "$(aws ecs describe-services --cluster atlas-lab-express --services hello-express \
+      --query 'length(services[0].deployments)' --output text)" = "1" ] \
+    && [ "$(aws ecs describe-services --cluster atlas-lab-express --services hello-express \
+      --query 'services[0].deployments[0].rolloutState' --output text)" = "COMPLETED" ]; do
+    sleep 15
+  done
+}
+
+PREV_TD=$(aws ecs describe-services --cluster atlas-lab-express --services hello-express \
+  --query 'services[0].taskDefinition' --output text)
 aws ecs update-express-gateway-service --service-arn "$SERVICE_ARN" \
   --primary-container "image=${V2},containerPort=80"
-aws ecs wait services-stable --cluster atlas-lab-express --services hello-express
-curl -fsS "$ENDPOINT/"
+wait_for_rollout "$PREV_TD"
+curl -fsS --retry 5 --retry-all-errors --retry-delay 5 "$ENDPOINT/"
 ```
 
 After the canary rollout, the page should say `Container Atlas release 2`. Roll back by deploying the first digest again:
 
 ```bash
+PREV_TD=$(aws ecs describe-services --cluster atlas-lab-express --services hello-express \
+  --query 'services[0].taskDefinition' --output text)
 aws ecs update-express-gateway-service --service-arn "$SERVICE_ARN" \
   --primary-container "image=${V1},containerPort=80"
-aws ecs wait services-stable --cluster atlas-lab-express --services hello-express
-curl -fsS "$ENDPOINT/"
+wait_for_rollout "$PREV_TD"
+curl -fsS --retry 5 --retry-all-errors --retry-delay 5 "$ENDPOINT/"
 ```
 
 The page should return to `Container Atlas release 1`. Both releases remain available in ECR because the repository uses immutable tags; the ECS service always references an exact digest.
