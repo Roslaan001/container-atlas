@@ -5,8 +5,9 @@ sidebar:
   order: 24
 atlas:
   type: practice
-  status: draft
-  last_reviewed: 2026-12-22
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: advanced
   environment: local
   services: [Containers, Kubernetes, Amazon ECS]
@@ -28,6 +29,7 @@ atlas:
     - The exercise uses local Docker, Finch, or Minikube labs and learner-recorded observations. Container Atlas does not collect or independently verify the evidence.
     - Incident timings and any service-level indicators are defined by the learner for a local exercise. They are not AWS or production telemetry.
     - A local recovery does not demonstrate the behavior of an AWS managed service, a production control plane, or a team incident process.
+    - This capstone brief was reviewed against the linked lab documentation on 2026-12-26 without a recorded end-to-end execution.
   assessment:
     mode: scenario
     objective: Demonstrate an end-to-end incident response using observable local evidence, a bounded remediation, recovery verification, and a blameless postmortem.
@@ -53,7 +55,7 @@ You are the on-call engineer for a small containerized service. A user-facing si
 
 This capstone runs locally and creates no AWS resources. Choose one existing exercise and use its supplied broken state as the incident trigger:
 
-- [Container health-check failure in Codespaces](/forge/codespaces-real-labs/) for a Docker or Finch service that runs while its health check fails.
+- [Container health-check failure in Codespaces](/forge/codespaces-real-labs/) for a Docker Compose service that runs while its health check fails (or use the [local container health-check lab](/docker/local-container-health-lab/) if you prefer Docker or Finch locally).
 - [Resource exhaustion in Codespaces](/forge/codespaces-real-labs/) for a bounded container memory failure.
 - [Kubernetes networking troubleshooting in Codespaces](/forge/codespaces-real-labs/) for DNS, Service endpoint, route, or NetworkPolicy investigation in Minikube.
 - [Kubernetes persistent storage troubleshooting in Codespaces](/forge/codespaces-real-labs/) for a claim or mount failure in Minikube.
