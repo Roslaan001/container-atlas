@@ -24,7 +24,7 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service_definition_parameters.html
   known_limitations:
     - The failure-mode table cites observations from the AWS-verified health-checks incident captured on 2026-11-19 and 2026-11-21 in eu-west-2 (evidence/health-checks in the repository).
-    - ECS and ALB health-check, draining, and fail-open guidance—including the 5-second interval tuning, deregistration_delay.timeout_seconds setting, and How to check CLI commands—was rechecked against AWS documentation on 2026-12-26 and was not separately measured in AWS.
+    - The 2026-12-26 AWS run measured the baseline 15-second target health interval and default 300-second deregistration delay. It did not measure a 5-second interval, a shortened delay, failure recovery, or long-request draining.
 ---
 
 ## AWS guidance
@@ -52,6 +52,12 @@ From [Release day: the services that never become stable](/incidents/service-nev
 | Same startup, `healthCheckGracePeriodSeconds: 180` | healthy | No replacements |
 
 In the wrong-path (`catalog`) case, requests through the load balancer still returned HTTP 200 while every target was failing health checks, because an ALB fails open when no target is healthy and the task itself was reachable. Requests to the security-group-blocked service still timed out, and requests to the slow-starting service returned HTTP 502 until the process started listening.
+
+## Baseline rollout verified in AWS
+
+On 2026-12-26 in `eu-west-2`, a one-task Fargate service behind an ALB returned release 1, then returned release 2 after a rolling task-definition update. ECS reached steady state with one running task and the ALB target was healthy. The target group checked `/health` every 15 seconds with a 5-second timeout and thresholds of 2; its deregistration delay remained at the 300-second default. The task had no ECS container health check, so its container health status was `UNKNOWN`; the healthy result came from the ALB target group.
+
+This baseline confirms routing and a normal rolling update. It did not measure failure recovery or long-request draining, so it does not establish the effect of tuning either setting. The [run notes and CloudFormation template](https://github.com/Roslaan001/container-atlas/blob/main/evidence/ecs-load-balancer-tuning/README.md) include the deployment details and cleanup command.
 
 ## How to apply
 
