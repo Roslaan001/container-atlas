@@ -4,8 +4,9 @@ description: AWS's EKS guidance on liveness, readiness and startup probes, and w
 atlas:
   type: practice
   services: [EKS]
-  status: draft
-  last_reviewed: 2026-11-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: aws
   aws_region: eu-west-2
@@ -19,7 +20,7 @@ atlas:
     - title: Kubernetes, configure liveness, readiness and startup probes
       url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
   known_limitations:
-    - Each probe configuration was run twice, for about five minutes each, on 2026-11-19 and 2026-11-21, with the same results (evidence/eks and evidence/eks-fargate in the repository). The AWS guidance was checked against the AWS page on the date above.
+    - Each probe configuration was run twice, for about five minutes each, on 2026-11-19 and 2026-11-21, with the same results (evidence/eks and evidence/eks-fargate in the repository). AWS and Kubernetes probe guidance was rechecked against current documentation on 2026-12-26.
 ---
 
 ## AWS guidance
