@@ -5,8 +5,9 @@ sidebar:
   order: 26
 atlas:
   type: practice
-  status: draft
-  last_reviewed: 2026-12-16
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: advanced
   environment: local
   services: [Kubernetes, Kyverno, Container images]
@@ -29,6 +30,7 @@ atlas:
     - Uses Kyverno's public test images and test signing key to exercise generic admission behavior; the key is not a production trust root and the result does not verify AWS Signer, ECR, or publisher provenance.
     - Finch's experimental kind provider was attempted with the available Finch client and nerdctl 2.0.3 but failed before cluster startup in Finch's OCI port-mapping hook. The validated path used Podman; Finch support is not claimed.
     - The policy applies only to Pod CREATE/UPDATE requests for the named public test-image repository. It does not cover other registries, custom resources, every workload submission path, or pre-existing Pods.
+    - Local Podman execution was recorded in frontmatter on 2026-12-16 without a committed run log in the repository; Kyverno and EKS admission documentation was rechecked on 2026-12-26.
     - This is a self-assessed exercise. Container Atlas does not receive the learner's output or independently verify competency.
   assessment:
     mode: practical
@@ -96,7 +98,7 @@ $ kubectl --context kind-atlas-image-admission apply -f labs/container-image-adm
 
 ## Test the admission decision
 
-Run the included verifier. It submits server-side dry-run requests for the signed and unsigned fixtures, checks the policy's configured failure behavior, and verifies that the unsigned image was rejected by the expected policy message:
+Confirm `kind-atlas-image-admission` is your active `kubectl` context (`kubectl config use-context kind-atlas-image-admission`), then run the included verifier. It checks the active context, submits server-side dry-run requests for the signed and unsigned fixtures, checks the policy's configured failure behavior, and verifies that the unsigned image was rejected by the expected policy message:
 
 ~~~console
 $ ./labs/container-image-admission/verify-admission.sh
