@@ -3,8 +3,9 @@ title: Run Forge labs in Codespaces
 description: Run real Docker and Kubernetes incidents in the Container Atlas Codespaces devcontainer.
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-12-16
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
 ---
 
 Forge's **real lab** option runs in your own GitHub Codespace. Docker and Minikube commands run in that Codespace terminal; the Forge website does not execute shell commands or receive terminal credentials.
@@ -32,4 +33,4 @@ Learners may select those summaries in the downloadable portfolio. They are labe
 
 ## Amazon ECS scope
 
-Real ECS deployments require the hosted AWS sandbox. That service is currently returning Cloudflare error 1042; its checked-in configuration also needs valid account and database IDs. Until it is restored, Forge's ECS scenario remains available in the browser simulator, and the Codespaces option uses a clearly labeled local Docker health-check analogue.
+Real ECS deployments require the hosted AWS sandbox. The Codespaces option uses a clearly labeled local Docker health-check analogue; it does not create an Amazon ECS service. Check the sandbox entry point for current availability before planning an AWS exercise.
