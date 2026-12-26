@@ -5,8 +5,9 @@ sidebar:
   order: 15
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-07
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies: [foundations.developer.configuration]
@@ -17,6 +18,8 @@ atlas:
       url: https://www.rfc-editor.org/rfc/rfc8259
     - title: Twelve-Factor App — Config
       url: https://12factor.net/config
+    - title: OWASP Secrets Management Cheat Sheet
+      url: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
   known_limitations:
     - YAML parsers may support different schemas or extensions; validate files with the same tool that will consume them.
 ---
@@ -29,7 +32,7 @@ atlas:
 
 ## YAML and JSON
 
-Both formats represent structured data. YAML uses indentation to show nesting; JSON uses braces, brackets and quoted property names. Indentation is meaningful in YAML, so spaces matter and tabs are generally not valid indentation.
+Both formats represent structured data. In block-style YAML, spaces show nesting and `-` starts a list item. YAML forbids tabs in indentation. In the example below, `service` contains a name, a numeric port and a list of feature names.
 
 ```yaml
 service:
@@ -40,20 +43,32 @@ service:
     - health
 ```
 
-The equivalent JSON is `{"service":{"name":"catalog","port":8080,"features":["search","health"]}}`. JSON strings and object keys use double quotes. Neither syntax defines what an application does with a value; the consuming program's schema and defaults matter.
+The same data in JSON uses braces for objects, brackets for arrays and double quotes around property names and strings.
+
+```json
+{
+  "service": {
+    "name": "catalog",
+    "port": 8080,
+    "features": ["search", "health"]
+  }
+}
+```
+
+A parser can accept both files even if the application rejects their values. For example, `"8080"` is a valid string in either format, but the application may require the port to be a number.
 
 ## Environment and application configuration
 
-An environment variable is inherited by a process from its parent environment. It is useful for deployment-specific values such as a port or feature mode, but it can be visible through process inspection, crash dumps, debug endpoints, shell history or logs. A variable called `PASSWORD` is not encrypted simply because it is in the environment. Use an appropriate secret manager and narrow access; inject secrets only at the point and time they are needed.
+A process receives environment variables as text when it starts. Its parent process or a container runtime can supply them. An application that reads `PORT=8080` must parse the string `8080` and validate the result. When both a config file and an environment variable set a port, the application decides which value takes precedence.
 
-Avoid embedding environment-specific endpoints and credentials in source code. Validate required values at startup, define safe defaults only where appropriate, and produce clear errors without echoing secret contents.
+Keep deployment-specific settings outside source code. Store credentials in a secret manager and grant access only to the workloads that need them. If a platform injects a secret as an environment variable, process inspection, crash dumps or application logs can expose it. Avoid putting secrets in shell commands or printing them in startup errors.
 
 ## Troubleshooting and exercise
 
 - YAML indentation changes structure; inspect the parsed structure rather than guessing.
 - Strings that resemble booleans, dates or numbers may be parsed differently by YAML versions and libraries. Quote values when a string is intended and validate with the application parser.
-- Environment variables are usually strings; applications must parse numbers and booleans and handle invalid values.
+- Parse boolean settings explicitly. The text `false` is a non-empty string and may be treated as true by a generic truthiness check.
 
-Exercise: add a `port` integer and two feature names to the YAML example. Convert it to JSON and use a local parser or editor validation. Explain why a credential should not be placed in either file in a public repository.
+Exercise: change the port to `9090` and add `metrics` to the feature list in both examples. Use a parser or editor to confirm that both files produce the same structure and that the port is a number. Then quote the port in YAML and inspect how its parsed type changes. If your service also reads `PORT`, decide which value should win when the file and environment disagree. Also explain why a secret should not be committed in either file or treated as encrypted just because it is passed as an environment variable.
 
 Next: [understand applications and REST APIs](/foundations/applications-and-rest-apis/).
