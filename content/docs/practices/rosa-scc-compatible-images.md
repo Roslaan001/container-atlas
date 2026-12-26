@@ -4,8 +4,9 @@ description: Adapt Dockerfiles to run under OpenShift's default restricted-v2 Se
 atlas:
   type: practice
   services: [ROSA]
-  status: draft
-  last_reviewed: 2026-12-14
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: aws
   aws_region: eu-west-2
@@ -16,9 +17,9 @@ atlas:
     - rosa.diagnose.scc-permissions
   references:
     - title: Managing security context constraints (OpenShift documentation)
-      url: https://docs.redhat.com/en/documentation/openshift_container_platform/4.16/html/authentication_and_authorization/managing-pod-security-constraints
+      url: https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/4/html/authentication_and_authorization/managing-pod-security-policies
     - title: Support arbitrary user IDs (OpenShift image creation guidelines)
-      url: https://docs.redhat.com/en/documentation/openshift_container_platform/4.16/html/images/creating-images#images-create-guide-openshift_create-images
+      url: https://docs.redhat.com/en/documentation/red_hat_openshift_service_on_aws/4/html/images/creating-images
 ---
 
 ## Why standard images fail on ROSA
@@ -45,10 +46,10 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 COPY . .
 
-# Grant group 0 the same permissions as the owner on writable directories
+# Grant group 0 the same permissions as the owner only on the writable path
 RUN mkdir -p /app/tmp && \
-    chgrp -R 0 /app && \
-    chmod -R g=u /app
+    chgrp -R 0 /app/tmp && \
+    chmod -R g=u /app/tmp
 
 # Listen on a non-privileged port (>= 1024)
 ENV PORT=8080
@@ -85,7 +86,7 @@ docker run --rm \
   my-app:scc-test
 ```
 
-If the container starts cleanly, passes its HTTP health check on port `8080`, and writes no permission errors under `--user 1000670000:0`, it will run under ROSA's `restricted-v2` SCC without needing any custom SCC grants.
+If the container starts cleanly, passes its HTTP health check on port `8080`, and writes no permission errors under `--user 1000670000:0`, the local check has covered common UID and file-permission issues. It does not prove that the image passes SCC admission or works with every ROSA cluster's namespace allocation, storage, and security settings. Verify the built image in the target project and inspect the admitted SCC and runtime identity.
 
 ## Anti-pattern to avoid
 
