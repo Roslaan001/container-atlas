@@ -125,7 +125,7 @@ Try to create a public URL first. The sandbox refuses it:
 aws lambda create-function-url-config --function-name $FUNCTION --auth-type NONE
 ```
 
-The error is `AccessDenied`, from a service control policy on the sandbox. Now create one that requires AWS sign-in:
+The error is `AccessDeniedException`, from a service control policy on the sandbox. Now create one that requires AWS sign-in:
 
 ```bash
 URL=$(aws lambda create-function-url-config --function-name $FUNCTION --auth-type AWS_IAM --query FunctionUrl --output text)
@@ -144,7 +144,7 @@ Now you get `{"hello": "Ada"}`. Only callers with AWS credentials allowed to inv
 
 ## 6. Way 2: from your own machine
 
-On your session page, choose **Show temporary credentials** and paste the `export` lines into a terminal on your laptop. The `aws lambda invoke` and signed `curl` commands above work there too (set `URL` to the function URL first). This is also the way to build the image if CloudShell has no Docker in your session.
+On your session page, choose **Show temporary credentials** and paste the `export` lines into a terminal on your laptop. The `aws lambda invoke` and signed `curl` commands above work there too (set `FUNCTION=atlas-sandbox-lab` and `URL` to the function URL first; `curl --aws-sigv4` requires curl 7.75 or newer). This is also the way to build the image if CloudShell has no Docker in your session.
 
 ## 7. Finish
 
