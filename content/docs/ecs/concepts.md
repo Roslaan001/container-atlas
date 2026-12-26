@@ -5,9 +5,10 @@ sidebar:
   order: 1
 atlas:
   type: concept
-  services: [Fargate]
-  status: draft
-  last_reviewed: 2026-11-19
+  services: [ECS, Fargate]
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies:
@@ -23,6 +24,10 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html
     - title: Amazon ECS task execution IAM role
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html
+    - title: Container restart policies
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/container-restart-policy.html
+    - title: ECS deployment circuit breaker
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html
     - title: Architect for AWS Fargate for Amazon ECS
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html
     - title: Architect for Amazon ECS Managed Instances
@@ -39,8 +44,8 @@ Almost every ECS question comes down to four objects. If you know which one owns
 | Object | What it is | Analogy |
 |---|---|---|
 | **Task definition** | A versioned blueprint: which images to run, how much CPU and memory, which IAM roles, which network mode, where logs go. | A recipe |
-| **Task** | One running copy of a task definition: one or more containers started together on the same host, sharing networking. | A dish made from the recipe |
-| **Service** | A controller that keeps a chosen number of tasks running, replaces the ones that stop, rolls out new versions and registers tasks with a load balancer. | A kitchen that keeps *N* dishes on the counter at all times |
+| **Task** | One instance of a task definition, with one or more containers placed together. In `awsvpc` mode, those containers share the task’s network interface. | A dish made from the recipe |
+| **Service** | A controller that maintains the tasks for a long-running workload and rolls out new versions. It can register tasks with a load balancer. | A kitchen that keeps *N* dishes on the counter at all times |
 | **Cluster** | A named grouping of tasks and services, plus the capacity they run on. | The kitchen building |
 
 ### Task definition
@@ -59,19 +64,19 @@ It owns, among other things:
 
 A task is what actually runs. It can be started two ways:
 
-- **as a one-off** with `RunTask`: a batch job, a database migration, a script. It runs until its essential containers exit, and nothing restarts it.
+- **as a one-off** with `RunTask`: a batch job, a database migration, a script. If the task stops, ECS does not launch a replacement for that one-off run.
 - **by a service**, which starts and replaces tasks to keep the desired count.
 
-When any **essential** container in a task stops, the whole task stops. The task records why in `stopCode` and `stoppedReason`, and each container records its own `exitCode` and `reason`. Those two levels are where every ECS investigation starts. See the [exit code 137 incident](/incidents/exit-code-137/) and the [image pull incident](/incidents/image-pull-failures/).
+By default, if an **essential** container stops, ECS stops the rest of the task. A configured container restart policy can restart an eligible container within the same task. To diagnose a stopped task, start with `stopCode` and `stoppedReason`, then check any `exitCode` and `reason` reported for individual containers. See the [exit code 137 incident](/incidents/exit-code-137/) and the [image pull incident](/incidents/image-pull-failures/).
 
 ### Service
 
 A service turns tasks into something long-lived. It:
 
-- keeps **desired count** tasks running and replaces tasks that stop, for any reason, including a clean exit with code 0,
+- maintains the **desired count** for a replica service by replacing stopped tasks, including ones that exited with code 0,
 - performs **deployments** when you change the task definition or configuration, using one of the strategies ECS supports: rolling update, blue/green, linear or canary,
-- can stop a failing deployment automatically with the **deployment circuit breaker**, and roll back,
-- registers tasks with **load balancer target groups** and waits for them to pass health checks,
+- can fail an ECS rolling deployment with the **deployment circuit breaker**, and roll back when configured and an earlier completed deployment is available,
+- can register tasks with **load balancer target groups** and use their health checks,
 - scales the desired count with **Application Auto Scaling**.
 
 ### Cluster and capacity
@@ -80,7 +85,7 @@ A cluster groups services and tasks. The interesting question is **what the task
 
 | Capacity | You manage | Typical fit |
 |---|---|---|
-| **AWS Fargate** | Nothing below the task. Each task gets its own isolated environment. | Most services and jobs. The default choice for new workloads. |
+| **AWS Fargate** | Task configuration and sizing. AWS manages the hosts and isolates each task. | Services and jobs that fit Fargate’s supported configurations. |
 | **Amazon ECS Managed Instances** | Instance requirements. AWS provisions, patches and replaces the EC2 instances. | When you need EC2 features such as specific instance types without operating the instances yourself. |
 | **EC2 instances you manage** (Auto Scaling group capacity provider) | The instances, their AMI, patching and scaling. | Full control, or existing investment in EC2 operations. |
 
@@ -88,9 +93,9 @@ A cluster groups services and tasks. The interesting question is **what the task
 
 | | Task execution role | Task role |
 |---|---|---|
-| **Used by** | ECS itself, while starting your task | Your application code, while it runs |
-| **For** | Pulling images from ECR, sending logs to CloudWatch, fetching secrets referenced in the task definition | Calling AWS APIs: reading from S3, writing to DynamoDB, and so on |
-| **When it's wrong** | The task fails **before** your code runs, with `ResourceInitializationError`. See [image pull failures](/incidents/image-pull-failures/). | Your code starts, then gets `AccessDenied` errors in its own logs |
+| **Used by** | The ECS container or Fargate agent | Your application code, while it runs |
+| **For** | Pulling private ECR images on Fargate, sending configured logs to CloudWatch, and fetching secrets referenced in the task definition | Calling AWS APIs: reading from S3, writing to DynamoDB, and so on |
+| **When it's wrong** | Startup may fail with an image-pull or resource-initialization error. See [image pull failures](/incidents/image-pull-failures/). | Your code starts, then gets `AccessDenied` errors in its own logs |
 
 ## Which one do I change?
 
@@ -100,9 +105,9 @@ A cluster groups services and tasks. The interesting question is **what the task
 | give the app more memory | **task definition** (task size and maybe container limits), then update the **service** |
 | run more copies | **service** (desired count, or its auto scaling limits) |
 | let the app read from S3 | **task role** referenced by the task definition |
-| fix "cannot pull image" | **execution role**, **network path**, or the **image reference** in the task definition |
+| fix "cannot pull image" | **pull identity** for the launch type, **network path**, or **image reference** in the task definition |
 | run a one-time migration | nothing permanent: **RunTask** with the task definition, perhaps with a command override |
-| move from x86 to Graviton | **task definition** (`runtimePlatform.cpuArchitecture`), with an image built for `arm64` |
+| move from x86 to Graviton | **task definition** (`runtimePlatform.cpuArchitecture: ARM64`), with an image built for `linux/arm64` and capacity that supports it |
 
 ## Check yourself
 
@@ -116,10 +121,10 @@ Saving created a **new revision**. Existing tasks keep running the revision they
 <details>
 <summary>A nightly script is deployed as an ECS service. It runs, prints "done" and exits with code 0. A minute later it runs again, a few times, and then the service shows 0 of 1 tasks running and a failed deployment. What's going on?</summary>
 
-A service's job is to keep tasks running, so it replaced the task that stopped, even though it finished successfully. When we reproduced this on Fargate, the service started a new task about every 50 seconds. After three tasks had stopped, the **deployment circuit breaker** marked the deployment `FAILED` with the reason "tasks failed to start" (even though they had started and succeeded) and the service stopped launching tasks. A job that should run and finish belongs in a one-off task started on a schedule, for example by Amazon EventBridge Scheduler, not in a service. See [Container exits immediately](/incidents/container-exits-immediately/).
+A service's job is to keep tasks running, so it replaced the task that stopped, even though it finished successfully. When we reproduced this on Fargate, the service started a new task about every 50 seconds. After three tasks had stopped, the **deployment circuit breaker** marked the deployment `FAILED` with the reason "tasks failed to start" (even though they had started and succeeded) and the service stopped launching tasks. Schedule a standalone task with Amazon EventBridge Scheduler for a job that should run and finish. See [Container exits immediately](/incidents/container-exits-immediately/).
 
 </details>
 
 ## Try it
 
-- [Lab: your first deployment with ECS Express Mode](/ecs/express-first-deployment/) creates a cluster, task definition and service for you. Afterwards, look at each of them with `aws ecs describe-task-definition`, `describe-services` and `describe-tasks`.
+- [Lab: your first deployment with ECS Express Mode](/ecs/express-first-deployment/) uses CloudFormation to create the cluster, and Express Mode creates the task definition and service. Inspect them and the running task with `aws ecs describe-clusters`, `describe-task-definition`, `describe-services`, and `describe-tasks`.
