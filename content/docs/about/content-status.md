@@ -3,11 +3,12 @@ title: Content status and trust
 description: What each content status means, and how Container Atlas keeps content from going stale.
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-19
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
 ---
 
-AWS services change constantly, so every page carries a status that tells you how far you can trust it. The labels under each page title link here.
+A lesson or lab can show a status that describes its review or verification. Use the status, environment and evidence together to understand what was checked.
 
 ## Status
 
@@ -17,11 +18,11 @@ AWS services change constantly, so every page carries a status that tells you ho
 | **Reviewed** | A named reviewer checked the technical claims against the referenced documentation. Execution status is recorded separately. |
 | **Locally tested** | Every command and every piece of output was produced on a local machine, with the versions listed on the page. The page names who ran it. |
 | **AWS verified** | Exercised in a real AWS account, in the listed Region, on the listed date. The page names who ran it. |
-| **Needs revalidation** | Was trusted once, but its review date has passed or a relevant AWS change was announced. |
+| **Needs revalidation** | The page is explicitly flagged for another check. A stale-date warning can also appear alongside a page's recorded status. |
 
 ## Environments
 
-Each page also states its **environment**: where its commands and output were run.
+When a page specifies an **environment**, it identifies the scope of the explanation or execution.
 
 | Environment | Meaning |
 |---|---|
