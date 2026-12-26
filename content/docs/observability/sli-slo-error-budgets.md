@@ -51,7 +51,7 @@ budget remaining      = allowed bad requests − bad requests
 
 At a 99.9% target, the allowed error fraction is 0.1%. If 20,000,000 requests are eligible in the rolling window, the budget is 20,000 bad requests. If 15,400 count as bad, 77% of that budget is consumed and 4,600 remain. The percentage target alone does not reveal the actual number of failures; request volume matters.
 
-Keep the eligibility rules and measurement window consistent. If there are no eligible requests, there is no observed request error rate to divide by the target. A negative remaining count means the service exceeded the budget. Agree in advance how to respond to rapid burn, sustained degradation and an exhausted budget.
+Keep the eligibility rules and measurement window consistent. If there are no eligible requests, allowed bad requests is zero, so both the observed error rate and error budget consumed are undefined (there is no observed error fraction to divide by the allowed error fraction `1 − SLO target`). A negative remaining count means the service exceeded the budget. Agree in advance how to respond to rapid burn, sustained degradation and an exhausted budget.
 
 ## Use signals together
 
