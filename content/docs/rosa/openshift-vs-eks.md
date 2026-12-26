@@ -32,7 +32,7 @@ atlas:
     - title: Amazon EKS pricing
       url: https://aws.amazon.com/eks/pricing/
   known_limitations:
-    - Pricing figures and capability comparisons are taken from AWS and Red Hat documentation (checked 2026-11-20 and reviewed 2026-12-14 alongside live ROSA HCP runs in evidence/rosa-hcp/live-labs-2026-12-14.md).
+    - Pricing figures and capability comparisons are taken from AWS and Red Hat documentation (checked 2026-11-20, reviewed 2026-12-14 alongside live ROSA HCP runs in evidence/rosa-hcp/live-labs-2026-12-14.md, and updated 2026-12-26 for EKS Auto Mode management fees and EKS Capabilities).
     - The AWS documentation disagrees with itself about which AWS Support plan you need to open ROSA technical cases, so this page doesn't state one. Check the ROSA support page for your account.
 ---
 
@@ -61,11 +61,11 @@ The AWS and Red Hat pages name these as part of ROSA:
 - **A web console** with separate Administrator and Developer views ([getting started](https://docs.aws.amazon.com/rosa/latest/userguide/getting-started-hcp.html)).
 - **The `oc` CLI**, which "provides commands to create applications and manage OpenShift Container Platform projects", plus CLIs for pipelines (`tkn`) and serverless (`kn`).
 - **Developer workflows**: a Developer Catalog and Source-to-Image builds that turn source code into an image in the cluster.
-- **CI/CD and GitOps**: pipelines based on Tekton, and GitOps.
+- **CI/CD and GitOps**: OpenShift Pipelines (Tekton) and OpenShift GitOps (Argo CD), installable as Red Hat operators via OperatorHub.
 - **Routes**, OpenShift's way of exposing applications, served by the built-in router.
 - **OperatorHub**, for installing and upgrading add-on software into the cluster.
 - **Built-in services**: logging, metrics and monitoring; an integrated image registry backed by Amazon S3; and a built-in OAuth server for logins.
-- **A stricter security model by default**, built around **Security Context Constraints (SCCs)**. That's the subject of the next ROSA page on this site, so it isn't covered here.
+- **A stricter security model by default**, built around **Security Context Constraints (SCCs)**. That's covered in the dedicated [Security Context Constraints](/rosa/security-context-constraints/) guide, so it isn't repeated here.
 
 On EKS you can get most of these capabilities too. Some require you to select and operate add-ons or AWS integrations, while EKS Auto Mode and EKS Capabilities manage specific platform features. Examples include ingress, GitOps, monitoring, and registry services such as Amazon ECR.
 
@@ -102,7 +102,7 @@ AWS positions ROSA for teams **already using OpenShift**, usually on premises: i
 | Your teams and pipelines already use OpenShift | You're starting fresh on Kubernetes |
 | You run OpenShift on premises and want the same platform on AWS | You want only upstream Kubernetes and pick your own add-ons |
 | You want Red Hat SREs operating the platform layer and a 99.95% SLA | A platform team is happy to own the add-ons and upgrades |
-| You value the built-in developer console, builds and pipelines | Cost per vCPU matters at scale |
+| You value the integrated developer console, builds, and operator-installed pipelines/GitOps | Cost per vCPU matters at scale |
 
 If you don't need Kubernetes at all, the [decision guide](/architecture/choosing-a-service/) compares the other services too.
 
