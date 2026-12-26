@@ -27,6 +27,7 @@ atlas:
     - title: Network Policies
       url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
   known_limitations:
+    - The example Service manifest and kubectl commands were reviewed against Kubernetes documentation rather than executed in a recorded local cluster run.
     - NetworkPolicy enforcement requires a compatible network implementation; the API object alone may not enforce policy.
 ---
 
@@ -59,7 +60,7 @@ CoreDNS commonly provides cluster DNS. A Pod using the cluster's default DNS con
 5. Inspect network policies and CNI-specific events/logs.
 6. For ingress/gateway, inspect controller status, listeners, routes and backend health.
 
-With a compatible network implementation, NetworkPolicy can isolate selected Pods for ingress or egress independently. Rules that apply to a Pod are additive. If both directions are isolated, the source's egress and the destination's ingress must both allow the connection.
+By default, Kubernetes Pod networking allows traffic between Pods and is not a security boundary on its own. With a compatible network implementation, NetworkPolicy can isolate selected Pods for ingress or egress independently. Rules that apply to a Pod are additive. If both directions are isolated, the source's egress and the destination's ingress must both allow the connection.
 
 ## Exercise
 
