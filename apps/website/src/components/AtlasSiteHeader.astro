@@ -43,4 +43,10 @@ const current = navigationSection(Astro.url.pathname);
 			if (event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
 		});
 	}
+	// Amplify Auth token-mode OAuth redirects return to the origin root with a single-use code.
+	// Initialize the client there only when redirect parameters are present so the code is exchanged.
+	const params = new URLSearchParams(location.search);
+	if (location.pathname === '/' && (params.has('code') || params.has('error'))) {
+		void import('../amplify-client').then(({ getAmplifyClient }) => getAmplifyClient());
+	}
 </script>

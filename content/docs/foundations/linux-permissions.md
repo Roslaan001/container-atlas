@@ -29,6 +29,7 @@ atlas:
       url: https://docs.docker.com/reference/dockerfile/#user
   known_limitations:
     - Examples describe ordinary Linux mode bits and do not cover ACLs, SELinux labels, AppArmor or filesystem-specific behavior.
+    - Commands were checked with GNU Coreutils on Linux; option flags such as `stat -c` differ on macOS, BSD and BusyBox systems.
 ---
 
 ## What you will learn

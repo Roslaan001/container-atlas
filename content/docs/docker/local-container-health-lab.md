@@ -37,7 +37,7 @@ atlas:
       url: https://github.com/runfinch/finch/releases
   known_limitations:
     - The sample uses the Node.js 22 Alpine image tag, so the base image contents can change over time.
-    - The recorded run used the Docker CLI with Podman as the container engine. It covered the image health probe and the app's loopback HTTP response.
+    - The recorded run used the Docker CLI with Podman as the container engine, covering the image health probe and the app's loopback HTTP response; it did not test native Docker Engine directly, ECS, Kubernetes or a load balancer health check.
     - Finch health-check support and inspection are documented, but this exercise has not been run with Finch; use Finch 1.14 or newer and verify the reported state on your installation.
   lab:
     tier: local

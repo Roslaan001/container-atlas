@@ -1,3 +1,0 @@
-self-hosted-runner:
-  labels:
-    - ec2-spot

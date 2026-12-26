@@ -42,8 +42,8 @@ The provider operates the cloud infrastructure, while the customer remains respo
 | Example | Provider operates | Customer still configures or operates |
 |---|---|---|
 | Amazon EC2 | Physical facilities, hardware and virtualization | Guest operating system and patches, installed software, security groups, workload and data |
-| Amazon ECS on EC2 | ECS control plane and AWS facilities | EC2 container instances, host operating system, capacity, task and application configuration, IAM and network choices |
-| Amazon ECS on Fargate | Facilities and the underlying task compute | Container image and application, task definition, IAM roles, network settings and data |
+| Amazon ECS on EC2 | ECS control plane, AWS facilities, hardware and virtualization | EC2 container instances, host operating system, capacity, task and application configuration, IAM and network choices |
+| Amazon ECS on Fargate | ECS control plane, AWS facilities and the underlying task compute | Container image and application, task definition, IAM roles, network settings and data |
 | SaaS email | Application and underlying platform | Users, access, configuration and how the organization handles its data |
 
 - **Infrastructure as a service (IaaS)** gives you infrastructure such as virtual machines and networking. On EC2, you manage the guest operating system and the application.
