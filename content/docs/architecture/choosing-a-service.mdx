@@ -5,8 +5,9 @@ sidebar:
   order: 1
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-11-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies:
@@ -15,6 +16,8 @@ atlas:
   references:
     - title: Lambda quotas (function timeout, image size)
       url: https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html
+    - title: Improving startup performance with Lambda SnapStart
+      url: https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html
     - title: AWS Batch pricing
       url: https://aws.amazon.com/batch/pricing/
     - title: AWS Elastic Beanstalk pricing
@@ -58,7 +61,7 @@ Measured facts come from Container Atlas runs in eu-west-2 on 2026-11-19 and 202
 | An EKS Auto Mode cluster with one small node and a load balancer costs about **US$0.27 per hour**, of which **US$0.10** is the control plane, charged even with nothing running | Measured: [EKS Auto Mode lab](/eks/auto-mode-first-deployment/) |
 | First deployment: about **4 minutes** on ECS Express Mode; about **11 minutes** for an EKS cluster, plus about 30 seconds for the first pods | Measured: both labs |
 | An Elastic Beanstalk **Cluster** environment with two small replicas costs about **US$0.36 per hour**: the EKS control plane, two Auto Mode nodes chosen by AWS, a load balancer and public IPv4 addresses. Its first environment takes about **12 to 15 minutes**, and its cluster is kept for **about three hours** after the last environment is terminated, still charging | Measured: [Beanstalk Cluster lab](/elastic-beanstalk/cluster-first-environment/) |
-| A standard Lambda function can run for at most **15 minutes** (900 seconds) per invocation, and a container image can be at most **10 GB** uncompressed, for one CPU architecture. Lambda supports SnapStart for container images, eliminating cold-start latency without ongoing idle concurrency charges | Documented: Lambda quotas and SnapStart documentation. The single-architecture rule was also [reproduced](/incidents/exec-format-error/). |
+| A standard Lambda function can run for at most **15 minutes** (900 seconds) per invocation, and a container image can be at most **10 GB** uncompressed, for one CPU architecture. Lambda SnapStart can reduce startup latency for supported runtimes and container images; it does not eliminate every cold start and does not add provisioned-concurrency charges | Documented: Lambda quotas and SnapStart documentation. The single-architecture rule was also [reproduced](/incidents/exec-format-error/). |
 | AWS Batch and Elastic Beanstalk have **no additional charge**: you pay for the compute and other resources they create | Documented: pricing pages |
 | ROSA with hosted control planes charges **US$0.25 per hour per cluster** plus **US$0.171 per hour per 4 worker vCPUs**, on top of AWS infrastructure | Documented: ROSA pricing page |
 | Fargate tasks have no GPUs, and Lambda has no GPUs | Documented. GPU work needs EC2-based capacity. |
