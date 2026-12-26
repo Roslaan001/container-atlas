@@ -87,7 +87,7 @@ aws ecr describe-repositories \
   --query 'repositories[].[repositoryName,imageTagMutability]' --output table
 ```
 
-Anything showing `MUTABLE` that isn't a pull-through cache repository is a candidate. If you use `IMMUTABLE_WITH_EXCLUSION`, check how your Security Hub control evaluates that mode: ECR.2 documents `IMMUTABLE` as its passing value.
+Anything showing `MUTABLE` or `MUTABLE_WITH_EXCLUSION` that isn't a pull-through cache repository is a candidate for tightening. If you use `IMMUTABLE_WITH_EXCLUSION`, check how your Security Hub control evaluates that mode: ECR.2 documents `IMMUTABLE` as its passing value.
 
 ## Trade-offs
 
