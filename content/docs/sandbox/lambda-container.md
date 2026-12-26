@@ -7,8 +7,9 @@ sidebar:
   label: 'Lab: Lambda container image'
 atlas:
   type: lab
-  status: draft
-  last_reviewed: 2026-11-21
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies:
@@ -22,7 +23,7 @@ atlas:
     - title: AWS CloudShell compute environment, specifications and software
       url: https://docs.aws.amazon.com/cloudshell/latest/userguide/vm-specs.html
   known_limitations:
-    - Written before the sandbox opened. The commands haven't been run end to end in it yet, so the output shown is what AWS documents, not what we measured. This page stays in draft until they have.
+    - The commands have not been run end to end in the hosted sandbox. This review checks the documented procedure only; the page remains unpublished and is not AWS-verified until an end-to-end run is recorded.
     - AWS CloudShell supports Docker in eu-west-2. If `docker` is unavailable, build and push the image from your own machine with the temporary credentials from your session page.
   lab:
     tier: sandbox
