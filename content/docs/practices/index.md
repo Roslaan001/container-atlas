@@ -73,4 +73,4 @@ AWS documentation URLs return a normal page even when a page doesn't exist, so o
 
 ## Checking a real account
 
-The public site does not request credentials for your AWS account. To check an existing environment, use tools that run with your approved credentials, such as AWS Security Hub (with its ECS, EKS and ECR controls), EKS cluster insights, AWS Trusted Advisor, and open-source tools such as Prowler, kube-bench and Kubescape. Each practice page lists the relevant check. The reasoning is recorded in `docs/adr/0002-no-hosted-account-connection.md` in the repository.
+The public site does not request credentials for your AWS account. To check an existing environment, use tools that run with your approved credentials, such as AWS Security Hub (with its ECS, EKS and ECR controls), EKS cluster insights, AWS Trusted Advisor, and open-source tools such as Prowler, kube-bench and Kubescape. Applicable practice pages list the relevant check. The reasoning is recorded in `docs/adr/0002-no-hosted-account-connection.md` in the repository.
