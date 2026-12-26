@@ -26,6 +26,7 @@ atlas:
     - The TLS certificate is generated for this local exercise only. It is not a production certificate authority or a recommendation to disable certificate verification.
     - The reserved .invalid name is used for a deliberate resolution failure; local resolver, proxy, and hosts-file behavior can change the exact error text.
     - The exercise exposes two host ports on loopback and tests one local container. It does not test VPC routing, Kubernetes Service networking, public DNS, a load balancer, or AWS TLS configuration.
+    - Walkthrough commands were reviewed against runtime and curl documentation on 2026-12-26 without a recorded local container execution log (repository unit tests exercise labs/dns-http-tls/server.mjs directly in Node.js).
     - Local command output is learner-maintained and self-assessed. It does not independently verify a competency.
   assessment:
     mode: practical
@@ -157,7 +158,7 @@ Record which checks were observed and which were inferred. A failure message is 
 
 ## Security and cleanup
 
-The fixture runs as your non-root host user (`--user "$(id -u):$(id -g)"`), drops all Linux capabilities, enables `no-new-privileges`, uses a read-only root filesystem, and publishes only loopback ports. Inspect the image and running container to confirm these settings. Do not mount credentials or private host paths.
+The fixture runs as your non-root host user (`--user "$(id -u):$(id -g)"`), drops all Linux capabilities, enables `no-new-privileges`, uses a read-only root filesystem, and publishes only loopback ports. Inspect the running container to confirm these runtime settings (the upstream base image itself defaults to root). Do not mount credentials or private host paths.
 
 Stop and remove only the resources for this project:
 
@@ -175,6 +176,6 @@ $ rmdir certs 2>/dev/null || true
 
 For Docker, replace `finch` with `docker`. Do not run a global prune command.
 
-## Self-review
+## Self-assessment
 
-This exercise is self-reviewed. Container Atlas does not receive the output and does not mark the related competencies as independently demonstrated. Local observations do not verify a load balancer, service mesh, Kubernetes CNI, AWS DNS, or production certificate configuration.
+This exercise is self-assessed. Container Atlas does not receive the output and does not mark the related competencies as independently demonstrated. Local observations do not verify a load balancer, service mesh, Kubernetes CNI, AWS DNS, or production certificate configuration.
