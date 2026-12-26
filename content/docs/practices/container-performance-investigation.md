@@ -24,6 +24,7 @@ atlas:
     - The CPU and heap fixtures are deliberately small and synthetic; they do not represent an application or establish production capacity.
     - Native Node.js profiles describe this fixture and runtime only. Sampling and profiler overhead can alter observed behavior; a profile is evidence for investigation, not proof that one hotspot caused a user-facing symptom.
     - The release comparison intentionally adds 25% more CPU work to the candidate fixture. It demonstrates a controlled regression signal and does not model a real code change or predict production impact.
+    - Walkthrough commands were reviewed against labs/container-performance/ and Node.js documentation on 2026-12-26 without a separate recorded execution log for this page (evidence/container-performance/ covers the separate load-test practice).
     - This practice is self-assessed. Profile files remain local and may contain source paths or workload details; do not publish or commit them.
   assessment:
     mode: practical
@@ -85,11 +86,11 @@ Start the known baseline and candidate on separate loopback ports. They use the 
 ~~~console
 $ finch run --detach --name atlas-performance-baseline --env ATLAS_RELEASE=baseline --env ATLAS_WORK_FACTOR=1 --publish 127.0.0.1:8080:8080 atlas-container-performance:investigation
 $ finch run --detach --name atlas-performance-candidate --env ATLAS_RELEASE=candidate --env ATLAS_WORK_FACTOR=1.25 --publish 127.0.0.1:8081:8080 atlas-container-performance:investigation
-$ curl --fail http://127.0.0.1:8080/work?iterations=5000
-$ curl --fail http://127.0.0.1:8081/work?iterations=5000
+$ curl --fail 'http://127.0.0.1:8080/work?iterations=5000'
+$ curl --fail 'http://127.0.0.1:8081/work?iterations=5000'
 ~~~
 
-Both response bodies should identify the expected release label and work factor. Run the comparison tool. It performs one warm-up per release, then three measured runs per release in alternating order. It uses the same five-second duration, two workers and 5,000 requested iterations each time. By default, a regression signal requires at least a 15% median p95 increase or throughput drop **and** the candidate median to exceed the baseline's observed range. If results are noisy or only partly cross the threshold, the result is `inconclusive`.
+Both response bodies should identify the expected release label and work factor. Run the comparison tool. It performs one warm-up per release, then three measured runs per release in alternating order. It uses the same five-second duration, two workers and 5,000 requested iterations each time. By default, a regression signal requires at least a 15% median p95 increase or throughput drop **and** the candidate median to fall outside the baseline's observed range (above baseline max for p95, or below baseline min for throughput). If results are noisy or only partly cross the threshold, the result is `inconclusive`.
 
 ~~~console
 $ node labs/container-performance/compare-releases.mjs --baseline=http://127.0.0.1:8080 --candidate=http://127.0.0.1:8081 --runs=3 --duration=5 --concurrency=2 --iterations=5000 --threshold-percent=15
@@ -112,6 +113,7 @@ Remove only the exercise profile files when you have finished reviewing them:
 
 ~~~console
 $ rm -f /tmp/atlas-performance-profiles/cpu.cpuprofile /tmp/atlas-performance-profiles/heap.heapprofile
+$ rmdir /tmp/atlas-performance-profiles 2>/dev/null || true
 ~~~
 
 No AWS resource cleanup is required. With Docker or Podman, replace `finch` with the selected compatible CLI and verify that its `run`, `rm` and image-removal commands use the same named resources.
