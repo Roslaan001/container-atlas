@@ -69,6 +69,6 @@ Keep deployment-specific settings outside source code. Store credentials in a se
 - Strings that resemble booleans, dates or numbers may be parsed differently by YAML versions and libraries. Quote values when a string is intended and validate with the application parser.
 - Parse boolean settings explicitly. The text `false` is a non-empty string and may be treated as true by a generic truthiness check.
 
-Exercise: change the port to `9090` and add `metrics` to the feature list in both examples. Use a parser or editor to confirm that both files produce the same structure and that the port is a number. Then quote the port in YAML and inspect how its parsed type changes. If your service also reads `PORT`, decide which value should win when the file and environment disagree.
+Exercise: change the port to `9090` and add `metrics` to the feature list in both examples. Use a parser or editor to confirm that both files produce the same structure and that the port is a number. Then quote the port in YAML and inspect how its parsed type changes. If your service also reads `PORT`, decide which value should win when the file and environment disagree. Also explain why a secret should not be committed in either file or treated as encrypted just because it is passed as an environment variable.
 
 Next: [understand applications and REST APIs](/foundations/applications-and-rest-apis/).
