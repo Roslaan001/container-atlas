@@ -4,8 +4,9 @@ description: AWS's EKS guidance on sizing requests and limits, and what a CPU li
 atlas:
   type: practice
   services: [EKS]
-  status: draft
-  last_reviewed: 2026-12-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: aws
   aws_region: eu-west-2
@@ -21,7 +22,8 @@ atlas:
     - title: Kubernetes, resource management for pods and containers
       url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
   known_limitations:
-    - Each measurement was repeated three times with one pod at a time on the node. The AWS guidance was checked against the AWS page on the date above.
+    - The evidence table cites measurements from the AWS-verified CPU limits lesson captured on 2026-11-20 (three runs, one pod at a time on a c6a.large node in eu-west-2).
+    - AWS and Kubernetes resource guidance, along with the reproduction Pod manifests and kubectl wait commands on this page, was reviewed against documentation on 2026-12-26 and has not been separately executed in AWS.
   assessment:
     mode: practical
     objective: Set EKS workload requests and limits from observed behavior, then distinguish CPU throttling from memory-limit termination.
@@ -133,7 +135,7 @@ spec:
           memory: 128Mi
 YAML
 kubectl -n atlas-resource-practice wait --for=condition=Ready pod/cpu-limited --timeout=120s
-kubectl -n atlas-resource-practice wait --for=condition=Complete pod/cpu-limited --timeout=120s
+kubectl -n atlas-resource-practice wait --for=jsonpath='{.status.phase}'=Succeeded pod/cpu-limited --timeout=120s
 kubectl -n atlas-resource-practice logs cpu-limited
 ```
 
@@ -192,7 +194,7 @@ spec:
           memory: 128Mi
 YAML
 kubectl -n atlas-resource-practice wait --for=condition=Ready pod/cpu-unlimited --timeout=120s
-kubectl -n atlas-resource-practice wait --for=condition=Complete pod/cpu-unlimited --timeout=120s
+kubectl -n atlas-resource-practice wait --for=jsonpath='{.status.phase}'=Succeeded pod/cpu-unlimited --timeout=120s
 kubectl -n atlas-resource-practice logs cpu-unlimited
 ```
 
