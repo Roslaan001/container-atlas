@@ -7,7 +7,6 @@ atlas:
   type: practice
   services: [Containers, Kubernetes, Amazon ECS]
   status: reviewed
-  review_mode: sole-maintainer
   reviewed_by: [Roslaan001]
   last_reviewed: 2026-12-22
   level: intermediate
@@ -33,7 +32,6 @@ atlas:
     - All names and measurements in this offline packet are constructed for practice; they are not captured from a Container Atlas run, AWS account, customer environment, or production service.
     - The packet describes one seven-day staging window and one stated traffic-growth estimate. It does not establish a representative production window, predict node packing, or determine an AWS bill.
     - The exercise is self-assessed. It does not run a workload, change resource settings, or independently verify a competency.
-    - The sole registered maintainer reviewed this page; independent review is not yet available.
   assessment:
     mode: scenario
     objective: Recommend container CPU and memory requests and limits from a bounded evidence packet while preserving service objectives, explaining capacity and cost trade-offs, and stating what must be validated before rollout.

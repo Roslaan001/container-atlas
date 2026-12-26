@@ -10,7 +10,7 @@ const { entry } = Astro.locals.starlightRoute;
 const atlas = entry.data.atlas;
 const showMeta = atlas && atlas.type !== 'meta';
 
-const statusLabel = atlas ? contentStatusLabel(atlas) : undefined;
+const statusLabel = atlas ? contentStatusLabel(atlas.status) : undefined;
 const ENV_LABEL: Record<string, string> = {
 	conceptual: 'Conceptual',
 	simulated: 'Simulation',

@@ -23,6 +23,12 @@ describe('draft pages', () => {
 	});
 });
 
+test('reviewed lessons and practices display the Reviewed status', () => {
+	for (const url of ['/foundations/cloud-computing/', '/practices/container-rightsizing/']) {
+		assert.match(built(url), /class="atlas-status atlas-status--reviewed"[^>]*>\s*Reviewed\s*<\/a>/, url);
+	}
+});
+
 describe('contributors', () => {
 	test('shows accepted non-page work alongside page, review, and verification records', () => {
 		const html = built('/about/contributors/');

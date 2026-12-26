@@ -5,13 +5,19 @@ sidebar:
   order: 2
 atlas:
   type: lesson
-  status: draft
+  status: locally-tested
   last_reviewed: 2026-12-07
   level: beginner
   environment: local
   tested_with:
     - GNU Bash 5.3.15
-    - Linux 7.3.8
+    - GNU Coreutils 9.11
+    - Fedora Linux 45 x86_64 with Linux 7.3.10
+  verified_by:
+    - Roslaan001
+  execution_evidence:
+    - path: evidence/foundational-local-exercises/2026-12-24.md
+      date: 2026-12-24
   competencies:
     - foundations.linux.permissions
   references:
@@ -23,6 +29,7 @@ atlas:
       url: https://docs.docker.com/reference/dockerfile/#user
   known_limitations:
     - Examples describe ordinary Linux mode bits and do not cover ACLs, SELinux labels, AppArmor or filesystem-specific behavior.
+    - Commands were checked with GNU Coreutils on Linux; option flags such as `stat -c` differ on macOS, BSD and BusyBox systems.
 ---
 
 ## What you will learn
@@ -37,7 +44,7 @@ Use `ls -l file` or `stat -c '%A %a %U:%G %n' file` on GNU/Linux. The output inc
 
 For example, `-rwxr-x---` means a regular file where the owner can read, write and execute; the group can read and execute; and other users have no permission. The numeric form `750` encodes those same groups: `7` is read+write+execute, `5` is read+execute, and `0` is no access.
 
-For directories, execute means search/traverse: a user needs it to access entries by name. Read allows listing names; write allows creating, deleting or renaming directory entries, subject to the containing filesystem and other controls.
+For directories, execute means search or traverse. A user needs it to access entries by name. Read allows listing names. Creating, deleting or renaming an entry requires both write and execute permissions on its containing directory, subject to other controls.
 
 ## Change permissions deliberately
 
@@ -49,7 +56,18 @@ For directories, execute means search/traverse: a user needs it to access entrie
 umask
 ```
 
-The value is inherited by child processes, so startup scripts and interactive shells can create files with different default access.
+The value is inherited by child processes, so startup scripts and interactive shells can create files with different default access. Try the following in a fresh temporary directory. The parentheses keep the changed mask in the example's subshell.
+
+```sh
+(
+  umask 027
+  touch example.txt
+  mkdir example-dir
+  stat -c '%A %a %n' example.txt example-dir
+)
+```
+
+With ordinary Linux mode bits and no inherited default ACL, expect mode `640` on the new file and `750` on the new directory. The directory keeps owner and group execute bits so those users can traverse it.
 
 ## Users in containers
 

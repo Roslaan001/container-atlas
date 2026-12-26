@@ -5,13 +5,19 @@ sidebar:
   order: 0
 atlas:
   type: lesson
-  status: draft
+  status: locally-tested
   last_reviewed: 2026-12-07
   level: beginner
   environment: local
   tested_with:
     - GNU Bash 5.3.15
-    - Linux 7.3.8
+    - GNU Coreutils 9.11 and GNU grep 3.12
+    - Fedora Linux 45 x86_64 with Linux 7.3.10
+  verified_by:
+    - Roslaan001
+  execution_evidence:
+    - path: evidence/foundational-local-exercises/2026-12-24.md
+      date: 2026-12-24
   competencies:
     - foundations.linux.cli
   references:
@@ -19,6 +25,8 @@ atlas:
       url: https://www.gnu.org/software/bash/manual/bash.html
     - title: GNU Coreutils manual
       url: https://www.gnu.org/software/coreutils/manual/coreutils.html
+    - title: GNU grep exit status
+      url: https://www.gnu.org/software/grep/manual/html_node/Exit-Status.html
   known_limitations:
     - Commands were checked in a Linux shell; option availability and output formatting can differ on macOS, BusyBox and other Unix-like systems.
 ---
@@ -57,12 +65,15 @@ This prints `apple` followed by `pear`. `printf` writes the two lines; `sort` re
 
 After a command finishes, `$?` contains its exit status. Zero conventionally means success; non-zero signals an error or another result defined by that program.
 
+For this example, work in a fresh temporary directory. Create a sample file there so you know which result to expect.
+
 ```sh
+printf 'first\nneedle found\nlast\n' > file.txt
 grep -n 'needle' file.txt
 printf 'grep exit status: %s\n' "$?"
 ```
 
-`grep` returns non-zero when there is no match, so a search with no results is not necessarily a broken shell command. In a script, prefer `if grep -q ...; then` when you need to branch on a match.
+The command prints `2:needle found` and exits with status `0`. Change the pattern to `missing` and GNU `grep` returns `1` for no match. Try a filename that does not exist and it returns `2` for an error. Read `$?` immediately because each subsequent command replaces it. In a script, use `if grep -q ...; then` to branch on a match and check the exit status if you need to distinguish no match from an error.
 
 ## Common mistakes and safe habits
 

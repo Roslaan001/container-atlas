@@ -5,10 +5,18 @@ sidebar:
   order: 8
 atlas:
   type: lab
-  status: draft
+  status: locally-tested
   last_reviewed: 2026-12-13
   level: beginner
   environment: local
+  tested_with:
+    - Docker CLI 29.10.0 with Podman 6.2.1 through its Docker-compatible API on Fedora Linux 45 x86_64
+    - Node.js v22.24.0 in the node:22-alpine image
+  verified_by:
+    - Roslaan001
+  execution_evidence:
+    - path: evidence/foundational-local-exercises/2026-12-24.md
+      date: 2026-12-24
   competencies:
     - docker.build.images
     - docker.run.diagnose
@@ -29,7 +37,7 @@ atlas:
       url: https://github.com/runfinch/finch/releases
   known_limitations:
     - The sample uses the Node.js 22 Alpine image tag, so the base image contents can change over time.
-    - This exercise demonstrates Docker Engine health state locally; it does not test ECS, Kubernetes or a load balancer health check.
+    - The recorded run used the Docker CLI with Podman as the container engine, covering the image health probe and the app's loopback HTTP response; it did not test native Docker Engine directly, ECS, Kubernetes or a load balancer health check.
     - Finch health-check support and inspection are documented, but this exercise has not been run with Finch; use Finch 1.14 or newer and verify the reported state on your installation.
   lab:
     tier: local
