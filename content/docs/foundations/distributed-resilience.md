@@ -68,7 +68,7 @@ Retries can help with a brief, isolated failure. During overload, each retry add
 - **Concurrency limits or bulkheads** cap in-flight work and keep one dependency from consuming every worker, connection or file descriptor.
 - **Bounded queues** absorb a limited burst when work can wait. Cap queue depth and how long work can wait, and monitor both. An unbounded queue turns overload into growing latency and can exhaust memory.
 - **Load shedding** rejects lower-priority or expired work early when accepting it would delay more valuable work.
-- **Circuit breakers** can temporarily stop calls after a failure threshold and later allow limited probes. Keep deadline and idempotency rules in force when a breaker allows those probes. The Amazon ECS deployment circuit breaker applies to rolling deployments and can trigger a rollback when a deployment fails.
+- **Circuit breakers** can temporarily stop calls after a failure threshold and later allow limited probes. Keep deadline and idempotency rules in force when a breaker allows those probes. Unlike a client-side dependency breaker, the Amazon ECS deployment circuit breaker applies to rolling deployments and can trigger a rollback when a deployment fails.
 
 Watch user-facing success and latency alongside dependency latency, in-flight calls, queue depth or age, rejection counts, and retry attempts. A breaker opening is not by itself proof that users recovered; validate the service-level signal and confirm that recovery traffic does not immediately overload the dependency again.
 
@@ -91,5 +91,6 @@ There is no single correct timeout split without latency and product requirement
 - AWS Builders' Library, [Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
 - AWS Builders' Library, [Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)
 - gRPC, [Deadlines](https://grpc.io/docs/guides/deadlines/)
+- Amazon ECS, [Deployment circuit breaker](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html)
 - Google SRE Book, [Addressing Cascading Failures](https://sre.google/sre-book/addressing-cascading-failures/)
 - Google SRE Book, [Handling Overload](https://sre.google/sre-book/handling-overload/)
