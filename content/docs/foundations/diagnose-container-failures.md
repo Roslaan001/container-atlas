@@ -21,7 +21,7 @@ atlas:
     - eks.deploy.graceful-termination
   references:
     - title: Bash Reference Manual, exit status
-      url: https://www.gnu.org/software/bash/manual/bash.pdf#page=51
+      url: https://www.gnu.org/software/bash/manual/html_node/Exit-Status.html
     - title: execve(2), Linux manual page
       url: https://man7.org/linux/man-pages/man2/execve.2.html
     - title: Docker multi-platform builds
@@ -114,7 +114,7 @@ Use AWS task or Pod evidence to distinguish the two code-137 causes. Then connec
 <details>
 <summary>Check the answer after you investigate</summary>
 
-The memory case had a container-level reason of `OutOfMemoryError` on ECS and `OOMKilled` on EKS. The other container reached exit status 137 after a user-initiated ECS stop, and the elapsed time and signal-handling comparison support a stop timeout. For the architecture case, the `exec format error` came from a `linux/arm64` executable in an `X86_64` Fargate task. Confirm those values in the image metadata and ECS task definition's `runtimePlatform` after inspecting the task's `stoppedReason`, container details and logs.
+The memory case had a container-level reason of `OutOfMemoryError` on ECS and `OOMKilled` on EKS. The other container reached exit status 137 after a user-initiated ECS stop, and the elapsed time and signal-handling comparison support a stop timeout. For the architecture case, the `exec format error` came from a `linux/arm64` executable in an `X86_64` Fargate task. Confirm those values in the image metadata and ECS task definition's `runtimePlatform` (which defaults to `X86_64` when omitted) after inspecting the task's `stoppedReason`, container details and logs.
 
 </details>
 
