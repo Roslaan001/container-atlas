@@ -6,13 +6,14 @@ sidebar:
   label: Beginner learning path
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-12-05
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   references:
-    - title: Containers on AWS
-      url: https://aws.amazon.com/containers/
+    - title: Choosing an AWS container service
+      url: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-container-service.html
     - title: What is Amazon ECS?
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html
     - title: What is Amazon EKS?
@@ -23,6 +24,12 @@ atlas:
       url: https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html
     - title: What is AWS Elastic Beanstalk?
       url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html
+    - title: AWS Fargate on Amazon EKS
+      url: https://docs.aws.amazon.com/eks/latest/userguide/fargate.html
+    - title: Fargate compute environments for AWS Batch
+      url: https://docs.aws.amazon.com/batch/latest/userguide/fargate.html
+    - title: What is Red Hat OpenShift Service on AWS?
+      url: https://docs.aws.amazon.com/rosa/latest/userguide/what-is-rosa.html
   known_limitations:
     - This page sequences existing Container Atlas content; completing it does not establish production experience across every AWS container service.
 ---
@@ -39,13 +46,13 @@ If you do not have an AWS account or do not want to use one yet, start with the 
 
 Read [Choosing an AWS container service](/architecture/choosing-a-service/) and use its questions to compare a web service, a short-running function and a queued job. Then skim the relevant overviews:
 
-- **ECS** and **EKS** run containerized services and workloads; EKS is the Kubernetes option.
-- **Lambda** runs container images as functions; **AWS Batch** schedules container jobs.
-- **Elastic Beanstalk** provides an application platform for deployments.
-- **Fargate** is a compute option used by services such as ECS and Batch.
-- **ECR** stores images used by these services; **ROSA** offers managed OpenShift on AWS.
+- **ECS** provides AWS-native container orchestration. **EKS** provides managed Kubernetes.
+- **Lambda** can deploy function code packaged as a container image. **AWS Batch** queues jobs and schedules them onto available compute.
+- **Elastic Beanstalk** provisions infrastructure for web applications. Standard environments run on EC2, and Cluster environments run on EKS.
+- **Fargate** provides managed compute for ECS tasks, supported EKS pods and AWS Batch jobs in Fargate compute environments (ECS-orchestrated).
+- **ECR** stores container images. **ROSA** provides managed Red Hat OpenShift on AWS.
 
-The [ECS](/ecs/), [EKS](/eks/), [Lambda](/lambda/), [Batch](/batch/), [Elastic Beanstalk](/elastic-beanstalk/), [Fargate](/fargate/), [ECR](/ecr/) and [ROSA](/rosa/) overviews link into the service material. The chooser explains its rules and limitations; treat it as a way to structure your decision, not as an automatic answer.
+The [ECS](/ecs/), [EKS](/eks/), [Lambda](/lambda/), [Batch](/batch/), [Elastic Beanstalk](/elastic-beanstalk/), [Fargate](/fargate/), [ECR](/ecr/) and [ROSA](/rosa/) overviews link into the service material. Use the chooser's questions to compare the services against your workload's requirements.
 
 **Checkpoint:** For each of the three sample workloads, name a plausible service and one reason you would investigate it further.
 
@@ -57,21 +64,21 @@ When you are ready to use AWS, complete the [immutable ECR image lab](/ecr/immut
 
 ## 4. Choose one first deployment
 
-Pick one route based on your current goal; return for the others later.
+Pick a route that fits your goal, prerequisites and budget. The ROSA lab requires an existing cluster with spare worker capacity. Its cleanup removes the lab project, so the cluster's existing charges continue.
 
 | Goal | First deployment |
 |---|---|
 | Run a web service with AWS-native orchestration | [ECS Express Mode](/ecs/express-first-deployment/) |
 | Learn Kubernetes concepts on AWS | [EKS Auto Mode](/eks/auto-mode-first-deployment/), then [Pods, Deployments and Services](/eks/workloads/) |
 | Run an event- or request-driven function | [Lambda container function](/lambda/container-first-function/) |
-| Run queued or scheduled jobs | [AWS Batch first job](/batch/first-job/) |
+| Run a queued job | [AWS Batch first job](/batch/first-job/) |
 | Deploy an existing application through a managed platform | [Elastic Beanstalk Standard environment](/elastic-beanstalk/standard-first-environment/) |
 | Learn OpenShift on AWS | [ROSA first application](/rosa/first-application-lab/) |
 
-**Checkpoint:** Reach the workload, identify the main resources the service created, and complete the lab's cleanup verification.
+**Checkpoint:** Confirm the expected response or job result, identify the main resources the lab created, and run its cleanup verification.
 
 ## 5. Continue with the matching path
 
 Use the [role-based learning paths](/paths/#role-paths) to follow competencies for developer, DevOps, SRE, platform, architect, security or FinOps work. In your chosen service area, continue with its networking, security, observability, cost and troubleshooting material. Try an incident before opening its hints.
 
-You are making progress when you can explain how the workload receives traffic, which identity pulls its image and accesses AWS APIs, where you would look for health and logs, and how you would diagnose a failure. Mark a roadmap competency as demonstrated only when you can perform its outcome yourself.
+Explain what triggers the workload or sends it traffic, which identity pulls the image, which identity the application uses if it calls AWS APIs, and where you would look for health signals and logs. Mark a roadmap competency as demonstrated only when you can perform its outcome yourself.
