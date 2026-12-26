@@ -88,7 +88,7 @@ Follow this progressive engineering progression to master container registry ope
 - **Key concepts**:
   - Repositories exist per application, not per deployment.
   - Image pulls within the same AWS Region are free of data transfer charges across ECS, EKS, Lambda, and Fargate.
-  - Image-pull identity depends on the service and compute mode: ECS uses its task execution role; EKS on EC2 uses node credentials and EKS Fargate uses its Pod execution role. Lambda needs read permission through the function execution role or ECR repository policy. These startup identities are separate from application permissions.
+  - Image-pull identity depends on the service and compute mode: ECS uses its task execution role (or EC2 container instance role on self-managed EC2), and EKS uses EC2 node credentials or the Fargate Pod execution role—both separate from application workload permissions. Lambda grants pull access through the function's execution role (which also serves the function at runtime) or the ECR repository policy.
 - **Practical activity**: Review repository pricing models and calculate monthly storage and transfer costs for a multi-service application with 50 daily builds.
 - **Evidence of completion**: A documented storage budget accounting for untagged image growth and cross-region replication data transfer.
 - **Observable capability**: You can explain the ECR pricing model, structure repository hierarchies, and understand the difference between registry authentication and repository resource permissions.
@@ -144,7 +144,7 @@ Follow this progressive engineering progression to master container registry ope
 - **Diagnostic workflow**:
   - When an orchestrator reports `CannotPullContainerError`, inspect the task stop reason to separate authentication, authorization, KMS decryption, and network timeouts.
   - Query CloudTrail events matching event source `ecr.amazonaws.com` to identify the requesting IAM identity and error codes.
-  - Inspect EventBridge event pattern `aws.ecr:ImageScan` to audit scan completion and critical finding counts.
+  - Inspect EventBridge scan events (`"source": ["aws.ecr"]`, `"detail-type": ["ECR Image Scan"]` for Basic Scanning, or `"source": ["aws.inspector2"]`, `"detail-type": ["Inspector2 Finding"]` for Enhanced Scanning) to audit scan completion and finding counts.
 - **Evidence of completion**: A diagnostic trace pinpointing the exact IAM policy or security group rule blocking an image pull within 5 minutes.
 - **Observable capability**: You can rapidly troubleshoot image pull failures across any AWS container service using CloudTrail logs and task metadata.
 - **What comes next**: Hardening repository security, tag immutability, and vulnerability scanning in [Stage 6: Secure and Optimize](#stage-6-secure-and-optimize--encryption-scanning-and-immutability).
@@ -162,7 +162,7 @@ Follow this progressive engineering progression to master container registry ope
   - [Make image tags immutable, and deploy by digest](/practices/ecr-immutable-tags/) — Prevent tag overwrites so that what was tested is guaranteed to be what runs in production.
   - [Scan language packages, not just the OS](/practices/ecr-scan-language-packages/) — Ensure continuous scanning inspects application dependencies rather than only base OS packages.
 - **Practical activity**: Enable tag immutability on a repository, configure DSSE-KMS encryption with a customer-managed key, enable Enhanced Scanning with Inspector, and attempt to overwrite an existing tag to verify rejection.
-- **Evidence of completion**: AWS CLI returning `ImageTagAlreadyExistsException` on overwrite attempt; Amazon Inspector vulnerability assessment showing language package findings.
+- **Evidence of completion**: Registry rejection on tag overwrite (`docker push` tag-immutable error, or `ImageTagAlreadyExistsException` from `aws ecr put-image`); Amazon Inspector vulnerability assessment showing language package findings.
 - **Observable capability**: You can build a secure, tamper-proof container registry architecture with automated vulnerability gating and continuous compliance scanning.
 - **What comes next**: Certifying complete supply chain security in [Stage 7: Production Readiness](#stage-7-production-readiness--secure-supply-chain-verification).
 
@@ -183,6 +183,7 @@ Follow this progressive engineering progression to master container registry ope
 | Page | Stage & Type | What you'll learn |
 |---|---|---|
 | [Push and pull an image with Amazon ECR](/ecr/push-and-pull/) | Stage 2 (Lesson) | Local image publishing, ECR authentication, runtime pull identities, and image digests |
+| [Lab: push an immutable image to Amazon ECR](/ecr/immutable-image-lab/) | Stage 2 (AWS-verified lab) | Create a private repository, enforce tag immutability, pull by digest, and verify cleanup |
 | [Deploy an ECR image to an ECS Fargate service](/ecs/ecr-to-fargate-first-service/) | Stage 2 (AWS-verified lab) | Connect the learner's image digest to a standard ECS task definition, Fargate service, deployment, and cleanup |
 | [Image pulls and failures](/ecr/image-pull-failures/) | Stage 2 (Lesson) | Registry access, runtime identities, networking, KMS, and platform matching |
 | [Cache public container registries with ECR Pull Through Cache](/ecr/pull-through-cache/) | Stage 2 (Lesson) | Upstream rate limit protection, failover, and private VPC pulling |
