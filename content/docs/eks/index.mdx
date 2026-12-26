@@ -85,7 +85,8 @@ Follow this progressive engineering progression from Kubernetes foundations thro
 
 - **What you'll understand**: EKS cluster creation, `kubectl` context authentication, declarative workload deployment, and one example of automatic node provisioning via EKS Auto Mode. The first-deployment lab uses Auto Mode; the compute models page compares that path with managed node groups and Fargate.
 - **What you must already know**: Stage 1 architecture, AWS CLI configured with administrative access, `kubectl` installed locally.
-- **Practical lab**:
+- **Documentation and practical labs**:
+  - [Plan an EKS Auto Mode deployment and size its Pods](/eks/first-deployment-and-sizing/) — Plan the first rollout, Pod requests and limits, and resource-based scheduling before creating a cluster.
   - [Lab: your first deployment on EKS Auto Mode](/eks/auto-mode-first-deployment/) — Launch a real EKS Auto Mode cluster in your AWS account and observe automated compute provisioning in response to Pod scheduling requests.
   - [Lab: release a private ECR image to EKS](/eks/ecr-to-eks-release/) — Push immutable image releases, deploy by digest, verify the Service response, and roll back on the existing lab cluster.
   - **Kubernetes competency practice**: [Practice Kubernetes workloads, networking, storage, scheduling, and RBAC on EKS Auto Mode](/eks/kubernetes-competency-practice/) — Deploy a secure workload, inspect cluster behavior, test persistent storage, and diagnose an unschedulable Pod.
@@ -118,14 +119,14 @@ Follow this progressive engineering progression from Kubernetes foundations thro
 
 *Reproduce realistic Kubernetes operational failures to build systematic troubleshooting intuition.*
 
-- **What you'll understand**: Why compute provisioning fails silently when NodeClasses lack subnet tags, how missing IAM access entries prevent worker nodes from joining, and how private subnet routing blocks image pulls.
+- **What you'll understand**: Why EKS Auto Mode compute provisioning fails when a NodePool references Karpenter's `EC2NodeClass` or disallowed `karpenter.k8s.aws/*` labels, how missing `EC2`-type IAM access entries block custom node roles, and how private subnet routing blocks image pulls.
 - **What you must already know**: Stage 3 NodePool configurations and Pod specifications.
 - **Failure reproductions to inspect and reproduce**:
-  - [EKS Auto Mode launches no nodes because default NodeClass is missing](/incidents/auto-mode-no-nodes/) — Diagnose and fix compute provisioning failures caused by misconfigured node classes, missing subnet discovery tags, and IAM access entry misconfigurations.
+  - [EKS Auto Mode launches no nodes](/incidents/auto-mode-no-nodes/) — Diagnose compute provisioning failures caused by using Karpenter's `EC2NodeClass` instead of Auto Mode's `NodeClass`, disallowed `karpenter.k8s.aws/instance-family` labels, and custom node roles missing an `EC2`-type EKS access entry.
   - [Twenty-eight seconds nobody deployed: EKS Auto Mode consolidation timeouts](/incidents/eks-consolidation-timeouts/) — Diagnose request timeouts caused by Auto Mode node consolidation evicting serving pods without graceful connection draining.
   - [Image pull failures and container startup crashes](/incidents/image-pull-failures/) — Trace image pull rejections caused by missing VPC routing, IAM permission limits, or private subnet misconfigurations.
 - **Evidence of completion**: Identification of `FailedScheduling` events in `kubectl describe pod` and node draining condition blocks.
-- **Observable capability**: You can diagnose compute provisioning deadlocks, identify tag mismatches on VPC subnets, and use PodDisruptionBudgets and drain behavior to manage workload disruption during consolidation.
+- **Observable capability**: You can diagnose compute provisioning deadlocks, separate Auto Mode NodeClass and label errors from node-role access-entry failures, and use PodDisruptionBudgets and drain behavior to manage workload disruption during consolidation.
 - **What comes next**: Mastering the diagnostic telemetry and health check patterns in [Stage 5: Investigate](#stage-5-investigate--cluster-telemetry-and-health-probes).
 
 ### Stage 5: Investigate — Cluster Telemetry and Health Probes
@@ -150,7 +151,7 @@ Follow this progressive engineering progression from Kubernetes foundations thro
 - **What you must already know**: AWS IAM roles, Kubernetes ServiceAccounts, Linux cgroups.
 - **Documentation to read**:
   - [EKS Pod Identity: Grant IAM roles to Pods](/eks/pod-identity/) — Associate IAM roles with Kubernetes service accounts using EKS Pod Identity associations and credential daemon architecture.
-  - [Deliver secrets to ECS and EKS workloads safely](/security/secrets/) — Retrieve secrets from AWS Secrets Manager and SSM Parameter Store without environment variable leakage.
+  - [Give containers secrets without baking them in](/security/secrets/) — AWS Secrets Manager and SSM Parameter Store delivery patterns (the linked guide demonstrates ECS task-definition secret injection, keeping secrets out of images and task definitions rather than out of container environment variables).
   - [Set container CPU and memory requests and limits](/practices/eks-requests-limits/) — Establish resource request baselines to ensure reliable scheduling and avoid CPU throttling.
 - **Practical activity**: Create an EKS Pod Identity association binding an IAM role to a Kubernetes service account, verify credential rotation from inside the container, and set container resource requests matching observed CloudWatch metrics.
 - **Evidence of completion**: A verified Pod Identity association and observations of CPU throttling and memory pressure for the selected workload.
@@ -181,6 +182,8 @@ Follow this progressive engineering progression from Kubernetes foundations thro
 | [Plan an EKS Auto Mode deployment and size its Pods](/eks/first-deployment-and-sizing/) | Stage 2 (Lesson) | First rollout, Pod requests and limits, and resource-based scheduling |
 | [Lab: your first deployment on EKS Auto Mode](/eks/auto-mode-first-deployment/) | Stage 2 (Lab) | Deploy a sample application on a live cluster |
 | [Lab: release a private ECR image to EKS](/eks/ecr-to-eks-release/) | Stage 2 (Lab) | Build immutable releases, deploy by digest, verify, roll back, and clean up |
+| [Practice Kubernetes workloads, networking, storage, scheduling, and RBAC on EKS Auto Mode](/eks/kubernetes-competency-practice/) | Stage 2 (Lab) | Deploy a secure workload, inspect cluster behavior, test persistent storage, and diagnose an unschedulable Pod |
+| [Compare managed and self-managed EKS nodes](/eks/node-type-comparison/) | Stage 2 (Lab) | Run the same workload and service-DNS probe on managed and self-managed node types |
 | [EKS networking: VPC CNI and Pod IP allocation](/eks/networking-vpc-cni/) | Stage 3 (Lesson) | ENIs, IP allocation, prefix delegation, and exhaustion |
 | [EKS load balancing: Services, Ingress, ALB and NLB](/eks/load-balancing/) | Stage 3 (Lesson) | LoadBalancer Services, ALBs, NLBs, and Gateway API |
 | [Cross-VPC service networking with Amazon VPC Lattice and Gateway API](/eks/gateway-api-vpc-lattice/) | Stage 3 (Lesson) | Service mesh across VPCs and accounts with Gateway API |
