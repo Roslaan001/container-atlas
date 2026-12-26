@@ -48,7 +48,7 @@ git diff --cached
 git commit -m "docs: explain the topic"
 ```
 
-The working tree contains your current files. The staging area holds the version of each file Git will record in the next commit. `git diff` shows changes to tracked files since they were last staged. Review new, untracked files directly. After staging, use `git diff --cached` to check the entire proposed commit. If you edit a file again, stage it again to include the later edit.
+The working tree contains your current files. The staging area holds the version of each file Git will record in the next commit. `git diff` shows changes to tracked files that are not yet staged (differences between the working tree and the staging area). Review new, untracked files directly. After staging, use `git diff --cached` to check the entire proposed commit. If you edit a file again, stage it again to include the later edit.
 
 A remote such as GitHub hosts a shared copy. Pushing publishes a branch to that remote; a pull request asks collaborators to review and merge a proposed change. A pull request is not proof that code builds or that technical claims are correct.
 
