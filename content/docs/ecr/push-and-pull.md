@@ -6,8 +6,9 @@ sidebar:
 atlas:
   type: lesson
   services: [ECR, ECS]
-  status: draft
-  last_reviewed: 2026-12-07
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   competencies:
@@ -37,7 +38,7 @@ atlas:
 source and Dockerfile → local image → ECR repository and manifest → ECS task execution role pulls image → running task
 ```
 
-ECR stores OCI-compatible image manifests and layers. The registry URI includes the AWS account, Region, and repository name. A tag is a readable reference to a manifest and can move if the repository allows overwrites; a digest identifies the manifest content. Read [image layers and digests](/foundations/images-layers-platforms/) before treating a tag as a release identity.
+ECR stores OCI-compatible image manifests and layers. The registry URI (`<account-id>.dkr.ecr.<region>.amazonaws.com`) identifies the AWS account and Region, and appending `/<repository>` forms the repository URI. A tag is a readable reference to a manifest and can move if the repository allows overwrites; a digest identifies the manifest content. Read [image layers and digests](/foundations/images-layers-platforms/) before treating a tag as a release identity.
 
 ## Publish from a local development environment
 
@@ -82,7 +83,7 @@ Do not place a developer access key or the task execution role's credentials ins
 - **Local push succeeds but ECS cannot pull:** investigate the task execution role, cross-account repository policy if applicable, KMS key policy for customer-managed encryption, and the task's network route to ECR and image layers. See [ECR image pull failures](/ecr/image-pull-failures/).
 - **Image is larger or slower to pull than expected:** inspect layers and rebuild with a small context and an appropriate multi-stage Dockerfile.
 
-Delete disposable repositories after exercises. An image left in ECR can continue to incur storage charges; lifecycle policies are useful for managed retention, but they are not a substitute for verifying that a lab repository was removed.
+Delete disposable repositories after exercises (for example, `aws ecr delete-repository --repository-name "$REPOSITORY" --region "$AWS_REGION" --force`). An image left in ECR can continue to incur storage charges; lifecycle policies are useful for managed retention, but they are not a substitute for verifying that a lab repository was removed.
 
 ## Further reading
 
