@@ -6,8 +6,9 @@ sidebar:
 atlas:
   type: practice
   services: [Containers, Kubernetes, Amazon ECS]
-  status: draft
-  last_reviewed: 2026-12-16
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: simulated
   competencies:
@@ -58,7 +59,7 @@ atlas:
 
 ## Scenario
 
-At 10:15 UTC, the checkout team reports a rise in failed requests. The EKS and ECS dashboards show the service replicas are healthy. A release changed how the API retries calls to its inventory dependency at 10:02 UTC. You are the on-call engineer. Decide whether users are affected, what the available evidence supports, how much of the reliability budget remains, and what you would do next.
+At 10:15 UTC, the checkout team reports a rise in failed requests. The platform dashboard shows the service replicas are healthy. A release changed how the API retries calls to its inventory dependency at 10:02 UTC. You are the on-call engineer. Decide whether users are affected, what the available evidence supports, how much of the reliability budget remains, and what you would do next.
 
 **This is a deterministic simulated exercise.** The evidence below is invented for practice and is not a transcript from an AWS account, customer system or production incident. The figures are intentionally internally consistent; preserve them as scenario inputs rather than presenting them as measured Container Atlas results.
 
@@ -104,9 +105,9 @@ trace_id=sim-7f31   POST /checkout   total=2,269 ms   status=ERROR
 ### Correlated application log entries
 
 ```text
-10:12:42.018Z WARN inventory request timed out trace_id=sim-7f31 attempt=1 timeout_ms=750
-10:12:42.769Z WARN inventory retrying trace_id=sim-7f31 attempt=2 max_attempts=3
-10:12:43.519Z WARN inventory retrying trace_id=sim-7f31 attempt=3 max_attempts=3
+10:12:42.018Z INFO inventory request started trace_id=sim-7f31 attempt=1 timeout_ms=750
+10:12:42.769Z WARN inventory request timed out; retrying trace_id=sim-7f31 attempt=2 max_attempts=3
+10:12:43.519Z WARN inventory request timed out; retrying trace_id=sim-7f31 attempt=3 max_attempts=3
 10:12:44.269Z ERROR inventory reservation failed trace_id=sim-7f31 attempts=3
 ```
 
