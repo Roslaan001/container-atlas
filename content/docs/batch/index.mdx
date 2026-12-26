@@ -6,8 +6,9 @@ sidebar:
   label: Overview
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-23
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   references:
     - title: What is AWS Batch?
       url: https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html
@@ -15,6 +16,8 @@ atlas:
       url: https://docs.aws.amazon.com/batch/latest/userguide/best-practices.html
     - title: AWS Batch pricing
       url: https://aws.amazon.com/batch/pricing/
+    - title: Amazon EC2 Spot pricing
+      url: https://aws.amazon.com/ec2/spot/pricing/
 ---
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
@@ -73,7 +76,7 @@ Follow this progressive engineering progression to master batch container archit
 
 *Establish core mental models of the Batch scheduling loop, compute environments, job queues, and compute models before submitting jobs.*
 
-- **What you'll understand**: The four core AWS Batch components (Job Definitions, Job Queues, Compute Environments, Jobs); the 6-state job lifecycle state machine (`SUBMITTED` → `PENDING` → `RUNNABLE` → `STARTING` → `RUNNING` → `SUCCEEDED` / `FAILED`); the scheduler evaluation loop; Fargate serverless compute vs. EC2 managed fleets (sizing caps, GPU access, storage limits, startup latency).
+- **What you'll understand**: The four core AWS Batch components (Job Definitions, Job Queues, Compute Environments, Jobs); the seven documented container-job states (`SUBMITTED` → `PENDING` → `RUNNABLE` → `STARTING` → `RUNNING` → `SUCCEEDED` / `FAILED`); the scheduler evaluation loop; Fargate serverless compute vs. EC2 managed fleets (sizing caps, GPU access, storage limits, startup latency).
 - **What you must already know**: Container virtualization fundamentals ([What is a container?](/foundations/what-is-a-container/)), EC2 instance families, and VPC networking basics.
 - **Documentation to read**:
   - [Architecture & Internals](/batch/architecture/) — Control plane, managed compute environments, job queues, job lifecycle state machine, and scheduler loop.
@@ -138,7 +141,7 @@ Follow this progressive engineering progression to master batch container archit
 
 ### Stage 6: Secure and Optimize — Spot Interruption Resilience and Cost Optimization
 
-*Achieve up to 70-90% cost savings using Spot instances with automated retry rules and S3 state checkpointing.*
+*Use EC2 Spot capacity where the workload tolerates interruption, and combine retry rules with application-level checkpointing to limit rework.*
 
 - **What you'll understand**: Handling EC2 Spot two-minute interruption notices; configuring intelligent retry strategies using `evaluateOnExit` rules; differentiating retryable infrastructure interruptions from non-retryable application bugs; S3 state checkpointing to prevent repeated computation.
 - **What you must already know**: Spot instance reclamation mechanics, Amazon S3 API, container signal handling.
@@ -146,7 +149,7 @@ Follow this progressive engineering progression to master batch container archit
   - [Spot Interruption Resilience](/batch/spot-interruption/) — 2-minute interruption notices, `evaluateOnExit` fail-fast rules, and S3 checkpointing.
 - **Practical activity**: Configure a job definition with `retryStrategy` containing `evaluateOnExit` rules that retry automatically on Spot interruption exit codes while failing immediately on application syntax or validation errors (exit code 1).
 - **Evidence of completion**: A verified Job Definition JSON manifest demonstrating automated retries on Spot reclamation with zero retries on fatal application errors.
-- **Observable capability**: You can design fault-tolerant batch workloads that leverage discounted Spot capacity safely, saving 70%+ on compute without data corruption or endless retry loops.
+- **Observable capability**: You can assess Spot capacity against interruption tolerance, design retries and checkpointing for recoverable work, and compare actual compute costs with On-Demand pricing. AWS advertises Spot discounts of up to 90% versus On-Demand instance pricing; workload-level savings vary with capacity choices and recovery overhead.
 - **What comes next**: Validating full operational readiness across the complete batch pipeline in [Stage 7: Production Readiness](#stage-7-production-readiness--pipeline-resilience-and-production-verification).
 
 ### Stage 7: Production Readiness — Pipeline Resilience and Production Verification
