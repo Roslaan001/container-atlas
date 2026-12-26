@@ -9,7 +9,7 @@ atlas:
   reviewed_by: [Roslaan001]
   last_reviewed: 2026-12-26
   level: intermediate
-  environment: local
+  environment: conceptual
   competencies:
     - foundations.container.isolation-controls
     - foundations.namespaces.inspect
@@ -37,9 +37,10 @@ atlas:
     - title: nerdctl command reference
       url: https://github.com/containerd/nerdctl/blob/main/docs/command-reference.md#nerdctl-run
   known_limitations:
-    - The local exercise measures process capability and no-new-privileges state. It does not prove which seccomp profile or Linux Security Module policy the host loaded.
+    - The Finch and Docker commands on this page were reviewed against upstream documentation and have not yet been executed as a recorded local run.
+    - The exercise inspects process capability and no-new-privileges state. It does not prove which seccomp profile or Linux Security Module policy the host loaded.
     - AppArmor, SELinux, rootless operation, and the available security profiles depend on the host operating system and container runtime.
-    - On macOS and Windows, inspect the Linux environment Finch uses. Containers in the same Finch Linux environment share its kernel.
+    - On macOS and Windows, inspect the Linux environment Finch uses. Containers in the same Finch Linux environment share its kernel, so that Linux environment is not a multi-tenant security boundary.
 ---
 
 Linux containers use the kernel of the Linux system they run on. Namespaces give processes different views of system resources, and cgroups account for and limit resource use. Capability, system-call and access policies constrain what those processes can do.
@@ -102,7 +103,7 @@ Use the [image-hardening lesson](/docker/security-and-optimisation/) and the [no
 
 ## Limits across platforms
 
-On macOS and Windows, the process runs against the kernel in Finch's Linux environment. Workloads in the same Finch Linux environment share that kernel. Rootless operation runs the runtime without host root privileges and changes how container user IDs map to host user IDs.
+On macOS and Windows, the process runs against the kernel in Finch's Linux environment. Workloads in the same Finch Linux environment share that kernel. Rootless operation runs the runtime without host root privileges and changes how container user IDs map to host user IDs, but it does not make untrusted code harmless.
 
 Amazon ECS and EKS have service-specific identity, networking and isolation settings. Use their service documentation and inspect the target deployment to establish which settings apply.
 
