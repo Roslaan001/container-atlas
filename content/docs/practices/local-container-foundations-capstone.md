@@ -31,6 +31,7 @@ atlas:
     - This capstone is a local project brief and self-review rubric, not an automated practical assessment or a verified competency result.
     - Docker and Finch runtimes vary by version, host operating system and CPU architecture; record the runtime and versions you used.
     - The project does not exercise ECS, EKS, a load balancer, or AWS identity and networking behavior.
+    - This capstone brief was reviewed against the linked lab and runtime documentation on 2026-12-26 without a recorded end-to-end execution.
 ---
 
 ## Scenario
@@ -77,7 +78,7 @@ Inspect the fixed image and running container. Confirm the configured user is no
 
 ### 5. Clean up and hand off
 
-Remove the project container and both project image tags using the runtime you selected. The health-check lab's cleanup scripts support both Docker and Finch and refuse to remove resources without the expected lab label. Run its verification script, then include the result in your README. Leave the downloaded base image in the local cache unless you have checked that no other image depends on it.
+Remove the project container and both project image tags using the runtime you selected. The health-check lab's cleanup scripts (`labs/docker-health-check/cleanup.sh` and `verify-cleanup.sh`) support both Docker and Finch and refuse to remove resources without `LABEL org.container-atlas.lab="docker-health-check"`; if you use distinct resource names, keep that label and export `LAB_CONTAINER`, `LAB_IMAGE_BROKEN`, and `LAB_IMAGE_FIXED` when running them. Run its verification script, then include the result in your README. Leave the downloaded base image in the local cache unless you have checked that no other image depends on it.
 
 ## Deliverables
 
