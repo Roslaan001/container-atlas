@@ -7,13 +7,11 @@ sidebar:
 atlas:
   type: lesson
   services: [ROSA]
-  status: draft
-  last_reviewed: 2026-12-14
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
-  environment: aws
-  aws_region: eu-west-2
-  tested_with:
-    - Command patterns verified against ROSA HCP smoke-test evidence (evidence/rosa-hcp/smoke-test-2026-11-26.md) and official ROSA documentation
+  environment: conceptual
   competencies:
     - rosa.architecture.hcp-vs-classic
     - rosa.diagnose.scc-permissions
@@ -25,7 +23,8 @@ atlas:
     - title: Troubleshooting ROSA
       url: https://docs.aws.amazon.com/rosa/latest/userguide/troubleshooting.html
   known_limitations:
-    - CLI flags and operator names reflect ROSA with hosted control planes (HCP) as checked on 2026-12-14; ROSA Classic exposes additional control-plane and infrastructure machine pools.
+    - CLI flags and operator names reflect ROSA with hosted control planes (HCP) as reviewed against official ROSA documentation on 2026-12-26; ROSA Classic exposes additional control-plane and infrastructure machine pools.
+    - Only basic healthy-cluster checks (`oc get co`, `oc get nodes -o wide`, `oc status`) were observed in `evidence/rosa-hcp/smoke-test-2026-11-26.md`; machine-pool creation/autoscaling, upgrades, EBS CSI triage, Route 503 debugging, and `oc adm must-gather` were reviewed conceptually without live failure injection.
 ---
 
 Running a ROSA cluster past day one means keeping workloads healthy, scaling worker capacity cleanly, planning upgrades, and knowing which layer owns a failure before you open a support case.
@@ -63,15 +62,16 @@ On **ROSA HCP**, control-plane components run outside your AWS account, so `oc g
 
 ## Managing worker capacity and machine pools
 
-ROSA manages worker EC2 instances through **machine pools** (called **node pools** on HCP). Keep at least two worker nodes across Availability Zones for production availability.
+ROSA manages worker EC2 instances through **machine pools** (called **node pools** on HCP). On ROSA HCP, each machine pool is scoped to a single private subnet/Availability Zone (`--subnet`), so create separate machine pools across subnets/AZs for multi-AZ availability.
 
 ```bash
 # List machine pools and current vs desired replica counts
 rosa list machinepools -c <cluster-name>
 
-# Add a dedicated machine pool (for example, larger memory or Graviton nodes)
+# Add a dedicated single-AZ machine pool (repeat in other subnets for multi-AZ)
 rosa create machinepool -c <cluster-name> \
   --name workers-app \
+  --subnet <private-subnet-id> \
   --instance-type m6i.xlarge \
   --replicas 2
 
@@ -88,7 +88,7 @@ rosa edit machinepool -c <cluster-name> workers-app \
 
 On ROSA HCP, **control-plane upgrades and machine-pool upgrades are decoupled**:
 
-1. **Upgrade the hosted control plane first** (`rosa upgrade cluster -c <cluster-name> --version <target-version>`). AWS and Red Hat upgrade the API server, controller manager, and etcd without draining your worker nodes.
+1. **Upgrade the hosted control plane first** (`rosa upgrade cluster -c <cluster-name> --control-plane --version <target-version>`). AWS and Red Hat upgrade the API server, controller manager, and etcd without draining your worker nodes.
 2. **Upgrade each machine pool** (`rosa upgrade machinepool <pool-id> -c <cluster-name> --version <target-version>`). OpenShift cordons, drains, and replaces worker nodes according to your PodDisruptionBudgets (PDBs).
 
 Before upgrading across minor versions (y-stream):
@@ -103,8 +103,8 @@ ROSA uses the **AWS EBS CSI driver** (authenticated via an STS operator role) to
 When a PVC stays `Pending` or a Pod fails to mount a volume:
 1. Run `oc describe pvc <pvc-name>` and look for `ProvisioningFailed` events.
 2. Confirm the PVC's `storageClassName` exists (`oc get sc`) and check `WaitForFirstConsumer` binding — a PVC using `WaitForFirstConsumer` stays `Pending` until a Pod referencing it is scheduled.
-3. Verify the `ebs-csi-controller` operator role in IAM has not had its trust policy or permissions altered.
-4. Check `oc get pods -n openshift-cluster-csi-drivers` for controller or node plugin restarts.
+3. Verify the EBS CSI STS operator role in IAM (named `<prefix>-openshift-cluster-csi-drivers-ebs-cloud-credentials`, with `ROSAAmazonEBSCSIDriverOperatorPolicy`) has not had its trust policy or permissions altered.
+4. Check `oc get pods -n openshift-cluster-csi-drivers` for worker node plugin DaemonSet restarts (on ROSA HCP, the EBS CSI controller runs in the hosted control plane rather than on your worker nodes).
 
 ## Debugging OpenShift Route 503 errors
 
@@ -125,7 +125,7 @@ If `oc get endpoints` is empty, either the Service label selector doesn't match 
 
 ## Collecting telemetry for AWS / Red Hat SRE support
 
-When a platform Cluster Operator is `DEGRADED` or control-plane behaviour looks wrong, collect a diagnostic bundle before opening a support case:
+When a platform Cluster Operator is `DEGRADED` or control-plane behaviour looks wrong, collect a diagnostic bundle (requires `cluster-admin` privileges) before opening a support case:
 
 ```bash
 # Capture cluster operator states, events, and logs into a local archive directory
