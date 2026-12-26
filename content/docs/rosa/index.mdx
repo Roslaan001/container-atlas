@@ -1,13 +1,14 @@
 ---
 title: Red Hat OpenShift Service on AWS (ROSA)
-description: Master managed Red Hat OpenShift on AWS. Control plane architectures, Hosted Control Planes (HCP), ingress routes, Security Context Constraints (SCC), integrated GitOps, and enterprise production operations.
+description: Master managed Red Hat OpenShift on AWS. Control plane architectures, Hosted Control Planes (HCP), ingress routes, Security Context Constraints (SCC), GitOps and Pipelines, and enterprise operations.
 sidebar:
   order: 0
   label: Overview
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-12-14
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   references:
     - title: What is Red Hat OpenShift Service on AWS?
       url: https://docs.aws.amazon.com/rosa/latest/userguide/what-is-rosa.html
@@ -17,7 +18,7 @@ atlas:
 
 import ServicePages from '../../../apps/website/src/components/ServicePages.astro';
 
-Red Hat OpenShift Service on AWS (ROSA) provides a fully managed Red Hat OpenShift enterprise Kubernetes application platform running natively on AWS infrastructure. ROSA is jointly supported and operated 24/7 by AWS and Red Hat SREs. It integrates OpenShift's complete developer and operational ecosystem—including built-in CI/CD pipelines, GitOps (managed Argo CD), native ingress routes, and advanced security constraints—with AWS computing, networking, and security services.
+Red Hat OpenShift Service on AWS (ROSA) provides a fully managed Red Hat OpenShift enterprise Kubernetes application platform running natively on AWS infrastructure. ROSA is jointly supported and operated 24/7 by AWS and Red Hat SREs. It combines OpenShift capabilities such as Routes and Security Context Constraints with AWS compute, networking, and security services. Teams can also install and configure OpenShift Pipelines and OpenShift GitOps (Argo CD) operators for CI/CD and GitOps workflows.
 
 The [roadmap](/roadmap/#rosa) tracks all ROSA competencies across developer, DevOps, SRE, and platform engineering roles.
 
@@ -73,7 +74,7 @@ Follow this progressive engineering progression to master enterprise OpenShift o
 
 *Evaluate the enterprise application platform capabilities of OpenShift and reconcile the economics of HCP vs. Classic control planes.*
 
-- **What you'll understand**: OpenShift platform capabilities compared to vanilla Amazon EKS; the joint AWS/Red Hat 24/7 SRE operational model; control plane architectures: Hosted Control Planes (HCP) vs Classic 9-node minimum; verified ROSA pricing models (HCP: US$0.25/hr base cluster fee + US$0.171/hr per 4 vCPUs worker node fee; Classic: US$0.03/hr base fee + 9 dedicated EC2 instances for control plane and infrastructure nodes).
+- **What you'll understand**: OpenShift platform capabilities compared to vanilla Amazon EKS; the joint AWS/Red Hat 24/7 SRE operational model; control plane architectures: Hosted Control Planes (HCP) vs Classic 9-node minimum; ROSA pricing components (HCP: US$0.25/hr per cluster + US$0.171/hr per 4 vCPUs of worker capacity + AWS infrastructure; Classic: US$0.171/hr per 4 vCPUs of worker capacity + AWS infrastructure for dedicated control-plane, infrastructure, and worker EC2 instances—6 control-plane/infra + 3 workers = 9 nodes minimum in Multi-AZ).
 - **What you must already know**: Kubernetes core concepts (Pods, Deployments, Services), AWS EC2 instance pricing, and AWS VPC networking.
 - **Documentation to read**:
   - [ROSA compared with Amazon EKS](/rosa/openshift-vs-eks/) — Platform capabilities, developer tooling, managed support boundaries, and architectural comparison.
@@ -87,7 +88,7 @@ Follow this progressive engineering progression to master enterprise OpenShift o
 
 *Validate AWS account quotas, configure STS IAM roles, and understand ROSA deployment workflows.*
 
-- **What you'll understand**: AWS Security Token Service (STS) with OIDC federation (eliminating static IAM access keys); required CloudFormation prerequisite stacks; EC2 vCPU service quota requirements (distinguishing Classic 100+ vCPU requirements from streamlined HCP requirements); `rosa` CLI deployment patterns.
+- **What you'll understand**: AWS Security Token Service (STS) with OIDC federation (eliminating static IAM access keys); VPC, subnet, and STS IAM prerequisites (provisionable with `rosa`, CloudFormation, Terraform, or AWS CLI); EC2 vCPU service quota requirements (distinguishing Classic 100+ vCPU requirements from streamlined HCP requirements); `rosa` CLI deployment patterns.
 - **What you must already know**: Stage 1 architecture, AWS IAM roles and OIDC identity providers, AWS Service Quotas.
 - **Practical activity**: Validate account prerequisites using the `rosa verify permissions` and `rosa verify quota` tooling, author the required AWS STS account roles, and define private VPC subnet mappings.
 - **Evidence of completion**: A live ROSA HCP cluster with three Ready workers, healthy cluster operators, and a successful HTTP route smoke test. The full validation record is maintained in `evidence/rosa-hcp/smoke-test-2026-11-26.md`.
@@ -139,14 +140,14 @@ Follow this progressive engineering progression to master enterprise OpenShift o
 
 ### Stage 6: Secure and Optimize — SCC Adaptation and Integrated GitOps
 
-*Harden container builds for arbitrary UIDs and automate multi-environment application delivery with managed Argo CD.*
+*Harden container builds for arbitrary UIDs and automate application delivery with installable OpenShift GitOps (Argo CD) and Pipelines operators.*
 
-- **What you'll understand**: Structuring Dockerfiles for OpenShift arbitrary UIDs using group 0 (`chgrp -R 0 /app && chmod -R g=u /app`); OpenShift GitOps (managed Argo CD); OpenShift Pipelines (Tekton); internal OpenShift image registry vs. Amazon ECR integration.
+- **What you'll understand**: Structuring Dockerfiles for OpenShift arbitrary UIDs using group 0 (`chgrp -R 0 /app && chmod -R g=u /app`); OpenShift GitOps (Argo CD); OpenShift Pipelines (Tekton); internal OpenShift image registry vs. Amazon ECR integration.
 - **What you must already know**: Docker multi-stage builds, GitOps repository structures, declarative CI/CD.
 - **Documentation to read**:
   - [Security Context Constraints](/rosa/security-context-constraints/) — OpenShift's `restricted-v2` SCC, dynamic UID ranges, adapting container images for group 0, and custom SCC policies.
   - [Build container images for ROSA restricted-v2 SCC](/practices/rosa-scc-compatible-images/) — Practical Dockerfile pattern and local `--user 1000670000:0` verification before deploying to ROSA.
-  - [GitOps & Pipelines](/rosa/gitops-and-pipelines/) — Managed Argo CD (OpenShift GitOps), Tekton (OpenShift Pipelines), and container registry workflows.
+  - [GitOps & Pipelines](/rosa/gitops-and-pipelines/) — Installable OpenShift GitOps (Argo CD) and OpenShift Pipelines (Tekton) operators, and container registry workflows.
 - **Practical activity**: Refactor a container image to support arbitrary UIDs under `restricted-v2` SCC, push it to ECR, and configure an Argo CD `Application` CR to synchronize deployment manifests automatically from a Git repository.
 - **Hands-on lab**: [Lab: OpenShift GitOps, Pipelines, and native Route canary on ROSA](/rosa/gitops-pipelines-canary-lab/) — sync an Argo CD `Application` CR, run a Tekton `TaskRun`, split live traffic 80/20 on a native OpenShift Route, and verify `gp3-csi` dynamic storage.
 - **Evidence of completion**: Successful automated application deployment via Argo CD running cleanly under `restricted-v2` without privilege escalation, verified in `evidence/rosa-hcp/live-labs-2026-12-14.md`.
@@ -175,7 +176,7 @@ Follow this progressive engineering progression to master enterprise OpenShift o
 | [Architecture: HCP vs. Classic](/rosa/architecture-hcp/) | Stage 1 (Lesson) | Hosted Control Planes vs Classic 9-node minimum, STS, cost reconciliation |
 | [Ingress & OpenShift Routes](/rosa/ingress-and-routes/) | Stage 3 (Lesson) | Route CRs, TLS termination (Edge/Passthrough/Re-encrypt), AWS NLBs |
 | [Security Context Constraints](/rosa/security-context-constraints/) | Stage 6 (Lesson) | `restricted-v2` SCC, dynamic UIDs, group 0 adaptation, custom SCCs |
-| [GitOps & Pipelines](/rosa/gitops-and-pipelines/) | Stage 6 (Lesson) | Managed Argo CD (GitOps), Tekton (Pipelines), ECR vs internal registry |
+| [GitOps & Pipelines](/rosa/gitops-and-pipelines/) | Stage 6 (Lesson) | OpenShift GitOps (Argo CD), OpenShift Pipelines (Tekton), ECR vs internal registry |
 | [Operations & troubleshooting](/rosa/operations-and-troubleshooting/) | Stages 5 & 7 (Lesson) | Cluster Operators, HCP machine pools, upgrades, EBS CSI, Route 503 triage, `must-gather` |
 | [Lab: deploy an application on ROSA](/rosa/first-application-lab/) | Stage 3 (Lab) | Deploy a sample workload, expose an OpenShift Route, verify it, and clean up |
 | [Lab: SCC & NetworkPolicy](/rosa/scc-and-networkpolicy-lab/) | Stages 4–5 (Lab) | Reproduce `restricted-v2` UID `0` rejection, run arbitrary-UID Pod, enforce OVN-Kubernetes `NetworkPolicy` |
