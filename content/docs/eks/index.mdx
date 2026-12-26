@@ -5,8 +5,9 @@ sidebar:
   order: 0
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-23
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   references:
     - title: Amazon EKS Best Practices Guide
       url: https://docs.aws.amazon.com/eks/latest/best-practices/introduction.html
@@ -90,7 +91,7 @@ Follow this progressive engineering progression from Kubernetes foundations thro
   - **Kubernetes competency practice**: [Practice Kubernetes workloads, networking, storage, scheduling, and RBAC on EKS Auto Mode](/eks/kubernetes-competency-practice/) — Deploy a secure workload, inspect cluster behavior, test persistent storage, and diagnose an unschedulable Pod.
   - **Compute models lab**: [Compare managed and self-managed EKS nodes](/eks/node-type-comparison/) — Run the same scheduled workload and service-DNS probe on each node type in a dedicated cluster.
 - **Evidence of completion**: Running Pods scheduled onto newly provisioned Auto Mode EC2 worker nodes, verified via `kubectl get pods -o wide`.
-- **Observable capability**: You can create an EKS cluster, configure local `kubeconfig` authentication, and deploy production workloads that trigger automatic compute scaling.
+- **Observable capability**: You can create an EKS cluster, configure local `kubeconfig` authentication, and deploy workloads that trigger automatic compute scaling.
 - **What comes next**: Operating VPC networking, external ingress, stateful storage, and autoscaling in [Stage 3: Operate](#stage-3-operate--networking-ingress-storage-and-scaling).
 
 ### Stage 3: Operate — Networking, Ingress, Storage, and Scaling
@@ -110,7 +111,7 @@ Follow this progressive engineering progression from Kubernetes foundations thro
   - [Event-driven autoscaling on Amazon EKS with KEDA and Amazon SQS](/eks/keda-autoscaling/) — Scale pods and worker nodes on SQS queue depth, Kafka lag, and custom metrics with scale-to-zero capabilities.
 - **Practical activity**: Configure an ALB Ingress using IP-mode target groups, provision a dynamic EBS persistent volume via StorageClass, and configure dual-layer autoscaling combining HPA with an Auto Mode NodePool.
 - **Evidence of completion**: Verified public traffic routing through ALB target groups directly to Pod IPs; automatic node provisioning when HPA scales replica count beyond existing cluster capacity.
-- **Observable capability**: You can design scalable cluster networking without subnet exhaustion, attach durable persistent storage across Availability Zones, and implement dual-layer workload and node autoscaling.
+- **Observable capability**: You can design scalable cluster networking without subnet exhaustion, choose EBS for single-AZ volumes or EFS for shared multi-AZ storage, and implement workload and node autoscaling.
 - **What comes next**: Investigating and reproducing real-world cluster failure modes in [Stage 4: Break](#stage-4-break--operational-failure-modes).
 
 ### Stage 4: Break — Operational Failure Modes
@@ -124,7 +125,7 @@ Follow this progressive engineering progression from Kubernetes foundations thro
   - [Twenty-eight seconds nobody deployed: EKS Auto Mode consolidation timeouts](/incidents/eks-consolidation-timeouts/) — Diagnose request timeouts caused by Auto Mode node consolidation evicting serving pods without graceful connection draining.
   - [Image pull failures and container startup crashes](/incidents/image-pull-failures/) — Trace image pull rejections caused by missing VPC routing, IAM permission limits, or private subnet misconfigurations.
 - **Evidence of completion**: Identification of `FailedScheduling` events in `kubectl describe pod` and node draining condition blocks.
-- **Observable capability**: You can diagnose compute provisioning deadlocks, identify tag mismatches on VPC subnets, and configure PodDisruptionBudgets that prevent consolidation stalls.
+- **Observable capability**: You can diagnose compute provisioning deadlocks, identify tag mismatches on VPC subnets, and use PodDisruptionBudgets and drain behavior to manage workload disruption during consolidation.
 - **What comes next**: Mastering the diagnostic telemetry and health check patterns in [Stage 5: Investigate](#stage-5-investigate--cluster-telemetry-and-health-probes).
 
 ### Stage 5: Investigate — Cluster Telemetry and Health Probes
@@ -137,8 +138,8 @@ Follow this progressive engineering progression from Kubernetes foundations thro
   - [Handle SIGTERM in every container](/practices/handle-sigterm/) — Coordinate container graceful shutdown with Kubernetes preStop hooks and termination grace periods.
   - [Configure container probes properly](/practices/eks-probes/) — Distinguish startup, readiness, and liveness probes to prevent cascading reboot loops.
 - **Practical activity**: Inspect a failing Pod using `kubectl describe pod` and `kubectl logs --previous`, identify whether a liveness probe failed vs an application crash, and implement proper probe timing.
-- **Evidence of completion**: Diagnostic report differentiating probe failures from application crashes with zero false-positive container restarts.
-- **Observable capability**: You can debug any failing Kubernetes workload within minutes and design health probes that protect service availability during rolling deployments.
+- **Evidence of completion**: A diagnostic report that distinguishes probe failures from application crashes and records the observed restart behavior.
+- **Observable capability**: You can use Pod events, prior logs, and probe behavior to investigate common workload failures and design probes that support safe rollouts.
 - **What comes next**: Hardening cluster security, IAM least-privilege, and resource rightsizing in [Stage 6: Secure and Optimize](#stage-6-secure-and-optimize--pod-identity-secrets-and-resource-limits).
 
 ### Stage 6: Secure and Optimize — Pod Identity, Secrets, and Resource Limits
@@ -152,21 +153,21 @@ Follow this progressive engineering progression from Kubernetes foundations thro
   - [Deliver secrets to ECS and EKS workloads safely](/security/secrets/) — Retrieve secrets from AWS Secrets Manager and SSM Parameter Store without environment variable leakage.
   - [Set container CPU and memory requests and limits](/practices/eks-requests-limits/) — Establish resource request baselines to ensure reliable scheduling and avoid CPU throttling.
 - **Practical activity**: Create an EKS Pod Identity association binding an IAM role to a Kubernetes service account, verify credential rotation from inside the container, and set container resource requests matching observed CloudWatch metrics.
-- **Evidence of completion**: Verified STS credentials issued via EKS Pod Identity agent; container metrics showing zero CPU throttling and zero memory pressure evictions.
+- **Evidence of completion**: A verified Pod Identity association and observations of CPU throttling and memory pressure for the selected workload.
 - **Observable capability**: You can enforce fine-grained IAM least-privilege for containerized workloads without IAM access keys, securely deliver secrets, and size resource requests accurately.
-- **What comes next**: Executing zero-downtime cluster upgrades and Day-2 operations in [Stage 7: Production Readiness](#stage-7-production-readiness--cluster-upgrades-and-day-2-operations).
+- **What comes next**: Planning cluster upgrades and Day-2 operations in [Stage 7: Production Readiness](#stage-7-production-readiness--cluster-upgrades-and-day-2-operations).
 
 ### Stage 7: Production Readiness — Cluster Upgrades and Day-2 Operations
 
-*Master zero-downtime cluster maintenance, version currency, and production governance.*
+*Manage cluster maintenance, version currency, and production governance while reducing workload disruption.*
 
 - **What you'll understand**: The 3-stage EKS upgrade sequence (Control Plane, Add-ons, Worker Nodes); control plane vs data plane version skew rules; PodDisruptionBudget requirements; avoiding EKS Extended Support price increases.
 - **What you must already know**: Successful completion of Stages 1 through 6.
 - **Documentation to read**:
   - [Upgrading an Amazon EKS Cluster: Control Plane, Add-ons and Nodes](/eks/cluster-upgrades/) — The three-stage upgrade sequence, control plane vs. data plane availability, PodDisruptionBudgets, and avoiding the Extended Support price hike.
-- **Practical validation**: Execute an EKS cluster minor version upgrade following the 3-stage sequence, updating kube-system add-ons and rolling worker nodes with zero application downtime.
-- **Evidence of completion**: Upgraded cluster control plane and worker nodes verified via `kubectl version` and `kubectl get nodes`, with continuous 100% application uptime recorded during the migration.
-- **Observable capability**: You can execute zero-downtime EKS cluster upgrades, manage managed add-on compatibility, and govern enterprise production Kubernetes clusters on AWS.
+- **Practical validation**: Plan and perform an EKS cluster minor version upgrade through the control plane, compatible add-ons, and worker nodes; observe workload availability and disruption during each step.
+- **Evidence of completion**: Upgraded cluster control plane and worker nodes verified via `kubectl version` and `kubectl get nodes`, with observed availability, health, and any workload disruption recorded during the migration.
+- **Observable capability**: You can plan EKS cluster upgrades, manage add-on compatibility, and evaluate workload availability and disruption during maintenance.
 
 ---
 
