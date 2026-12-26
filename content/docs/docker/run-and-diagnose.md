@@ -36,7 +36,7 @@ atlas:
 
 ## Run and inspect
 
-Use a local Docker Engine 28.0.0 or newer for the loopback-only example. Start from an app image such as `catalog:dev` from [the build lesson](/docker/build-and-image-design/). The app must listen on `0.0.0.0:8080` inside the container and serve an HTTP endpoint. If the name `web-test` or host port `8080` is taken, choose an unused name or port and use it consistently.
+Use a local Docker Engine 28.0.0 or newer for the loopback-only example (28.0.0 hardened loopback-published ports against access from neighboring hosts on the same network). Start from an app image such as `catalog:dev` from [the build lesson](/docker/build-and-image-design/). The app must listen on `0.0.0.0:8080` inside the container and serve an HTTP endpoint. If the name `web-test` or host port `8080` is taken, choose an unused name or port and use it consistently.
 
 ```sh
 docker run --detach --name web-test --env PORT=8080 --publish 127.0.0.1:8080:8080 catalog:dev
@@ -75,7 +75,7 @@ docker stop web-test
 docker rm web-test
 ```
 
-Use the default isolation for this exercise and keep secrets out of environment dumps and support bundles.
+Use the default isolation for this exercise—avoid `--privileged`, host PID/network modes, and mounting `/var/run/docker.sock`—and keep secrets out of environment dumps and support bundles.
 
 For a guided investigation with a deliberately incorrect health-check path, complete the [local container health-check lab](/docker/local-container-health-lab/).
 
