@@ -23,6 +23,8 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-create-full.html
     - title: View ECS service deployment history
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-deployment.html
+  known_limitations:
+    - Conceptual primer reviewed against AWS documentation; concrete deployment, canary timing, and cleanup behavior are exercised in the linked AWS-verified lab.
 ---
 
 ECS Express Mode turns a container image and a small set of service inputs into a running web service. It configures an ECS service on Fargate with an Application Load Balancer and a public or private HTTPS endpoint.
@@ -44,7 +46,7 @@ Before launch, choose the image, container port, health check path, CPU and memo
 ## Use a safe learning sequence
 
 1. Deploy a small web image and confirm the service reaches a healthy state.
-2. Request the public HTTPS endpoint and verify the response.
+2. Request the HTTPS endpoint (public in the linked lab) and verify the response.
 3. Inspect the ECS service, task definition, target group, alarms, and log group created for you.
 4. Update the image and follow rollout health before considering the release complete.
 5. Delete the Express service and verify cleanup. In the linked lab, the CloudWatch log group and task definitions require separate cleanup, and the lab stack owns the VPC, roles, and cluster.
