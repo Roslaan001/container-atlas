@@ -4,8 +4,9 @@ description: Amazon ECR basic scanning only checks operating system packages. Yo
 atlas:
   type: practice
   services: [ECR]
-  status: draft
-  last_reviewed: 2026-11-20
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: aws
   aws_region: eu-west-2
@@ -21,7 +22,7 @@ atlas:
     - title: Security Hub CSPM controls for Amazon ECR (ECR.1)
       url: https://docs.aws.amazon.com/securityhub/latest/userguide/ecr-controls.html
   known_limitations:
-    - Basic and enhanced scanning were compared on one image in eu-west-2 on 2026-11-21 (evidence/ecr-enhanced-scan in the repository). Inspector was turned on for ECR only, for that test, and turned off again afterwards. The AWS guidance was checked against the AWS page on the date above.
+    - Basic and enhanced scanning were compared on one image in eu-west-2 on 2026-11-21 (evidence/ecr-enhanced-scan in the repository). Inspector was turned on for ECR only, for that test, and turned off again afterwards. AWS scanning and Security Hub guidance was rechecked against current documentation on 2026-12-26.
   assessment:
     mode: practical
     objective: Interpret an ECR scan result in context and identify coverage gaps that a clean or unchanged finding count can hide.
