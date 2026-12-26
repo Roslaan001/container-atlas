@@ -5,7 +5,7 @@ sidebar:
   order: 25
 atlas:
   type: practice
-  status: draft
+  status: locally-tested
   last_reviewed: 2026-12-16
   level: intermediate
   environment: local
@@ -21,10 +21,19 @@ atlas:
       url: https://nodejs.org/api/crypto.html
     - title: Control Group v2 CPU controller
       url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+    - title: curl command-line manual
+      url: https://curl.se/docs/manpage.html#--retry-all-errors
   tested_with:
     - Podman 6.2.1 with crun on Linux/amd64; Node.js v24.21.0
     - Finch a7d1a28055983643f2c9f3362d02f3868274fe11, nerdctl 2.0.3, BuildKit 0.34.2, containerd 2.4.3, and runc 1.5.3 on Fedora Linux 45 x86_64
     - Node.js v24.21.0 load generator; fixture built from docker.io/library/node:22-alpine
+  verified_by:
+    - Roslaan001
+  execution_evidence:
+    - path: evidence/container-performance/README.md
+      date: 2026-12-16
+    - path: evidence/foundational-local-exercises/2026-12-24.md
+      date: 2026-12-24
   known_limitations:
     - The synthetic endpoint performs repeated SHA-256 operations; it is a CPU-bound fixture, not a representative application or a calibrated capacity benchmark.
     - Timing varies with host load, CPU model, Finch VM settings and runtime. Repeat runs and compare within the same environment; do not infer production capacity or an AWS sizing target.
@@ -48,7 +57,7 @@ atlas:
 
 ## Scope and safety
 
-This exercise runs a small synthetic CPU-bound HTTP service in a disposable container. Finch is shown in the commands; Docker Engine and Podman can run the same fixture and CPU-quota comparison. It creates **US$0 in AWS resources** and sends no traffic outside your own machine. The load generator accepts only `localhost`, starts requests for at most 10 seconds, allows at most four concurrent requests, and caps the work per request. It may spend up to three additional seconds draining in-flight requests. Keep the published port bound to `127.0.0.1`. Do not point the generator at a production service or change these limits to create a stress test.
+This exercise runs a small synthetic CPU-bound HTTP service in a disposable container. The examples use Finch, and the same fixture supports Docker Engine and Podman. The exercise creates **US$0 in AWS resources**. The build may download the base image. The load generator targets loopback addresses, starts requests for at most 10 seconds, allows at most four concurrent requests, and caps the work per request. It may spend up to three additional seconds draining in-flight requests. Keep the published port bound to `127.0.0.1` and use the documented load limits.
 
 The fixture measures relative behavior in your current local environment. Host CPU contention, VM CPU allocation, thermal limits and runtime differences can affect results. The numbers are not a production capacity target.
 
@@ -68,8 +77,10 @@ Start the container, publishing only on the loopback interface:
 
 ~~~console
 $ finch run --detach --name atlas-performance-baseline --publish 127.0.0.1:8080:8080 atlas-container-performance:local
-$ curl --fail http://127.0.0.1:8080/work?iterations=5000
+$ curl --noproxy '*' --fail --max-time 4 --retry 5 --retry-all-errors --retry-delay 1 'http://127.0.0.1:8080/work?iterations=5000'
 ~~~
+
+The local readiness request uses curl 7.71 or newer to retry briefly while the service starts. If it still fails, inspect the container logs and port mapping before starting the measurement. If port `8080` is already in use, choose another unused loopback port and use it for both containers. Pass the same port to the load generator with `--url=http://127.0.0.1:<port>/work`.
 
 Run a five-second load with two concurrent requests:
 
@@ -86,7 +97,7 @@ Remove the baseline container, then start the same image with a half-CPU quota:
 ~~~console
 $ finch rm --force atlas-performance-baseline
 $ finch run --detach --name atlas-performance-limited --cpus=0.5 --publish 127.0.0.1:8080:8080 atlas-container-performance:local
-$ curl --fail http://127.0.0.1:8080/work?iterations=5000
+$ curl --noproxy '*' --fail --max-time 4 --retry 5 --retry-all-errors --retry-delay 1 'http://127.0.0.1:8080/work?iterations=5000'
 $ node labs/container-performance/load.mjs --duration=5 --concurrency=2 --iterations=5000
 ~~~
 

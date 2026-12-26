@@ -5,13 +5,19 @@ sidebar:
   order: 1
 atlas:
   type: lesson
-  status: draft
+  status: locally-tested
   last_reviewed: 2026-12-07
   level: beginner
   environment: local
   tested_with:
     - GNU Bash 5.3.15
-    - Linux 7.3.8
+    - procps-ng 4.0.6
+    - Fedora Linux 45 x86_64 with Linux 7.3.10
+  verified_by:
+    - Roslaan001
+  execution_evidence:
+    - path: evidence/foundational-local-exercises/2026-12-24.md
+      date: 2026-12-24
   competencies:
     - foundations.linux.processes
     - foundations.exit-codes.interpret
@@ -22,6 +28,8 @@ atlas:
       url: https://man7.org/linux/man-pages/man1/kill.1.html
     - title: signal(7) Linux manual page
       url: https://man7.org/linux/man-pages/man7/signal.7.html
+    - title: Docker run init process and signal behavior
+      url: https://docs.docker.com/reference/cli/docker/container/run/#specify-an-init-process
   known_limitations:
     - The examples use a Linux process model and Bash; process tools and signal handling differ on non-Linux systems.
     - Container PID 1 behavior depends on the runtime and init process; this lesson introduces the signal concepts but does not test a container runtime.
@@ -56,16 +64,16 @@ sleep 60 &
 pid=$!
 printf 'Started my sleep process as PID %s\n' "$pid"
 kill -TERM "$pid"
-wait "$pid"
-status=$?
+status=0
+wait "$pid" || status=$?
 printf 'Wait status: %s\n' "$status"
 ```
 
-`$!` records the last background process started by this shell. `wait` reports how that child ended. On Bash, a process ended by `TERM` commonly yields status `143` (128 plus signal number 15); status encoding is shell-specific. Do not use a guessed PID with `kill`.
+`$!` records the last background process started by this shell. `wait` reports how that child ended. Bash commonly reports `143` (128 plus signal number 15) when `TERM` ends the process. A program that handles `TERM` can exit with its own status after cleaning up. Do not use a guessed PID with `kill`.
 
 ## Why containers care
 
-The process configured as a container's entry point is normally PID 1 in its process namespace. Container platforms send a stop signal and wait for the configured grace period before forcefully terminating the task or pod. If PID 1 does not pass the signal to the application or reap child processes correctly, shutdown can be delayed or interrupted.
+The process configured as a container's entry point is normally PID 1 in its process namespace. An init process can take that role and forward signals to the application. Container platforms send a stop signal and wait for the configured grace period before forcefully terminating the task or pod. If PID 1 does not pass the signal to the application or reap child processes correctly, shutdown can be delayed or interrupted.
 
 The [graceful shutdown practice](/practices/handle-sigterm/) shows an application-level pattern. The [exit-code lesson](/foundations/exit-codes-lifecycle/) explains how signal termination appears in runtime evidence.
 
