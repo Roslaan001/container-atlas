@@ -5,8 +5,9 @@ sidebar:
   order: 10
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-15
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: conceptual
   tested_with:
@@ -140,7 +141,7 @@ bpftool net
 bpftool prog show
 ```
 
-Correlate a Service's ClusterIP and ready EndpointSlice addresses with node routes and any matching Service forwarding rules. `bpftool net` shows attached programs and hook locations; `bpftool prog show` can identify owning processes. A rule counter that advances after a test request is evidence that the rule matched that traffic, but one request does not prove every endpoint or path works. Do not change rules, routes, BPF programs or node configuration during diagnosis.
+Correlate a Service's ClusterIP and ready EndpointSlice addresses with node routes and any matching Service forwarding rules. `bpftool net` shows attached programs and hook locations; `bpftool prog show` provides program metadata, with process details depending on kernel and tool support. A rule counter that advances after a test request is evidence that the rule matched that traffic, but one request does not prove every endpoint or path works. Do not change rules, routes, BPF programs or node configuration during diagnosis.
 
 After exiting the debug container, delete the `node-debugger-*` pod that `kubectl debug` created (use the exact pod name printed when the session started):
 
