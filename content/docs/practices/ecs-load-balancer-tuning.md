@@ -23,7 +23,8 @@ atlas:
     - title: Amazon ECS service definition parameters (healthCheckGracePeriodSeconds)
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service_definition_parameters.html
   known_limitations:
-    - ECS and ALB health-check, draining, and fail-open guidance was rechecked against current AWS documentation on 2026-12-26.
+    - The failure-mode table cites observations from the AWS-verified health-checks incident captured on 2026-11-19 and 2026-11-21 in eu-west-2 (evidence/health-checks in the repository).
+    - ECS and ALB health-check, draining, and fail-open guidance—including the 5-second interval tuning, deregistration_delay.timeout_seconds setting, and How to check CLI commands—was rechecked against AWS documentation on 2026-12-26 and was not separately measured in AWS.
 ---
 
 ## AWS guidance
@@ -32,7 +33,7 @@ From [Optimize load balancer health check parameters for Amazon ECS](https://doc
 
 - The defaults are a **30-second** health check interval and a healthy threshold of **5**, so a target that becomes unhealthy and recovers takes **2 minutes 30 seconds** to be considered healthy again.
 - A **newly registered** target needs only **one** successful health check, whatever the healthy threshold.
-- If your service starts and stabilises in under 10 seconds, AWS suggests an interval of **5 seconds** and a healthy threshold of **2**, which brings the recovery check down to about 10 seconds.
+- If your service starts and stabilises in under 10 seconds, AWS suggests an interval of **5 seconds** and a healthy threshold of **2**, which brings the recovery check down to about 10 seconds. Because ALB defaults `HealthCheckTimeoutSeconds` to **5 seconds** and requires `HealthCheckTimeoutSeconds < HealthCheckIntervalSeconds`, lowering the interval to 5 seconds also requires lowering the timeout (for example, to 2–4 seconds).
 
 From [Optimize load balancer connection draining parameters for Amazon ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/load-balancer-connection-draining.html):
 
@@ -47,10 +48,10 @@ From [Release day: the services that never become stable](/incidents/service-nev
 |---|---|---|
 | Health check path returns 404 | `Target.ResponseCodeMismatch` | 3 tasks replaced, deployment failed |
 | Security group doesn't allow the load balancer | `Target.Timeout` | 3 tasks replaced, deployment failed |
-| 120-second startup, no grace period | `Health checks failed` | 2 tasks replaced, then completed by luck |
+| 120-second startup, no grace period | `Health checks failed` (ECS service event) | 2 tasks replaced, then completed by luck |
 | Same startup, `healthCheckGracePeriodSeconds: 180` | healthy | No replacements |
 
-While every target was failing, requests through the load balancer still succeeded, because an ALB fails open when no target is healthy.
+In the wrong-path (`catalog`) case, requests through the load balancer still returned HTTP 200 while every target was failing health checks, because an ALB fails open when no target is healthy and the task itself was reachable. Requests to the security-group-blocked service still timed out, and requests to the slow-starting service returned HTTP 502 until the process started listening.
 
 ## How to apply
 
@@ -65,7 +66,7 @@ While every target was failing, requests through the load balancer still succeed
 TG=$(aws ecs describe-services --cluster <cluster> --services <service> \
   --query 'services[0].loadBalancers[0].targetGroupArn' --output text)
 aws elbv2 describe-target-groups --target-group-arns "$TG" \
-  --query 'TargetGroups[0].[HealthCheckPath,HealthCheckIntervalSeconds,HealthyThresholdCount,UnhealthyThresholdCount]'
+  --query 'TargetGroups[0].[HealthCheckPath,HealthCheckIntervalSeconds,HealthCheckTimeoutSeconds,HealthyThresholdCount,UnhealthyThresholdCount]'
 aws elbv2 describe-target-group-attributes --target-group-arn "$TG" \
   --query "Attributes[?Key=='deregistration_delay.timeout_seconds'].Value"
 aws ecs describe-services --cluster <cluster> --services <service> \
