@@ -5,8 +5,9 @@ sidebar:
   order: 20
 atlas:
   type: practice
-  status: draft
-  last_reviewed: 2026-12-22
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: conceptual
   services: [ECR, ECS, EKS, Lambda, AWS Batch, Elastic Beanstalk, ROSA]
