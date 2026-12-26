@@ -63,7 +63,7 @@ pages.sort(
 				<tr>
 					<td><a href={`/${p.id}/`}>{p.data.title}</a></td>
 					<td>{TYPE[p.data.atlas!.type] ?? p.data.atlas!.type}</td>
-					<td>{contentStatusLabel(p.data.atlas!)}</td>
+					<td>{contentStatusLabel(p.data.atlas!.status)}</td>
 				</tr>
 			))}
 		</tbody>

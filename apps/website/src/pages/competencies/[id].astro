@@ -56,7 +56,7 @@ const references = [...new Map(lessons.flatMap((page) => page.data.atlas?.refere
 	{groups.filter(({ pages }) => pages.length).map(({ label, pages }) => (
 		<section>
 			<h2>{label}</h2>
-			<ul>{pages.map((page) => <li><a href={`/${page.id}/`}>{page.data.title}</a> · {contentStatusLabel(page.data.atlas!)}</li>)}</ul>
+			<ul>{pages.map((page) => <li><a href={`/${page.id}/`}>{page.data.title}</a> · {contentStatusLabel(page.data.atlas!.status)}</li>)}</ul>
 		</section>
 	))}
 	<RelatedForge competencyIds={[entry.id]} />

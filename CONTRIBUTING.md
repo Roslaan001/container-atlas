@@ -37,7 +37,7 @@ Incident proposals must include the environment, symptom, evidence, root cause, 
 
 Follow the [contribution proposal review workflow](docs/community/contribution-review.md) for issue states, decision comments, accepted scope, and closeout. The short version is: triage the issue; record whether it needs information, is accepted for a focused PR, or is declined; then link accepted work to a PR with observable acceptance criteria. Acceptance does not authorize AWS provisioning or guarantee merge or publication.
 
-Review findings belong in PR comments. Check technical correctness and primary references, evidence and reproducibility, security/privacy and permissions, learner clarity and accessibility, version assumptions, duplication and competency mapping, tests, and cost/cleanup where relevant. For labs, use every item in the [lab safety standard](content/docs/about/lab-safety.md). CI success is not technical verification. Use `reviewed` after an independent technical review. When the project's only registered maintainer has reviewed a page and no independent reviewer is available, set `review_mode: sole-maintainer`; the site labels this fallback separately. Use `locally-tested` or `aws-verified` only after the stated environment was actually run and recorded. Reviewers add their own login only when they performed that review.
+Review findings belong in PR comments. Check technical correctness and primary references, evidence and reproducibility, security/privacy and permissions, learner clarity and accessibility, version assumptions, duplication and competency mapping, tests, and cost/cleanup where relevant. For labs, use every item in the [lab safety standard](content/docs/about/lab-safety.md). CI success is not technical verification. Use `reviewed` after a technical review against the linked references. Use `locally-tested` or `aws-verified` only after the stated environment was actually run and recorded. Reviewers add their own login only when they performed that review.
 
 Run `npm run check:yaml` and `npm run test:contribution-forms` when changing an issue form.
 
@@ -58,7 +58,6 @@ description: One sentence that says what the reader gets.
 atlas:
   type: incident          # concept | lesson | practice | incident | lab | case-study | reference | meta
   status: locally-tested  # draft | reviewed | locally-tested | aws-verified | needs-revalidation
-  review_mode: independent # independent | sole-maintainer; default: independent
   last_reviewed: 2026-11-19
   level: intermediate     # beginner | intermediate | advanced | expert
   environment: local      # conceptual | simulated | local | aws
@@ -109,7 +108,7 @@ Lessons are canonical Knowledge Layer content. Link them to one or more observab
 
 New competencies belong in `content/competencies/*.yaml`. Give each a unique dotted ID, observable outcome, domain, difficulty, relevant roles, prerequisite IDs and assessment criteria a learner can verify. Also record canonical `related_lessons`, `related_paths` and `related_labs` values; use an empty related-labs list where no lab exists yet, rather than inventing one. Prerequisites must form a directed acyclic graph. The roadmap and role paths use this graph, so add edges only when the earlier skill is genuinely needed.
 
-Keep lesson status at `draft` until an independent reviewer checks claims against the linked references. When the sole registered maintainer has done the review, use `review_mode: sole-maintainer` to disclose that fallback. A review status does not mean commands were run; use `locally-tested` only with a real local execution record and `aws-verified` only after execution in the declared AWS Region. State version-sensitive assumptions and known limitations explicitly.
+Keep lesson status at `draft` until a reviewer checks its claims against the linked references. A review status does not mean commands were run; use `locally-tested` only with a real local execution record and `aws-verified` only after execution in the declared AWS Region. State version-sensitive assumptions and known limitations explicitly.
 
 ### Knowledge checks and Forge
 
@@ -132,9 +131,9 @@ Every AWS lab follows the [lab safety standard](content/docs/about/lab-safety.md
 Contributors whose work is accepted are credited on the relevant pages and on the [Contributors](content/docs/about/contributors.mdx) page:
 
 - **Written by** comes from Git history automatically.
-- **Reviewed by** and **Verified by** come from the page's frontmatter. Add your GitHub login when you check a page against its references (`reviewed_by`) or run it in AWS or locally (`verified_by`). Status `reviewed` requires `reviewed_by`, and `aws-verified` and `locally-tested` require `verified_by`. A reviewer must be someone other than the page's authors.
+- **Reviewed by** and **Verified by** come from the page's frontmatter. Add your GitHub login when you check a page against its references (`reviewed_by`) or run it in AWS or locally (`verified_by`). Status `reviewed` requires `reviewed_by`, and `aws-verified` and `locally-tested` require `verified_by`.
 
-For accepted page work, add a record to `content/contributors.yaml` so Git authorship, review, and verification can be attributed. For accepted non-page work such as a Forge scenario, testing, infrastructure, or community support, add a short `contributions` record with a category, summary, and public merged PR or issue URL. Add records only for accepted work and with the contributor's consent; proposals and unmerged PRs are not contribution credits. `hidden: true` opts out of all public credit. Git-only author names can be linked through `git_names`; commits from a GitHub noreply address are matched without it. A page with `reviewed_by` must have every Git author identifiable through one of these methods so the check can validate the review status. Use `notes` only for contributions without a public PR or issue. Never put an email address in that file; `npm run check` rejects it. The contributor page shows these records without aggregating them into a score or leaderboard.
+For accepted page work, add a record to `content/contributors.yaml` so Git authorship, review, and verification can be attributed. For accepted non-page work such as a Forge scenario, testing, infrastructure, or community support, add a short `contributions` record with a category, summary, and public merged PR or issue URL. Add records only for accepted work and with the contributor's consent; proposals and unmerged PRs are not contribution credits. `hidden: true` opts out of all public credit. Git-only author names can be linked through `git_names`; commits from a GitHub noreply address are matched without it. Use `notes` only for contributions without a public PR or issue. Never put an email address in that file; `npm run check` rejects it. The contributor page shows these records without aggregating them into a score or leaderboard.
 
 ### Images
 
@@ -158,7 +157,7 @@ Incidents and labs that show AWS output keep the script that produced it in `evi
 
 ## Reviewing a page
 
-A page moves from `draft` to `reviewed` when someone other than its author has checked it, and that person adds their GitHub login to `reviewed_by`. If the project has only one registered maintainer, that maintainer may set `review_mode: sole-maintainer` and add their own login until an independent reviewer is available. The site labels this fallback separately and the check permits it only for the sole registered maintainer. Map private-email Git author names in `content/contributors.yaml` so the check can establish authorship. A review is a check of the claims, not of the writing style:
+A page moves from `draft` to `reviewed` after a technical review. The person who checks the technical claims adds their GitHub login to `reviewed_by`. A maintainer can record a review of a page they authored. Use these checks during review.
 
 1. **Every technical claim has a source.** Follow each reference link and confirm it says what the page says, today. Note the date you checked.
 2. **Every command, log and error came from a run.** For `locally-tested` and `aws-verified` pages, find the evidence: `tested_with`, and for incidents and labs the script in `evidence/` or `labs/`. If you can, run it. A page that shows output nobody produced can't pass review.

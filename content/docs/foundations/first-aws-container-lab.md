@@ -82,7 +82,7 @@ If your account role cannot create a budget, ask the account administrator to se
 
 First, complete the local [container](/foundations/what-is-a-container/) and [image](/foundations/images-layers-platforms/) lessons if you have not used Docker or Podman.
 
-For your first AWS lab, try [pushing an immutable image to Amazon ECR](/ecr/immutable-image-lab/). It creates a small image repository, has an estimated cost below US$0.01, and does not create compute, a cluster, or a load balancer. It still requires AWS CLI access, the listed ECR permissions, and Docker or Podman. Check the status on the lab page before you start; draft pages have not passed independent review.
+For your first AWS lab, try [pushing an immutable image to Amazon ECR](/ecr/immutable-image-lab/). It creates a small image repository, has an estimated cost below US$0.01, and does not create compute, a cluster, or a load balancer. It still requires AWS CLI access, the listed ECR permissions, and Docker or Podman. Check the status on the lab page before you start; draft pages are awaiting technical review.
 
 Before moving to EKS or ROSA labs, learn the AWS IAM and VPC concepts those labs require. Start with the [AWS networking guides](/networking/) and [security guides](/security/). Cluster labs can keep charging for control planes, worker instances, storage and load balancers while they run. Compare every lab's cost card before choosing one.
 

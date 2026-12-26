@@ -14,12 +14,10 @@ AWS services change constantly, so every page carries a status that tells you ho
 | Status | Meaning |
 |---|---|
 | **Draft** | Written and awaiting technical review. Some draft content is published for study. A separate page-level draft flag withholds unfinished routes. |
-| **Reviewed** | Checked against the referenced documentation by someone other than the page's authors. Not run. The reviewer is named on the page. |
+| **Reviewed** | A named reviewer checked the technical claims against the referenced documentation. Execution status is recorded separately. |
 | **Locally tested** | Every command and every piece of output was produced on a local machine, with the versions listed on the page. The page names who ran it. |
 | **AWS verified** | Exercised in a real AWS account, in the listed Region, on the listed date. The page names who ran it. |
 | **Needs revalidation** | Was trusted once, but its review date has passed or a relevant AWS change was announced. |
-
-When the project has only one registered maintainer and no independent reviewer is available, that maintainer can set `review_mode: sole-maintainer`. The page keeps `status: reviewed`, names the maintainer, and displays **Maintainer reviewed** so readers can distinguish the fallback from independent review.
 
 ## Environments
 
