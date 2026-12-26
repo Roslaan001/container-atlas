@@ -93,7 +93,7 @@ Follow this progressive engineering progression to master containerized serverle
 - **Documentation to read**:
   - [Packaging & Runtimes](/lambda/packaging-and-runtimes/) — AWS base images, custom Linux with RIC, local testing with RIE, and Buildx flags.
 - **Practical lab**:
-  - [Lab: first function from an image](/lambda/container-first-function/) — Deploy a containerized Lambda function to a real AWS account using immutable ECR tags, measure cold vs. warm start latency, and verify invocation output (~US$0.01, ~15 minutes).
+  - [Lab: first function from an image](/lambda/container-first-function/) — Deploy a containerized Lambda function to a real AWS account using immutable ECR tags, measure cold vs. warm start latency, and verify invocation output (~US$0.01, ~45 minutes).
 - **Evidence of completion**: Verified HTTP or CLI response from a live Lambda function invocation returning expected payload and CloudWatch `REPORT` metrics.
 - **Observable capability**: You can package any Linux application into a compliant Lambda container image, test it locally with RIE, and deploy it to AWS with immutable image digests.
 - **What comes next**: Optimizing cold starts, SnapStart, and execution performance in [Stage 3: Operate](#stage-3-operate--cold-starts-snapstart-and-concurrency).
@@ -141,13 +141,13 @@ Follow this progressive engineering progression to master containerized serverle
 
 *Enforce non-root execution, configure ephemeral storage up to 10 GB, and optimize initialization code.*
 
-- **What you'll understand**: Running container images as non-root users (`USER 10001`); configuring ephemeral `/tmp` storage from 512 MiB up to 10,240 MiB; Hyperplane VPC networking and its initialization behavior; lazy-loading heavy libraries and caching database connections across invocations.
+- **What you'll understand**: Running container images as non-root users (`USER 10001`); configuring ephemeral `/tmp` storage from 512 MB up to 10,240 MB; Hyperplane VPC networking and its initialization behavior; lazy-loading heavy libraries and caching database connections across invocations.
 - **What you must already know**: Linux user management in Dockerfiles, AWS VPC subnets and security groups.
 - **Documentation to read**:
   - [Security & Networking](/lambda/security-and-networking/) — Read-only root filesystem, `/tmp` storage quotas (up to 10 GB), non-root users, Hyperplane VPC ENIs, and security group isolation.
 - **Practices to apply**:
-  - [Lean initialization in containerized Lambda functions](/practices/lambda-lean-init/) — Deferring heavy SDK and model loading to optimize initialization performance and reduce cold start latency by up to 50%.
-- **Practical activity**: Update a Dockerfile to declare a non-root `USER`, configure an expanded 2,048 MiB `/tmp` volume, attach the function to private VPC subnets, and refactor database client initialization to reuse connections across warm invocations.
+  - [Lean initialization in containerized Lambda functions](/practices/lambda-lean-init/) — Initializing shared SDK clients and connections outside the handler for warm reuse while deferring rarely used imports (such as conditional `pandas` imports) and keeping images small.
+- **Practical activity**: Update a Dockerfile to declare a non-root `USER`, configure an expanded 2,048 MB `/tmp` volume, attach the function to private VPC subnets, and refactor database client initialization to reuse connections across warm invocations.
 - **Evidence of completion**: Function running as non-root user in a private VPC with verified connection reuse and expanded `/tmp` write capability.
 - **Observable capability**: You can harden containerized functions to enterprise security standards, connect securely to private VPC databases, and maximize warm-start performance.
 - **What comes next**: Validating full operational readiness against production SLAs in [Stage 7: Production Readiness](#stage-7-production-readiness--serverless-sla-and-production-verification).
