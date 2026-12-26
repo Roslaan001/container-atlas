@@ -3,11 +3,12 @@ title: Content status and trust
 description: What each content status means, and how Container Atlas keeps content from going stale.
 atlas:
   type: meta
-  status: draft
-  last_reviewed: 2026-11-19
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
 ---
 
-AWS services change constantly, so every page carries a status that tells you how far you can trust it. The labels under each page title link here.
+Each content page can show a status that describes its review or verification. Use the status, environment and evidence together to understand what was checked.
 
 ## Status
 
@@ -17,11 +18,11 @@ AWS services change constantly, so every page carries a status that tells you ho
 | **Reviewed** | A named reviewer checked the technical claims against the referenced documentation. Execution status is recorded separately. |
 | **Locally tested** | Every command and every piece of output was produced on a local machine, with the versions listed on the page. The page names who ran it. |
 | **AWS verified** | Exercised in a real AWS account, in the listed Region, on the listed date. The page names who ran it. |
-| **Needs revalidation** | Was trusted once, but its review date has passed or a relevant AWS change was announced. |
+| **Needs revalidation** | The page is explicitly flagged for another check. A stale-date warning can also appear alongside a page's recorded status. |
 
 ## Environments
 
-Each page also states its **environment**: where its commands and output were run.
+When a page specifies an **environment**, it identifies the scope of the explanation or execution.
 
 | Environment | Meaning |
 |---|---|
@@ -64,8 +65,9 @@ The [learning paths](/paths/) order pages so that each level's prerequisites com
 
 These are checked automatically when the site is built:
 
-- **AWS verified** requires an AWS Region and the tested versions.
-- **Locally tested** requires the tested versions.
+- **Reviewed** requires `reviewed_by`.
+- **Locally tested** requires `verified_by` and the tested versions.
+- **AWS verified** requires `environment: aws`, an AWS Region, `verified_by` and the tested versions.
 - **Incidents** must state where their evidence came from. Logs and error messages are never invented.
 - Lessons, practices, incidents and labs that have moved beyond draft must cite at least one reference.
 
@@ -73,7 +75,7 @@ A scheduled check reports pages whose `last_reviewed` date is older than their r
 
 ## Static validation is not verification
 
-Pull request CI and deployment run `scripts/check-examples.sh` against the repository's maintained examples. It checks shell syntax across scripts; ShellCheck errors across the shell library and warning-level findings in changed shell scripts; Dockerfiles with Hadolint; Docker Compose configurations; Kubernetes manifests against the Kubernetes 1.37.0 schema with Kubeconform; and GitHub Actions workflows with actionlint. Kubeconform also uses pinned, checked-in schemas for the EKS IngressClassParams, Karpenter NodePool and Kyverno ImageValidatingPolicy examples. The Kyverno starter template is structurally validated, but its TODO rules mean it is not an operational policy. The OpenShift Route manifest remains an explicit review-only exception because a compatible OpenShift 4.22 schema is not available. `npm run check` also parses GitHub issue forms and Compose YAML, checks that every custom API group in lab and evidence manifests is accounted for in the schema inventory, and the separate sandbox CI job runs `cfn-lint` against CloudFormation templates.
+CI (`.github/workflows/ci.yml`) runs `scripts/check-examples.sh` on pull requests and pushes to `main` against the repository's maintained examples. It checks shell syntax across scripts; ShellCheck errors across the shell library and warning-level findings in changed shell scripts; Dockerfiles with Hadolint; Docker Compose configurations; Kubernetes manifests against the Kubernetes 1.37.0 schema with Kubeconform; and GitHub Actions workflows with actionlint. Kubeconform also uses pinned, checked-in schemas for the EKS IngressClassParams, Karpenter NodePool and Kyverno ImageValidatingPolicy examples. The Kyverno starter template is structurally validated, but its TODO rules mean it is not an operational policy. The OpenShift Route manifest remains an explicit review-only exception because a compatible OpenShift 4.22 schema is not available. `npm run check` also parses GitHub issue forms and Compose YAML, checks that every custom API group in lab and evidence manifests is accounted for in the schema inventory, and the separate sandbox CI job runs `cfn-lint` against CloudFormation templates.
 
 These tools check syntax, known schemas and static rules. They do not run an example, contact AWS, prove that a service behaves as described, or change `status`, `verified_by`, `tested_with` or `last_reviewed`. `locally-tested` and `aws-verified` still require the evidence described above. For a verified page, `tested_with` records the versions actually used; a CI linter version is not a substitute for those runtime versions. The custom-resource inventory in [`content/kubernetes-custom-resource-schemas.json`](https://github.com/Roslaan001/container-atlas/blob/main/content/kubernetes-custom-resource-schemas.json) records schema provenance and the remaining Route exception. A new custom API group fails the inventory check until its schema or review-only status is recorded.
 
