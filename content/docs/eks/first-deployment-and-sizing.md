@@ -6,8 +6,9 @@ sidebar:
   label: First deployment and sizing
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-02
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: beginner
   environment: conceptual
   services: [EKS]
