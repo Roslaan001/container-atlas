@@ -5,8 +5,9 @@ sidebar:
   order: 3
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-16
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: local
   competencies:
@@ -17,6 +18,8 @@ atlas:
       url: https://opentelemetry.io/docs/languages/js/getting-started/nodejs/
     - title: OpenTelemetry context propagation
       url: https://opentelemetry.io/docs/concepts/context-propagation/
+    - title: OpenTelemetry JavaScript signal status
+      url: https://opentelemetry.io/docs/languages/js/#status-and-releases
     - title: OpenTelemetry JavaScript propagation
       url: https://opentelemetry.io/docs/languages/js/propagation/
     - title: Jaeger getting started
@@ -26,7 +29,7 @@ atlas:
     - OpenTelemetry JavaScript traces are stable, while its logs signal remains in development; the practice correlates ordinary structured application logs with trace IDs instead of using the OpenTelemetry Logs SDK.
 ---
 
-Metrics summarize behavior over a population, logs describe discrete events, and traces connect work for one request across process and network boundaries. A trace is useful only when the participating services preserve the causal relationship between their spans.
+Metrics summarize behavior over a population, logs describe discrete events, and traces connect work for one request across process and network boundaries. When services propagate context, a trace can show how work in one service led to work in another. A partial trace can still describe the instrumented portion of a request.
 
 ## Instrument service boundaries
 
@@ -38,9 +41,9 @@ For a local, two-service walkthrough, use the [trace propagation practice](/prac
 
 ## Propagate context
 
-For HTTP, the W3C Trace Context format commonly carries the current trace and parent span in the `traceparent` header. OpenTelemetry instrumentation usually injects that context into supported outbound clients and extracts it on the receiving server. A downstream server span should have the same trace ID as its caller and identify the caller span as its parent.
+For HTTP, the W3C Trace Context format commonly carries the current trace and parent span in the `traceparent` header. OpenTelemetry instrumentation usually injects that context into supported outbound clients and extracts it on the receiving server. A downstream server span continues the propagated trace ID and uses the span ID carried in the header as its parent. When outbound HTTP client instrumentation creates a client span, the receiving server span is a child of that client span.
 
-When a library is not instrumented, context may need to be injected and extracted explicitly. Verify the result in the tracing backend: seeing two spans with similar timestamps is not enough to prove that they belong to the same request.
+When a library is not instrumented, context may need to be injected and extracted explicitly. Verify the trace ID and the parent-child relationship in the tracing backend. Similar timestamps alone give weaker evidence.
 
 ## Read traces as evidence
 
