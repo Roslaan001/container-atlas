@@ -5,8 +5,9 @@ sidebar:
   order: 4
 atlas:
   type: lesson
-  status: draft
-  last_reviewed: 2026-12-14
+  status: reviewed
+  reviewed_by: [Roslaan001]
+  last_reviewed: 2026-12-26
   level: intermediate
   environment: conceptual
   competencies:
@@ -33,7 +34,7 @@ atlas:
       url: https://docs.aws.amazon.com/eks/latest/userguide/image-verification.html
   known_limitations:
     - Examples distinguish a locally signed release statement from an OCI image signature or a production build-provenance attestation.
-    - The exercise does not configure vulnerability policy or enforce an admission decision in ECS or EKS.
+    - The linked local supply-chain verification exercise does not configure vulnerability policy or enforce an admission decision in ECS or EKS; Kubernetes admission enforcement is covered separately in the local image admission practice.
 ---
 
 Software supply-chain evidence answers several different questions. A package inventory can help a team understand what is in an image; a vulnerability scanner compares package data with an advisory source; provenance describes how an artifact was built; a signature can bind bytes to a signing identity; and an enforcement point can decide whether a workload is allowed to run. These mechanisms support each other, but one is not a substitute for the others.
@@ -53,7 +54,7 @@ An SBOM's usefulness depends on its subject and coverage. Generate it from the b
 
 ## Bind evidence to the artifact
 
-Use a content-addressed image identifier for release identity. A tag is a convenient label, but it may move. Runtime identifiers have different meanings: Docker's image `Id` is based on the image configuration, while Finch may display an OCI digest. Record the exact field and runtime; do not compare those values as if they were interchangeable or call one a registry manifest digest unless the output says so. When a release statement includes the image identifier and a digest of the SBOM, verify that the statement's signature covers those exact fields and that the verifier checks the expected key or signing identity.
+Use a content-addressed image identifier for release identity. A tag is a convenient label, but it may move. Runtime identifiers have different meanings: depending on the Docker image store and version, Docker's image `Id` may be the image configuration digest (legacy graphdriver) or the OCI image index/manifest digest (containerd image store), while Finch displays an OCI digest. Record the exact field and runtime; do not compare those values as if they were interchangeable or call one a registry manifest digest unless the output says so. When a release statement includes the image identifier and a digest of the SBOM, verify that the statement's signature covers those exact fields and that the verifier checks the expected key or signing identity.
 
 The linked local exercise signs a small release statement with a temporary Cosign key. That demonstrates cryptographic integrity and verification mechanics. Because the learner creates the key, it does **not** establish trust in a publisher, a protected build system or an organization. It is also a detached signature over a statement, not an OCI signature attached to the image itself. Production systems need an independently managed trust root and a policy at the actual deployment boundary.
 
