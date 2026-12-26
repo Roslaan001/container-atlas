@@ -52,9 +52,9 @@ All three were measured in eu-west-2 on 2026-11-19 and 2026-11-20 with a small c
 | | [Beanstalk Standard](/elastic-beanstalk/standard-first-environment/) | [Beanstalk Cluster](/elastic-beanstalk/cluster-first-environment/) | [ECS Express Mode](/ecs/express-first-deployment/) |
 |---|---|---|---|
 | First environment or service ready | About 3 min | About 12–15 min | About 4 min |
-| Running cost in our test | About US$0.07/h | About US$0.36/h, plus about 3 h after the last environment is gone | About US$0.07/h |
+| Running cost in our test | About US$0.07/h | About US$0.36/h, plus about 3 h after the last environment is gone | About US$0.06/h |
 | HTTPS out of the box | No | Yes | Yes |
-| Default deployment | All at once (~19 s of 502s on a healthy release) | Rolling (0–1 failed requests) | Canary, 5% then the rest (0 failed requests, about 9 min) |
+| Default deployment | All at once (~19 s of 502s on a healthy release) | Rolling (0 failed requests in our runs) | Canary, 5% then the rest (0 failed requests, about 9 min) |
 | Broken release, default settings | Reported success; 92 of 98 requests failed; no rollback | Rolled back after 12 min; 0 failed requests | Not tested |
 | Broken release, safer settings | Immutable: failed after 14 min; 0 of 470 requests failed | Readiness probe: rolled back after 11 min; 0 failed requests | |
 
