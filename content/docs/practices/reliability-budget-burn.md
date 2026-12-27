@@ -1,16 +1,16 @@
 ---
-title: Investigate a reliability budget burn
-description: Correlate simulated request metrics, traces, logs and a release event, calculate SLO budget impact, and write a recovery and post-incident plan.
+title: Measure release impact against an SLO
+description: Run a real ECS Fargate release exercise in AWS, measure customer-facing results, correlate service and load-balancer evidence, and verify recovery.
 sidebar:
   order: 23
 atlas:
   type: practice
-  services: [Containers, Kubernetes, Amazon ECS]
+  services: [Amazon ECS, AWS Fargate, Amazon CloudWatch, Application Load Balancer]
   status: reviewed
   reviewed_by: [Roslaan001]
-  last_reviewed: 2026-12-26
+  last_reviewed: 2026-12-27
   level: intermediate
-  environment: simulated
+  environment: aws
   competencies:
     - observability.slo.error-budgets
     - observability.alarms.user-impact
@@ -24,140 +24,78 @@ atlas:
       url: https://sre.google/workbook/error-budget-policy/
     - title: Google SRE Workbook, Alerting on SLOs
       url: https://sre.google/workbook/alerting-on-slos/
-    - title: OpenTelemetry, Traces
-      url: https://opentelemetry.io/docs/concepts/signals/traces/
-    - title: OpenTelemetry, Context Propagation
-      url: https://opentelemetry.io/docs/concepts/context-propagation/
-    - title: AWS Builders' Library, Timeouts, retries, and backoff with jitter
-      url: https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/
-    - title: AWS Builders' Library, Making retries safe with idempotent APIs
-      url: https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/
+    - title: Amazon ECS deployment circuit breaker
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html
+    - title: Amazon ECS service metrics
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/available-metrics.html
   known_limitations:
-    - All service names, timeseries, logs, traces and release events below are constructed for this deterministic exercise; they are not captured from AWS or a production service.
-    - The exercise does not execute a release, connect to an observability backend, or automatically grade a learner's diagnosis.
-    - A correlation between the release and the incident is evidence for a hypothesis, not proof of causation. State what additional check you would perform.
-    - The scenario does not provide the inventory reservation API's idempotency contract or dependency-side telemetry. Retry safety and dependency load must be treated as unresolved evidence, not assumed facts.
+    - The probe sends generated requests to a real temporary AWS service. It is hands-on test traffic, not customer traffic.
+    - This short run cannot establish a production rolling 30-day SLI or production capacity. Report only measured request counts, the run window, and resource states.
+    - The bad release intentionally listens on the wrong container port in an isolated stack. It tests ECS deployment protection and recovery; it does not test a production incident, a dependency retry policy, or idempotency.
   assessment:
-    mode: scenario
-    objective: Investigate user impact, quantify the reliability budget consumed, assess whether the retry policy fits the request deadline and operation semantics, and recommend a bounded response supported by more than one telemetry source.
+    mode: practical
+    objective: Measure real user-facing responses during protected and unprotected ECS releases, calculate the observed request-based SLI and error-budget impact, correlate that result with AWS service evidence, and verify recovery.
     task: |
-      A containerized checkout API is returning intermittent errors. The platform dashboard still shows all replicas Ready. Use the supplied simulated request counts, metrics, trace, logs and release timeline to identify user impact, calculate the SLO budget remaining, and evaluate the retry change against the 2-second end-to-end deadline. The evidence does not state whether inventory reservations are idempotent. Recommend a safe retry and overload-control policy, identify the missing evidence you need, and prepare a recovery and post-incident plan. Do not treat Ready replicas or a coincident deployment as conclusive evidence.
+      Run the isolated ECS Fargate exercise in AWS. Record the baseline, the release protected by the deployment circuit breaker, the release without that protection, and the healthy rollback. Use the actual probe output, ECS events, target health and CloudWatch alarms. Do not substitute example counts or label a short test as a 30-day production SLI.
     acceptance_criteria:
-      - "State the request-based SLI and target: at least 99.9% of eligible requests succeed in the rolling 30-day window."
-      - Calculate a 20,000-request error budget from 20,000,000 eligible requests and the 99.9% target; calculate 77% consumed and 4,600 bad requests remaining from the supplied 15,400 bad-request count.
-      - Use the 15-minute error and latency data to describe user impact, and explain why Ready replicas do not contradict that impact.
-      - Correlate the release time, trace spans, dependency timeout and retry logs; distinguish this supported hypothesis from proof and name one discriminating follow-up check.
-      - Recommend a bounded, reversible recovery, identify how to verify user recovery with the same SLI, and record a blameless post-incident follow-up.
-      - Compare the observed three 750 ms attempts with the 2-second request deadline; propose a timeout allocation that reserves time for other work and response handling, without presenting a universal production value.
-      - State that retry safety for `inventory.reserve` is unknown from this packet; identify the idempotency contract or stable idempotency-key behavior needed before retrying a side-effecting operation.
-      - Propose eligible retry errors, a maximum attempt bound, and exponential backoff with jitter; do not retry when the remaining deadline cannot support a useful attempt.
-      - Choose one overload control beyond retries (for example a concurrency limit, bounded queue, or load shedding) and name a signal that would show whether it is protecting the dependency.
-      - Keep the response self-assessed; do not claim that the simulated evidence proves an AWS deployment or independently verifies a competency.
-    evidence: explanation
+      - Record the actual eligible HTTP requests, successful responses, failed responses and timeouts for each probe window.
+      - State the request-based SLI and target; calculate the allowed bad-request count for the measured test window and the budget consumed by observed bad requests.
+      - Correlate the task-definition revision and deployment events with target health, probe response codes and CloudWatch alarm state.
+      - Explain why a running or healthy ECS task does not prove that the load balancer is successfully serving requests.
+      - Compare the circuit-breaker-protected rollout with the rollout that has protection disabled, using only observed results.
+      - Verify recovery by probing the restored known-good revision and confirming the ECS service and target group are healthy.
+      - Record cleanup verification and keep the test result separate from any production SLI claim.
+      - Keep the response self-assessed; do not claim independent competency verification.
+    evidence: command-output
     evaluation: self-assessed
 ---
 
-## Scenario
+## Run the AWS exercise
 
-At 10:15 UTC, the checkout team reports a rise in failed requests. The platform dashboard shows the service replicas are healthy. A release changed how the API retries calls to its inventory dependency at 10:02 UTC. You are the on-call engineer. Decide whether users are affected, what the available evidence supports, how much of the reliability budget remains, and what you would do next.
+This practice creates a temporary VPC, Application Load Balancer, ECS cluster, Fargate service, CloudWatch alarms and an in-VPC probe task. It sends real HTTP requests to those AWS resources, deploys a task definition that listens on the wrong port, compares protected and unprotected rollouts, restores the good revision and removes the stack.
 
-**This is a deterministic simulated exercise.** The evidence below is invented for practice and is not a transcript from an AWS account, customer system or production incident. The figures are intentionally internally consistent; preserve them as scenario inputs rather than presenting them as measured Container Atlas results.
+The exercise requires AWS CLI v2, Python 3, `curl`, credentials with the permissions described by the script, and an AWS region with two available Availability Zones. It defaults to `eu-west-2`. Read the [`reproduce-ecs.sh` script](https://github.com/Roslaan001/container-atlas/blob/main/evidence/ecs-alarms/reproduce-ecs.sh) and its [`stack.yaml` template](https://github.com/Roslaan001/container-atlas/blob/main/evidence/ecs-alarms/stack.yaml) before running. The script’s documented estimate is about US$0.10 per run; it removes the temporary stack on exit.
 
-## Service objective
+From the repository root, choose a private output directory and run:
 
-The team defines a request-based availability SLO:
-
-> At least **99.9% of eligible checkout API requests succeed** over a rolling 30-day window.
-
-For this exercise, an eligible request is a customer `POST /checkout` received by the API. A good request returns a successful response within the team's stated 2-second request deadline. A failed response or a response exceeding the deadline counts as bad. Readiness and liveness probes are excluded from both numerator and denominator.
-
-At the current snapshot, the 30-day SLI query reports **20,000,000 eligible requests** and **15,400 bad requests**. The team has not documented a formal error-budget policy; recommend one rather than assuming what budget consumption authorizes.
-
-## Evidence packet
-
-### User-facing metrics
-
-```text
-Window: 10:00–10:15 UTC (simulated)
-Eligible POST /checkout requests: 18,000
-Good responses within 2 seconds: 14,400
-Bad responses: 3,600 (20.0%)
-HTTP 5xx responses: 3,060
-Timed out before a response: 540
-p50 latency: 184 ms
-p95 latency: 2,410 ms
-p99 latency: 4,980 ms
-Replica readiness: 6/6 Ready throughout the window
+```sh
+AWS_REGION=eu-west-2 \
+OUT=/tmp/atlas-reliability-run \
+evidence/ecs-alarms/reproduce-ecs.sh
 ```
 
-### Distributed trace — one failed request
+Do not run another copy at the same time: the lab uses fixed stack, cluster, service and alarm names. The output directory contains the probes and release observations. Keep credentials and the temporary ALB address out of a public evidence record.
+
+## Analyze the measured run
+
+Use the request counts from each probe window. For a window with `n` eligible requests, `g` successful responses and `b` bad responses:
 
 ```text
-trace_id=sim-7f31   POST /checkout   total=2,269 ms   status=ERROR
-  span api.validate_cart             18 ms   status=OK
-  span inventory.reserve           2,251 ms   status=ERROR
-    attempt=1                         751 ms   deadline exceeded
-    attempt=2                         750 ms   deadline exceeded
-    attempt=3                         750 ms   deadline exceeded
-  span checkout.write_order             0 ms   status=NOT_REACHED
+SLI = g / n
+allowed bad requests in this test window = n × (1 − SLO target)
+budget consumed in this test window = b / allowed bad requests
 ```
 
-### Correlated application log entries
+For a 99.9% target, use 0.001 as the bad-request fraction. If the allowed count is fractional, state the expected count and explain that one integer bad request can exceed the small test window’s budget. Do not turn this short probe into a 30-day production measurement. A production SLO requires the production eligible-request count and bad-request count from its full rolling window.
 
-```text
-10:12:42.018Z INFO inventory request started trace_id=sim-7f31 attempt=1 timeout_ms=750
-10:12:42.769Z WARN inventory request timed out; retrying trace_id=sim-7f31 attempt=2 max_attempts=3
-10:12:43.519Z WARN inventory request timed out; retrying trace_id=sim-7f31 attempt=3 max_attempts=3
-10:12:44.269Z ERROR inventory reservation failed trace_id=sim-7f31 attempts=3
-```
+Compare the initial healthy revision with the two real release attempts:
 
-### Change and platform timeline
+1. With the deployment circuit breaker enabled, ECS should reject the unhealthy revision and return to the known-good task definition. Check the actual deployment events and probe output.
+2. With the circuit breaker disabled and the old tasks stopped before replacement, observe what the probe and ALB target health report while the bad revision is active.
+3. Restore the known-good revision. Confirm the service becomes stable, the target is healthy and the probe returns HTTP 200 again.
 
-```text
-10:02:11Z deployment checkout-api revision 42 completed; all 6 replicas Ready
-10:03:00Z simulated inventory dependency p95 latency increased from 90 ms to 620 ms
-10:05:00Z checkout 5xx rate crossed the team's 1% dashboard threshold
-10:08:00Z synthetic readiness probe continued returning HTTP 200
-10:15:00Z incident evidence snapshot taken
-```
+Use CloudWatch alarm history for `HTTPCode_ELB_5XX_Count`, `UnHealthyHostCount` and `HealthyHostCount`. Compare the alarm timestamps with ECS deployment events and the probe’s response changes. The bad revision listens on port 5000 while its task and target group expect port 8080. Confirm that diagnosis from the service events, task logs and target-health reason before describing it as the cause.
 
-The deployment changed `inventory.maxAttempts` from 1 to 3 and retained a 750 ms per-attempt timeout. The evidence packet does not show dependency-side logs, the prior revision's behavior under the same dependency latency, whether `inventory.reserve` is idempotent, or whether any other change occurred. No idempotency key appears in the supplied request logs.
+## Recovery and evidence
 
-## Investigate before opening the analysis
+The recovery is a rollback to the known-good task definition. Verify it with the same request probe and service/target health signals used during the failure. In a real incident review, include the measured impact, the exact observation window, deployment and alarm timestamps, the recovery decision and follow-up owners. Keep the review blameless.
 
-1. Calculate the full-window error budget, the consumed fraction and the number of bad requests remaining.
-2. Explain what the 15-minute metrics say about user impact and why a Ready signal does not contradict them.
-3. Follow the trace and log correlation. Which operation consumed the time, and what happened to the order-write span?
-4. Compare the deployment and dependency timeline. What is your leading hypothesis, and what evidence could disprove it?
-5. Propose a safe recovery that limits ongoing impact. State how you would verify recovery and what you would write in a post-incident review.
-6. Do the three observed attempts fit within the 2-second request deadline? Propose a timeout budget that includes local work, dependency calls, backoff and response handling.
-7. Is retrying `inventory.reserve` safe when its outcome is unknown? What API contract or idempotency evidence would change your decision?
-8. Which errors would you retry, how many total attempts would you allow, and how would backoff with jitter stay inside the remaining deadline?
-9. What overload control would protect inventory if it remains slow, and which metric would show that the control is working?
+Submit a short record containing:
 
-<details>
-<summary>Analysis and self-review</summary>
+- the run date, AWS region, probe window and actual counts;
+- the SLI and test-window budget calculation;
+- the task-definition revisions, ECS deployment events, target-health reason and alarm transitions;
+- the rollback and recovery evidence; and
+- stack cleanup verification and remaining limits.
 
-For the rolling 30-day window, a 99.9% target allows a bad-request fraction of 0.1%:
-
-~~~text
-20,000,000 eligible requests × 0.001 = 20,000 allowed bad requests
-15,400 bad requests ÷ 20,000 = 77% of the error budget consumed
-20,000 − 15,400 = 4,600 bad requests remaining
-~~~
-
-During the 15-minute evidence window, 3,600 of 18,000 eligible requests were bad, a 20% bad-request rate. That is severe user impact even while all replicas remained Ready: the probe checks that a process can answer its readiness endpoint, not that a checkout request can complete through its inventory dependency. The full-window SLO has not yet exhausted its budget, but a high short-window error rate calls for immediate investigation and mitigation; remaining budget is not a reason to leave a known outage running.
-
-The trace shows the request spent about 2.25 seconds across three inventory attempts and never reached `checkout.write_order`, exceeding the stated 2-second deadline. Correlated logs show 750 ms timeouts and retries. The rollout increased attempts shortly before the incident, while dependency latency also rose. This supports a hypothesis that retries amplified latency or load, but it does not establish causation: dependency degradation could be the primary cause, the retry change could be a response to an earlier symptom, or both changes could contribute.
-
-A safe next step is to compare dependency-side request rates and outcomes, inspect the previous revision's retry behavior against the same dependency window if available, and use a controlled rollback or feature-flag change if the retry setting is reversible. Avoid increasing retry counts or timeouts without checking queueing and dependency capacity. After the change, verify the same request-based SLI and latency distribution, correlate new traces and logs, and confirm the error rate is falling. The post-incident note should describe user impact, timeline, contributing factors and owned follow-up actions without blaming an individual.
-
-The retry design also needs a separate safety review. Three 750 ms attempts consume 2.25 seconds before request setup, other work, or a response can finish, so the observed policy cannot meet the 2-second end-to-end deadline. The packet does not establish whether `inventory.reserve` can safely repeat after an ambiguous timeout. Treat it as unsafe to retry until its contract is known; a stable idempotency key with defined scope and retention can make a retry safe when the service enforces that contract. For any permitted retries, specify the retryable error set, cap total attempts, use exponential backoff with jitter, and stop when the remaining deadline is insufficient. A concurrency limit or bounded queue can limit additional pressure; monitor in-flight requests, queue depth/age, rejection rate, dependency latency, and retry attempts to see its effect. These are design conclusions for the scenario, not production settings to copy without workload evidence.
-
-There is no single universal policy for the remaining 4,600 errors. The service team should document which burn-rate signals page, who can pause releases, what mitigations are approved, and how the budget is reset at the end of the rolling window.
-
-</details>
-
-## Deliverable
-
-Write a short incident note with the calculations, evidence supporting and challenging your hypothesis, a reversible mitigation, the recovery signal, and one preventive action. Record uncertainty explicitly. This page is a self-assessed exercise: completing it or matching the supplied analysis does not run a service, prove an AWS configuration, or independently demonstrate a competency.
+Do not include the account ID, credentials, or a public endpoint that is still active.

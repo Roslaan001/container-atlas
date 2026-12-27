@@ -7,9 +7,9 @@ atlas:
   type: practice
   status: reviewed
   reviewed_by: [Roslaan001]
-  last_reviewed: 2026-12-26
+  last_reviewed: 2026-12-27
   level: intermediate
-  environment: conceptual
+  environment: aws
   services: [ECR, ECS, EKS, Lambda, AWS Batch, Elastic Beanstalk, ROSA]
   competencies:
     - architecture.choose-service
@@ -30,11 +30,13 @@ atlas:
     - title: AWS Well-Architected Framework, Cost Optimization Pillar
       url: https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/welcome.html
   known_limitations:
-    - This is an assessment brief, not a new lab. Deployment commands, permissions, cost estimates, cleanup and verification come from the selected existing lab. The capstone itself has not been run in AWS.
+    - This is an assessment brief, not a new lab. Deployment commands, permissions, cost estimates, cleanup and verification come from the selected existing lab. The ECS Fargate route has a live AWS project record; other service routes are not claimed as part of that run.
     - Some service choices have no dedicated end-to-end release lab in Container Atlas. The project asks learners to identify that boundary and use the linked lesson or an approved sandbox exercise; it does not imply equivalent lab coverage for every service.
 ---
 
 This project brings Container Atlas skills together around one question: **can you choose an AWS container service for a workload, justify its capacity and scaling boundaries, release an image, operate it safely, and explain what you learned?** You will deploy one workload, not every service. The service decision and the evidence you collect matter more than the number of AWS resources you create.
+
+The recorded hands-on route uses ECS on Fargate. Its release, health, IAM, cleanup and matching target-tracking evidence are in the [ECS Fargate project record](https://github.com/Roslaan001/container-atlas/blob/main/evidence/container-atlas-capstone/2026-12-26-project-record.md). The record distinguishes the selected service's deployment from the separate real ECS target-tracking run.
 
 If you are new to containers, first complete the local [container foundations](/foundations/what-is-a-container/) and [image foundations](/foundations/images-layers-platforms/). Before using AWS, follow [the first-lab safety guide](/foundations/first-aws-container-lab/) and read the cost, permission, cleanup and verification sections of the lab you choose. You can complete the planning and local evidence portions without an AWS account.
 
