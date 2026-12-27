@@ -5,11 +5,18 @@ sidebar:
   order: 22
 atlas:
   type: practice
-  status: reviewed
+  status: locally-tested
   reviewed_by: [Roslaan001]
-  last_reviewed: 2026-12-26
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-27
   level: intermediate
   environment: local
+  tested_with:
+    - Finch a7d1a28055983643f2c9f3362d02f3868274fe11 on Fedora Linux 45 x86_64, nerdctl 2.0.3, containerd 2.4.2, runc 1.5.3
+    - docker.io/library/alpine:3.22 (sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f)
+  execution_evidence:
+    - path: evidence/container-isolation-controls/2026-12-27.md
+      date: 2026-12-27
   competencies:
     - foundations.container.isolation-controls
     - foundations.namespaces.inspect
@@ -24,7 +31,7 @@ atlas:
     - This is a local evidence exercise and self-review. It does not upload evidence, automatically validate the learner's host policy, or verify a competency.
     - The exercise does not test a custom seccomp, AppArmor, or SELinux profile, and does not establish how ECS or EKS configures those controls.
     - Runtime versions and operating systems differ. Record observations from the exact runtime used; do not substitute expected output for observed evidence.
-    - Commands were reviewed against Finch and Linux capabilities documentation on 2026-12-26 without a recorded local execution log.
+    - Verified locally with Finch on Fedora Linux 45 x86_64 on 2026-12-27 (evidence/container-isolation-controls/2026-12-27.md); Docker Engine substitution was not separately recorded.
 ---
 
 ## Scenario
