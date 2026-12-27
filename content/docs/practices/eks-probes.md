@@ -4,14 +4,18 @@ description: AWS's EKS guidance on liveness, readiness and startup probes, and w
 atlas:
   type: practice
   services: [EKS]
-  status: reviewed
+  status: aws-verified
   reviewed_by: [Roslaan001]
+  verified_by: [Roslaan001]
   last_reviewed: 2026-12-26
   level: intermediate
   environment: aws
   aws_region: eu-west-2
   tested_with:
-    - Amazon EKS 1.37 with EKS Auto Mode
+    - Amazon EKS 1.37.3 with EKS Auto Mode, c6a.large node
+  execution_evidence:
+    - path: evidence/eks/practice-runs-2026-12-26.md
+      date: 2026-12-26
   competencies:
     - foundations.health.checks
   references:
