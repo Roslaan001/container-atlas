@@ -6,11 +6,18 @@ sidebar:
 atlas:
   type: practice
   services: [Container images, Amazon ECR, Amazon EKS]
-  status: reviewed
+  status: locally-tested
   reviewed_by: [Roslaan001]
-  last_reviewed: 2026-12-26
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-27
   level: intermediate
   environment: local
+  tested_with:
+    - Podman 6.2.1, Syft 1.57.2, Cosign v3.1.6, and jq 1.8.2 on Fedora Linux 45 x86_64
+    - labs/docker-health-check/ fixture built from docker.io/library/node:22-alpine
+  execution_evidence:
+    - path: evidence/supply-chain-verification/2026-12-27.md
+      date: 2026-12-27
   competencies:
     - security.supply-chain.verify
     - docker.build.images
@@ -34,7 +41,7 @@ atlas:
     - A learner-generated key proves only that the local public key verifies the signature. It does not establish an organization's trust in the signer or build provenance.
     - Syft inventories components but does not perform vulnerability analysis; findings depend on the scanned image and catalogers available in the installed version.
     - The local-only Cosign commands below create a bundle without a transparency-log entry. They do not provide public timestamping or transparency auditability.
-    - The Docker 29.10.0 and 2026-12-14 Finch runs are summarized in prose without a committed raw run log in the repository; commands and tool references were rechecked on 2026-12-26.
+    - Verified locally on 2026-12-27 with Podman 6.2.1, Syft 1.57.2, and Cosign v3.1.6 (evidence/supply-chain-verification/2026-12-27.md); the earlier Docker 29.10.0 and 2026-12-14 Finch runs remain summarized in prose.
   assessment:
     mode: practical
     objective: Produce a verifiable local record that binds an image identifier to an SBOM digest, then explain the limits of the evidence.
