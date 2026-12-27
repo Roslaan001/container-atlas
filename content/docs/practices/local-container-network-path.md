@@ -5,9 +5,10 @@ sidebar:
   order: 23
 atlas:
   type: practice
-  status: reviewed
+  status: locally-tested
   reviewed_by: [Roslaan001]
-  last_reviewed: 2026-12-26
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-27
   level: intermediate
   environment: local
   competencies:
@@ -31,12 +32,15 @@ atlas:
     - This exercise validates local container-name resolution and TCP reachability. It does not require or prove a particular host bridge, veth, firewall backend, CNI, or Kubernetes Service implementation.
     - Finch on macOS and Windows runs Linux containers inside a managed Linux VM. The workstation's interfaces are not the Linux container host's interfaces; use Finch's documented VM access when inspecting host-side Linux state.
     - Treat the named network as a connectivity fixture, not a security boundary; keep this exercise to disposable images and do not use it for untrusted workloads.
-    - The Finch run listed in tested_with occurred on 2026-12-16 (no raw run log is committed in the repository); the .invalid resolver check, /etc/hosts inspection, and Python CIDR check were added on 2026-12-22 and documentation-reviewed on 2026-12-26 without a separate recorded Docker run.
+    - Verified end-to-end on Finch (including /etc/hosts, Python CIDR check, .invalid lookup, namespace/route inspection, port 81 refusal, and cleanup) on 2026-12-27 (evidence/local-container-network-path/2026-12-27.md); Docker substitution has not been separately recorded.
     - The exercise is local and self-assessed. Container Atlas does not receive command output or independently verify competency.
   tested_with:
-    - Finch a7d1a28055983643f2c9f3362d02f3868274fe11 on Linux/amd64, nerdctl 2.0.3, containerd 2.4.2, runc 1.5.3
+    - Finch a7d1a28055983643f2c9f3362d02f3868274fe11 on Fedora Linux 45 x86_64, nerdctl 2.0.3, containerd 2.4.2, runc 1.5.3
     - docker.io/library/nginx:1.27-alpine, resolved index sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
     - docker.io/library/busybox:1.36.1, resolved index sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+  execution_evidence:
+    - path: evidence/local-container-network-path/2026-12-27.md
+      date: 2026-12-27
   assessment:
     mode: practical
     objective: Separate runtime name resolution, TCP reachability, and listening-port evidence on a disposable local container network.
