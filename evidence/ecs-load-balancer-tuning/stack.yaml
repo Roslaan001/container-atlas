@@ -26,7 +26,7 @@ Resources:
     Properties:
       VpcId: !Ref LabVpc
       CidrBlock: 10.242.10.0/24
-      AvailabilityZone: eu-west-2a
+      AvailabilityZone: !Select [0, !GetAZs '']
       MapPublicIpOnLaunch: true
       Tags: [{Key: project, Value: container-atlas}, {Key: lab, Value: ecs-load-balancer-tuning}, {Key: Name, Value: atlas-lab-ecs-tuning-a}]
   PublicSubnetB:
@@ -34,7 +34,7 @@ Resources:
     Properties:
       VpcId: !Ref LabVpc
       CidrBlock: 10.242.20.0/24
-      AvailabilityZone: eu-west-2b
+      AvailabilityZone: !Select [1, !GetAZs '']
       MapPublicIpOnLaunch: true
       Tags: [{Key: project, Value: container-atlas}, {Key: lab, Value: ecs-load-balancer-tuning}, {Key: Name, Value: atlas-lab-ecs-tuning-b}]
   PublicRouteTable:

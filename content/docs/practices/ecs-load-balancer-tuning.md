@@ -24,7 +24,7 @@ atlas:
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service_definition_parameters.html
   known_limitations:
     - The failure-mode table cites observations from the AWS-verified health-checks incident captured on 2026-11-19 and 2026-11-21 in eu-west-2 (evidence/health-checks in the repository).
-    - The 2026-12-26 AWS run measured the baseline 15-second target health interval and default 300-second deregistration delay. It did not measure a 5-second interval, a shortened delay, failure recovery, or long-request draining.
+    - The 2026-12-26 AWS run measured the baseline 15-second target health interval and default 300-second deregistration delay. It did not measure a 5-second interval, a shortened delay, failure recovery, or long-request draining; the How to check CLI commands were documentation-reviewed.
 ---
 
 ## AWS guidance
