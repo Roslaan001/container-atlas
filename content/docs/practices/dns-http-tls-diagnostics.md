@@ -5,11 +5,18 @@ sidebar:
   order: 25
 atlas:
   type: practice
-  status: reviewed
+  status: locally-tested
   reviewed_by: [Roslaan001]
-  last_reviewed: 2026-12-26
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-27
   level: beginner
   environment: local
+  tested_with:
+    - Podman 6.2.1 on Fedora Linux 45 x86_64 with node:22.24.0-alpine3.25
+    - OpenSSL 4.0.4 and curl 8.21.0
+  execution_evidence:
+    - path: evidence/dns-http-tls-diagnostics/2026-12-27.md
+      date: 2026-12-27
   competencies:
     - foundations.networking.model
     - foundations.networking.ip-subnets
@@ -26,7 +33,7 @@ atlas:
     - The TLS certificate is generated for this local exercise only. It is not a production certificate authority or a recommendation to disable certificate verification.
     - The reserved .invalid name is used for a deliberate resolution failure; local resolver, proxy, and hosts-file behavior can change the exact error text.
     - The exercise exposes two host ports on loopback and tests one local container. It does not test VPC routing, Kubernetes Service networking, public DNS, a load balancer, or AWS TLS configuration.
-    - Walkthrough commands were reviewed against runtime and curl documentation on 2026-12-26 without a recorded local container execution log (repository unit tests exercise labs/dns-http-tls/server.mjs directly in Node.js).
+    - Verified locally with rootless Podman 6.2.1 on Fedora Linux 45 x86_64 on 2026-12-27 (evidence/dns-http-tls-diagnostics/2026-12-27.md) using --userns=keep-id and SELinux bind relabeling. On the same host, Finch with nerdctl 2.0.3 panicked in its OCI port-mapping hook when publishing loopback ports; Finch and Docker runs are not separately recorded.
     - Local command output is learner-maintained and self-assessed. It does not independently verify a competency.
   assessment:
     mode: practical
@@ -68,7 +75,7 @@ $ chmod 600 certs/server.key
 
 Run the fixture as your non-root host user so its numeric UID and GID match the owner of the mode-600 private key. Confirm `id -u` is not `0`; do not weaken the key permissions to make it readable by every container user.
 
-Run the official Node image with the lab files mounted read-only. This needs no image build. For Docker, replace `finch` with `docker` in these commands:
+Run the official Node image with the lab files mounted read-only. This needs no image build. For Docker, replace `finch` with `docker` in these commands. For rootless Podman (especially on SELinux hosts such as Fedora), use `podman` with `--userns=keep-id` and append `,relabel=private` to the bind `--mount` so the container user matches your host UID and can read the mode-600 key:
 
 ~~~console
 $ finch run --detach --name atlas-dns-http-tls \
