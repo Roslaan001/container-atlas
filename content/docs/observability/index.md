@@ -27,7 +27,7 @@ Compare platform health with a signal that measures what users experience. Start
 |---|---|
 | Finding a container's logs | [Beanstalk Cluster lab](/elastic-beanstalk/cluster-first-environment/) (shared log groups, one stream per pod), [AWS Batch lab](/batch/first-job/) (job logs) |
 | Correlating errors with platform events | [The release that never went live](/incidents/beanstalk-release-never-live/) |
-| Practising SLO investigation | [Investigate a reliability budget burn](/practices/reliability-budget-burn/) (simulated evidence and self-review) |
+| Practising SLO investigation | [Measure release impact against an SLO](/practices/reliability-budget-burn/) (temporary AWS ECS/Fargate run and self-assessment) |
 | Practising trace propagation | [Trace a request across local containers](/practices/trace-propagation/) (OpenTelemetry instrumentation and local Jaeger; self-assessed) |
 | Reading why a task stopped | [Migration day: three services won't start](/incidents/image-pull-failures/) |
 

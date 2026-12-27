@@ -84,7 +84,7 @@ Write down:
 4. What would cap concurrent inventory calls during degradation? What user-visible behavior occurs when that cap is reached?
 5. Which metrics and traces would distinguish useful recovery from retry amplification?
 
-There is no single correct timeout split without latency and product requirements. A strong design states its assumptions, keeps total work inside the caller's deadline, bounds repeated work, and explains what happens when the dependency remains unavailable. Compare your diagnosis with the [reliability budget burn practice](/practices/reliability-budget-burn/), which provides a simulated trace where three dependency attempts outlast the request deadline. That practice is self-assessed and does not independently verify this competency.
+There is no single correct timeout split without latency and product requirements. A strong design states its assumptions, keeps total work inside the caller's deadline, bounds repeated work, and explains what happens when the dependency remains unavailable. You can also follow the [Measure release impact against an SLO practice](/practices/reliability-budget-burn/), which measures protected versus unprotected ECS Fargate releases in AWS against a request-based SLI (note that it exercises deployment protection and rollback rather than dependency retry policies or idempotency). That practice is self-assessed and does not independently verify this competency.
 
 ## Further reading
 

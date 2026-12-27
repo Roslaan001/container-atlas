@@ -76,4 +76,4 @@ When the service is burning budget:
 - record the cause, uncertainty, impact, and follow-up actions in a blameless review;
 - use the team's written policy to guide release decisions after the incident.
 
-Practise this sequence in [The release that burns the error budget](/practices/reliability-budget-burn/). It uses clearly labelled simulated telemetry and a self-review rubric; it does not connect to AWS or score a learner automatically.
+Practise this sequence in [Measure release impact against an SLO](/practices/reliability-budget-burn/). It runs a temporary ECS Fargate release exercise in AWS with a self-assessment rubric; it does not establish a production 30-day SLI or score a learner automatically.
