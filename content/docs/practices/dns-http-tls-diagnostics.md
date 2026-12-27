@@ -5,10 +5,18 @@ sidebar:
   order: 25
 atlas:
   type: practice
-  status: draft
-  last_reviewed: 2026-12-22
+  status: locally-tested
+  reviewed_by: [Roslaan001]
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-27
   level: beginner
   environment: local
+  tested_with:
+    - Podman 6.2.1 on Fedora Linux 45 x86_64 with node:22.24.0-alpine3.25
+    - OpenSSL 4.0.4 and curl 8.21.0
+  execution_evidence:
+    - path: evidence/dns-http-tls-diagnostics/2026-12-27.md
+      date: 2026-12-27
   competencies:
     - foundations.networking.model
     - foundations.networking.ip-subnets
@@ -25,7 +33,8 @@ atlas:
     - The TLS certificate is generated for this local exercise only. It is not a production certificate authority or a recommendation to disable certificate verification.
     - The reserved .invalid name is used for a deliberate resolution failure; local resolver, proxy, and hosts-file behavior can change the exact error text.
     - The exercise exposes two host ports on loopback and tests one local container. It does not test VPC routing, Kubernetes Service networking, public DNS, a load balancer, or AWS TLS configuration.
-    - Local command output is learner-maintained and self-reviewed. It does not independently verify a competency.
+    - Verified locally with rootless Podman 6.2.1 on Fedora Linux 45 x86_64 on 2026-12-27 (evidence/dns-http-tls-diagnostics/2026-12-27.md) using --userns=keep-id and SELinux bind relabeling. On the same host, Finch with nerdctl 2.0.3 panicked in its OCI port-mapping hook when publishing loopback ports; Finch and Docker runs are not separately recorded.
+    - Local command output is learner-maintained and self-assessed. It does not independently verify a competency.
   assessment:
     mode: practical
     objective: Separate DNS resolution, TCP connection, HTTP status, TLS certificate trust, and hostname verification using client evidence.
@@ -66,7 +75,7 @@ $ chmod 600 certs/server.key
 
 Run the fixture as your non-root host user so its numeric UID and GID match the owner of the mode-600 private key. Confirm `id -u` is not `0`; do not weaken the key permissions to make it readable by every container user.
 
-Run the official Node image with the lab files mounted read-only. This needs no image build. For Docker, replace `finch` with `docker` in these commands:
+Run the official Node image with the lab files mounted read-only. This needs no image build. For Docker, replace `finch` with `docker` in these commands. For rootless Podman (especially on SELinux hosts such as Fedora), use `podman` with `--userns=keep-id` and append `,relabel=private` to the bind `--mount` so the container user matches your host UID and can read the mode-600 key:
 
 ~~~console
 $ finch run --detach --name atlas-dns-http-tls \
@@ -87,7 +96,7 @@ Record the exact runtime and version. If the runtime cannot build or run the fix
 
 ~~~console
 $ getent ahosts localhost
-$ curl --noproxy '*' --verbose http://localhost:18080/healthz
+$ curl --noproxy '*' --ipv4 --verbose http://localhost:18080/healthz
 ~~~
 
 Record the resolved address, connection target, HTTP status and response. Name resolution returns candidate addresses. A successful HTTP response also establishes that a TCP connection and HTTP exchange completed for this request.
@@ -121,13 +130,13 @@ The fixture returns HTTP 404 for this path. Explain why this is different from D
 First use the default trust store:
 
 ~~~console
-$ curl --noproxy '*' --verbose https://localhost:18443/healthz
+$ curl --noproxy '*' --ipv4 --verbose https://localhost:18443/healthz
 ~~~
 
 The local endpoint uses a self-signed certificate, so default trust should fail. Then explicitly trust this generated certificate for the one request:
 
 ~~~console
-$ curl --noproxy '*' --cacert certs/server.crt --verbose https://localhost:18443/healthz
+$ curl --noproxy '*' --ipv4 --cacert certs/server.crt --verbose https://localhost:18443/healthz
 ~~~
 
 Finally, keep the same trust file but use an IP URL:
@@ -156,7 +165,7 @@ Record which checks were observed and which were inferred. A failure message is 
 
 ## Security and cleanup
 
-The fixture runs as your non-root host user (`--user "$(id -u):$(id -g)"`), drops all Linux capabilities, enables `no-new-privileges`, uses a read-only root filesystem, and publishes only loopback ports. Inspect the image and running container to confirm these settings. Do not mount credentials or private host paths.
+The fixture runs as your non-root host user (`--user "$(id -u):$(id -g)"`), drops all Linux capabilities, enables `no-new-privileges`, uses a read-only root filesystem, and publishes only loopback ports. Inspect the running container to confirm these runtime settings (the upstream base image itself defaults to root). Do not mount credentials or private host paths.
 
 Stop and remove only the resources for this project:
 
@@ -168,11 +177,12 @@ $ finch ps --all
 This practice uses the upstream Node image and does not build a project image. Keep that base image unless you have checked that no other local project uses it. Remove the locally generated certificate files yourself after stopping the lab:
 
 ~~~console
-$ rm -rf certs
+$ rm -f certs/server.key certs/server.crt
+$ rmdir certs 2>/dev/null || true
 ~~~
 
 For Docker, replace `finch` with `docker`. Do not run a global prune command.
 
-## Self-review
+## Self-assessment
 
-This exercise is self-reviewed. Container Atlas does not receive the output and does not mark the related competencies as independently demonstrated. Local observations do not verify a load balancer, service mesh, Kubernetes CNI, AWS DNS, or production certificate configuration.
+This exercise is self-assessed. Container Atlas does not receive the output and does not mark the related competencies as independently demonstrated. Local observations do not verify a load balancer, service mesh, Kubernetes CNI, AWS DNS, or production certificate configuration.
