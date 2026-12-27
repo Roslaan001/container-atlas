@@ -5,9 +5,10 @@ sidebar:
   order: 26
 atlas:
   type: practice
-  status: reviewed
+  status: locally-tested
   reviewed_by: [Roslaan001]
-  last_reviewed: 2026-12-26
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-27
   level: advanced
   environment: local
   services: [Kubernetes, Kyverno, Container images]
@@ -16,7 +17,12 @@ atlas:
     - security.supply-chain.verify
     - kubernetes.security.rbac
   tested_with:
-    - kind v0.33.0, Kubernetes v1.37.0, Kyverno v1.20.0, Podman rootless on Fedora Linux 45 x86_64
+    - kind v0.33.0, Kubernetes v1.37.0, Kyverno v1.20.0, kubectl v1.37.0, rootless Podman 6.2.1 on Fedora Linux 45 x86_64
+  execution_evidence:
+    - path: evidence/container-image-admission/2026-12-26-local-run.md
+      date: 2026-12-26
+    - path: evidence/container-image-admission/2026-12-27.md
+      date: 2026-12-27
   references:
     - title: Amazon EKS image signature verification
       url: https://docs.aws.amazon.com/eks/latest/userguide/image-verification.html
@@ -30,7 +36,7 @@ atlas:
     - Uses Kyverno's public test images and test signing key to exercise generic admission behavior; the key is not a production trust root and the result does not verify AWS Signer, ECR, or publisher provenance.
     - Finch's experimental kind provider was attempted with the available Finch client and nerdctl 2.0.3 but failed before cluster startup in Finch's OCI port-mapping hook. The validated path used Podman; Finch support is not claimed.
     - The policy applies only to Pod CREATE/UPDATE requests for the named public test-image repository. It does not cover other registries, custom resources, every workload submission path, or pre-existing Pods.
-    - Local Podman execution was recorded in frontmatter on 2026-12-16 without a committed run log in the repository; Kyverno and EKS admission documentation was rechecked on 2026-12-26.
+    - Verified locally on 2026-12-26 and 2026-12-27 with rootless Podman 6.2.1, kind v0.33.0, and Kyverno v1.20.0 (see evidence/container-image-admission/); EKS admission documentation was rechecked on 2026-12-26.
     - This is a self-assessed exercise. Container Atlas does not receive the learner's output or independently verify competency.
   assessment:
     mode: practical
