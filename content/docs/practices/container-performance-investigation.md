@@ -6,11 +6,18 @@ sidebar:
 atlas:
   type: practice
   services: [Containers]
-  status: reviewed
+  status: locally-tested
   reviewed_by: [Roslaan001]
-  last_reviewed: 2026-12-26
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-27
   level: intermediate
   environment: local
+  tested_with:
+    - Node.js v24.21.0 and Podman 6.2.1 on Fedora Linux 45 x86_64
+    - labs/container-performance/ fixture built from docker.io/library/node:22-alpine
+  execution_evidence:
+    - path: evidence/container-performance-investigation/2026-12-27.md
+      date: 2026-12-27
   competencies:
     - foundations.performance.load-testing
     - foundations.performance.profiling
@@ -24,7 +31,7 @@ atlas:
     - The CPU and heap fixtures are deliberately small and synthetic; they do not represent an application or establish production capacity.
     - Native Node.js profiles describe this fixture and runtime only. Sampling and profiler overhead can alter observed behavior; a profile is evidence for investigation, not proof that one hotspot caused a user-facing symptom.
     - The release comparison intentionally adds 25% more CPU work to the candidate fixture. It demonstrates a controlled regression signal and does not model a real code change or predict production impact.
-    - Walkthrough commands were reviewed against labs/container-performance/ and Node.js documentation on 2026-12-26 without a separate recorded execution log for this page (evidence/container-performance/ covers the separate load-test practice).
+    - Verified locally with Node.js v24.21.0 and Podman 6.2.1 on Fedora Linux 45 x86_64 on 2026-12-27 (evidence/container-performance-investigation/2026-12-27.md); Finch and Docker Engine runs were not separately recorded for this comparison.
     - This practice is self-assessed. Profile files remain local and may contain source paths or workload details; do not publish or commit them.
   assessment:
     mode: practical
