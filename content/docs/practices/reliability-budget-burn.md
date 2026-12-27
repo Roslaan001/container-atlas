@@ -33,7 +33,7 @@ atlas:
     - This short run cannot establish a production rolling 30-day SLI or production capacity. Report only measured request counts, the run window, and resource states.
     - The bad release intentionally listens on the wrong container port in an isolated stack. It tests ECS deployment protection and recovery; it does not test a production incident, a dependency retry policy, or idempotency.
   assessment:
-    mode: lab
+    mode: practical
     objective: Measure real user-facing responses during protected and unprotected ECS releases, calculate the observed request-based SLI and error-budget impact, correlate that result with AWS service evidence, and verify recovery.
     task: |
       Run the isolated ECS Fargate exercise in AWS. Record the baseline, the release protected by the deployment circuit breaker, the release without that protection, and the healthy rollback. Use the actual probe output, ECS events, target health and CloudWatch alarms. Do not substitute example counts or label a short test as a 30-day production SLI.
@@ -46,7 +46,7 @@ atlas:
       - Verify recovery by probing the restored known-good revision and confirming the ECS service and target group are healthy.
       - Record cleanup verification and keep the test result separate from any production SLI claim.
       - Keep the response self-assessed; do not claim independent competency verification.
-    evidence: aws-run
+    evidence: command-output
     evaluation: self-assessed
 ---
 
