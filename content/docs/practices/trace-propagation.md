@@ -5,9 +5,10 @@ sidebar:
   order: 24
 atlas:
   type: practice
-  status: reviewed
+  status: locally-tested
   reviewed_by: [Roslaan001]
-  last_reviewed: 2026-12-26
+  verified_by: [Roslaan001]
+  last_reviewed: 2026-12-27
   level: intermediate
   environment: local
   competencies:
@@ -23,11 +24,14 @@ atlas:
       url: https://www.jaegertracing.io/docs/2.23/getting-started/
   tested_with:
     - Podman Engine 6.2.1 on Fedora Linux 45 x86_64, using Docker Compose 5.7.1 as Podman's external Compose provider
-    - Node.js 22.24.0 Alpine fixture with OpenTelemetry JS SDK, HTTP instrumentation, and OTLP HTTP exporter 0.302.0; Jaeger 2.23.0
+    - Node.js 22.24.0 Alpine fixture with OpenTelemetry JS SDK, HTTP instrumentation, and OTLP HTTP exporter 0.302.0; Jaeger 2.23.0; Node.js v24.21.0 verifier
+  execution_evidence:
+    - path: evidence/trace-propagation/2026-12-27.md
+      date: 2026-12-27
   known_limitations:
     - This local demonstration sends spans directly to Jaeger over OTLP and does not include an OpenTelemetry Collector, production sampling policy, durable storage, authentication, or TLS.
     - The synthetic checkout and inventory services do not perform a real purchase or reservation. Their delay and timeout are deterministic teaching controls, not production recommendations.
-    - The Podman Engine 6.2.1 and Docker Compose 5.7.1 run listed in tested_with occurred on 2026-12-16 (no raw run log is committed in the repository); OpenTelemetry and Jaeger guidance was rechecked on 2026-12-26. Finch Compose and Docker Engine were not separately verified against compose.yaml, and Docker Engine does not forward published host ports on an internal-only bridge network.
+    - Verified locally with Podman Engine 6.2.1, Docker Compose 5.7.1, and verify-traces.mjs on 2026-12-27 (evidence/trace-propagation/2026-12-27.md). Finch Compose and Docker Engine were not separately verified against compose.yaml, and Docker Engine does not forward published host ports on an internal-only bridge network.
     - The exercise is self-assessed. A locally visible trace does not prove that a production deployment exports every trace or is independently verified.
   assessment:
     mode: practical
