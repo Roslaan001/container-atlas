@@ -4,6 +4,7 @@ import { ipPermission, loginUrl, parseAssumeRole, parseBudget } from '../src/aws
 import { hmacHex, readCookie, sameHex, sign, verify } from '../src/cookie.ts';
 import { esc } from '../src/html.ts';
 import { credentialSeconds, eligibility, ipRule, roleSessionName, type EligibilityInput } from '../src/rules.ts';
+import { handler } from '../src/lambda.ts';
 
 const NOW = Date.parse('2026-11-21T12:00:00Z');
 const MIN = 60_000;
@@ -17,6 +18,16 @@ const base: EligibilityInput = {
 	dailyCap: 30,
 	budget: { actual: 3, limit: 20 },
 };
+
+test('direct GET /start links redirect to the broker entry page', async () => {
+	const response = await handler({
+		version: '2.0', routeKey: '$default', rawPath: '/start', rawQueryString: '',
+		headers: { host: 's57ba0y18k.execute-api.eu-west-2.amazonaws.com' },
+		requestContext: { http: { method: 'GET', sourceIp: '203.0.113.1' } }, isBase64Encoded: false,
+	} as never);
+	assert.equal(response.statusCode, 303);
+	assert.equal(response.headers?.location, '/');
+});
 
 test('an established GitHub user with nothing running may start', () => {
 	assert.deepEqual(eligibility(base), { ok: true });

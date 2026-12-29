@@ -1,7 +1,6 @@
 ---
 title: Hosted sandbox (beta)
 description: A real AWS account for 60 minutes, free, to work through the ECS and Lambda sandbox labs without an AWS account of your own.
-draft: true
 sidebar:
   order: 0
   label: Overview
@@ -18,7 +17,7 @@ The sandbox gives you a real AWS account for 60 minutes. It's free, you sign in 
 The sandbox is new. Limits may change, and it runs on a fixed monthly budget: if the budget runs out, it closes until the 1st. Please [report anything that doesn't work](https://github.com/Roslaan001/container-atlas/issues/new?template=problem-with-page.yml&title=Sandbox%3A%20).
 :::
 
-**[Start a sandbox session](https://s57ba0y18k.execute-api.eu-west-2.amazonaws.com/)**
+**[Start a sandbox session](https://s57ba0y18k.execute-api.eu-west-2.amazonaws.com/start)**
 
 ## Labs
 

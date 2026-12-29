@@ -83,6 +83,9 @@ async function route(req: Request, sourceIp = '') {
 	switch (`${req.method} ${url.pathname}`) {
 		case 'GET /health': return new Response('ok', { headers: { 'cache-control': 'no-store' } });
 		case 'GET /': return home(req, '', sourceIp);
+		// A direct GET to the shared start link should show the sign-in page. The
+		// lease is created only by the authenticated form's POST /start.
+		case 'GET /start': return redirect('/');
 		case 'GET /login': {
 			const state = crypto.randomUUID();
 			const q = new URLSearchParams({ client_id: config('GITHUB_CLIENT_ID'), redirect_uri: `${url.origin}/callback`, state, allow_signup: 'false' });

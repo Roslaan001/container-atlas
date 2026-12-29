@@ -1,7 +1,6 @@
 ---
 title: 'Lab: a Lambda function from a container image'
 description: In the hosted sandbox, build a container image, run it as a Lambda function, and call it directly and through a function URL that requires AWS sign-in.
-draft: true
 sidebar:
   order: 2
   label: 'Lab: Lambda container image'
@@ -23,7 +22,7 @@ atlas:
     - title: AWS CloudShell compute environment, specifications and software
       url: https://docs.aws.amazon.com/cloudshell/latest/userguide/vm-specs.html
   known_limitations:
-    - The commands have not been run end to end in the hosted sandbox. This review checks the documented procedure only; the page remains unpublished and is not AWS-verified until an end-to-end run is recorded.
+    - The commands have not been run end to end in the hosted sandbox. This page is publicly available as beta guidance, but the procedure is not AWS-verified. Follow the credential check and stop if the observed behavior differs from the instructions.
     - AWS CloudShell supports Docker in eu-west-2. If `docker` is unavailable, build and push the image from your own machine with the temporary credentials from your session page.
   lab:
     tier: sandbox

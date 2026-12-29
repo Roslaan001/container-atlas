@@ -177,6 +177,11 @@ async function route(req: Request, env: Env): Promise<Response> {
 		case 'GET /':
 			return home(req, env);
 
+		// Direct links to the start endpoint should show the entry page. Starting a
+		// session still requires the signed-in POST from the form on that page.
+		case 'GET /start':
+			return redirect('/');
+
 		case 'GET /login': {
 			const state = crypto.randomUUID();
 			const q = new URLSearchParams({ client_id: env.GITHUB_CLIENT_ID, redirect_uri: `${url.origin}/callback`, state, allow_signup: 'false' });

@@ -68,8 +68,8 @@ The owner needs a budget notification email, a unique email address for each new
    npx wrangler deploy
    ```
 6. **Check the quotas** in one sandbox account (Service Quotas, eu-west-2): *Fargate On-Demand vCPU resource count* and Lambda *Concurrent executions*. New accounts start low, which is what we want. Note the values in `docs/adr/0004-hosted-sandbox.md`.
-7. **Run the end-to-end test** below before linking the sandbox from the site.
-8. **Go live.** Remove `draft: true` from the pages in `content/docs/sandbox/`, set each lab's status and `environment: aws` to what the end-to-end run showed, add `{ label: 'Hosted sandbox (beta)', collapsed: true, items: section('sandbox') }` to the *Library* group in `apps/website/astro.config.mjs`, and link it from the homepage.
+7. **Run the end-to-end test** below before marking either lab as AWS-verified. The beta overview and reviewed lab instructions may be published while their `environment` remains `conceptual` and their AWS verification limitation is shown.
+8. **Publish the beta guidance.** Remove `draft: true` from the pages in `content/docs/sandbox/`, keep the labs' environment as `conceptual` until their end-to-end runs pass, add the sandbox section to the Practice group in `apps/website/astro.config.mjs`, and link it from the homepage. After the end-to-end test, update each lab's status, environment, and known limitations to match the observed results.
 
 ## End-to-end test
 
