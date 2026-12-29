@@ -3,9 +3,9 @@ description: Build the Linux, network, AWS and Docker knowledge needed to publis
 objective: Build and publish a local sample image, design ECS task definition and IAM settings, then deploy, inspect, update, troubleshoot, and clean up a separate verified Fargate sample service.
 audience: Learners new to AWS container engineering who can use a computer but may be new to Linux, networking, Docker, or AWS.
 level: beginner
-competency_domains: [foundations, docker, ecr, ecs, fargate, security, finops, observability, networking]
+competency_domains: [foundations, docker, ecr, ecs, fargate, security, finops, observability]
 draft: false
-status: draft
+status: reviewed
 prerequisites: []
 milestones:
   - id: command-line-and-networking

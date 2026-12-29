@@ -158,6 +158,13 @@ ${countdown(lease.expires_at)}
 <form method="post" action="/end"><button type="submit" class="secondary">End the session and delete everything</button></form>`}`, env.SITE_URL);
 }
 
+const DESTINATIONS: Record<string, (r: string) => string> = {
+	cloudshell: (r) => `https://${r}.console.aws.amazon.com/cloudshell/home?region=${r}`,
+	ecs: (r) => `https://${r}.console.aws.amazon.com/ecs/v2/clusters?region=${r}`,
+	ecr: (r) => `https://${r}.console.aws.amazon.com/ecr/repositories?region=${r}`,
+	lambda: (r) => `https://${r}.console.aws.amazon.com/lambda/home?region=${r}#/functions`,
+};
+
 // --- Routes --------------------------------------------------------------------------------------
 
 async function route(req: Request, env: Env): Promise<Response> {
@@ -263,9 +270,9 @@ async function route(req: Request, env: Env): Promise<Response> {
 			const user = await currentUser(req, env);
 			const lease = user && (await activeLease(env, user.id));
 			if (!lease || lease.account_note === 'preparing') return redirect('/');
-			const dest = consoleDestination(url.searchParams.get('to') ?? '', env.SANDBOX_REGION);
+			const dest = DESTINATIONS[url.searchParams.get('to') ?? ''] ?? DESTINATIONS.cloudshell;
 			const creds = await learnerCredentials(env, lease);
-			return redirect(await consoleUrl(creds, dest, url.origin));
+			return redirect(await consoleUrl(creds, dest(env.SANDBOX_REGION), url.origin));
 		}
 
 		case 'GET /credentials': {
