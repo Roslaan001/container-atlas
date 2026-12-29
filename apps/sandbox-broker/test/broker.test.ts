@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ipPermission, loginUrl, parseAssumeRole, parseBudget } from '../src/aws.ts';
 import { hmacHex, readCookie, sameHex, sign, verify } from '../src/cookie.ts';
-import { esc } from '../src/html.ts';
+import { consoleDestination, esc } from '../src/html.ts';
 import { credentialSeconds, eligibility, ipRule, roleSessionName, type EligibilityInput } from '../src/rules.ts';
 import { handler } from '../src/lambda.ts';
 import { countsTowardDailyCap } from '../src/aws-native.ts';
@@ -162,6 +162,11 @@ test('the console link carries the token, issuer and destination', () => {
 	assert.equal(u.searchParams.get('Action'), 'login');
 	assert.equal(u.searchParams.get('SigninToken'), 'tok');
 	assert.equal(u.searchParams.get('Destination'), 'https://eu-west-2.console.aws.amazon.com/cloudshell/home?region=eu-west-2');
+});
+
+test('console destinations include ECR repositories', () => {
+	assert.equal(consoleDestination('ecr', 'eu-west-2'), 'https://eu-west-2.console.aws.amazon.com/ecr/repositories?region=eu-west-2');
+	assert.equal(consoleDestination('unknown', 'eu-west-2'), 'https://eu-west-2.console.aws.amazon.com/cloudshell/home?region=eu-west-2');
 });
 
 test('signed cookies round-trip, and reject tampering and expiry', async () => {

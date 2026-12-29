@@ -2,7 +2,7 @@
 // CLI sign-in, and the "your IP only" load balancer rule. See docs/adr/0004-hosted-sandbox.md.
 import { assumeRole, consoleUrl, invokeCleanup, readBudget, setLearnerIp, type Credentials } from './aws.ts';
 import { cookie, hmacHex, readCookie, sameHex, sign, verify } from './cookie.ts';
-import { countdown, esc, page, RULES } from './html.ts';
+import { consoleDestination, countdown, esc, page, RULES } from './html.ts';
 import { credentialSeconds, eligibility, ipRule, LIMITS, roleSessionName } from './rules.ts';
 
 interface BrokerResult<T> { results: T[] }
@@ -139,6 +139,7 @@ ${countdown(lease.expires_at)}
 <div class="actions">
 	<a class="btn" href="/console?to=cloudshell" target="_blank" rel="noopener">CloudShell</a>
 	<a class="btn secondary" href="/console?to=ecs" target="_blank" rel="noopener">ECS console</a>
+	<a class="btn secondary" href="/console?to=ecr" target="_blank" rel="noopener">ECR console</a>
 	<a class="btn secondary" href="/console?to=lambda" target="_blank" rel="noopener">Lambda console</a>
 </div>
 <p class="muted">Each link signs you in again, so open it from here if the console asks you to sign in.</p>
@@ -156,12 +157,6 @@ ${countdown(lease.expires_at)}
 <h2>Finished early?</h2>
 <form method="post" action="/end"><button type="submit" class="secondary">End the session and delete everything</button></form>`}`, env.SITE_URL);
 }
-
-const DESTINATIONS: Record<string, (r: string) => string> = {
-	cloudshell: (r) => `https://${r}.console.aws.amazon.com/cloudshell/home?region=${r}`,
-	ecs: (r) => `https://${r}.console.aws.amazon.com/ecs/v2/clusters?region=${r}`,
-	lambda: (r) => `https://${r}.console.aws.amazon.com/lambda/home?region=${r}#/functions`,
-};
 
 // --- Routes --------------------------------------------------------------------------------------
 
@@ -268,9 +263,9 @@ async function route(req: Request, env: Env): Promise<Response> {
 			const user = await currentUser(req, env);
 			const lease = user && (await activeLease(env, user.id));
 			if (!lease || lease.account_note === 'preparing') return redirect('/');
-			const dest = DESTINATIONS[url.searchParams.get('to') ?? ''] ?? DESTINATIONS.cloudshell;
+			const dest = consoleDestination(url.searchParams.get('to') ?? '', env.SANDBOX_REGION);
 			const creds = await learnerCredentials(env, lease);
-			return redirect(await consoleUrl(creds, dest(env.SANDBOX_REGION), url.origin));
+			return redirect(await consoleUrl(creds, dest, url.origin));
 		}
 
 		case 'GET /credentials': {

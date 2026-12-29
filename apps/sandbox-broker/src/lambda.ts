@@ -1,7 +1,7 @@
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { cookie, readCookie, sign, verify } from './cookie.ts';
 import { assumeRole, activeLease, expiredLeases, finishLease, invokeCleanup, readBudget, recentSessions, reserveLease, sessionsToday, setLearnerIp, setLeaseIp, quarantineStaleAccounts, type Credentials, type Lease } from './aws-native.ts';
-import { countdown, esc, page, RULES } from './html.ts';
+import { consoleDestination, countdown, esc, page, RULES } from './html.ts';
 import { credentialSeconds, eligibility, ipRule, LIMITS, roleSessionName } from './rules.ts';
 
 const MINUTE = 60_000;
@@ -62,19 +62,13 @@ ${msg}${RULES}<p><a class="btn" href="/login">Sign in with GitHub</a></p>
 <p>Account <code>${esc(lease.account_id)}</code> in Europe (London), eu-west-2. Signed in as <strong>${esc(user.login)}</strong>.</p>${msg}
 ${lease.account_note === 'preparing' ? `<div class="box warn"><strong>Preparing your private lab network…</strong><p>This usually takes a few minutes. Your 60-minute session starts when setup completes.</p><p><a href="/">Check status</a></p></div><script>setTimeout(() => location.reload(), 8000)</script>` : ''}
 ${lease.account_note === 'preparing' ? '' : `${countdown(lease.expires_at)}
-<h2>Open the console</h2><div class="actions"><a class="btn" href="/console?to=cloudshell" target="_blank" rel="noopener">CloudShell</a><a class="btn secondary" href="/console?to=ecs" target="_blank" rel="noopener">ECS console</a><a class="btn secondary" href="/console?to=lambda" target="_blank" rel="noopener">Lambda console</a></div>
+<h2>Open the console</h2><div class="actions"><a class="btn" href="/console?to=cloudshell" target="_blank" rel="noopener">CloudShell</a><a class="btn secondary" href="/console?to=ecs" target="_blank" rel="noopener">ECS console</a><a class="btn secondary" href="/console?to=ecr" target="_blank" rel="noopener">ECR console</a><a class="btn secondary" href="/console?to=lambda" target="_blank" rel="noopener">Lambda console</a></div>
 <p class="muted">Each link signs you in again, so open it from here if the console asks you to sign in.</p>
 <h2>Use the AWS CLI on your own machine</h2><p><a href="/credentials">Show temporary credentials</a> for Session Manager port forwarding and other commands from your laptop. They stop working when the session ends.</p>
 <h2>Public load balancer access</h2><p>A load balancer that uses the <code>atlas-alb-public</code> security group answers only <strong>${esc(lease.client_ip ?? 'no address yet')}</strong>.</p><form method="post" action="/refresh-ip"><button type="submit" class="secondary">Use my current address (${esc(sourceIp)})</button></form>
 <h2>What's in the account</h2><ul><li>VPC <code>atlas-sandbox</code> with subnets <code>atlas-sandbox-a</code> and <code>atlas-sandbox-b</code>.</li><li>Security groups: <code>atlas-tasks</code>, <code>atlas-alb-internal</code>, <code>atlas-alb-public</code>, and <code>atlas-cloudshell</code>.</li><li>Roles to pass: <code>atlas-ecs-task-execution-eu-west-2</code>, <code>atlas-ecs-task-eu-west-2</code> (allows ECS Exec), <code>atlas-lambda-eu-west-2</code>.</li></ul>
 <h2>Finished early?</h2><form method="post" action="/end"><button type="submit" class="secondary">End the session and delete everything</button></form>`}`, siteUrl);
 }
-
-const destinations: Record<string, (r: string) => string> = {
-	cloudshell: (r) => `https://${r}.console.aws.amazon.com/cloudshell/home?region=${r}`,
-	ecs: (r) => `https://${r}.console.aws.amazon.com/ecs/v2/clusters?region=${r}`,
-	lambda: (r) => `https://${r}.console.aws.amazon.com/lambda/home?region=${r}#/functions`,
-};
 
 async function route(req: Request, sourceIp = '') {
 	const url = new URL(req.url);
@@ -137,13 +131,13 @@ async function route(req: Request, sourceIp = '') {
 			const user = await currentUser(req);
 			const lease = user && await activeLease(user.id);
 			if (!lease || lease.account_note === 'preparing') return redirect('/');
-			const dest = destinations[url.searchParams.get('to') ?? ''] ?? destinations.cloudshell;
+			const dest = consoleDestination(url.searchParams.get('to') ?? '', region);
 			const creds = await learnerCredentials(lease);
 			const session = JSON.stringify({ sessionId: creds.accessKeyId, sessionKey: creds.secretAccessKey, sessionToken: creds.sessionToken });
 			const response = await fetch(`https://signin.aws.amazon.com/federation?Action=getSigninToken&Session=${encodeURIComponent(session)}`);
 			if (!response.ok) throw new Error(`getSigninToken: HTTP ${response.status}`);
 			const { SigninToken } = await response.json() as { SigninToken: string };
-			const q = new URLSearchParams({ Action: 'login', Issuer: url.origin, Destination: dest(region), SigninToken });
+			const q = new URLSearchParams({ Action: 'login', Issuer: url.origin, Destination: dest, SigninToken });
 			return redirect(`https://signin.aws.amazon.com/federation?${q}`);
 		}
 		case 'GET /credentials': {

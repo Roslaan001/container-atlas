@@ -3,6 +3,16 @@
 export const esc = (s: unknown) =>
 	String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+export function consoleDestination(service: string, region: string): string {
+	const destinations: Record<string, string> = {
+		cloudshell: `https://${region}.console.aws.amazon.com/cloudshell/home?region=${region}`,
+		ecs: `https://${region}.console.aws.amazon.com/ecs/v2/clusters?region=${region}`,
+		ecr: `https://${region}.console.aws.amazon.com/ecr/repositories?region=${region}`,
+		lambda: `https://${region}.console.aws.amazon.com/lambda/home?region=${region}#/functions`,
+	};
+	return destinations[service] ?? destinations.cloudshell;
+}
+
 export function page(title: string, body: string, siteUrl: string): Response {
 	const html = `<!doctype html>
 <html lang="en">
