@@ -5,6 +5,7 @@ import { hmacHex, readCookie, sameHex, sign, verify } from '../src/cookie.ts';
 import { esc } from '../src/html.ts';
 import { credentialSeconds, eligibility, ipRule, roleSessionName, type EligibilityInput } from '../src/rules.ts';
 import { handler } from '../src/lambda.ts';
+import { countsTowardDailyCap } from '../src/aws-native.ts';
 
 const NOW = Date.parse('2026-11-21T12:00:00Z');
 const MIN = 60_000;
@@ -27,6 +28,33 @@ test('direct GET /start links redirect to the broker entry page', async () => {
 	} as never);
 	assert.equal(response.statusCode, 303);
 	assert.equal(response.headers?.location, '/');
+});
+
+test('null-origin same-origin form navigations pass the broker guard', async () => {
+	process.env.SESSION_SECRET = 'test-only-session-secret';
+	const response = await handler({
+		version: '2.0', routeKey: '$default', rawPath: '/start', rawQueryString: '',
+		headers: { host: 's57ba0y18k.execute-api.eu-west-2.amazonaws.com', origin: 'null', 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' },
+		requestContext: { http: { method: 'POST', sourceIp: '203.0.113.1' } }, isBase64Encoded: false,
+	} as never);
+	assert.equal(response.statusCode, 303);
+	assert.equal(response.headers?.location, '/');
+});
+
+test('cross-site null-origin form submissions are rejected', async () => {
+	const response = await handler({
+		version: '2.0', routeKey: '$default', rawPath: '/start', rawQueryString: '',
+		headers: { host: 's57ba0y18k.execute-api.eu-west-2.amazonaws.com', origin: 'null', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' },
+		requestContext: { http: { method: 'POST', sourceIp: '203.0.113.1' } }, isBase64Encoded: false,
+	} as never);
+	assert.equal(response.statusCode, 403);
+});
+
+test('failed provisioning does not count toward the daily session cap', () => {
+	assert.equal(countsTowardDailyCap(undefined), true);
+	assert.equal(countsTowardDailyCap('ended'), true);
+	assert.equal(countsTowardDailyCap('error'), false);
+	assert.equal(countsTowardDailyCap('provision-failed'), false);
 });
 
 test('an established GitHub user with nothing running may start', () => {

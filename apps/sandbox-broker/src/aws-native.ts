@@ -1,6 +1,6 @@
 import { BudgetsClient, DescribeBudgetCommand } from '@aws-sdk/client-budgets';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, BatchGetCommand, GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { EC2Client, AuthorizeSecurityGroupIngressCommand, DescribeSecurityGroupsCommand, RevokeSecurityGroupIngressCommand } from '@aws-sdk/client-ec2';
 import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
 import { AssumeRoleCommand, STSClient } from '@aws-sdk/client-sts';
@@ -48,14 +48,38 @@ export async function recentSessions(githubId: number, since: number) {
 
 export async function sessionsToday(now: number) {
 	const date = new Date(now).toISOString().slice(0, 10);
-	const out = await ddb.send(new QueryCommand({
-		TableName: leasesTable, IndexName: 'by-day-start',
-		KeyConditionExpression: 'gsi2pk = :day',
-		FilterExpression: 'attribute_not_exists(end_reason) OR (end_reason <> :error AND end_reason <> :failed)',
-		ExpressionAttributeValues: { ':day': `DAY#${date}`, ':error': 'error', ':failed': 'provision-failed' },
-		Select: 'COUNT',
-	}));
-	return out.Count ?? 0;
+	const keys: Array<{ pk: string; sk: string }> = [];
+	let lastEvaluatedKey: Record<string, unknown> | undefined;
+	do {
+		const out = await ddb.send(new QueryCommand({
+			TableName: leasesTable, IndexName: 'by-day-start',
+			KeyConditionExpression: 'gsi2pk = :day',
+			ExpressionAttributeValues: { ':day': `DAY#${date}` },
+			ProjectionExpression: 'pk, sk',
+			...(lastEvaluatedKey ? { ExclusiveStartKey: lastEvaluatedKey } : {}),
+		}));
+		keys.push(...(out.Items ?? []).map((item) => ({ pk: String(item.pk), sk: String(item.sk) })));
+		lastEvaluatedKey = out.LastEvaluatedKey;
+	} while (lastEvaluatedKey);
+
+	let count = 0;
+	for (let i = 0; i < keys.length; i += 100) {
+		let pendingKeys = keys.slice(i, i + 100);
+		for (let attempt = 0; pendingKeys.length && attempt < 5; attempt++) {
+			const out = await ddb.send(new BatchGetCommand({
+				RequestItems: { [leasesTable]: { Keys: pendingKeys, ProjectionExpression: 'end_reason', ConsistentRead: true } },
+			}));
+			count += (out.Responses?.[leasesTable] ?? []).filter((item) => countsTowardDailyCap(item.end_reason)).length;
+			pendingKeys = (out.UnprocessedKeys?.[leasesTable]?.Keys ?? []) as typeof pendingKeys;
+			if (pendingKeys.length) await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+		}
+		if (pendingKeys.length) throw new Error('Could not read all of today’s sandbox session records.');
+	}
+	return count;
+}
+
+export function countsTowardDailyCap(endReason: unknown) {
+	return endReason !== 'error' && endReason !== 'provision-failed';
 }
 
 export async function reserveLease(lease: Lease): Promise<boolean> {
