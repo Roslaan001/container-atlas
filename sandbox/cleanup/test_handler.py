@@ -144,6 +144,54 @@ def test_report_signs_the_body(monkeypatch):
     assert req.get_header("X-atlas-signature") == expected
 
 
+def test_dynamodb_ready_report_updates_the_lease_and_account(monkeypatch):
+    class Table:
+        def __init__(self, name, item):
+            self.name, self.item, self.updates = name, item, []
+
+        def get_item(self, **kwargs):
+            return {"Item": self.item}
+
+        def update_item(self, **kwargs):
+            self.updates.append(kwargs)
+
+    leases = Table("atlas-sandbox-leases", {"account_id": ACCOUNT})
+    accounts = Table("atlas-sandbox-accounts", {"status": "leased", "lease_id": "l1", "note": "preparing"})
+
+    class Resource:
+        def Table(self, name):
+            return {leases.name: leases, accounts.name: accounts}[name]
+
+    monkeypatch.setattr(handler.boto3, "resource", lambda *args, **kwargs: Resource())
+    monkeypatch.setattr(handler.time, "time", lambda: 1000)
+
+    handler.report_to_dynamodb("atlas-sandbox", ACCOUNT, "l1", "leased", "network ready")
+
+    assert len(leases.updates) == len(accounts.updates) == 1
+    assert ":expires" in leases.updates[0]["ExpressionAttributeValues"]
+    assert leases.updates[0]["ExpressionAttributeValues"][":expires"] == 4_600_000
+    assert accounts.updates[0]["ExpressionAttributeValues"][":none"] is None
+    assert accounts.updates[0]["ConditionExpression"] == "#status = :leased AND lease_id = :lease AND #note = :preparing"
+
+
+def test_dynamodb_ready_report_retries_capacity_throttles(monkeypatch):
+    attempts = []
+
+    def update(**kwargs):
+        attempts.append(kwargs)
+        if len(attempts) < 3:
+            raise handler.ClientError({"Error": {"Code": "ProvisionedThroughputExceededException", "Message": "slow down"}}, "UpdateItem")
+        return {"ok": True}
+
+    sleeps = []
+    monkeypatch.setattr(handler.time, "sleep", sleeps.append)
+    result = handler.update_with_capacity_retry(update, Key={"pk": "x"})
+
+    assert result == {"ok": True}
+    assert len(attempts) == 3
+    assert sleeps == [0.2, 0.4]
+
+
 def test_watchdog_only_approves_bounded_vpc_lambda(aws):
     lam = boto3.client("lambda")
     for name, mem, timeout, vpc_config in (

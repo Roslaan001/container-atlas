@@ -242,7 +242,7 @@ Resources:
                 Action: organizations:ListAccountsForParent
                 Resource: '*'
               - Effect: Allow
-                Action: ['dynamodb:GetItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:TransactWriteItems']
+                Action: ['dynamodb:GetItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem']
                 Resource:
                   - !Sub 'arn:aws:dynamodb:${SandboxRegion}:${AWS::AccountId}:table/${DdbTablePrefix}-accounts'
                   - !Sub 'arn:aws:dynamodb:${SandboxRegion}:${AWS::AccountId}:table/${DdbTablePrefix}-leases'

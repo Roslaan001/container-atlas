@@ -402,6 +402,16 @@ def sandbox_accounts():
 
 # --- Broker callback ---------------------------------------------------------------------------
 
+def update_with_capacity_retry(update, **kwargs):
+    retryable = {"ProvisionedThroughputExceededException", "ThrottlingException", "RequestLimitExceeded", "InternalServerError"}
+    for attempt in range(5):
+        try:
+            return update(**kwargs)
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] not in retryable or attempt == 4:
+                raise
+            time.sleep(0.2 * (2 ** attempt))
+
 def report(account_id, lease_id, status, detail):
     # DynamoDB is the AWS broker's authoritative state store. Keep an optional
     # callback for rollback, but the mirror update above works without Cloudflare.
@@ -443,42 +453,39 @@ def report_to_dynamodb(prefix, account_id, lease_id, status, detail):
         expires = now + 60 * 60 * 1000
         date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         try:
-            ddb.meta.client.transact_write_items(TransactItems=[
-                {
-                    "Update": {
-                        "TableName": leases.name,
-                        "Key": {"pk": {"S": f"LEASE#{lease_id}"}, "sk": {"S": "META"}},
-                        "UpdateExpression": "SET started_at = :now, expires_at = :expires, gsi1sk = :user_sort, gsi2pk = :day, gsi2sk = :day_sort, gsi3pk = :active, gsi3sk = :expiry_sort",
-                        "ConditionExpression": "attribute_not_exists(ended_at)",
-                        "ExpressionAttributeValues": {
-                            ":now": {"N": str(now)}, ":expires": {"N": str(expires)},
-                            ":user_sort": {"S": f"START#{now:013d}#{lease_id}"},
-                            ":day": {"S": f"DAY#{date}"}, ":day_sort": {"S": f"START#{now:013d}#{lease_id}"},
-                            ":active": {"S": "ACTIVE"}, ":expiry_sort": {"S": f"EXPIRES#{expires:013d}#{lease_id}"},
-                        },
-                    },
+            update_with_capacity_retry(leases.update_item,
+                Key=lease_key,
+                UpdateExpression="SET started_at = :now, expires_at = :expires, gsi1sk = :user_sort, gsi2pk = :day, gsi2sk = :day_sort, gsi3pk = :active, gsi3sk = :expiry_sort",
+                ConditionExpression="attribute_not_exists(ended_at)",
+                ExpressionAttributeValues={
+                    ":now": now, ":expires": expires,
+                    ":user_sort": f"START#{now:013d}#{lease_id}",
+                    ":day": f"DAY#{date}", ":day_sort": f"START#{now:013d}#{lease_id}",
+                    ":active": "ACTIVE", ":expiry_sort": f"EXPIRES#{expires:013d}#{lease_id}",
                 },
-                {
-                    "Update": {
-                        "TableName": accounts.name,
-                        "Key": {"pk": {"S": f"ACCOUNT#{account_id}"}, "sk": {"S": "STATE"}},
-                        "UpdateExpression": "SET #note = :none, updated_at = :now",
-                        "ConditionExpression": "#status = :leased AND lease_id = :lease AND #note = :preparing",
-                        "ExpressionAttributeNames": {"#note": "note", "#status": "status"},
-                        "ExpressionAttributeValues": {
-                            ":none": {"NULL": True}, ":now": {"N": str(now)},
-                            ":leased": {"S": "leased"}, ":lease": {"S": lease_id}, ":preparing": {"S": "preparing"},
-                        },
-                    },
+            )
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
+                return
+            raise
+        try:
+            update_with_capacity_retry(accounts.update_item,
+                Key=account_key,
+                UpdateExpression="SET #note = :none, updated_at = :now",
+                ConditionExpression="#status = :leased AND lease_id = :lease AND #note = :preparing",
+                ExpressionAttributeNames={"#note": "note", "#status": "status"},
+                ExpressionAttributeValues={
+                    ":none": None, ":now": now,
+                    ":leased": "leased", ":lease": lease_id, ":preparing": "preparing",
                 },
-            ])
+            )
         except ClientError as exc:
             if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
-                if exc.response["Error"]["Code"] != "TransactionCanceledException":
-                    raise
+                raise
             account = accounts.get_item(Key=account_key, ConsistentRead=True).get("Item") or {}
             if account.get("lease_id") == lease_id and account.get("status") == "leased" and account.get("note") is None:
                 return
+            raise
         return
 
     if status not in ("available", "quarantined"):
