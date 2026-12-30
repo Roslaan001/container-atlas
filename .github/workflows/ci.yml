@@ -54,3 +54,67 @@ jobs:
           python -m pytest -q sandbox/cleanup
       - name: Lint CloudFormation (sandbox, labs and evidence templates)
         run: cfn-lint sandbox/infra/*.yaml labs/*/stack.yaml evidence/*/stack.yaml
+
+  shared-preview:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: [check, examples, sandbox]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: container-atlas-shared-preview
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build the PR for the shared preview URL
+        env:
+          SITE_URL: ${{ vars.AMPLIFY_PREVIEW_URL }}
+        run: npm run build --workspace=@container-atlas/website
+      - name: Configure AWS credentials with GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: arn:aws:iam::049637491884:role/ContainerAtlasSharedPreviewDeployRole
+          aws-region: eu-west-2
+      - name: Install current AWS CLI v2
+        run: |
+          curl -fsSL https://awscli.amazonaws.com/v2/install.sh -o /tmp/install-aws-cli.sh
+          sudo bash /tmp/install-aws-cli.sh --update
+          aws --version
+      - name: Deploy to the shared preview environment
+        run: >-
+          aws amplifygen3 deploy
+          --app container-atlas
+          --env preview
+          --prebuilt apps/website/.amplify
+          --endpoint-url https://amplifygen3.eu-west-2.api.aws
+          --region eu-west-2
+      - name: Post the shared preview URL on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PREVIEW_URL: ${{ vars.AMPLIFY_PREVIEW_URL }}
+        run: |
+          marker='<!-- container-atlas-shared-preview -->'
+          body=$(cat <<EOF
+          $marker
+          **Shared preview:** [$PREVIEW_URL]($PREVIEW_URL)
+
+          This URL serves the latest successful PR deployment. Deploying another PR updates the same shared preview.
+          EOF
+          )
+          comments=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" --jq ".[] | select(.body | contains(\"$marker\")) | .id")
+          comment_id=$(printf '%s\n' "$comments" | tail -n 1)
+          if [ -n "$comment_id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" -f body="$body"
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -f body="$body"
+          fi
