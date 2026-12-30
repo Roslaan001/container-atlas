@@ -89,12 +89,18 @@ jobs:
           curl -fsSL https://awscli.amazonaws.com/v2/install.sh -o /tmp/install-aws-cli.sh
           sudo bash /tmp/install-aws-cli.sh --update
           aws --version
+      - name: Package the preview output and migrations
+        run: |
+          mkdir -p /tmp/container-atlas-preview-package/migrations
+          cp -a apps/website/.amplify/. /tmp/container-atlas-preview-package/
+          cp -a apps/website/migrations/. /tmp/container-atlas-preview-package/migrations/
+          (cd /tmp/container-atlas-preview-package && zip -qr /tmp/container-atlas-preview.zip .)
       - name: Deploy to the shared preview environment
         run: >-
           aws amplifygen3 deploy
           --app container-atlas
           --env preview
-          --prebuilt apps/website/.amplify
+          --prebuilt /tmp/container-atlas-preview.zip
           --endpoint-url https://amplifygen3.eu-west-2.api.aws
           --region eu-west-2
       - name: Post the shared preview URL on the pull request
