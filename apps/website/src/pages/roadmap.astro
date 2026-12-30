@@ -190,8 +190,8 @@ const groups = DOMAINS.map((domain) => ({
 
 	{
 		groups.map((g) => (
-			<section class="domain" data-domain={g.domain}>
-				<h2 id={g.domain}>{DOMAIN_LABEL[g.domain]}</h2>
+			<details class="domain" data-domain={g.domain} open={g.domain === 'foundations'}>
+				<summary><h2 id={g.domain}>{DOMAIN_LABEL[g.domain]}</h2><span class="domain-count">{g.items.length} competencies</span></summary>
 				<ol class="competencies">
 					{g.items.map((c) => {
 						const pages = coverage.get(c.id) ?? [];
@@ -241,7 +241,7 @@ const groups = DOMAINS.map((domain) => ({
 						);
 					})}
 				</ol>
-			</section>
+			</details>
 		))
 	}
 	<p class="empty" hidden>No competencies for this role yet.</p>
@@ -619,7 +619,7 @@ const groups = DOMAINS.map((domain) => ({
 
 	const buttons = document.querySelectorAll<HTMLButtonElement>('.roles button');
 	const items = document.querySelectorAll<HTMLElement>('.competency');
-	const sections = document.querySelectorAll<HTMLElement>('.domain');
+	const sections = document.querySelectorAll<HTMLDetailsElement>('.domain');
 	const empty = document.querySelector<HTMLElement>('.empty');
 
 	function apply(role: string) {
@@ -629,10 +629,14 @@ const groups = DOMAINS.map((domain) => ({
 			el.hidden = !match;
 			if (match) shown++;
 		});
-		sections.forEach((s) => (s.hidden = !s.querySelector('.competency:not([hidden])')));
+		sections.forEach((s) => {
+			s.hidden = !s.querySelector('.competency:not([hidden])');
+			if (role) s.open = !s.hidden;
+			else s.open = s.dataset.domain === 'foundations';
+		});
 		// The area index lists only the areas still shown.
 		document.querySelectorAll<HTMLElement>('.areas li[data-domain]').forEach((li) => {
-			li.hidden = !!document.querySelector<HTMLElement>(`section.domain[data-domain="${li.dataset.domain}"]`)?.hidden;
+			li.hidden = !!document.querySelector<HTMLElement>(`.domain[data-domain="${li.dataset.domain}"]`)?.hidden;
 		});
 		buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.role === role)));
 		if (empty) empty.hidden = shown > 0;
@@ -647,10 +651,44 @@ const groups = DOMAINS.map((domain) => ({
 			apply(role);
 		}),
 	);
+	document.addEventListener('click', (event) => {
+		const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
+		if (!link) return;
+		const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+		const domain = target?.closest<HTMLDetailsElement>('.domain');
+		if (domain) domain.open = true;
+	});
+	function openDomainFromHash() {
+		const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+		const domain = target?.closest<HTMLDetailsElement>('.domain');
+		if (domain) domain.open = true;
+	}
 	apply(new URL(location.href).searchParams.get('role') ?? '');
+	openDomainFromHash();
+	window.addEventListener('hashchange', openDomainFromHash);
 </script>
 
 <style>
+	.domain {
+		border-block-start: 1px solid var(--sl-color-gray-5);
+		margin-block: 1rem;
+	}
+	.domain > summary {
+		cursor: pointer;
+		display: flex;
+		align-items: baseline;
+		gap: 0.75rem;
+		list-style-position: outside;
+		padding-block: 0.75rem;
+	}
+	.domain > summary h2 {
+		font-size: var(--sl-text-xl);
+		margin: 0;
+	}
+	.domain-count {
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+	}
 	.areas ul {
 		display: flex;
 		flex-wrap: wrap;
