@@ -410,10 +410,12 @@ def with_capacity_retry(operation, **kwargs):
             return operation(**kwargs)
         except ClientError as exc:
             code = exc.response["Error"]["Code"]
-            reasons = exc.response.get("CancellationReasons", [])
-            retry = code in retryable or (code == "TransactionCanceledException" and any(
-                reason.get("Code") in retryable_transaction_reasons for reason in reasons
-            ))
+            reasons = [r.get("Code") for r in exc.response.get("CancellationReasons", []) if r.get("Code") not in (None, "None")]
+            retry = code in retryable or (
+                code == "TransactionCanceledException"
+                and bool(reasons)
+                and all(reason in retryable_transaction_reasons for reason in reasons)
+            )
             if not retry or attempt == 4:
                 raise
             time.sleep(0.2 * (2 ** attempt))
@@ -448,7 +450,7 @@ def report_to_dynamodb(prefix, account_id, lease_id, status, detail):
     lease_key = {"pk": f"LEASE#{lease_id}", "sk": "META"}
     account_key = {"pk": f"ACCOUNT#{account_id}", "sk": "STATE"}
     now = int(time.time() * 1000)
-    lease = leases.get_item(Key=lease_key, ConsistentRead=True).get("Item")
+    lease = with_capacity_retry(leases.get_item, Key=lease_key, ConsistentRead=True).get("Item")
     if not lease or lease.get("account_id") != account_id:
         print(f"DynamoDB mirror skipped: lease {lease_id} not found")
         return
@@ -492,7 +494,7 @@ def report_to_dynamodb(prefix, account_id, lease_id, status, detail):
             # Conditional cancellation means this callback is stale or already applied.
             if exc.response["Error"]["Code"] != "TransactionCanceledException":
                 raise
-            account = accounts.get_item(Key=account_key, ConsistentRead=True).get("Item") or {}
+            account = with_capacity_retry(accounts.get_item, Key=account_key, ConsistentRead=True).get("Item") or {}
             if account.get("lease_id") == lease_id and account.get("status") == "leased" and account.get("note") is None:
                 return
             if account.get("lease_id") != lease_id or account.get("status") != "leased":
@@ -507,7 +509,8 @@ def report_to_dynamodb(prefix, account_id, lease_id, status, detail):
     if status == "quarantined":
         if lease.get("ended_at") is None:
             try:
-                leases.update_item(
+                with_capacity_retry(
+                    leases.update_item,
                     Key=lease_key,
                     UpdateExpression="SET ended_at = :now, end_reason = :reason REMOVE gsi3pk, gsi3sk",
                     ConditionExpression="attribute_not_exists(ended_at)",
@@ -517,7 +520,8 @@ def report_to_dynamodb(prefix, account_id, lease_id, status, detail):
                 if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
                     raise
         try:
-            leases.delete_item(
+            with_capacity_retry(
+                leases.delete_item,
                 Key={"pk": f"LOCK#{lease['github_id']}", "sk": "ACTIVE"},
                 ConditionExpression="lease_id = :lease",
                 ExpressionAttributeValues={":lease": lease_id},
@@ -526,11 +530,12 @@ def report_to_dynamodb(prefix, account_id, lease_id, status, detail):
             if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
                 raise
 
-    account = accounts.get_item(Key=account_key, ConsistentRead=True).get("Item") or {}
+    account = with_capacity_retry(accounts.get_item, Key=account_key, ConsistentRead=True).get("Item") or {}
     if account.get("lease_id") != lease_id:
         return
     new_status = "available" if status == "available" else "quarantined"
-    accounts.update_item(
+    with_capacity_retry(
+        accounts.update_item,
         Key=account_key,
         UpdateExpression="SET #status = :status, #note = :note, updated_at = :now, gsi1pk = :gsi, gsi1sk = :sort REMOVE lease_id",
         ConditionExpression="lease_id = :lease",

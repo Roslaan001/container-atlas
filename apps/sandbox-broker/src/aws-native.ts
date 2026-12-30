@@ -46,12 +46,12 @@ export async function recentSessions(githubId: number, since: number) {
 	return (out.Items ?? []).map((session) => ({ ...session, ended_at: session.ended_at ?? null }));
 }
 
-export async function sessionsToday(now: number) {
+export async function sessionsToday(now: number, client: Pick<typeof ddb, 'send'> = ddb) {
 	const date = new Date(now).toISOString().slice(0, 10);
 	const keys: Array<{ pk: string; sk: string }> = [];
 	let lastEvaluatedKey: Record<string, unknown> | undefined;
 	do {
-		const out = await ddb.send(new QueryCommand({
+		const out = await client.send(new QueryCommand({
 			TableName: leasesTable, IndexName: 'by-day-start',
 			KeyConditionExpression: 'gsi2pk = :day',
 			ExpressionAttributeValues: { ':day': `DAY#${date}` },
@@ -66,8 +66,8 @@ export async function sessionsToday(now: number) {
 	for (let i = 0; i < keys.length; i += 100) {
 		let pendingKeys = keys.slice(i, i + 100);
 		for (let attempt = 0; pendingKeys.length && attempt < 5; attempt++) {
-			const out = await ddb.send(new BatchGetCommand({
-				RequestItems: { [leasesTable]: { Keys: pendingKeys, ProjectionExpression: 'end_reason', ConsistentRead: true } },
+			const out = await client.send(new BatchGetCommand({
+				RequestItems: { [leasesTable]: { Keys: pendingKeys, ProjectionExpression: 'pk, end_reason', ConsistentRead: true } },
 			}));
 			count += (out.Responses?.[leasesTable] ?? []).filter((item) => countsTowardDailyCap(item.end_reason)).length;
 			pendingKeys = (out.UnprocessedKeys?.[leasesTable]?.Keys ?? []) as typeof pendingKeys;

@@ -2,7 +2,7 @@ import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { cookie, readCookie, sign, verify } from './cookie.ts';
 import { assumeRole, activeLease, expiredLeases, finishLease, invokeCleanup, readBudget, recentSessions, reserveLease, sessionsToday, setLearnerIp, setLeaseIp, quarantineStaleAccounts, type Credentials, type Lease } from './aws-native.ts';
 import { consoleDestination, countdown, esc, page, RULES } from './html.ts';
-import { credentialSeconds, eligibility, ipRule, LIMITS, roleSessionName } from './rules.ts';
+import { credentialSeconds, eligibility, ipRule, isSameOriginPost, LIMITS, roleSessionName } from './rules.ts';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -73,12 +73,7 @@ ${lease.account_note === 'preparing' ? '' : `${countdown(lease.expires_at)}
 async function route(req: Request, sourceIp = '') {
 	const url = new URL(req.url);
 	const post = req.method === 'POST';
-	const origin = req.headers.get('origin');
-	const sameOrigin = origin === url.origin || (origin === 'null'
-		&& req.headers.get('sec-fetch-site') === 'same-origin'
-		&& req.headers.get('sec-fetch-mode') === 'navigate'
-		&& req.headers.get('sec-fetch-dest') === 'document');
-	if (post && url.pathname !== '/internal/cleanup-result' && !sameOrigin) return new Response('Forbidden', { status: 403 });
+	if (post && url.pathname !== '/internal/cleanup-result' && !isSameOriginPost(req.headers, url.origin)) return new Response('Forbidden', { status: 403 });
 	switch (`${req.method} ${url.pathname}`) {
 		case 'GET /health': return new Response('ok', { headers: { 'cache-control': 'no-store' } });
 		case 'GET /': return home(req, '', sourceIp);

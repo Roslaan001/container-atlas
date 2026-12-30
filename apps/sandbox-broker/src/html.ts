@@ -26,6 +26,7 @@ export function page(title: string, body: string, siteUrl: string): Response {
 <title>${esc(title)} · Container Atlas sandbox</title>
 <style>
 :root { color-scheme: dark; --fg: #e7edf2; --muted: #8b9aa8; --bg: #0b1118; --surface: #101923; --line: #263441; --accent: #65d59a; --warn: #f1bd6b; --warn-bg: #382c22; }
+@media (prefers-color-scheme: light) { :root:not([data-theme='dark']) { color-scheme: light; --fg: #1f2b34; --muted: #53636f; --bg: #f3f6f8; --surface: #fff; --line: #d6e0e6; --accent: #187647; --warn: #855900; --warn-bg: #fff1d8; } }
 :root[data-theme='light'] { color-scheme: light; --fg: #1f2b34; --muted: #53636f; --bg: #f3f6f8; --surface: #fff; --line: #d6e0e6; --accent: #187647; --warn: #855900; --warn-bg: #fff1d8; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.55 'DM Sans', Inter, system-ui, sans-serif; color: var(--fg); background: var(--bg); }
