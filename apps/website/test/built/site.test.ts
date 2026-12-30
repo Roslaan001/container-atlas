@@ -29,6 +29,24 @@ test('reviewed lessons and practices display the Reviewed status', () => {
 	}
 });
 
+describe('Amplify public delivery artifacts', () => {
+	test('publishes robots.txt and the sitemap index at the site root', () => {
+		const robots = readFileSync(join(DIST, 'robots.txt'), 'utf8');
+		assert.match(robots, /^User-agent:/m);
+		assert.match(robots, /Sitemap:\s+https:\/\/container-atlas\.amplify\.app\/sitemap-index\.xml/);
+		const sitemap = readFileSync(join(DIST, 'sitemap-index.xml'), 'utf8');
+		assert.match(sitemap, /<sitemapindex/);
+	});
+
+	test('revalidates static pages while keeping fingerprinted assets immutable', () => {
+		const manifest = JSON.parse(readFileSync(join(DIST, '../deployment-manifest.json'), 'utf8'));
+		const pageRoute = manifest.routes.find((route: { source: string; target?: { kind?: string } }) => route.source === '^/paths(?:\\/)?$');
+		assert.equal(pageRoute?.target?.cacheControl, 'public, max-age=0, must-revalidate');
+		const assetsRoute = manifest.routes.find((route: { source: string }) => route.source === '^/_astro/.*$');
+		assert.equal(assetsRoute?.target?.cacheControl, 'public, max-age=31536000, immutable');
+	});
+});
+
 describe('contributors', () => {
 	test('shows accepted non-page work alongside page, review, and verification records', () => {
 		const html = built('/about/contributors/');
