@@ -12,7 +12,6 @@
     },
     "migrationsDir": "apps/website/migrations",
     "auth": {
-      "appName": "Container Atlas",
       "emailAndPassword": {
         "enabled": false
       },
