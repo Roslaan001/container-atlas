@@ -109,6 +109,14 @@ starlight-theme-select select:focus-visible { outline: 2px solid var(--sl-color-
 	font-size: inherit;
 	text-underline-offset: 0.15em;
 }
+/* Keep links un-underlined in every page and interaction state. */
+a:any-link,
+a:any-link:hover,
+a:any-link:focus,
+a:any-link:focus-visible,
+a:any-link:visited {
+	text-decoration: none !important;
+}
 .sl-markdown-content :is(p, li, dd, td) a:not(.sl-anchor-link, .atlas-status, .atlas-chip) {
 	text-decoration: none;
 }
