@@ -121,14 +121,14 @@ questions:
   - foundations.images.platforms
   - docker.oci.runtimes
   options:
-  - id: index-manifest
-    text: Inspect the index’s linux/amd64 manifest and confirm the selected image contains an amd64 executable.
-  - id: tag-age
-    text: Recreate the tag with a newer timestamp because OCI indexes cannot contain platform-specific images.
   - id: port-map
     text: Publish the application port and retry because the runtime selects a platform from port metadata.
   - id: layer-count
     text: Reduce the number of image layers because the kernel chooses CPU architecture from layer count.
+  - id: index-manifest
+    text: Inspect the index’s linux/amd64 manifest and confirm the selected image contains an amd64 executable.
+  - id: tag-age
+    text: Recreate the tag with a newer timestamp because OCI indexes cannot contain platform-specific images.
   correct_options: [index-manifest]
   explanation: An OCI index can direct a client to a platform-specific manifest. Both the selected image and its executable must match the host architecture. Port publishing and layer count do not select CPU instruction sets.
   remediation:
@@ -140,14 +140,14 @@ questions:
   competencies:
   - docker.networking.connect
   options:
-  - id: bind-all-interfaces
-    text: Bind the service to the container interface, commonly 0.0.0.0, then verify the peer uses the correct network and port.
   - id: host-dns
     text: Add the peer’s name to the host’s /etc/hosts file because container names are resolved only by the host.
   - id: publish-peer-port
     text: Publish the peer container’s source port on the host because peer-to-peer traffic must traverse host port mappings.
   - id: privileged
     text: Run both containers as privileged so the application listener is visible outside its process namespace.
+  - id: bind-all-interfaces
+    text: Bind the service to the container interface, commonly 0.0.0.0, then verify the peer uses the correct network and port.
   correct_options: [bind-all-interfaces]
   explanation: A listener bound to loopback accepts connections only through that container’s own loopback interface. Binding to an address reachable on the container network is required; then confirm the peer uses the correct network and service port.
   remediation:
@@ -160,14 +160,14 @@ questions:
   - foundations.linux.processes
   - foundations.shutdown.graceful
   options:
+  - id: ignore-term
+    text: Ignore SIGTERM so the runtime cannot interrupt the application during deployment.
   - id: exec-application
     text: Replace the shell with the application process using exec, and make the application handle SIGTERM and exit within the grace period.
   - id: longer-timeout
     text: Increase the stop timeout without checking whether the application receives SIGTERM or completes cleanup.
   - id: shell-background
     text: Start a second copy of the application in the background so one process can stay alive during termination.
-  - id: ignore-term
-    text: Ignore SIGTERM so the runtime cannot interrupt the application during deployment.
   correct_options: [exec-application]
   explanation: The container runtime signals the main process. A shell wrapper that does not forward SIGTERM can prevent the application from starting graceful shutdown. exec makes the application PID 1, and it must handle the signal within the configured grace period.
   remediation:
@@ -179,14 +179,14 @@ questions:
   competencies:
   - foundations.linux.scripting
   options:
-  - id: pipefail
-    text: Enable pipefail and check the pipeline’s exit status before using the parsed value.
-  - id: echo-status
-    text: Print the pipeline output before parsing it, because printing converts an upstream error to a nonzero status.
   - id: background-pipeline
     text: Run the pipeline in the background so Bash waits for each stage’s exit code.
   - id: ignore-status
     text: Add `|| true` after the parser so the downloader’s status is preserved.
+  - id: pipefail
+    text: Enable pipefail and check the pipeline’s exit status before using the parsed value.
+  - id: echo-status
+    text: Print the pipeline output before parsing it, because printing converts an upstream error to a nonzero status.
   correct_options: [pipefail]
   explanation: Without pipefail, a pipeline normally reports the status of its last command. Enabling pipefail makes a failed upstream stage visible, and the script still needs to handle that nonzero status deliberately.
   remediation:
@@ -197,14 +197,14 @@ questions:
   prompt: A developer runs `docker ps` and sees no containers, but a teammate can see the expected service from another terminal. Both are connected to the same host. What should they compare first?
   competencies: [docker.architecture.cli]
   options:
-  - id: compare-context
-    text: Compare the active Docker context and endpoint, then query the same daemon.
   - id: change-image-tag
     text: Retag the service image because tags determine which daemon `docker ps` queries.
   - id: publish-port
     text: Publish the service port because `docker ps` hides containers without published ports.
   - id: restart-host
     text: Restart the host because each terminal has a separate container engine by default.
+  - id: compare-context
+    text: Compare the active Docker context and endpoint, then query the same daemon.
   correct_options: [compare-context]
   explanation: The Docker CLI talks to the daemon selected by its context. Two terminals can target different endpoints even on the same host, so compare contexts before changing workloads.
   remediation: [docker/architecture-and-cli]
@@ -229,14 +229,14 @@ questions:
   prompt: A Compose-managed database loses its data after the service container is recreated. Which change makes the database files survive container replacement?
   competencies: [docker.storage.compose]
   options:
-  - id: named-volume
-    text: Mount a named volume at the database data directory and verify the database writes there.
-  - id: writable-layer
-    text: Increase the container writable-layer size because that layer persists after recreation.
   - id: restart-policy
     text: "Add `restart: always` because a restart policy preserves files when a new container is created."
   - id: image-tag
     text: Pin the image digest because image layers store the database’s runtime writes.
+  - id: named-volume
+    text: Mount a named volume at the database data directory and verify the database writes there.
+  - id: writable-layer
+    text: Increase the container writable-layer size because that layer persists after recreation.
   correct_options: [named-volume]
   explanation: Container writable layers belong to a specific container instance. A named volume provides storage with a lifecycle independent of that instance, provided the application writes to the mounted path.
   remediation: [docker/storage-and-compose]
@@ -245,14 +245,14 @@ questions:
   prompt: A hardened image now runs as UID 10001, but the application fails when writing its cache directory. What is the safest fix?
   competencies: [docker.security.optimize, foundations.linux.permissions, security.runtime.non-root]
   options:
-  - id: ownership-at-build
-    text: Create the directory and assign ownership or permissions for UID 10001 during the image build.
   - id: privileged-mode
     text: Run the container privileged so it can bypass filesystem ownership checks.
   - id: root-entrypoint
     text: Start as root and leave the application running as root to avoid changing directory ownership.
   - id: writable-root
     text: Disable the read-only root filesystem for every workload, including paths the application never writes.
+  - id: ownership-at-build
+    text: Create the directory and assign ownership or permissions for UID 10001 during the image build.
   correct_options: [ownership-at-build]
   explanation: Grant write access only to the required path for the runtime identity. Privileged mode and running as root broaden authority and do not provide a narrowly scoped fix.
   remediation: [security/non-root, docker/security-and-optimisation]
@@ -261,14 +261,14 @@ questions:
   prompt: A release pipeline must block images with disallowed known vulnerabilities and reject unsigned artifacts from an untrusted builder. Which two checks provide the required evidence?
   competencies: [security.images.scan, security.supply-chain.verify]
   options:
-  - id: scan-by-digest
-    text: Review the vulnerability report for the exact image digest against the release policy and record the result.
-  - id: verify-signer
-    text: Verify the signature and provenance identity for that same digest against the trusted builder policy.
   - id: mutable-tag
     text: Approve the mutable tag because its name is the same as the prior release.
+  - id: scan-by-digest
+    text: Review the vulnerability report for the exact image digest against the release policy and record the result.
   - id: scan-is-proof
     text: Treat an empty scan report as proof of image authorship and builder identity.
+  - id: verify-signer
+    text: Verify the signature and provenance identity for that same digest against the trusted builder policy.
   correct_options: [scan-by-digest, verify-signer]
   explanation: Vulnerability scanning and artifact authenticity answer different questions. Evaluate findings for the immutable digest and separately verify its signer and provenance against an explicit trust policy.
   remediation: [ecr/image-scanning-and-compliance, security/supply-chain-integrity, practices/supply-chain-verification]
@@ -277,14 +277,14 @@ questions:
   prompt: A cluster's release policy requires workloads to use images signed by an approved release identity. Which control prevents a deployment from bypassing that rule by changing its image reference?
   competencies: [security.supply-chain.enforce]
   options:
+  - id: runtime-scan-only
+    text: Scan a running container after admission and assume unsigned images will be rejected automatically.
   - id: admission-verification
     text: Enforce signature verification at admission using a policy bound to the approved signer and image identity.
   - id: namespace-label
     text: Add a namespace label that says signed=true without checking the referenced image.
   - id: registry-tag
     text: Require a release tag because tags can still move after publication.
-  - id: runtime-scan-only
-    text: Scan a running container after admission and assume unsigned images will be rejected automatically.
   correct_options: [admission-verification]
   explanation: Admission-time verification checks the image reference and signature identity before a workload is accepted. A label or mutable tag is not cryptographic evidence, and a post-start scan cannot prevent an unsigned image from being admitted.
   remediation: [practices/container-image-admission, security/supply-chain-integrity]

@@ -52,7 +52,7 @@ test('verification metadata keeps status review dates distinct from linked run d
 	assert.match(html, /Verification and test details/);
 	assert.match(html, /Status metadata last reviewed/);
 	assert.match(html, /Run record/);
-	assert.match(html, /recorded <time datetime="2026-/);
+	assert.match(html, /recorded <time datetime="\d{4}-\d{2}-\d{2}/);
 });
 
 test('reviewed lessons and practices display the Reviewed status', () => {
@@ -75,7 +75,7 @@ describe('Amplify public delivery artifacts', () => {
 	});
 
 	test('routes discovery files, Pagefind, public assets, and lab archives to static ahead of SSR catch-all', () => {
-		for (const path of ['/robots.txt', '/sitemap-index.xml', '/sitemap-0.xml', '/pagefind/pagefind.js', '/og.png', '/favicon.svg', '/lab-files/ecs-express.tar.gz']) {
+		for (const path of ['/robots.txt', '/sitemap-index.xml', '/sitemap-0.xml', '/pagefind/pagefind.js', '/og.png', '/favicon.svg', '/favicon.ico', '/lab-files/ecs-express.tar.gz']) {
 			const matched = matchRoute(path);
 			assert.equal(matched?.target?.kind, 'static', `${path} matched ${matched?.source} (${matched?.target?.kind}) instead of static`);
 			assert.equal(matched?.target?.cacheControl, 'public, max-age=0, must-revalidate', `${path} should revalidate`);

@@ -63,6 +63,19 @@ describe('knowledge assessment content contract', () => {
 					if (question.type === 'multiple-choice') assert.equal(question.correct_options.length, 1, `${question.id}: multiple-choice needs exactly one answer`);
 					if (question.type === 'multiple-select') assert.ok(question.correct_options.length >= 2, `${question.id}: multiple-select needs multiple answers`);
 				}
+				const multipleChoice = assessment.questions.filter((question) => question.type === 'multiple-choice');
+				if (multipleChoice.length >= 4) {
+					const counts = new Map<number, number>();
+					for (const question of multipleChoice) {
+						const index = question.options.findIndex((option) => option.id === question.correct_options[0]);
+						counts.set(index, (counts.get(index) ?? 0) + 1);
+					}
+					const maxInOneSlot = Math.max(...counts.values());
+					assert.ok(
+						maxInOneSlot <= Math.ceil(multipleChoice.length / 2),
+						`${file}: ${maxInOneSlot} of ${multipleChoice.length} multiple-choice answers share the same option slot; vary option order`,
+					);
+				}
 			});
 		});
 	}

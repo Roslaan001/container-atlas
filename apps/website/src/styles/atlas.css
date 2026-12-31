@@ -187,6 +187,18 @@ starlight-theme-select select:focus-visible { outline: 2px solid var(--sl-color-
 .atlas-tested ul {
 	margin: 0.25rem 0 0;
 }
+.atlas-tested dl {
+	display: grid;
+	gap: 0.35rem;
+	margin: 0.5rem 0 0;
+}
+.atlas-tested dt {
+	font-weight: 600;
+	color: var(--sl-color-gray-2);
+}
+.atlas-tested dd {
+	margin: 0 0 0.25rem;
+}
 .atlas-limitations {
 	margin-top: 1rem;
 	padding: 0.75rem 1rem;

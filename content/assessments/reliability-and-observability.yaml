@@ -105,14 +105,14 @@ questions:
   - observability.logs.find
   - observability.tracing.propagate-context
   options:
+  - id: restart-all
+    text: Restart every replica before gathering trace data so the logs use the newest process IDs.
   - id: trace-correlation
     text: Find the request’s trace ID, then correlate its logs and spans across the service boundary to locate the failing operation.
   - id: all-errors
     text: Search for every log line containing ERROR and treat the most recent one as the cause of this request.
   - id: cpu-average
     text: Compare the cluster’s daily average CPU because an individual request cannot be traced through container logs.
-  - id: restart-all
-    text: Restart every replica before gathering trace data so the logs use the newest process IDs.
   correct_options: [trace-correlation]
   explanation: A stable request or trace identifier connects evidence from the same transaction. Correlating logs and spans narrows the failure to a specific operation, while broad error searches and aggregate CPU can mix unrelated events.
   remediation:
@@ -124,14 +124,14 @@ questions:
   competencies:
   - observability.metrics.container
   options:
-  - id: throttling-and-latency
-    text: Compare per-container throttled periods, CPU usage, request latency and errors over the same burst and release window.
-  - id: node-average-only
-    text: Compare node-wide average CPU for one quiet interval after the rollout.
   - id: memory-limit-only
     text: Increase the memory limit because CPU throttling is reported as a memory event.
   - id: disable-metrics
     text: Disable container metrics during the next burst so instrumentation cannot affect the latency.
+  - id: throttling-and-latency
+    text: Compare per-container throttled periods, CPU usage, request latency and errors over the same burst and release window.
+  - id: node-average-only
+    text: Compare node-wide average CPU for one quiet interval after the rollout.
   correct_options: [throttling-and-latency]
   explanation: CPU usage below a limit can coexist with throttled periods when runnable work is constrained during bursts. Align container-level throttling, usage, latency and errors over the same time window before changing requests or limits.
   remediation:
@@ -144,14 +144,14 @@ questions:
   - observability.alarms.user-impact
   - observability.slo.error-budgets
   options:
-  - id: burn-rate-page
-    text: The service with accelerating error-budget burn, using a measured user-impact signal and an actionable threshold.
   - id: cpu-spike-page
     text: The service with the largest CPU spike because resource usage alone always indicates an incident.
   - id: static-budget-page
     text: Both services whenever any metric moves from its previous value.
   - id: no-page
     text: Neither service because an on-call alert should wait for a complete outage.
+  - id: burn-rate-page
+    text: The service with accelerating error-budget burn, using a measured user-impact signal and an actionable threshold.
   correct_options: [burn-rate-page]
   explanation: Paging should reflect customer-impact risk and the urgency of the objective, not a resource metric in isolation. A burn-rate alert can be actionable even while the service is not fully unavailable.
   remediation:

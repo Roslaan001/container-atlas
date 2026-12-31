@@ -267,7 +267,7 @@ await journey('G: verification details expose declared environment, versions and
 	assert.match(await details.innerText(), /Local environment/);
 	assert.match(await details.innerText(), /Status metadata last reviewed/);
 	assert.match(await details.innerText(), /Run record/);
-	assert.match(await details.innerText(), /recorded 2026-/);
+	assert.match(await details.innerText(), /recorded \d{4}-\d{2}-\d{2}/);
 });
 
 await journey('H: homepage links each stage of its learning journey', async (page) => {
