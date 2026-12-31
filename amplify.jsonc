@@ -12,7 +12,6 @@
     },
     "migrationsDir": "apps/website/migrations",
     "auth": {
-      "appName": "Container Atlas",
       "emailAndPassword": {
         "enabled": false
       },
@@ -20,6 +19,17 @@
         "github": {
           "clientId": "Ov23li9eT87yxihlSbjK",
           "clientSecret": "${env:GITHUB_CLIENT_SECRET}"
+        }
+      }
+    }
+  },
+  "env": {
+    "preview": {
+      "backend": {
+        "auth": {
+          "emailAndPassword": {
+            "enabled": true
+          }
         }
       }
     }
