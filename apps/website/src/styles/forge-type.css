@@ -17,7 +17,7 @@ body.forge-body { font-size: 16px; line-height: 1.55; }
 .sim-label { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; }
 .atlas-link { font-size: 14px; }
 .codespace-link { color: var(--green); font-family: var(--sans); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.codespace-link:hover { text-decoration: none; }
+.codespace-link:hover { text-decoration: underline; }
 .hero .eyebrow, .eyebrow { font-size: 12px; }
 .hero-copy > p { font-size: 17px; }
 .hero-meta { font-size: 13px; }
@@ -112,7 +112,7 @@ body.forge-body { font-size: 16px; line-height: 1.55; }
 .real-mode .sim-label i { background: var(--green); box-shadow: 0 0 8px color-mix(in srgb, var(--green) 45%, transparent); }
 .card-bottom .real-lab-button { grid-column: 1 / -1; width: 100%; padding: 8px 10px; background: var(--green2); border-color: var(--line); color: var(--green); font-size: 14px; }
 .card-bottom .real-lab-button:hover { border-color: var(--green); }
-.real-lab-doc-link { display: inline-block; margin-top: 6px; color: var(--green); font-size: 13px; text-decoration: none; }
+.real-lab-doc-link { display: inline-block; margin-top: 6px; color: var(--green); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .real-lab-shell { max-width: 1320px; margin: 0 auto; padding: 0 36px 48px; }
 .real-lab-intro { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 36px 2% 25px; border-bottom: 1px solid var(--line2); }
 .real-lab-intro h1 { font: 600 clamp(28px, 3.6vw, 42px)/1.1 var(--display); letter-spacing: -.04em; margin: 8px 0; }
@@ -149,7 +149,7 @@ body.forge-body { font-size: 16px; line-height: 1.55; }
 .hero-actions .button.primary { min-height: 56px; padding: 15px 22px; border: 0; border-radius: 999px; background: var(--green); color: var(--atlas-text-invert); font-size: 14px; font-weight: 500; }
 .hero-actions .button.primary:hover { background: color-mix(in srgb, var(--green) 88%, white); }
 .forge-secondary-action { color: var(--text); font-size: 15px; text-decoration: none; }
-.forge-secondary-action:hover { color: var(--green); text-decoration: none; }
+.forge-secondary-action:hover { color: var(--green); text-decoration: underline; text-underline-offset: .2em; }
 .hero .hero-meta { margin: 22px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .progress-summary { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 18px 0 22px; border-bottom: 1px solid var(--line2); color: var(--muted); font-size: 14px; }
 .progress-summary strong { color: var(--text); font-weight: 600; }
