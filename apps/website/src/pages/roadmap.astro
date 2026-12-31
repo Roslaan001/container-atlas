@@ -651,17 +651,25 @@ const groups = DOMAINS.map((domain) => ({
 			apply(role);
 		}),
 	);
-	document.addEventListener('click', (event) => {
-		const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
-		if (!link) return;
-		const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+	function hashTarget(hash: string): HTMLElement | null {
+		if (!hash || hash.length < 2) return null;
+		try {
+			return document.getElementById(decodeURIComponent(hash.slice(1)));
+		} catch {
+			return null;
+		}
+	}
+	function openDomain(target: HTMLElement | null) {
 		const domain = target?.closest<HTMLDetailsElement>('.domain');
 		if (domain) domain.open = true;
+	}
+	document.addEventListener('click', (event) => {
+		const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+		if (!link) return;
+		openDomain(hashTarget(link.hash));
 	});
 	function openDomainFromHash() {
-		const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-		const domain = target?.closest<HTMLDetailsElement>('.domain');
-		if (domain) domain.open = true;
+		openDomain(hashTarget(location.hash));
 	}
 	apply(new URL(location.href).searchParams.get('role') ?? '');
 	openDomainFromHash();
@@ -676,14 +684,32 @@ const groups = DOMAINS.map((domain) => ({
 	.domain > summary {
 		cursor: pointer;
 		display: flex;
+		flex-wrap: wrap;
 		align-items: baseline;
-		gap: 0.75rem;
-		list-style-position: outside;
+		gap: 0.25rem 0.75rem;
+		list-style: none;
 		padding-block: 0.75rem;
+	}
+	.domain > summary::-webkit-details-marker {
+		display: none;
+	}
+	.domain > summary::before {
+		content: '▸';
+		display: inline-block;
+		width: 1em;
+		color: var(--sl-color-gray-3);
+	}
+	.domain[open] > summary::before {
+		content: '▾';
+	}
+	.domain > summary:focus-visible {
+		outline: 2px solid var(--sl-color-accent);
+		outline-offset: 2px;
 	}
 	.domain > summary h2 {
 		font-size: var(--sl-text-xl);
 		margin: 0;
+		scroll-margin-top: 5rem;
 	}
 	.domain-count {
 		color: var(--sl-color-gray-3);

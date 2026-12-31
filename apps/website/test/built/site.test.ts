@@ -214,6 +214,9 @@ describe('learning paths', () => {
 		assert.ok(roleDetails.length >= 7, `only ${roleDetails.length} role paths were built`);
 		for (const details of roleDetails) assert.doesNotMatch(details[1], /\bopen\b/);
 		assert.match(html, /href="#developer"/);
+		const scripts = [...html.matchAll(/<script type="module" src="(\/[^"]+)"/g)]
+			.map(([, path]) => readFileSync(join(DIST, path), 'utf8'));
+		assert.ok(scripts.some((source) => source.includes('.atlas-curated-path') && source.includes('.atlas-role-path')), 'paths client script should open both curated and role disclosures on hash navigation');
 	});
 });
 

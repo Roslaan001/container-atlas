@@ -328,18 +328,28 @@ const SERVICES = [
 			el.textContent = any ? ` · ${done} of ${el.dataset.of} demonstrated` : '';
 		});
 	});
-	document.addEventListener('click', (event) => {
-		const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
-		if (!link) return;
-		const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
-		target?.closest<HTMLDetailsElement>('.atlas-role-path')?.setAttribute('open', '');
-	});
-	function openRoleFromHash() {
-		const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-		target?.closest<HTMLDetailsElement>('.atlas-role-path')?.setAttribute('open', '');
+	function hashTarget(hash: string): HTMLElement | null {
+		if (!hash || hash.length < 2) return null;
+		try {
+			return document.getElementById(decodeURIComponent(hash.slice(1)));
+		} catch {
+			return null;
+		}
 	}
-	openRoleFromHash();
-	window.addEventListener('hashchange', openRoleFromHash);
+	function openPathDetails(target: HTMLElement | null) {
+		const details = target?.closest<HTMLDetailsElement>('.atlas-role-path, .atlas-curated-path');
+		if (details) details.open = true;
+	}
+	document.addEventListener('click', (event) => {
+		const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+		if (!link) return;
+		openPathDetails(hashTarget(link.hash));
+	});
+	function openPathFromHash() {
+		openPathDetails(hashTarget(location.hash));
+	}
+	openPathFromHash();
+	window.addEventListener('hashchange', openPathFromHash);
 </script>
 
 <style>
@@ -349,22 +359,46 @@ const SERVICES = [
 		border-radius: 0.5rem;
 		padding: 0.75rem 1rem;
 		margin-block: 0.75rem;
+		scroll-margin-top: 5rem;
 	}
 	.atlas-curated-path > summary,
 	.atlas-role-path > summary {
 		cursor: pointer;
-		list-style-position: outside;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.25rem 0.75rem;
+		list-style: none;
+	}
+	.atlas-curated-path > summary::-webkit-details-marker,
+	.atlas-role-path > summary::-webkit-details-marker {
+		display: none;
+	}
+	.atlas-curated-path > summary::before,
+	.atlas-role-path > summary::before {
+		content: '▸';
+		display: inline-block;
+		width: 1em;
+		color: var(--sl-color-gray-3);
+	}
+	.atlas-curated-path[open] > summary::before,
+	.atlas-role-path[open] > summary::before {
+		content: '▾';
+	}
+	.atlas-curated-path > summary:focus-visible,
+	.atlas-role-path > summary:focus-visible {
+		outline: 2px solid var(--sl-color-accent);
+		outline-offset: 2px;
 	}
 	.atlas-curated-path > summary h3,
 	.atlas-role-path > summary h2 {
-		display: inline;
 		margin: 0;
+		scroll-margin-top: 5rem;
 	}
-	.atlas-curated-path > summary span,
-	.atlas-role-path > summary span {
+	.atlas-curated-path > summary > span,
+	.atlas-role-path > summary > span {
 		color: var(--sl-color-gray-3);
 		font-size: var(--sl-text-sm);
-		margin-inline-start: 0.75rem;
 	}
 	.atlas-path .state {
 		font-size: var(--sl-text-xs);
