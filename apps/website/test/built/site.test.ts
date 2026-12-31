@@ -30,6 +30,10 @@ test('reviewed lessons and practices display the Reviewed status', () => {
 });
 
 describe('Amplify public delivery artifacts', () => {
+	type ManifestRoute = { source: string; target?: { kind?: string; cacheControl?: string } };
+	const manifest = JSON.parse(readFileSync(join(DIST, '../deployment-manifest.json'), 'utf8')) as { routes: ManifestRoute[] };
+	const matchRoute = (path: string) => manifest.routes.find((route) => new RegExp(route.source).test(path));
+
 	test('publishes robots.txt and the sitemap index at the site root', () => {
 		const robots = readFileSync(join(DIST, 'robots.txt'), 'utf8');
 		assert.match(robots, /^User-agent:/m);
@@ -38,11 +42,21 @@ describe('Amplify public delivery artifacts', () => {
 		assert.match(sitemap, /<sitemapindex/);
 	});
 
+	test('routes discovery files, Pagefind, public assets, and lab archives to static ahead of SSR catch-all', () => {
+		for (const path of ['/robots.txt', '/sitemap-index.xml', '/sitemap-0.xml', '/pagefind/pagefind.js', '/og.png', '/favicon.svg', '/lab-files/ecs-express.tar.gz']) {
+			const matched = matchRoute(path);
+			assert.equal(matched?.target?.kind, 'static', `${path} matched ${matched?.source} (${matched?.target?.kind}) instead of static`);
+			assert.equal(matched?.target?.cacheControl, 'public, max-age=0, must-revalidate', `${path} should revalidate`);
+		}
+		assert.equal(matchRoute('/api/auth/status')?.target?.kind, 'compute');
+	});
+
 	test('revalidates static pages while keeping fingerprinted assets immutable', () => {
-		const manifest = JSON.parse(readFileSync(join(DIST, '../deployment-manifest.json'), 'utf8'));
-		const pageRoute = manifest.routes.find((route: { source: string; target?: { kind?: string } }) => route.source === '^/paths(?:\\/)?$');
+		const pageRoute = matchRoute('/paths/');
+		assert.equal(pageRoute?.target?.kind, 'static');
 		assert.equal(pageRoute?.target?.cacheControl, 'public, max-age=0, must-revalidate');
-		const assetsRoute = manifest.routes.find((route: { source: string }) => route.source === '^/_astro/.*$');
+		const assetsRoute = matchRoute('/_astro/example.js');
+		assert.equal(assetsRoute?.target?.kind, 'static');
 		assert.equal(assetsRoute?.target?.cacheControl, 'public, max-age=31536000, immutable');
 	});
 });
