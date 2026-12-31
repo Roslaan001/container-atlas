@@ -18,9 +18,11 @@ competencies:
   - rosa.networking.ingress-routes
   - rosa.security.scc
   - rosa.diagnose.scc-permissions
+  - security.iam.workload-roles
 questions:
   - id: hcp-vs-classic-control-plane
     type: multiple-choice
+    competencies: [rosa.architecture.hcp-vs-classic, rosa.concepts.openshift-vs-eks]
     prompt: How does ROSA with Hosted Control Planes (HCP) differ from ROSA Classic in where the control plane runs and what EC2 instances appear in your AWS account?
     options:
       - id: hcp-hosted-outside
@@ -37,6 +39,7 @@ questions:
 
   - id: sts-oidc-purpose
     type: multiple-choice
+    competencies: [rosa.architecture.hcp-vs-classic, security.iam.workload-roles]
     prompt: Why does ROSA use AWS STS with OIDC federation for cluster operators instead of long-lived IAM user access keys?
     options:
       - id: short-lived-scoped
@@ -53,6 +56,7 @@ questions:
 
   - id: route-tls-reencrypt
     type: multiple-choice
+    competencies: [rosa.networking.ingress-routes]
     prompt: Your security policy requires TLS to be terminated at the OpenShift ingress router for inspection, and traffic from the router to the backend Pod must also be encrypted over TLS. Which OpenShift Route TLS termination mode should you choose?
     options:
       - id: edge
@@ -69,6 +73,7 @@ questions:
 
   - id: restricted-v2-uid-rejection
     type: multiple-choice
+    competencies: [rosa.security.scc, rosa.diagnose.scc-permissions]
     prompt: A container image that works on Amazon EKS fails at admission on ROSA with a message that UID 0 is outside the namespace's allocated UID range. What is the direct cause?
     options:
       - id: restricted-v2-scc
@@ -85,6 +90,7 @@ questions:
 
   - id: dockerfile-scc-fixes
     type: multiple-select
+    competencies: [rosa.security.scc]
     prompt: Which two changes best prepare a container image to run cleanly under ROSA's default restricted-v2 SCC without granting elevated SCCs?
     options:
       - id: group-zero-perms
@@ -101,6 +107,7 @@ questions:
 
   - id: route-503-triage
     type: multiple-choice
+    competencies: [rosa.diagnose.scc-permissions, rosa.networking.ingress-routes]
     prompt: Users hitting an OpenShift Route receive "503 Application is not available", while oc get co shows all Cluster Operators are AVAILABLE=True and DEGRADED=False. What should you inspect next?
     options:
       - id: route-service-endpoints

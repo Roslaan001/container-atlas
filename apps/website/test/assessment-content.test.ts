@@ -10,7 +10,7 @@ type AssessmentDoc = {
 	passing_score: number;
 	prerequisites?: string[];
 	competencies: string[];
-	questions: { id: string; type: string; options: { id: string }[]; correct_options: string[]; remediation?: string[] }[];
+	questions: { id: string; type: string; competencies?: string[]; options: { id: string }[]; correct_options: string[]; remediation?: string[] }[];
 };
 
 const assessmentsDir = join(ROOT, 'content/assessments');
@@ -50,6 +50,11 @@ describe('knowledge assessment content contract', () => {
 				const questionIds = assessment.questions.map((question) => question.id);
 				assert.equal(new Set(questionIds).size, questionIds.length);
 				for (const question of assessment.questions) {
+					assert.ok(question.competencies?.length, `${question.id}: map the question to its specific competency outcomes`);
+					for (const id of question.competencies ?? []) {
+						assert.ok(competencyIds.has(id), `${question.id}: missing competency ${id}`);
+						assert.ok(assessment.competencies.includes(id), `${question.id}: competency ${id} is not listed by the assessment`);
+					}
 					const optionIds = question.options.map((option) => option.id);
 					assert.ok(optionIds.length >= 2, `${question.id}: add answer choices`);
 					assert.equal(new Set(optionIds).size, optionIds.length, `${question.id}: duplicate option ID`);

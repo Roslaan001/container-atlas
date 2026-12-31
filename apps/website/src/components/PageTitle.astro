@@ -11,6 +11,7 @@ const atlas = entry.data.atlas;
 const showMeta = atlas && atlas.type !== 'meta';
 
 const statusLabel = atlas ? contentStatusLabel(atlas.status) : undefined;
+const statusRecorded = atlas?.status === 'locally-tested' || atlas?.status === 'aws-verified';
 const ENV_LABEL: Record<string, string> = {
 	conceptual: 'Conceptual',
 	simulated: 'Simulation',
@@ -104,24 +105,22 @@ const searchTitle = searchType
 				{verifiers.length > 0 && <> · {atlas.status === 'aws-verified' ? 'Verified in AWS' : 'Tested'} by {verifiers.map((p) => p.name).join(', ')}</>}
 			</span>
 			{overdue && <span class="atlas-chip">Review window exceeded</span>}
-			{atlas.execution_evidence.length > 0 && (
+			{(statusRecorded || atlas.execution_evidence.length > 0 || atlas.tested_with.length > 0) && (
 				<details class="atlas-tested">
-					<summary>Recorded execution evidence</summary>
-					<ul>{atlas.execution_evidence.map(({ path, date }) => {
-						const day = date.toISOString().slice(0, 10);
-						return <li><a href={recordBase + path}>Run record</a> · <time datetime={day}>{day}</time></li>;
-					})}</ul>
-				</details>
-			)}
-			{atlas.tested_with.length > 0 && (
-				<details class="atlas-tested">
-					<summary>Tested with</summary>
-					<ul>
-						{atlas.tested_with.map((t) => (
-							<li>{t}</li>
-						))}
-						{atlas.aws_region && <li>AWS Region: {atlas.aws_region}</li>}
-					</ul>
+					<summary>{statusRecorded ? 'Verification and test details' : 'Test details'} · {ENV_LABEL[atlas.environment]}{atlas.aws_region ? ` · ${atlas.aws_region}` : ''}</summary>
+					<dl>
+						<dt>Environment</dt><dd>{ENV_LABEL[atlas.environment]}{atlas.aws_region && ` · AWS Region ${atlas.aws_region}`}</dd>
+						<dt>Status metadata last reviewed</dt><dd><time datetime={reviewed}>{reviewed}</time>. This is the metadata review date, not necessarily the execution date.</dd>
+						<dt>Tested with</dt>
+						{atlas.tested_with.length > 0 ? <dd><ul>{atlas.tested_with.map((item) => <li>{item}</li>)}</ul></dd> : <dd>No tool or service versions are listed in the page metadata.</dd>}
+						<dt>Execution evidence</dt>
+						{atlas.execution_evidence.length > 0 ? (
+							<dd><ul>{atlas.execution_evidence.map(({ path, date }) => {
+								const day = date.toISOString().slice(0, 10);
+								return <li><a href={recordBase + path}>Run record</a> · recorded <time datetime={day}>{day}</time></li>;
+							})}</ul></dd>
+						) : <dd>No separate execution-record link or run date is recorded in the page metadata.</dd>}
+					</dl>
 				</details>
 			)}
 		</div>

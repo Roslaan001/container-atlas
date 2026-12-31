@@ -1,4 +1,4 @@
-version: 1
+version: 3
 title: ECS, Fargate and private image delivery
 description: Trace AWS container startup from task definition and network reachability to health and image
   identity.
@@ -10,13 +10,18 @@ topics:
 - AWS networking
 - IAM and security
 difficulty: intermediate
-duration_minutes: 6
+duration_minutes: 12
 passing_score: 75
 competencies:
 - ecs.diagnose.health-checks
 - networking.endpoints.choose
 - security.images.pin
 - fargate.sizing.task-sizes
+- ecs.deploy.rolling-circuit-breaker
+- ecs.diagnose.stopped-task
+- ecs.autoscaling.target-tracking
+- ecs.deploy.graceful-shutdown
+- ecs.diagnose.image-pull
 questions:
 - id: loopback-probe
   type: multiple-choice
@@ -45,6 +50,7 @@ questions:
     to ECR through the interface endpoints, but layer downloads time out. What path should you inspect?
   competencies:
   - networking.endpoints.choose
+  - ecs.diagnose.image-pull
   options:
   - id: option-1
     text: The external load balancer listener.
@@ -99,3 +105,92 @@ questions:
   remediation:
   - fargate/task-sizes-and-limits
   - fargate/task-sizing-lab
+- id: stopped-task-first-evidence
+  type: multiple-choice
+  prompt: A new ECS task stops before becoming healthy. The service event only says the task failed to start. Which evidence should you inspect first to separate image, configuration, and application failures?
+  competencies:
+  - ecs.diagnose.stopped-task
+  options:
+  - id: stopped-reason-and-container
+    text: Describe the stopped task and inspect its stopped reason, container exit code, and reason before changing the service.
+  - id: desired-count-only
+    text: Increase the service desired count because more tasks reveal the cause faster.
+  - id: task-role-admin
+    text: Attach AdministratorAccess to the application task role because all startup failures are IAM errors.
+  - id: load-balancer-recreate
+    text: Delete and recreate the load balancer before checking the task’s startup details.
+  correct_options: [stopped-reason-and-container]
+  explanation: ECS task details expose the stop code, stopped reason, and container exit context. Those signals distinguish image-pull and initialization errors from application exits and guide the next targeted check.
+  remediation:
+  - ecs/troubleshooting
+  - incidents/image-pull-failures
+- id: circuit-breaker-rollback
+  type: multiple-choice
+  prompt: A new ECS service revision repeatedly fails health checks. The deployment circuit breaker is enabled and rollback is configured. Which evidence confirms that recovery completed?
+  competencies:
+  - ecs.deploy.rolling-circuit-breaker
+  options:
+  - id: prior-revision-steady-state
+    text: Confirm the deployment reports rollback completion, the prior task definition is primary, and running healthy tasks meet the desired count.
+  - id: new-task-started
+    text: Confirm that one task from the new revision reached RUNNING at least once.
+  - id: stopped-task-count
+    text: Confirm that stopped tasks were deleted from the console history.
+  - id: desired-count-zero
+    text: Set desired count to zero and treat the absence of unhealthy tasks as a successful rollback.
+  correct_options: [prior-revision-steady-state]
+  explanation: A rollback is recovered only when the prior revision is serving the desired healthy task count and the deployment has completed. A task reaching RUNNING briefly does not establish service health.
+  remediation:
+  - ecs/deployments
+  - incidents/ecs-circuit-breaker-rollback
+- id: target-tracking-service-capacity
+  type: multiple-choice
+  prompt: An ECS service’s average CPU is above its target, but the service desired count does not increase. The cluster has spare capacity and the scalable target exists. What should you examine next?
+  competencies:
+  - ecs.autoscaling.target-tracking
+  options:
+  - id: policy-metric-and-cooldown
+    text: Check that the target-tracking policy is attached to the correct service scalable dimension, and inspect its metric, cooldowns, and scaling activity.
+  - id: task-role-logs
+    text: Add CloudWatch Logs permissions to the task role because Application Auto Scaling reads CPU through the application.
+  - id: larger-task-only
+    text: Increase task CPU until average utilization falls below the target, without checking whether service scaling is configured.
+  - id: public-ip
+    text: Assign public IPs to tasks because target tracking requires internet-reachable task addresses.
+  correct_options: [policy-metric-and-cooldown]
+  explanation: Service target tracking is controlled by an Application Auto Scaling policy on the ECS service’s scalable target. Verify the policy attachment, metric, cooldowns, and scaling activity; task networking and application IAM are separate concerns.
+  remediation:
+  - ecs/autoscaling
+  - practices/ecs-service-autoscaling
+- id: ecs-sigterm-drain-window
+  type: multiple-choice
+  prompt: During an ECS rolling deployment, old tasks receive SIGTERM and exit before finishing in-flight requests. What should the team align and verify?
+  competencies: [ecs.deploy.graceful-shutdown]
+  options:
+  - id: app-and-drain
+    text: Make the application handle SIGTERM, allow enough stopTimeout for cleanup, and align load-balancer deregistration with connection draining.
+  - id: ignore-signal
+    text: Ignore SIGTERM so the task stays alive until ECS forcefully terminates it.
+  - id: disable-health
+    text: Disable health checks so the load balancer keeps routing to tasks during termination.
+  - id: larger-desired-count
+    text: Increase desired count without changing signal handling or deregistration behavior.
+  correct_options: [app-and-drain]
+  explanation: Graceful replacement depends on the application handling termination and having time to finish work, while the load balancer stops sending new requests and drains existing connections. Verify the combined timing in a rollout.
+  remediation: [ecs/deployments, practices/handle-sigterm]
+- id: ecr-pull-denied-evidence
+  type: multiple-choice
+  prompt: An ECS task cannot pull a private ECR image. The repository exists and the task execution role is attached. Which next check best distinguishes authorization from network reachability?
+  competencies: [ecs.diagnose.image-pull]
+  options:
+  - id: pull-events-and-path
+    text: Inspect the stopped reason and execution-role authorization, then verify the task subnet can reach ECR API/registry and the layer-download path.
+  - id: app-task-role
+    text: Add ECR permissions to the application task role because the execution role is used only after the image starts.
+  - id: target-group
+    text: Replace the target group because image pulls use the service's inbound listener.
+  - id: image-rebuild
+    text: Rebuild the image with a new tag because ECR denies pulls whenever a tag is reused.
+  correct_options: [pull-events-and-path]
+  explanation: ECS uses the task execution role for image retrieval, while network paths must reach the registry and image-layer storage. Task stopped details and network tests help separate a missing permission from endpoint, route, DNS, or security-group issues.
+  remediation: [ecr/image-pull-failures, networking/private-subnets]

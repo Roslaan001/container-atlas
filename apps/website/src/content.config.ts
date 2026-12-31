@@ -126,7 +126,7 @@ const knowledgeQuestion = z
 		options: z.array(z.object({ id: z.string().regex(/^[a-z0-9-]+$/), text: z.string().min(1) })).min(2),
 		correct_options: z.array(z.string().min(1)).min(1),
 		explanation: z.string().min(1),
-		competencies: z.array(reference('competencies')).default([]),
+		competencies: z.array(reference('competencies')).min(1),
 		remediation: z.array(reference('docs')).default([]),
 	})
 	.superRefine((q, ctx) => {

@@ -5,11 +5,24 @@ import { DOMAINS } from '../content.config';
 import { CONTENT_STATUS_LABEL } from '../content-labels';
 import { competencyHref, documentsByCompetency, relatedAssessments, relatedScenarios } from '../learning-links';
 import { published } from '../published';
+import { scenarios } from '../forge/scenarios';
+import { summarizeCompetencyCoverage } from '../competency-coverage-summary';
 
 const [competencies, allDocs, assessments] = await Promise.all([
 	getCollection('competencies'), getCollection('docs'), getCollection('assessments'),
 ]);
 const docs = allDocs.filter(published);
+const coverageSummary = summarizeCompetencyCoverage({
+	competencyIds: competencies.map((item) => item.id),
+	documents: docs.flatMap((doc) => doc.data.atlas ? [{
+		id: doc.id,
+		type: doc.data.atlas.type,
+		status: doc.data.atlas.status,
+		competencyIds: doc.data.atlas.competencies.map((ref) => ref.id),
+	}] : []),
+	assessments: assessments.map(({ id, data }) => ({ id, competencyIds: data.competencies.map((ref) => ref.id) })),
+	forgeScenarios: scenarios.map(({ id, competencies }) => ({ id, competencyIds: competencies.map((ref) => ref.id) })),
+});
 const index = documentsByCompetency(docs);
 const byDomain = DOMAINS.map((domain) => ({
 	domain,
@@ -35,7 +48,15 @@ const counts = Object.entries(CONTENT_STATUS_LABEL).map(([status, label]) => ({
 
 <StarlightPage frontmatter={{ title: 'Competency coverage', description: 'See which competencies have learning activities and how their content is reviewed or tested.' }}>
 	<h2>Learning content available</h2>
-	<p>{competencies.length} competencies are defined. {gaps.length} have no published explanatory lesson. {draftOnly.length} have published lessons whose current status is only Draft.</p>
+	<p>{competencies.length} competencies are defined. {gaps.length} have no build-visible explanatory lesson. {draftOnly.length} have build-visible lessons whose current status is Draft.</p>
+	<p>Each row counts both competencies with at least one item and content pages or scenarios. Category counts overlap because a competency can have several kinds of learning content.</p>
+	<dl class="coverage-summary" aria-label="Independent competency and content counts">
+		{([
+			['Lessons', coverageSummary.lessons, 'pages'], ['Labs', coverageSummary.labs, 'pages'], ['Incidents', coverageSummary.incidents, 'pages'],
+			['Practices', coverageSummary.practices, 'pages'], ['Knowledge assessments', coverageSummary.assessments, 'assessments'], ['Forge scenarios', coverageSummary.forgeScenarios, 'scenarios'],
+		] as const).map(([label, counts, itemLabel]) => <div><dt>{label}</dt><dd>{counts.competencyCount} competencies · {counts.pageCount} {itemLabel}</dd></div>)}
+	</dl>
+	<p>Build-visible content may carry the editorial status Draft. Draft, locally tested and AWS verified describe declared evidence status, not availability. Counts below in “Editorial and execution status” are content-page counts, not competency counts.</p>
 	<p>Open any competency for the status and links of its individual pages. A lesson mapping records availability. Editorial status describes the documented review or test evidence.</p>
 	{gaps.length > 0 && (
 		<section>
@@ -64,3 +85,10 @@ const counts = Object.entries(CONTENT_STATUS_LABEL).map(([status, label]) => ({
 	<p>{recorded.length} pages have structured links to captured execution records. Some older verification records are linked from the page text or documented in the repository.</p>
 	<p>{allDocs.filter((doc) => doc.data.draft).length} working drafts are withheld from the production site.</p>
 </StarlightPage>
+
+<style>
+	.coverage-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.5rem 1.5rem; margin-block: 0.75rem; }
+	.coverage-summary div { border-block-start: 1px solid var(--sl-color-gray-5); padding-block: 0.5rem; }
+	.coverage-summary dt { font-weight: 600; }
+	.coverage-summary dd { margin-inline-start: 0; color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
+</style>
