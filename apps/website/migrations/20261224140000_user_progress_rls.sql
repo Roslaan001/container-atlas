@@ -1,7 +1,7 @@
 -- Amplify Auth (GitHub-only) backed progress table with Postgres Row Level Security.
 -- Keeps the earlier learner_progress migration untouched to avoid checksum drift.
 create table public.user_progress (
-	user_id uuid primary key default auth.uid(),
+	user_id text primary key default auth.uid(),
 	progress_json jsonb not null default '{}'::jsonb,
 	revision integer not null default 1 check (revision > 0),
 	updated_at timestamptz not null default now()
