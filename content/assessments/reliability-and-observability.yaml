@@ -1,6 +1,6 @@
 version: 2
 title: Reliability and container signals
-description: Use workload evidence and user impact to choose what to investigate or roll back.
+description: Use workload evidence and user impact to investigate or roll back container workloads on AWS services such as ECS and EKS.
 category: knowledge
 topics:
 - Observability

@@ -1,6 +1,6 @@
 version: 3
 title: Containers, Docker and Linux
-description: Diagnose what happens when an image builds, starts, stops or reaches a resource limit.
+description: Apply Linux, Docker, image, and runtime fundamentals to reason about workloads used with ECR, ECS, EKS, and Fargate.
 category: knowledge
 topics:
 - Container fundamentals

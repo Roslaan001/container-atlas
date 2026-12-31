@@ -15,9 +15,9 @@ const [docs, assessments] = await Promise.all([getCollection('docs', published),
 const total = competencies.length;
 
 const DOMAIN_LABEL: Record<string, string> = {
-	foundations: 'Foundations',
-	docker: 'Docker and container fundamentals',
-	kubernetes: 'Kubernetes fundamentals',
+	foundations: 'Foundations for AWS container workloads',
+	docker: 'Docker and image foundations for AWS',
+	kubernetes: 'Kubernetes for EKS and ROSA on AWS',
 	ecs: 'Amazon ECS',
 	eks: 'Amazon EKS',
 	fargate: 'AWS Fargate',
@@ -26,18 +26,18 @@ const DOMAIN_LABEL: Record<string, string> = {
 	'elastic-beanstalk': 'Elastic Beanstalk',
 	rosa: 'Red Hat OpenShift Service on AWS',
 	ecr: 'Amazon ECR',
-	security: 'Security',
-	finops: 'Cost engineering',
-	architecture: 'Architecture',
-	networking: 'Networking',
-	observability: 'Observability',
+	security: 'Security for AWS container workloads',
+	finops: 'Cost engineering for AWS container workloads',
+	architecture: 'AWS container architecture',
+	networking: 'Networking for AWS container workloads',
+	observability: 'Observability for AWS container workloads',
 };
 const ROLE_LABEL: Record<string, string> = {
 	developer: 'Application developer',
 	devops: 'DevOps engineer',
 	sre: 'SRE',
 	platform: 'Platform engineer',
-	architect: 'Cloud architect',
+	architect: 'AWS container architect',
 	security: 'Security engineer',
 	finops: 'FinOps engineer',
 };
@@ -103,7 +103,7 @@ const groups = DOMAINS.map((domain) => ({
 	}}
 >
 	<p>
-		Each item is a <strong>competency</strong>: something you will be able to do. Items are grouped by area
+		This is the competency map for AWS container engineering. AWS services are the destination, and Linux, Docker, Kubernetes, networking, security, and observability are supporting foundations for that work. Each item is a <strong>competency</strong>: something you will be able to do. Items are grouped by area
 		and ordered from beginner to expert. Availability below counts competencies and content pages independently.
 		A competency can have several kinds of content at once.
 	</p>

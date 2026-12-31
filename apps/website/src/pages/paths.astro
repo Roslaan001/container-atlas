@@ -20,7 +20,7 @@ const ROLE_LABEL: Record<string, string> = {
 	devops: 'DevOps engineer',
 	sre: 'Site reliability engineer',
 	platform: 'Platform engineer',
-	architect: 'Cloud architect',
+	architect: 'AWS container architect',
 	security: 'Security engineer',
 	finops: 'FinOps engineer',
 };
@@ -143,28 +143,28 @@ const SERVICES = [
 <StarlightPage
 	frontmatter={{
 		title: 'Learning paths',
-		description: 'Start with a local container path, then follow ordered role and service routes through Container Atlas.',
+		description: 'Choose an AWS container service roadmap, then build the supporting foundations and role skills to design, deploy, and operate it.',
 		tableOfContents: false,
 	}}
 >
 	<p>
-		Start with the local path to learn the tools and concepts without an AWS account. Then use <strong>Role-Based Paths</strong> to work through the competency graph for your job, or follow a <strong>Service Engineering Roadmap</strong> through seven stages for an AWS container service.
+		Choose a service roadmap as your destination. Container Atlas focuses on engineering AWS container workloads across ECS, EKS, Fargate, ECR, AWS Batch, Lambda container images, Elastic Beanstalk, and ROSA on AWS. Role paths organize the capabilities needed for that work, while Linux, Docker, Kubernetes, networking, and security foundations explain the systems underneath it.
 	</p>
 	<aside class="atlas-beginner-note">
-		<strong>Starting from zero?</strong> Follow the ordered <a href="/foundations/">Foundations route</a>, then <a href="/docker/">Docker</a> and <a href="/kubernetes/">independent Kubernetes</a> before EKS. You can also review <a href="/foundations/first-aws-container-lab/">AWS lab safety</a> before creating any cloud resources. These public lessons do not require an AWS account.
+		<strong>Starting from zero?</strong> Pick the AWS service you want to understand, then use the <a href="/foundations/">foundations route</a>, <a href="/docker/">Docker</a>, <a href="/kubernetes/">Kubernetes</a>, and <a href="/networking/">networking</a> lessons as needed. These public lessons do not require an AWS account. Review <a href="/foundations/first-aws-container-lab/">AWS lab safety</a> before creating cloud resources.
 	</aside>
 
 	<div class="atlas-track-selector">
-		<a href="#no-aws-path" class="track-btn">Start without an AWS account</a>
+		<a href="#service-roadmaps" class="track-btn">Choose an AWS service</a>
 		<a href="#curated-paths" class="track-btn">Curated Learning Journeys</a>
 		<a href="#role-paths" class="track-btn">Role-Based Paths</a>
-		<a href="#service-roadmaps" class="track-btn">Service Roadmaps (7-Stage Framework)</a>
+		<a href="#no-aws-path" class="track-btn">Build foundations locally</a>
 	</div>
 
 	<section class="atlas-local-path" id="no-aws-path">
-		<h2>Start without an AWS account</h2>
+		<h2>Build foundations for AWS container engineering</h2>
 		<p>
-			Learn the container skills that transfer to ECS, EKS and the other AWS services using a container runtime on your own machine.
+			Build the Linux, Docker, image, lifecycle, and troubleshooting skills used when working with ECS, EKS, Fargate, and other AWS container services. Use a container runtime on your own machine before opening an AWS lab.
 			This route creates no AWS resources and has no AWS charges. The examples were run with Podman on Linux; Docker commands are similar,
 			though command names and output can differ. Check each page's testing notes for its exact scope.
 		</p>
@@ -196,7 +196,7 @@ const SERVICES = [
 			</li>
 		</ol>
 		<aside class="atlas-beginner-note">
-			<strong>Next steps:</strong> try the <a href="/practices/local-container-foundations-capstone/">local foundations capstone</a> or continue to <a href="/docker/">Docker</a> and <a href="/kubernetes/">Kubernetes</a>. Before moving to AWS, Continue with <a href="/foundations/first-aws-container-lab/">Before your first AWS container lab</a> when you have an approved account and understand the lab's costs and cleanup steps.
+			<strong>Next steps:</strong> try the <a href="/practices/local-container-foundations-capstone/">local foundations capstone</a>, then choose a <a href="#service-roadmaps">service roadmap</a>. Read <a href="/foundations/first-aws-container-lab/">Before your first AWS container lab</a> when you are ready to create AWS resources and have reviewed the lab's costs and cleanup steps.
 		</aside>
 	</section>
 
@@ -233,7 +233,7 @@ const SERVICES = [
 	<section class="atlas-service-section" id="service-roadmaps">
 		<h2>Service Engineering Roadmaps</h2>
 		<p>
-			Each service roadmap follows seven stages, from architectural fundamentals through hands-on labs, operational networking, failure reproduction, diagnostics, and security to production readiness.
+			Start with the AWS service you need to engineer. Each roadmap covers architecture, deployment, operations, troubleshooting, networking, and security for that service, with foundational lessons linked where they support the work.
 		</p>
 		<div class="atlas-service-grid">
 			{SERVICES.map((s) => (
