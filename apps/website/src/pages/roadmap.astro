@@ -4,12 +4,14 @@ import { getCollection } from 'astro:content';
 import { activityKind } from '../activity-kind';
 import { competencyHref } from '../learning-links';
 import { classifyCompetency } from '../competency-coverage';
+import { summarizeCompetencyCoverage } from '../competency-coverage-summary';
+import { scenarios } from '../forge/scenarios';
 import { published } from '../published';
 import { DOMAINS, LEVELS, ROLES } from '../content.config';
 import { STATES, STATE_LABEL, STATE_MEANING } from '../progress';
 
 const competencies = await getCollection('competencies');
-const docs = await getCollection('docs', published);
+const [docs, assessments] = await Promise.all([getCollection('docs', published), getCollection('assessments')]);
 const total = competencies.length;
 
 const DOMAIN_LABEL: Record<string, string> = {
@@ -59,9 +61,17 @@ const evidenceCatalog = Object.fromEntries(competencies.map((c) => [
 const safeEvidenceCatalog = JSON.stringify(evidenceCatalog).replaceAll('<', '\\u003c');
 const coverageOf = (id: string) => classifyCompetency(coverage.get(id) ?? []);
 const hasLesson = (id: string) => coverage.get(id)?.some((page) => page.type === 'lesson') ?? false;
-const lessonBacked = competencies.filter((c) => hasLesson(c.id)).length;
-const planned = competencies.filter((c) => coverageOf(c.id).isPlanned).length;
-const otherLinked = total - lessonBacked - planned;
+const coverageSummary = summarizeCompetencyCoverage({
+	competencyIds: competencies.map((c) => c.id),
+	documents: docs.flatMap((doc) => doc.data.atlas ? [{
+		id: doc.id,
+		type: doc.data.atlas.type,
+		status: doc.data.atlas.status,
+		competencyIds: doc.data.atlas.competencies.map((ref) => ref.id),
+	}] : []),
+	assessments: assessments.map(({ id, data }) => ({ id, competencyIds: data.competencies.map((ref) => ref.id) })),
+	forgeScenarios: scenarios.map(({ id, competencies }) => ({ id, competencyIds: competencies.map((ref) => ref.id) })),
+});
 
 const coverageLabel = (id: string) => {
 	const status = coverageOf(id);
@@ -94,9 +104,16 @@ const groups = DOMAINS.map((domain) => ({
 >
 	<p>
 		Each item is a <strong>competency</strong>: something you will be able to do. Items are grouped by area
-		and ordered from beginner to expert. {lessonBacked} of {total} competencies have a lesson; {otherLinked}{' '}
-		have other linked content such as a lab, practice, incident or concept; {planned} have no published content yet.
+		and ordered from beginner to expert. Availability below counts competencies and content pages independently.
+		A competency can have several kinds of content at once.
 	</p>
+	<dl class="coverage-summary" aria-label="Content availability by activity type">
+		{([
+			['Lessons', coverageSummary.lessons], ['Labs', coverageSummary.labs], ['Incidents', coverageSummary.incidents],
+			['Practices', coverageSummary.practices], ['Knowledge assessments', coverageSummary.assessments], ['Forge scenarios', coverageSummary.forgeScenarios],
+		] as const).map(([label, counts]) => <div><dt>{label}</dt><dd>{counts.competencyCount} competencies · {counts.pageCount} {label === 'Knowledge assessments' ? 'assessments' : label === 'Forge scenarios' ? 'scenarios' : 'pages'}</dd></div>)}
+	</dl>
+	<p class="coverage-summary-note">Counts include build-visible pages even when their editorial status is Draft. Draft, locally tested and AWS verified describe status evidence, not whether a page is available. See <a href="/coverage/">the full coverage and status breakdown</a>.</p>
 	<p>
 		<strong>New here?</strong> This page is the full map. To work through it in order, in stages, start from the{' '}
 		<a href="/paths/">learning path</a> for your role.
@@ -677,6 +694,16 @@ const groups = DOMAINS.map((domain) => ({
 </script>
 
 <style>
+	.coverage-summary {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+		gap: 0.5rem 1.5rem;
+		margin-block: 0.75rem;
+	}
+	.coverage-summary div { border-block-start: 1px solid var(--sl-color-gray-5); padding-block: 0.5rem; }
+	.coverage-summary dt { font-weight: 600; }
+	.coverage-summary dd { margin-inline-start: 0; color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
+	.coverage-summary-note { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
 	.domain {
 		border-block-start: 1px solid var(--sl-color-gray-5);
 		margin-block: 1rem;

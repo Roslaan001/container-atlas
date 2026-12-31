@@ -10,7 +10,7 @@ type AssessmentDoc = {
 	passing_score: number;
 	prerequisites?: string[];
 	competencies: string[];
-	questions: { id: string; type: string; options: { id: string }[]; correct_options: string[]; remediation?: string[] }[];
+	questions: { id: string; type: string; competencies?: string[]; options: { id: string }[]; correct_options: string[]; remediation?: string[] }[];
 };
 
 const assessmentsDir = join(ROOT, 'content/assessments');
@@ -50,6 +50,11 @@ describe('knowledge assessment content contract', () => {
 				const questionIds = assessment.questions.map((question) => question.id);
 				assert.equal(new Set(questionIds).size, questionIds.length);
 				for (const question of assessment.questions) {
+					assert.ok(question.competencies?.length, `${question.id}: map the question to its specific competency outcomes`);
+					for (const id of question.competencies ?? []) {
+						assert.ok(competencyIds.has(id), `${question.id}: missing competency ${id}`);
+						assert.ok(assessment.competencies.includes(id), `${question.id}: competency ${id} is not listed by the assessment`);
+					}
 					const optionIds = question.options.map((option) => option.id);
 					assert.ok(optionIds.length >= 2, `${question.id}: add answer choices`);
 					assert.equal(new Set(optionIds).size, optionIds.length, `${question.id}: duplicate option ID`);
@@ -57,6 +62,19 @@ describe('knowledge assessment content contract', () => {
 					assert.ok(question.correct_options.every((id) => optionIds.includes(id)), `${question.id}: answer references missing option`);
 					if (question.type === 'multiple-choice') assert.equal(question.correct_options.length, 1, `${question.id}: multiple-choice needs exactly one answer`);
 					if (question.type === 'multiple-select') assert.ok(question.correct_options.length >= 2, `${question.id}: multiple-select needs multiple answers`);
+				}
+				const multipleChoice = assessment.questions.filter((question) => question.type === 'multiple-choice');
+				if (multipleChoice.length >= 4) {
+					const counts = new Map<number, number>();
+					for (const question of multipleChoice) {
+						const index = question.options.findIndex((option) => option.id === question.correct_options[0]);
+						counts.set(index, (counts.get(index) ?? 0) + 1);
+					}
+					const maxInOneSlot = Math.max(...counts.values());
+					assert.ok(
+						maxInOneSlot <= Math.ceil(multipleChoice.length / 2),
+						`${file}: ${maxInOneSlot} of ${multipleChoice.length} multiple-choice answers share the same option slot; vary option order`,
+					);
 				}
 			});
 		});

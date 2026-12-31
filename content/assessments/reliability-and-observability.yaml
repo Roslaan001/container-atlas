@@ -1,4 +1,4 @@
-version: 1
+version: 2
 title: Reliability and container signals
 description: Use workload evidence and user impact to choose what to investigate or roll back.
 category: knowledge
@@ -7,13 +7,16 @@ topics:
 - Reliability
 - Operational troubleshooting
 difficulty: advanced
-duration_minutes: 6
+duration_minutes: 9
 passing_score: 75
 competencies:
 - observability.slo.error-budgets
 - observability.tracing.propagate-context
 - foundations.distributed.resilience
 - observability.events.correlate
+- observability.logs.find
+- observability.metrics.container
+- observability.alarms.user-impact
 questions:
 - id: burn-and-limits
   type: multiple-choice
@@ -95,3 +98,62 @@ questions:
   remediation:
   - observability/alarms-and-metrics
   - ecs/deployments
+- id: trace-one-failed-request
+  type: multiple-choice
+  prompt: A customer reports one failed checkout among otherwise successful requests. The service emits structured logs with trace IDs and exports distributed traces. What is the most useful first query?
+  competencies:
+  - observability.logs.find
+  - observability.tracing.propagate-context
+  options:
+  - id: restart-all
+    text: Restart every replica before gathering trace data so the logs use the newest process IDs.
+  - id: trace-correlation
+    text: Find the request’s trace ID, then correlate its logs and spans across the service boundary to locate the failing operation.
+  - id: all-errors
+    text: Search for every log line containing ERROR and treat the most recent one as the cause of this request.
+  - id: cpu-average
+    text: Compare the cluster’s daily average CPU because an individual request cannot be traced through container logs.
+  correct_options: [trace-correlation]
+  explanation: A stable request or trace identifier connects evidence from the same transaction. Correlating logs and spans narrows the failure to a specific operation, while broad error searches and aggregate CPU can mix unrelated events.
+  remediation:
+  - observability/distributed-tracing
+  - observability/alarms-and-metrics
+- id: cpu-throttle-evidence
+  type: multiple-choice
+  prompt: A container’s p95 latency increased after a release. CPU usage looks moderate, but throttling counters rise during bursts. Which comparison best tests whether CPU limits contribute to the regression?
+  competencies:
+  - observability.metrics.container
+  options:
+  - id: memory-limit-only
+    text: Increase the memory limit because CPU throttling is reported as a memory event.
+  - id: disable-metrics
+    text: Disable container metrics during the next burst so instrumentation cannot affect the latency.
+  - id: throttling-and-latency
+    text: Compare per-container throttled periods, CPU usage, request latency and errors over the same burst and release window.
+  - id: node-average-only
+    text: Compare node-wide average CPU for one quiet interval after the rollout.
+  correct_options: [throttling-and-latency]
+  explanation: CPU usage below a limit can coexist with throttled periods when runnable work is constrained during bursts. Align container-level throttling, usage, latency and errors over the same time window before changing requests or limits.
+  remediation:
+  - observability/alarms-and-metrics
+  - foundations/cpu-limits
+- id: alert-on-user-impact
+  type: multiple-choice
+  prompt: A dashboard shows occasional CPU spikes, but users see no errors or latency objective violations. Another service has lower CPU while its error-budget burn rate is accelerating. Which should page the on-call engineer first?
+  competencies:
+  - observability.alarms.user-impact
+  - observability.slo.error-budgets
+  options:
+  - id: cpu-spike-page
+    text: The service with the largest CPU spike because resource usage alone always indicates an incident.
+  - id: static-budget-page
+    text: Both services whenever any metric moves from its previous value.
+  - id: no-page
+    text: Neither service because an on-call alert should wait for a complete outage.
+  - id: burn-rate-page
+    text: The service with accelerating error-budget burn, using a measured user-impact signal and an actionable threshold.
+  correct_options: [burn-rate-page]
+  explanation: Paging should reflect customer-impact risk and the urgency of the objective, not a resource metric in isolation. A burn-rate alert can be actionable even while the service is not fully unavailable.
+  remediation:
+  - observability/sli-slo-error-budgets
+  - observability/alarms-and-metrics

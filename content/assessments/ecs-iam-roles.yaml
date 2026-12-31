@@ -16,6 +16,7 @@ competencies:
 questions:
   - id: image-pull-role
     type: multiple-choice
+    competencies: [ecs.security.iam-roles, ecs.concepts.task-definition]
     prompt: An ECS task starts from an image in private ECR. Which identity does ECS use to authenticate and pull that image before the application container starts?
     options:
       - id: task-role
@@ -32,6 +33,7 @@ questions:
 
   - id: application-s3-role
     type: multiple-choice
+    competencies: [ecs.security.iam-roles, security.iam.workload-roles]
     prompt: A running application must read objects from one S3 bucket. Which role should carry that application permission?
     options:
       - id: task-role
@@ -48,6 +50,7 @@ questions:
 
   - id: startup-failure-evidence
     type: multiple-select
+    competencies: [ecs.security.iam-roles, ecs.concepts.task-definition]
     prompt: A new Fargate task cannot pull its private ECR image. Which two checks best target the identity used for that startup operation?
     options:
       - id: execution-role-trust
@@ -64,6 +67,7 @@ questions:
 
   - id: cloudwatch-logs-role
     type: multiple-choice
+    competencies: [ecs.security.iam-roles]
     prompt: ECS starts the task, but the container cannot create its CloudWatch Logs stream. The log group exists. Which role should you inspect first?
     options:
       - id: execution-role
@@ -80,6 +84,7 @@ questions:
 
   - id: no-application-aws-calls
     type: multiple-choice
+    competencies: [ecs.security.iam-roles, security.iam.workload-roles]
     prompt: A containerized HTTP service reads configuration supplied at runtime and makes no AWS API calls. What is the least-privilege task-role choice?
     options:
       - id: broad-task-role

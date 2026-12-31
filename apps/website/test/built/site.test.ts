@@ -23,6 +23,38 @@ describe('draft pages', () => {
 	});
 });
 
+describe('homepage positioning', () => {
+	test('uses the requested product description and links all five learning stages', () => {
+		const html = built('/');
+		assert.match(html, /The open-source container engineering learning and practice platform\./);
+		assert.match(html, /Learn, build, troubleshoot, and demonstrate container engineering skills across AWS container services and the technologies that power them\./);
+		assert.match(html, /Learn → Build → Investigate → Practise → Demonstrate/);
+		for (const href of ['/paths/', '/labs/', '/incidents/', '/forge/', '/roadmap/']) assert.ok(html.includes(`href="${href}"`), `missing journey link ${href}`);
+	});
+});
+
+describe('competency coverage summaries', () => {
+	test('roadmap and coverage show identical independent competency and item totals', () => {
+		const roadmapHtml = built('/roadmap/');
+		const coverageHtml = built('/coverage/');
+		for (const label of ['Lessons', 'Labs', 'Incidents', 'Practices', 'Knowledge assessments', 'Forge scenarios']) {
+			const row = (html: string) => html.match(new RegExp(`<dt[^>]*>${label}<\\/dt><dd[^>]*>([^<]+)<\\/dd>`))?.[1];
+			assert.ok(row(roadmapHtml), `roadmap is missing ${label}`);
+			assert.equal(row(roadmapHtml), row(coverageHtml), `${label} totals differ between summary pages`);
+		}
+		assert.match(roadmapHtml, /competencies · \d+ pages/);
+		assert.match(coverageHtml, /content-page counts, not competency counts/);
+	});
+});
+
+test('verification metadata keeps status review dates distinct from linked run dates', () => {
+	const html = built('/docker/local-container-health-lab/');
+	assert.match(html, /Verification and test details/);
+	assert.match(html, /Status metadata last reviewed/);
+	assert.match(html, /Run record/);
+	assert.match(html, /recorded <time datetime="\d{4}-\d{2}-\d{2}/);
+});
+
 test('reviewed lessons and practices display the Reviewed status', () => {
 	for (const url of ['/foundations/cloud-computing/', '/practices/container-rightsizing/']) {
 		assert.match(built(url), /class="atlas-status atlas-status--reviewed"[^>]*>\s*Reviewed\s*<\/a>/, url);
@@ -43,7 +75,7 @@ describe('Amplify public delivery artifacts', () => {
 	});
 
 	test('routes discovery files, Pagefind, public assets, and lab archives to static ahead of SSR catch-all', () => {
-		for (const path of ['/robots.txt', '/sitemap-index.xml', '/sitemap-0.xml', '/pagefind/pagefind.js', '/og.png', '/favicon.svg', '/lab-files/ecs-express.tar.gz']) {
+		for (const path of ['/robots.txt', '/sitemap-index.xml', '/sitemap-0.xml', '/pagefind/pagefind.js', '/og.png', '/favicon.svg', '/favicon.ico', '/lab-files/ecs-express.tar.gz']) {
 			const matched = matchRoute(path);
 			assert.equal(matched?.target?.kind, 'static', `${path} matched ${matched?.source} (${matched?.target?.kind}) instead of static`);
 			assert.equal(matched?.target?.cacheControl, 'public, max-age=0, must-revalidate', `${path} should revalidate`);

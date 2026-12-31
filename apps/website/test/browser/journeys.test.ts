@@ -11,6 +11,7 @@ import { DIST } from '../helpers.ts';
 const formats: Record<string, string> = {
 	'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
 	'.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp',
+	'.ico': 'image/x-icon',
 };
 const originRoot = resolve(DIST);
 const server = createServer(async (request, response) => {
@@ -59,7 +60,7 @@ async function journey(name: string, run: (page: Page) => Promise<void>, viewpor
 		const failures: string[] = [];
 		page.on('pageerror', (error) => failures.push(error.stack ?? error.message));
 		page.on('console', (message) => {
-			if (message.type() === 'error' && message.location().url !== origin + '/unknown-container-atlas-route/') failures.push(message.text());
+			if (message.type() === 'error' && message.location().url !== origin + '/unknown-container-atlas-route/') failures.push(`${message.text()} (${message.location().url})`);
 		});
 		try {
 			await run(page);
@@ -76,6 +77,7 @@ async function simulation(page: Page, scenario: Scenario) {
 	await visit(page, `/forge/scenarios/${scenario.id}/`);
 	await main(page).getByRole('link', { name: 'Start the browser simulation' }).click();
 	await page.getByRole('heading', { name: scenario.title, exact: true }).waitFor();
+	assert.match(await page.locator('.sim-disclaimer').innerText(), /Simulated environment[\s\S]*No cloud resources are touched/);
 	const finish = page.getByRole('button', { name: 'Complete assessment' });
 	assert.ok(await finish.isDisabled());
 	const evidenceTab = page.getByRole('tab', { name: 'Evidence' });
@@ -94,6 +96,9 @@ async function simulation(page: Page, scenario: Scenario) {
 	await page.locator('.terminal-entry').first().waitFor();
 	await page.getByRole('button', { name: 'Reveal hint' }).click();
 	assert.match(await page.locator('.hint-box').innerText(), /1 of 2 used/);
+	await page.getByRole('button', { name: 'Reveal next hint' }).click();
+	assert.match(await page.locator('.hint-box').innerText(), /2 of 2 used/);
+	assert.ok(await page.getByRole('button', { name: 'Reveal next hint' }).isDisabled());
 	await page.locator('#diagnosis').selectOption({ label: scenario.diagnosisOptions[0] });
 	await page.locator('#remediation').selectOption({ label: scenario.remediationOptions.at(-1) });
 	for (const label of scenario.evidenceOptions.slice(0, 2)) await page.getByRole('checkbox', { name: label, exact: true }).check();
@@ -120,11 +125,11 @@ async function simulation(page: Page, scenario: Scenario) {
 	await finish.click();
 	await page.getByRole('heading', { name: 'Incident resolved.' }).waitFor();
 	assert.match(await page.locator('.report-disclaimer').innerText(), /Attempt saved in this browser/);
-	assert.equal(await page.locator('.score-ring strong').innerText(), '95');
+	assert.equal(await page.locator('.score-ring strong').innerText(), '90', 'both disclosed hints apply the documented five-point penalty each');
 	await page.getByRole('link', { name: 'Revisit related lessons and incidents' }).waitFor();
 }
 
-async function knowledgeAttempt(page: Page) {
+async function knowledgeAttempt(page: Page): Promise<number> {
 	await visit(page, '/assessments/');
 	await page.getByLabel('Filter by topic').selectOption('Docker');
 	assert.equal(await main(page).locator('article:visible').count(), 1);
@@ -133,16 +138,27 @@ async function knowledgeAttempt(page: Page) {
 	const form = article.locator('form');
 	await form.getByRole('button', { name: 'Submit answers' }).click();
 	assert.match(await form.getByRole('status').innerText(), /Answer every question/);
-	for (const [index, value] of [1, 3, 1, 2].entries()) {
-		await form.locator('fieldset').nth(index).locator(`input[value="option-${value}"]`).check();
+	const payload = JSON.parse((await page.locator('#assessment-data').textContent()) ?? '[]') as Array<{ id: string; questions: Array<{ id: string; type: string; correct_options: string[]; options: Array<{ id: string }> }> }>;
+	const assessmentData = payload.find((item) => item.id === 'containers-and-docker');
+	assert.ok(assessmentData);
+	const intentionallyMissed = new Set(['main-process', 'layers-and-secrets', 'memory-evidence']);
+	for (const [index, question] of assessmentData.questions.entries()) {
+		const selected = intentionallyMissed.has(question.id)
+			? [question.options.find((option) => !question.correct_options.includes(option.id))?.id]
+			: question.correct_options;
+		assert.ok(selected.length > 0 && selected.every(Boolean), `${question.id} has an answer available for the browser test`);
+		for (const optionId of selected) await form.locator('fieldset').nth(index).locator(`input[value="${optionId}"]`).check();
 	}
 	await form.getByRole('button', { name: 'Submit answers' }).click();
-	assert.match(await form.getByRole('status').innerText(), /75% \(3 of 4 correct\)/);
+	const correctCount = assessmentData.questions.length - intentionallyMissed.size;
+	const score = Math.round((correctCount / assessmentData.questions.length) * 100);
+	assert.match(await form.getByRole('status').innerText(), new RegExp(`${score}% \\(${correctCount} of ${assessmentData.questions.length} correct\\)`));
 	assert.match(await form.getByText('What to revisit').innerText(), /What to revisit/);
 	await form.locator('[data-study-plan]').locator('a[href="/competencies/foundations.container.explain/"]').waitFor();
 	await form.locator('[data-study-plan]').locator('a[href="/foundations/what-is-a-container/"]').waitFor();
 	await page.reload();
-	assert.match(await article.locator('.attempt-history li').first().innerText(), /75%/);
+	assert.match(await article.locator('.attempt-history li').first().innerText(), new RegExp(`${score}%`));
+	return score;
 }
 
 await journey('A: beginner follows a lesson, records it, and continues to a dependent competency', async (page) => {
@@ -196,7 +212,7 @@ await journey('C: incident evidence is interactive and points to related skills 
 await journey('D: assessment gives granular feedback and retains attempt history across refresh', knowledgeAttempt);
 
 await journey('E: portfolio downloads retain selected evidence and its provenance', async (page) => {
-	await knowledgeAttempt(page);
+	const knowledgeScore = await knowledgeAttempt(page);
 	await simulation(page, scenarios[0]);
 	const id = 'docker.build.images';
 	await visit(page, `/roadmap/?evidence=${id}&activity=%2Fdocker%2Flocal-container-health-lab%2F#activity-evidence-title`);
@@ -218,8 +234,8 @@ await journey('E: portfolio downloads retain selected evidence and its provenanc
 		assert.match(data, /https:\/\/example.com\/container-study/);
 		if (format === 'json') {
 			const snapshot = JSON.parse(data);
-			assert.equal(snapshot.knowledgeAssessmentAttempts[0].score, 75);
-			assert.equal(snapshot.forgeScenarioAttempts[0].score, 95);
+			assert.equal(snapshot.knowledgeAssessmentAttempts[0].score, knowledgeScore);
+			assert.equal(snapshot.forgeScenarioAttempts[0].score, 90);
 			assert.equal(snapshot.practicalActivityEvidence[0].kind, 'local-lab');
 			assert.equal(snapshot.practicalActivityEvidence[0].criteria.length, 1);
 		} else {
@@ -242,6 +258,25 @@ await journey('F: contributor finds the public review process, issue form and at
 	await main(page).getByRole('link', { name: 'contributors page' }).click();
 	await main(page).getByRole('heading', { name: 'Contributors', exact: true, level: 1 }).waitFor();
 }, { width: 390, height: 844 });
+
+await journey('G: verification details expose declared environment, versions and linked run dates', async (page) => {
+	await visit(page, '/docker/local-container-health-lab/');
+	const disclosure = main(page).getByText('Verification and test details', { exact: false });
+	await disclosure.click();
+	const details = main(page).locator('.atlas-tested').first();
+	assert.match(await details.innerText(), /Local environment/);
+	assert.match(await details.innerText(), /Status metadata last reviewed/);
+	assert.match(await details.innerText(), /Run record/);
+	assert.match(await details.innerText(), /recorded \d{4}-\d{2}-\d{2}/);
+});
+
+await journey('H: homepage links each stage of its learning journey', async (page) => {
+	await visit(page, '/');
+	const journeyNav = main(page).getByRole('navigation', { name: 'Learning journey' });
+	for (const path of ['/paths/', '/labs/', '/incidents/', '/forge/', '/roadmap/']) {
+		assert.equal(await journeyNav.locator('a[href="' + path + '"]').count(), 1, 'learning journey link ' + path);
+	}
+});
 
 for (const scenario of scenarios) {
 	await journey(`Forge: ${scenario.id} verifies recovery and saves a simulation result`, async (page) => {

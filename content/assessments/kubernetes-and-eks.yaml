@@ -1,4 +1,4 @@
-version: 1
+version: 3
 title: Kubernetes workloads and EKS operations
 description: Investigate unhealthy, unschedulable and stateful workloads before changing the cluster.
 category: knowledge
@@ -7,13 +7,22 @@ topics:
 - Amazon EKS
 - Operational troubleshooting
 difficulty: intermediate
-duration_minutes: 6
+duration_minutes: 13
 passing_score: 75
 competencies:
 - kubernetes.scale.troubleshoot
 - kubernetes.scheduling.resources
 - eks.diagnose.crashloop
 - eks.storage.volumes
+- kubernetes.networking
+- kubernetes.architecture.control-loops
+- eks.operations.upgrades
+- eks.iam.pod-identity
+- security.iam.workload-roles
+- kubernetes.security.rbac
+- kubernetes.workloads
+- kubernetes.configuration.storage
+- eks.networking.pod-ips
 questions:
 - id: traffic-during-init
   type: multiple-choice
@@ -95,3 +104,144 @@ questions:
   remediation:
   - eks/storage-ebs
   - kubernetes/configuration-and-storage
+- id: network-policy-peer-selection
+  type: multiple-choice
+  prompt: A Kubernetes NetworkPolicy is intended to allow a frontend Pod to connect to an API Pod on TCP 8080. The policy selects the API Pods and allows ingress from Pods labelled `app=frontend`, but the request still times out. What should you verify before changing the policy rules?
+  competencies:
+  - kubernetes.networking
+  options:
+  - id: readiness-only
+    text: Remove readiness probes because a non-ready Pod prevents NetworkPolicy from creating a network path.
+  - id: policy-enforcement
+    text: Confirm the cluster networking implementation enforces NetworkPolicy and inspect the selected Pod labels and policy namespace scope.
+  - id: node-public-ip
+    text: Assign public IP addresses to both Pods because NetworkPolicy is enforced only for public traffic.
+  - id: service-account-role
+    text: Add the frontend ServiceAccount to the API’s IAM role because NetworkPolicy uses AWS IAM to authorize TCP connections.
+  correct_options: [policy-enforcement]
+  explanation: NetworkPolicy behavior depends on a network plugin that implements policy enforcement, and selectors are scoped to labels and namespaces. Verify enforcement and the actual labels first. IAM roles and readiness do not create the Pod network rule.
+  remediation:
+  - kubernetes/networking-and-dns
+  - eks/networking-vpc-cni
+- id: deployment-controller-reconciliation
+  type: multiple-choice
+  prompt: A Deployment is expected to replace Pods with a new container image, but the running Pods stay unchanged. The Deployment’s desired replica count is correct. Which next check best tests why no rollout occurred?
+  competencies:
+  - kubernetes.architecture.control-loops
+  options:
+  - id: service-selector
+    text: Change the Service selector because Services update Deployment Pod templates.
+  - id: replica-count
+    text: Set replicas to zero and back because scaling always updates the image reference.
+  - id: template-change
+    text: Compare the Deployment’s current and intended Pod templates, because a changed Pod template triggers a new ReplicaSet.
+  - id: pod-delete
+    text: Delete the ReplicaSet so the Deployment controller has no object to reconcile.
+  correct_options: [template-change]
+  explanation: The Deployment controller reconciles the desired state declared in the Pod template. A template change, such as the image reference, creates a rollout. Replica count and Service selectors are separate fields and do not update the image.
+  remediation:
+  - kubernetes/workloads-and-controllers
+  - kubernetes/scaling-and-troubleshooting
+- id: eks-upgrade-sequence
+  type: multiple-choice
+  prompt: An EKS cluster control plane has been upgraded, but one managed node group is still on the previous Kubernetes minor version and workloads are restarting during replacement. What is the safest next step?
+  competencies:
+  - eks.operations.upgrades
+  options:
+  - id: skip-minors
+    text: Upgrade the node group directly to the newest available minor and ignore add-on versions because EKS automatically upgrades every add-on.
+  - id: disable-pdb
+    text: Delete PodDisruptionBudgets so every node can drain at once.
+  - id: recreate-control-plane
+    text: Recreate the cluster because a control plane cannot run temporarily ahead of its managed node groups.
+  - id: supported-skew
+    text: Check the supported version-skew path, update compatible add-ons, then roll the node group while observing PodDisruptionBudgets and workload health.
+  correct_options: [supported-skew]
+  explanation: EKS upgrade planning must respect Kubernetes version-skew support and add-on compatibility. Roll node groups in a controlled sequence, and use disruption budgets and readiness signals to protect availability.
+  remediation:
+  - eks/cluster-upgrades
+  - eks/workloads
+- id: pod-identity-trust
+  type: multiple-choice
+  prompt: A Pod needs read-only access to one S3 bucket. The node role currently has that permission, so every Pod on the node can use it. Which change gives the workload a narrower identity?
+  competencies:
+  - eks.iam.pod-identity
+  - security.iam.workload-roles
+  options:
+  - id: control-plane-role
+    text: Add the S3 permission to the EKS cluster service role used to manage the control plane.
+  - id: pod-identity-association
+    text: Associate the workload’s Kubernetes ServiceAccount with a dedicated IAM role scoped to the required bucket actions and resource.
+  - id: wider-node-role
+    text: Keep the permission on the node role and add an inline policy condition based only on the Pod name.
+  - id: access-key-secret
+    text: Store a long-lived IAM user access key in the Pod environment.
+  correct_options: [pod-identity-association]
+  explanation: EKS Pod Identity or an appropriate workload identity association lets a ServiceAccount receive a dedicated short-lived role. Scope the policy to the application’s required S3 access and keep node and control-plane roles separate.
+  remediation:
+  - eks/pod-identity
+  - security/platform-roles-and-imdsv2
+- id: workload-rbac-scope
+  type: multiple-choice
+  prompt: A Deployment's Pods can read Secrets across every namespace. The application only needs one ConfigMap in its own namespace. Which change most directly reduces access?
+  competencies: [kubernetes.security.rbac]
+  options:
+  - id: node-role
+    text: Add the ConfigMap permission to the node IAM role and remove Kubernetes RBAC.
+  - id: service-selector
+    text: Add a Service selector because it limits which API resources the Pod can read.
+  - id: namespace-role
+    text: Replace the broad ClusterRoleBinding with a namespace-scoped Role and RoleBinding granting only the required ConfigMap read actions.
+  - id: pod-security-context
+    text: Set the container UID to zero so Kubernetes can distinguish the application's Secret access.
+  correct_options: [namespace-role]
+  explanation: Kubernetes RBAC authorizes API requests through roles and bindings. A namespace-scoped RoleBinding with the smallest required verbs and resources reduces reach while keeping workload identity explicit.
+  remediation: [security/platform-roles-and-imdsv2, kubernetes/workloads-and-controllers]
+- id: rollout-image-reference
+  type: multiple-choice
+  prompt: A team changes the image tag in a Deployment manifest, but running Pods continue serving the old version and the rollout status is complete. What should they inspect first?
+  competencies: [kubernetes.workloads]
+  options:
+  - id: service-port
+    text: Change the Service port because Services copy image references into existing Pods.
+  - id: node-reboot
+    text: Reboot every node because Kubernetes only reads image tags during node startup.
+  - id: increase-replicas
+    text: Increase replicas because the scheduler refreshes image references when capacity changes.
+  - id: live-template
+    text: Compare the live Deployment Pod template's image with the intended manifest and confirm the changed manifest was applied to the target context.
+  correct_options: [live-template]
+  explanation: A rollout follows the Pod template stored in the live Deployment. Confirm the expected image is present in the intended cluster and namespace before diagnosing scheduling or traffic.
+  remediation: [kubernetes/workloads-and-controllers]
+- id: pvc-mount-contract
+  type: multiple-choice
+  prompt: A PVC is Bound and the Pod starts, but the application writes to `/var/lib/app` while the volume is mounted at `/data`. Which correction matches the storage contract?
+  competencies: [kubernetes.configuration.storage]
+  options:
+  - id: host-network
+    text: Enable host networking because volume mounts use the Pod network namespace.
+  - id: align-path
+    text: Align the application data path and the volumeMount path, then verify the process can write to the mounted directory.
+  - id: larger-pvc
+    text: Increase requested capacity because a path mismatch means the claim is full.
+  - id: delete-claim
+    text: Delete the claim because Bound volumes cannot be mounted at an application path.
+  correct_options: [align-path]
+  explanation: A bound claim provides storage, but the container only sees it at the configured mount path. Align the application path and mount, then check permissions and persistence.
+  remediation: [kubernetes/configuration-and-storage, eks/storage-ebs]
+- id: eks-pod-ip-allocation
+  type: multiple-choice
+  prompt: New Pods on an EKS node remain in ContainerCreating and events report that an IP address could not be assigned. Existing Pods still work. What evidence should guide the next step?
+  competencies: [eks.networking.pod-ips]
+  options:
+  - id: readiness-probe
+    text: Remove readiness probes because they reserve Pod IP addresses before scheduling.
+  - id: image-cache
+    text: Prune the image cache because image layers consume subnet addresses.
+  - id: subnet-addresses
+    text: Check subnet free addresses, VPC CNI allocation logs and node-level ENI/IP capacity before changing application Services.
+  - id: service-target-port
+    text: Change the Service targetPort because it allocates VPC addresses to Pods.
+  correct_options: [subnet-addresses]
+  explanation: EKS VPC CNI address allocation depends on subnet capacity and node/ENI limits. Inspect allocation evidence and available addresses before changing unrelated application traffic settings.
+  remediation: [eks/networking-vpc-cni, kubernetes/networking-and-dns]
