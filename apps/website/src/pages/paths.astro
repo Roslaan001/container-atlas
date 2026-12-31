@@ -206,11 +206,10 @@ const SERVICES = [
 		<h2>Curated Learning Journeys</h2>
 		<p>These ordered routes connect canonical lessons to observable outcomes. Editorial status describes review state; it does not mean learner completion or verified competence.</p>
 		{curatedPaths.map((path) => (
-			<article class="atlas-path" id={`curated-${path.id}`}>
-				<h3>{path.data.title}</h3>
+			<details class="atlas-path atlas-curated-path" id={`curated-${path.id}`}>
+				<summary><h3>{path.data.title}</h3><span>{path.data.audience} · {LEVEL_LABEL[path.data.level]} · Editorial status: {path.data.status}</span></summary>
 				<p>{path.data.description}</p>
 				<p><strong>Outcome:</strong> {path.data.objective}</p>
-				<p><strong>For:</strong> {path.data.audience} · {LEVEL_LABEL[path.data.level]} · Editorial status: {path.data.status}</p>
 				{path.data.milestones.map((milestone, index) => (
 					<section class="atlas-stage">
 						<h4>Milestone {index + 1}: {milestone.title}</h4>
@@ -227,7 +226,7 @@ const SERVICES = [
 						</ol>
 					</section>
 				))}
-			</article>
+			</details>
 		))}
 	</section>
 
@@ -264,11 +263,11 @@ const SERVICES = [
 
 	{
 		paths.map(({ role, steps, stages }) => (
-			<section class="atlas-path">
-				<h2 id={role}>{ROLE_LABEL[role]}</h2>
+			<details class="atlas-role-path">
+				<summary><h2 id={role}>{ROLE_LABEL[role]}</h2><span>{steps.length} steps · {steps.filter((s) => s.page).length} with content<span class="progress-count" data-of={steps.length}></span></span></summary>
+				<section class="atlas-path" data-role={role}>
 				<p>
-					{ROLE_INTRO[role]} {steps.length} steps in {stages.length} stages, {steps.filter((s) => s.page).length} with content.
-					<span class="progress-count" data-of={steps.length}></span>
+					{ROLE_INTRO[role]} This path has {stages.length} stages.
 				</p>
 				{stages.map((stage, i) => (
 					<details class="atlas-stage" open={i === 0}>
@@ -302,6 +301,7 @@ const SERVICES = [
 					</details>
 				))}
 			</section>
+			</details>
 		))
 	}
 </StarlightPage>
@@ -328,9 +328,78 @@ const SERVICES = [
 			el.textContent = any ? ` · ${done} of ${el.dataset.of} demonstrated` : '';
 		});
 	});
+	function hashTarget(hash: string): HTMLElement | null {
+		if (!hash || hash.length < 2) return null;
+		try {
+			return document.getElementById(decodeURIComponent(hash.slice(1)));
+		} catch {
+			return null;
+		}
+	}
+	function openPathDetails(target: HTMLElement | null) {
+		const details = target?.closest<HTMLDetailsElement>('.atlas-role-path, .atlas-curated-path');
+		if (details) details.open = true;
+	}
+	document.addEventListener('click', (event) => {
+		const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+		if (!link) return;
+		openPathDetails(hashTarget(link.hash));
+	});
+	function openPathFromHash() {
+		openPathDetails(hashTarget(location.hash));
+	}
+	openPathFromHash();
+	window.addEventListener('hashchange', openPathFromHash);
 </script>
 
 <style>
+	.atlas-curated-path,
+	.atlas-role-path {
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		padding: 0.75rem 1rem;
+		margin-block: 0.75rem;
+		scroll-margin-top: 5rem;
+	}
+	.atlas-curated-path > summary,
+	.atlas-role-path > summary {
+		cursor: pointer;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.25rem 0.75rem;
+		list-style: none;
+	}
+	.atlas-curated-path > summary::-webkit-details-marker,
+	.atlas-role-path > summary::-webkit-details-marker {
+		display: none;
+	}
+	.atlas-curated-path > summary::before,
+	.atlas-role-path > summary::before {
+		content: '▸';
+		display: inline-block;
+		width: 1em;
+		color: var(--sl-color-gray-3);
+	}
+	.atlas-curated-path[open] > summary::before,
+	.atlas-role-path[open] > summary::before {
+		content: '▾';
+	}
+	.atlas-curated-path > summary:focus-visible,
+	.atlas-role-path > summary:focus-visible {
+		outline: 2px solid var(--sl-color-accent);
+		outline-offset: 2px;
+	}
+	.atlas-curated-path > summary h3,
+	.atlas-role-path > summary h2 {
+		margin: 0;
+		scroll-margin-top: 5rem;
+	}
+	.atlas-curated-path > summary > span,
+	.atlas-role-path > summary > span {
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+	}
 	.atlas-path .state {
 		font-size: var(--sl-text-xs);
 		font-weight: 600;

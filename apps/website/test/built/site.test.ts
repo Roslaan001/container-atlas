@@ -150,6 +150,12 @@ describe('roadmap', () => {
 	test('every competency has a progress selector', () => {
 		for (const c of comps) assert.ok(html.includes(`data-competency="${c.id}"`), `${c.id} has no progress selector`);
 	});
+	test('groups the full map into expandable areas while keeping Foundations open first', () => {
+		const areas = [...html.matchAll(/<details class="domain" data-domain="([^"]+)"([^>]*)>/g)];
+		assert.ok(areas.length >= 10, `only ${areas.length} expandable areas were built`);
+		assert.match(areas[0][0], /data-domain="foundations"[^>]*\bopen\b/);
+		for (const area of areas.slice(1)) assert.doesNotMatch(area[2], /\bopen\b/);
+	});
 	test('draft-only coverage is identified as draft content', () => {
 		const draftRefs = new Set(all.filter(published).filter((p) => p.fm.atlas?.status === 'draft').flatMap((p) => p.fm.atlas?.competencies ?? []));
 		const draftOnly = new Set([...draftRefs].filter((id) => {
@@ -200,7 +206,7 @@ describe('learning paths', () => {
 	test("each role's path holds its competencies plus every prerequisite, once, prerequisites first", () => {
 		assert.ok(sections.length > 0);
 		for (const s of sections) {
-			const role = s.match(/<h2 id="([^"]+)"/)![1];
+			const role = s.match(/data-role="([^"]+)"/)![1];
 			const steps = [...s.matchAll(/<li data-competency="([^"]+)"/g)].map((m) => decode(m[1]));
 			const want = new Set<string>();
 			const add = (id: string) => {
@@ -233,6 +239,16 @@ describe('learning paths', () => {
 		assert.ok(html.includes('Success criteria'));
 		assert.ok(html.includes('Editorial status: draft'));
 		assert.ok(html.includes('restore v1 by updating the stack'));
+	});
+	test('curated journeys and role paths start collapsed, with direct role navigation available', () => {
+		assert.match(html, /<details class="atlas-path atlas-curated-path" id="curated-aws-container-foundations"/);
+		const roleDetails = [...html.matchAll(/<details class="atlas-role-path"([^>]*)>/g)];
+		assert.ok(roleDetails.length >= 7, `only ${roleDetails.length} role paths were built`);
+		for (const details of roleDetails) assert.doesNotMatch(details[1], /\bopen\b/);
+		assert.match(html, /href="#developer"/);
+		const scripts = [...html.matchAll(/<script type="module" src="(\/[^"]+)"/g)]
+			.map(([, path]) => readFileSync(join(DIST, path), 'utf8'));
+		assert.ok(scripts.some((source) => source.includes('.atlas-curated-path') && source.includes('.atlas-role-path')), 'paths client script should open both curated and role disclosures on hash navigation');
 	});
 });
 
