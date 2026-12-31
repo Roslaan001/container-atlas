@@ -35,6 +35,19 @@ export async function getStaticPaths() {
 
 const { entry, resources, prerequisites, next, assessments } = Astro.props;
 const { title, outcome, level, assessment_criteria } = entry.data;
+const AWS_CONTEXT: Record<string, string> = {
+	foundations: 'Shared Linux, process, image, and runtime foundations used across AWS container services.',
+	docker: 'Image and runtime skills used to prepare and inspect workloads for AWS container services.',
+	kubernetes: 'Kubernetes concepts used by Amazon EKS and ROSA on AWS.',
+	ecs: 'Amazon ECS workload design and operations.', eks: 'Amazon EKS workload and cluster operations.',
+	fargate: 'AWS Fargate capacity and workload operations.', ecr: 'Amazon ECR image storage and distribution.',
+	batch: 'AWS Batch container job design and operations.', lambda: 'AWS Lambda container image workloads.',
+	'elastic-beanstalk': 'Container workloads on AWS Elastic Beanstalk.', rosa: 'Red Hat OpenShift Service on AWS operations.',
+	security: 'Security decisions that protect AWS container workloads.', finops: 'Cost and capacity decisions for AWS container workloads.',
+	architecture: 'Architecture decisions across AWS container services.', networking: 'Network behavior and connectivity for AWS container workloads.',
+	observability: 'Signals and reliability practices used to operate AWS container workloads.',
+};
+const awsContext = AWS_CONTEXT[entry.data.domain] ?? 'A supporting capability for engineering AWS container workloads.';
 const lessons = resources.filter((page) => page.data.atlas?.type === 'lesson');
 const groups = activityGroups.map((group) => ({
 	...group, pages: resources.filter((page) => group.types.includes(page.data.atlas?.type ?? '')),
@@ -44,6 +57,7 @@ const references = [...new Map(lessons.flatMap((page) => page.data.atlas?.refere
 
 <StarlightPage frontmatter={{ title, description: outcome }}>
 	<p><strong>Outcome</strong> · {level}</p>
+	<p><strong>Relevance to AWS container engineering</strong> · {awsContext}</p>
 	<p>{outcome}</p>
 	<p><a href={`/roadmap/#${entry.id}`}>View this outcome on the roadmap</a></p>
 	{prerequisites.length > 0 && (

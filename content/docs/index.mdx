@@ -1,12 +1,12 @@
 ---
 title: Container Atlas
-description: Learn, build, troubleshoot, and demonstrate container engineering skills across AWS container services and the technologies that power them.
+description: The open-source AWS container engineering learning and practice platform. Learn, build, operate, secure, and troubleshoot AWS container workloads, with the Linux, Docker, Kubernetes, networking, and security foundations to understand them.
 template: splash
 hero:
-  tagline: "The open-source container engineering learning and practice platform."
+  tagline: "The open-source AWS container engineering learning and practice platform."
   actions:
-    - text: Choose where to start
-      link: /paths/
+    - text: Choose an AWS container service
+      link: /paths/#service-roadmaps
       icon: right-arrow
     - text: Practise in Forge
       link: /forge/
@@ -23,16 +23,15 @@ atlas:
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 import RecentlyUpdated from '../../apps/website/src/components/RecentlyUpdated.astro';
 
-Learn, build, troubleshoot, and demonstrate container engineering skills across AWS container services and the technologies that power them. Start locally with Linux, Docker and Kubernetes, or choose a guided AWS lab. Public lessons and browser-local progress are available without a Container Atlas account.
+Learn to design, build, deploy, operate, secure, and troubleshoot workloads on AWS container services. Build the Linux, Docker, Kubernetes, networking, and security foundations that help explain how ECS, EKS, Fargate, ECR, AWS Batch, Lambda container images, Elastic Beanstalk, and ROSA on AWS behave. You can start with local exercises before using an AWS account. Public lessons and browser-local progress are available without a Container Atlas account.
 
 ## Pick a starting point
 
 <CardGrid>
-	<LinkCard title="New to containers" description="Start with the command line, learn what a container is, and follow a route that needs no AWS account." href="/paths/#no-aws-path" />
-	<LinkCard title="Learn Docker" description="Build and run images, then inspect networking, storage and container health." href="/docker/" />
-	<LinkCard title="Learn Kubernetes" description="Work through workloads, services and troubleshooting before moving to EKS." href="/kubernetes/" />
+	<LinkCard title="Choose an AWS container service" description="Compare ECS, EKS, Fargate, ECR, AWS Batch, Lambda container images, Elastic Beanstalk, and ROSA on AWS." href="/paths/#service-roadmaps" />
 	<LinkCard title="Learn Amazon ECS" description="Follow tasks, services and deployments through the ECS engineering roadmap." href="/ecs/" />
 	<LinkCard title="Learn Amazon EKS" description="Follow the EKS roadmap from Kubernetes fundamentals to cluster operations." href="/eks/" />
+	<LinkCard title="Build your foundations" description="Use Linux, Docker, Kubernetes, networking, and security lessons that prepare you to engineer AWS container workloads." href="/paths/#no-aws-path" />
 	<LinkCard title="I want hands-on practice" description="Choose guided labs for local environments or your own AWS account, with costs and cleanup documented." href="/labs/" />
 	<LinkCard title="I want to troubleshoot failures" description="Investigate symptoms using evidence, then try a related Forge scenario where one exists." href="/incidents/" />
 	<LinkCard title="Check your understanding" description="Use competency-mapped questions to find topics to revisit." href="/assessments/" />
@@ -40,10 +39,10 @@ Learn, build, troubleshoot, and demonstrate container engineering skills across 
 	<LinkCard title="I want to contribute" description="Review the project’s contribution scope and propose a focused improvement through the existing GitHub workflow." href="/contribute/" />
 </CardGrid>
 
-## Learn → Build → Investigate → Practise → Demonstrate
+## Learn → Build → Investigate → Practise → Demonstrate on AWS container services
 
 <nav class="atlas-tiles" aria-label="Learning journey">
-	<a href="/paths/">Learn → follow a guided path</a>
+	<a href="/paths/#service-roadmaps">Learn → choose an AWS service roadmap</a>
 	<a href="/labs/">Build → work through a lab</a>
 	<a href="/incidents/">Investigate → use incident evidence</a>
 	<a href="/forge/">Practise → make decisions in a labelled simulation</a>

@@ -163,7 +163,7 @@ async function knowledgeAttempt(page: Page): Promise<number> {
 
 await journey('A: beginner follows a lesson, records it, and continues to a dependent competency', async (page) => {
 	await visit(page, '/');
-	await main(page).getByRole('link', { name: 'New to containers' }).click();
+	await main(page).getByRole('link', { name: 'Build your foundations' }).click();
 	await main(page).getByRole('link', { name: 'See what a container really is' }).click();
 	await main(page).getByRole('link', { name: 'What a container actually is' }).click();
 	await main(page).getByRole('link', { name: /Record this activity for Explain what a container/i }).click();
@@ -273,7 +273,7 @@ await journey('G: verification details expose declared environment, versions and
 await journey('H: homepage links each stage of its learning journey', async (page) => {
 	await visit(page, '/');
 	const journeyNav = main(page).getByRole('navigation', { name: 'Learning journey' });
-	for (const path of ['/paths/', '/labs/', '/incidents/', '/forge/', '/roadmap/']) {
+	for (const path of ['/paths/#service-roadmaps', '/labs/', '/incidents/', '/forge/', '/roadmap/']) {
 		assert.equal(await journeyNav.locator('a[href="' + path + '"]').count(), 1, 'learning journey link ' + path);
 	}
 });

@@ -26,10 +26,11 @@ describe('draft pages', () => {
 describe('homepage positioning', () => {
 	test('uses the requested product description and links all five learning stages', () => {
 		const html = built('/');
-		assert.match(html, /The open-source container engineering learning and practice platform\./);
-		assert.match(html, /Learn, build, troubleshoot, and demonstrate container engineering skills across AWS container services and the technologies that power them\./);
+		assert.match(html, /The open-source AWS container engineering learning and practice platform\./);
+		assert.match(html, /Learn to design, build, deploy, operate, secure, and troubleshoot workloads on AWS container services\./);
+		for (const service of ['ECS', 'EKS', 'Fargate', 'ECR', 'AWS Batch', 'Lambda container images', 'Elastic Beanstalk', 'ROSA on AWS']) assert.ok(html.includes(service), `homepage omits AWS service ${service}`);
 		assert.match(html, /Learn → Build → Investigate → Practise → Demonstrate/);
-		for (const href of ['/paths/', '/labs/', '/incidents/', '/forge/', '/roadmap/']) assert.ok(html.includes(`href="${href}"`), `missing journey link ${href}`);
+		for (const href of ['/paths/#service-roadmaps', '/labs/', '/incidents/', '/forge/', '/roadmap/']) assert.ok(html.includes(`href="${href}"`), `missing journey link ${href}`);
 	});
 });
 
@@ -308,7 +309,7 @@ describe('knowledge assessments', () => {
 describe('engineering portfolio export', () => {
 	test('builds an opt-in local export with explicit review and no hosted profile claim', () => {
 		const html = built('/portfolio/');
-		assert.ok(html.includes('Prepare a file you can review and share yourself'));
+		assert.ok(html.includes('Prepare a file about your AWS container engineering learning'));
 		assert.ok(html.includes('id="portfolio-competency-selection"'));
 		assert.ok(html.includes('id="portfolio-attempt-selection"'));
 		assert.ok(html.includes('Choose individual entries to include'));
@@ -325,7 +326,7 @@ describe('engineering portfolio export', () => {
 });
 
 describe('beginner curriculum navigation and competency guidance', () => {
-	test('foundations links forward to Docker, then independent Kubernetes before EKS', () => {
+	test('AWS service roadmaps lead, with foundational lessons available to support them', () => {
 		const foundations = built('/foundations/');
 		const docker = built('/docker/');
 		const kubernetes = built('/kubernetes/');
@@ -333,8 +334,12 @@ describe('beginner curriculum navigation and competency guidance', () => {
 		assert.ok(foundations.includes('href="/docker/"'));
 		assert.ok(docker.includes('href="/kubernetes/"'));
 		assert.ok(kubernetes.includes('href="/eks/"'));
-		assert.ok(paths.includes('Starting from zero?'));
-		assert.ok(paths.includes('href="/foundations/"'));
+		assert.ok(paths.includes('Choose an AWS container service'));
+		assert.ok(paths.includes('href="#service-roadmaps"'));
+		assert.ok(paths.includes('Build foundations for AWS container engineering'));
+		const kubernetesCompetency = built('/competencies/kubernetes.workloads/');
+		assert.ok(kubernetesCompetency.includes('Relevance to AWS container engineering'));
+		assert.ok(kubernetesCompetency.includes('Kubernetes concepts used by Amazon EKS and ROSA on AWS'));
 	});
 	test('lesson pages show competency prerequisites and route to learning paths', () => {
 		const lesson = built('/docker/build-and-image-design/');
@@ -354,8 +359,8 @@ describe('beginner curriculum navigation and competency guidance', () => {
 	});
 	test('roadmap shows the milestone domains and competency assessment criteria', () => {
 		const roadmap = built('/roadmap/');
-		assert.ok(roadmap.includes('Docker and container fundamentals'));
-		assert.ok(roadmap.includes('Kubernetes fundamentals'));
+		assert.ok(roadmap.includes('Docker and image foundations for AWS'));
+		assert.ok(roadmap.includes('Kubernetes for EKS and ROSA on AWS'));
 		assert.ok(roadmap.includes('How to demonstrate this'));
 		assert.ok(roadmap.includes('Demonstrated (self-reported)'));
 		assert.ok(roadmap.includes('none is an independent assessment or verified credential'));
