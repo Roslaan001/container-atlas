@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ipPermission, loginUrl, parseAssumeRole, parseBudget } from '../src/aws.ts';
 import { hmacHex, readCookie, sameHex, sign, verify } from '../src/cookie.ts';
-import { esc } from '../src/html.ts';
-import { credentialSeconds, eligibility, ipRule, roleSessionName, type EligibilityInput } from '../src/rules.ts';
+import { consoleDestination, esc, page } from '../src/html.ts';
+import { credentialSeconds, eligibility, ipRule, isSameOriginPost, roleSessionName, type EligibilityInput } from '../src/rules.ts';
+import { handler } from '../src/lambda.ts';
+import { countsTowardDailyCap, sessionsToday } from '../src/aws-native.ts';
 
 const NOW = Date.parse('2026-11-21T12:00:00Z');
 const MIN = 60_000;
@@ -17,6 +19,102 @@ const base: EligibilityInput = {
 	dailyCap: 30,
 	budget: { actual: 3, limit: 20 },
 };
+
+test('direct GET /start links redirect to the broker entry page', async () => {
+	const response = await handler({
+		version: '2.0', routeKey: '$default', rawPath: '/start', rawQueryString: '',
+		headers: { host: 's57ba0y18k.execute-api.eu-west-2.amazonaws.com' },
+		requestContext: { http: { method: 'GET', sourceIp: '203.0.113.1' } }, isBase64Encoded: false,
+	} as never);
+	assert.equal(response.statusCode, 303);
+	assert.equal(response.headers?.location, '/');
+});
+
+test('null-origin same-origin form navigations pass the broker guard', async (t) => {
+	const previousSecret = process.env.SESSION_SECRET;
+	process.env.SESSION_SECRET = 'test-only-session-secret';
+	t.after(() => {
+		if (previousSecret === undefined) delete process.env.SESSION_SECRET;
+		else process.env.SESSION_SECRET = previousSecret;
+	});
+	const response = await handler({
+		version: '2.0', routeKey: '$default', rawPath: '/start', rawQueryString: '',
+		headers: { host: 's57ba0y18k.execute-api.eu-west-2.amazonaws.com', origin: 'null', 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' },
+		requestContext: { http: { method: 'POST', sourceIp: '203.0.113.1' } }, isBase64Encoded: false,
+	} as never);
+	assert.equal(response.statusCode, 303);
+	assert.equal(response.headers?.location, '/');
+});
+
+test('cross-site null-origin form submissions are rejected', async () => {
+	const response = await handler({
+		version: '2.0', routeKey: '$default', rawPath: '/start', rawQueryString: '',
+		headers: { host: 's57ba0y18k.execute-api.eu-west-2.amazonaws.com', origin: 'null', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' },
+		requestContext: { http: { method: 'POST', sourceIp: '203.0.113.1' } }, isBase64Encoded: false,
+	} as never);
+	assert.equal(response.statusCode, 403);
+});
+
+test('isSameOriginPost allows exact origin or same-origin null navigation only', () => {
+	assert.equal(isSameOriginPost(new Headers({ origin: 'https://broker.example' }), 'https://broker.example'), true);
+	assert.equal(isSameOriginPost(new Headers({
+		origin: 'null', 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document',
+	}), 'https://broker.example'), true);
+	assert.equal(isSameOriginPost(new Headers({ origin: 'https://evil.example' }), 'https://broker.example'), false);
+	assert.equal(isSameOriginPost(new Headers({
+		origin: 'null', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document',
+	}), 'https://broker.example'), false);
+});
+
+test('failed provisioning does not count toward the daily session cap', () => {
+	assert.equal(countsTowardDailyCap(undefined), true);
+	assert.equal(countsTowardDailyCap('ended'), true);
+	assert.equal(countsTowardDailyCap('error'), false);
+	assert.equal(countsTowardDailyCap('provision-failed'), false);
+});
+
+test('sessionsToday paginates the day index and retries UnprocessedKeys', async () => {
+	const table = 'atlas-sandbox-leases';
+	let queryCalls = 0;
+	let batchCalls = 0;
+	const fakeClient = {
+		async send(command: { constructor: { name: string }; input: Record<string, unknown> }) {
+			if (command.constructor.name === 'QueryCommand') {
+				queryCalls++;
+				if (queryCalls === 1) {
+					return {
+						Items: [{ pk: 'LEASE#active', sk: 'META' }, { pk: 'LEASE#failed', sk: 'META' }],
+						LastEvaluatedKey: { pk: 'LEASE#failed', sk: 'META' },
+					};
+				}
+				return { Items: [{ pk: 'LEASE#ended', sk: 'META' }] };
+			}
+			if (command.constructor.name === 'BatchGetCommand') {
+				batchCalls++;
+				const req = (command.input.RequestItems as Record<string, { Keys: Array<{ pk: string; sk: string }>; ProjectionExpression: string }>)[table];
+				assert.equal(req.ProjectionExpression, 'pk, end_reason');
+				if (batchCalls === 1) {
+					return {
+						Responses: { [table]: [{ pk: 'LEASE#active' }, { pk: 'LEASE#failed', end_reason: 'provision-failed' }] },
+						UnprocessedKeys: { [table]: { Keys: [{ pk: 'LEASE#ended', sk: 'META' }] } },
+					};
+				}
+				return { Responses: { [table]: [{ pk: 'LEASE#ended', end_reason: 'ended' }] } };
+			}
+			throw new Error(`unexpected command ${command.constructor.name}`);
+		},
+	};
+	const total = await sessionsToday(NOW, fakeClient as never);
+	assert.equal(total, 2);
+	assert.equal(queryCalls, 2);
+	assert.equal(batchCalls, 2);
+});
+
+test('broker HTML supports system light mode and explicit light theme', async () => {
+	const html = await page('Sandbox', '<p>hi</p>', 'https://container-atlas.amplify.app').text();
+	assert.match(html, /@media \(prefers-color-scheme: light\)/);
+	assert.match(html, /:root\[data-theme='light'\]/);
+});
 
 test('an established GitHub user with nothing running may start', () => {
 	assert.deepEqual(eligibility(base), { ok: true });
@@ -123,6 +221,11 @@ test('the console link carries the token, issuer and destination', () => {
 	assert.equal(u.searchParams.get('Action'), 'login');
 	assert.equal(u.searchParams.get('SigninToken'), 'tok');
 	assert.equal(u.searchParams.get('Destination'), 'https://eu-west-2.console.aws.amazon.com/cloudshell/home?region=eu-west-2');
+});
+
+test('console destinations include ECR repositories', () => {
+	assert.equal(consoleDestination('ecr', 'eu-west-2'), 'https://eu-west-2.console.aws.amazon.com/ecr/repositories?region=eu-west-2');
+	assert.equal(consoleDestination('unknown', 'eu-west-2'), 'https://eu-west-2.console.aws.amazon.com/cloudshell/home?region=eu-west-2');
 });
 
 test('signed cookies round-trip, and reject tampering and expiry', async () => {

@@ -133,6 +133,7 @@ export default defineConfig({
 					label: 'Practice',
 					items: [
 						{ label: 'Hands-on labs', link: '/labs/' },
+						{ label: 'Hosted sandbox (beta)', collapsed: true, items: section('sandbox') },
 						{ label: 'Container Atlas Forge', link: '/forge/' },
 						{ label: 'Capstones and practice guides', slug: 'practices' },
 					],

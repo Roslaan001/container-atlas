@@ -108,14 +108,14 @@ Resources:
             Version: '2012-10-17'
             Statement:
               - Effect: Allow
-                Action: ['dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:Scan', 'dynamodb:UpdateItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem']
+                Action: ['dynamodb:GetItem', 'dynamodb:BatchGetItem', 'dynamodb:Query', 'dynamodb:Scan', 'dynamodb:UpdateItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem']
                 Resource:
                   - !GetAtt BrokerAccounts.Arn
                   - !Sub '${BrokerAccounts.Arn}/index/*'
                   - !GetAtt BrokerLeases.Arn
                   - !Sub '${BrokerLeases.Arn}/index/*'
               - Effect: Allow
-                Action: sts:AssumeRole
+                Action: ['sts:AssumeRole', 'sts:SetSourceIdentity']
                 Resource: ['arn:aws:iam::*:role/AtlasLearner-eu-west-2', 'arn:aws:iam::*:role/AtlasBroker-eu-west-2']
                 Condition:
                   StringEquals: { 'aws:ResourceOrgID': !Ref OrganizationId }

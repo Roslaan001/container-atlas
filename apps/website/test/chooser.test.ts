@@ -36,10 +36,13 @@ describe('lab availability per service', () => {
 	test('every listed lab carries its status label', () => {
 		for (const s of SERVICE_ORDER) for (const l of labs[s]) assert.ok(l.statusLabel && l.statusLabel !== l.status, `${l.url}: status ${l.status} has no label`);
 	});
-	test('draft labs are left out', () => {
-		const drafts = pages().filter((p) => p.fm.draft === true && p.fm.atlas?.type === 'lab').map((p) => p.url);
-		assert.ok(drafts.length > 0, 'expected the sandbox draft labs in the content');
-		for (const s of SERVICE_ORDER) for (const d of drafts) assert.ok(!urls(s).includes(d), `${d} is a draft but listed for ${s}`);
+	test('published hosted sandbox labs are outside the service chooser', () => {
+		const sandboxLabs = pages().filter((p) => p.section === 'sandbox' && p.fm.atlas?.type === 'lab');
+		assert.deepEqual(sandboxLabs.map((p) => p.url).sort(), ['/sandbox/ecs-private-service/', '/sandbox/lambda-container/']);
+		for (const lab of sandboxLabs) {
+			assert.ok(published(lab), `${lab.url} should be public beta guidance`);
+			for (const service of SERVICE_ORDER) assert.ok(!urls(service).includes(lab.url), `${lab.url} should stay outside the ${service} chooser`);
+		}
 	});
 	test('grouping is deterministic whatever order the labs come in', () => {
 		const input = [

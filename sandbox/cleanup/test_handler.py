@@ -144,6 +144,147 @@ def test_report_signs_the_body(monkeypatch):
     assert req.get_header("X-atlas-signature") == expected
 
 
+def test_dynamodb_ready_report_updates_the_lease_and_account(monkeypatch):
+    class Table:
+        def __init__(self, name, item):
+            self.name, self.item = name, item
+
+        def get_item(self, **kwargs):
+            return {"Item": self.item}
+
+    leases = Table("atlas-sandbox-leases", {"account_id": ACCOUNT})
+    accounts = Table("atlas-sandbox-accounts", {"status": "leased", "lease_id": "l1", "note": "preparing"})
+    transactions = []
+
+    class Client:
+        def transact_write_items(self, **kwargs):
+            transactions.append(kwargs)
+
+    class Resource:
+        meta = type("Meta", (), {"client": Client()})()
+
+        def Table(self, name):
+            return {leases.name: leases, accounts.name: accounts}[name]
+
+    monkeypatch.setattr(handler.boto3, "resource", lambda *args, **kwargs: Resource())
+    monkeypatch.setattr(handler.time, "time", lambda: 1000)
+
+    handler.report_to_dynamodb("atlas-sandbox", ACCOUNT, "l1", "leased", "network ready")
+
+    assert len(transactions) == 1
+    writes = transactions[0]["TransactItems"]
+    assert len(writes) == 2
+    lease_update = writes[0]["Update"]
+    account_update = writes[1]["Update"]
+    assert lease_update["ExpressionAttributeValues"][":expires"] == {"N": "4600000"}
+    assert account_update["ExpressionAttributeValues"][":none"] == {"NULL": True}
+    assert account_update["ConditionExpression"] == "#status = :leased AND lease_id = :lease AND #note = :preparing"
+
+
+def test_dynamodb_ready_report_retries_capacity_throttles(monkeypatch):
+    attempts = []
+
+    def update(**kwargs):
+        attempts.append(kwargs)
+        if len(attempts) < 3:
+            raise handler.ClientError({"Error": {"Code": "ProvisionedThroughputExceededException", "Message": "slow down"}}, "UpdateItem")
+        return {"ok": True}
+
+    sleeps = []
+    monkeypatch.setattr(handler.time, "sleep", sleeps.append)
+    result = handler.with_capacity_retry(update, Key={"pk": "x"})
+
+    assert result == {"ok": True}
+    assert len(attempts) == 3
+    assert sleeps == [0.2, 0.4]
+
+
+def test_dynamodb_transaction_retries_capacity_cancellation(monkeypatch):
+    attempts = []
+
+    def transact(**kwargs):
+        attempts.append(kwargs)
+        if len(attempts) < 2:
+            raise handler.ClientError({
+                "Error": {"Code": "TransactionCanceledException", "Message": "retry"},
+                "CancellationReasons": [{"Code": "ProvisionedThroughputExceeded"}, {"Code": "None"}],
+            }, "TransactWriteItems")
+        return {"ok": True}
+
+    sleeps = []
+    monkeypatch.setattr(handler.time, "sleep", sleeps.append)
+    result = handler.with_capacity_retry(transact, TransactItems=[{}])
+
+    assert result == {"ok": True}
+    assert len(attempts) == 2
+    assert sleeps == [0.2]
+
+
+def test_dynamodb_transaction_does_not_retry_conditional_failure(monkeypatch):
+    attempts = []
+
+    def transact(**kwargs):
+        attempts.append(kwargs)
+        raise handler.ClientError({
+            "Error": {"Code": "TransactionCanceledException", "Message": "condition failed"},
+            "CancellationReasons": [{"Code": "ConditionalCheckFailed"}, {"Code": "ProvisionedThroughputExceeded"}],
+        }, "TransactWriteItems")
+
+    sleeps = []
+    monkeypatch.setattr(handler.time, "sleep", sleeps.append)
+    with pytest.raises(handler.ClientError):
+        handler.with_capacity_retry(transact, TransactItems=[{}])
+
+    assert len(attempts) == 1
+    assert sleeps == []
+
+
+def test_dynamodb_cleanup_reports_retry_throttled_writes(monkeypatch):
+    class Table:
+        def __init__(self, name, item):
+            self.name, self.item = name, item
+            self.updates = []
+            self.deletes = []
+            self._throttled = set()
+
+        def _maybe_throttle(self, op):
+            if op not in self._throttled:
+                self._throttled.add(op)
+                raise handler.ClientError({"Error": {"Code": "ProvisionedThroughputExceededException", "Message": "slow down"}}, op)
+
+        def get_item(self, **kwargs):
+            self._maybe_throttle("GetItem")
+            return {"Item": self.item}
+
+        def update_item(self, **kwargs):
+            self._maybe_throttle("UpdateItem")
+            self.updates.append(kwargs)
+
+        def delete_item(self, **kwargs):
+            self._maybe_throttle("DeleteItem")
+            self.deletes.append(kwargs)
+
+    leases = Table("atlas-sandbox-leases", {"account_id": ACCOUNT, "github_id": 42})
+    accounts = Table("atlas-sandbox-accounts", {"status": "cleaning", "lease_id": "l1"})
+
+    class Resource:
+        def Table(self, name):
+            return {leases.name: leases, accounts.name: accounts}[name]
+
+    sleeps = []
+    monkeypatch.setattr(handler.boto3, "resource", lambda *args, **kwargs: Resource())
+    monkeypatch.setattr(handler.time, "time", lambda: 1000)
+    monkeypatch.setattr(handler.time, "sleep", sleeps.append)
+
+    handler.report_to_dynamodb("atlas-sandbox", ACCOUNT, "l1", "quarantined", "leftover: ecs")
+
+    assert len(leases.updates) == 1
+    assert len(leases.deletes) == 1
+    assert len(accounts.updates) == 1
+    assert accounts.updates[0]["ExpressionAttributeValues"][":status"] == "quarantined"
+    assert len(sleeps) == 5
+
+
 def test_watchdog_only_approves_bounded_vpc_lambda(aws):
     lam = boto3.client("lambda")
     for name, mem, timeout, vpc_config in (

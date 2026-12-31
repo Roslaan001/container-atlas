@@ -104,3 +104,12 @@ export function ipRule(ip: string): { cidr: string; v6: boolean } | null {
 	if (/^[0-9a-f:]+$/i.test(ip) && ip.includes(':')) return { cidr: `${ip}/128`, v6: true };
 	return null;
 }
+
+/** Forms post only from this origin, including same-origin form navigations that send Origin: null. */
+export function isSameOriginPost(headers: Pick<Headers, 'get'>, expectedOrigin: string): boolean {
+	const origin = headers.get('origin');
+	return origin === expectedOrigin || (origin === 'null'
+		&& headers.get('sec-fetch-site') === 'same-origin'
+		&& headers.get('sec-fetch-mode') === 'navigate'
+		&& headers.get('sec-fetch-dest') === 'document');
+}

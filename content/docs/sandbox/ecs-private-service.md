@@ -1,7 +1,6 @@
 ---
 title: 'Lab: a private web service on ECS, reached three ways'
 description: In the hosted sandbox, run a Fargate service behind an internal load balancer, then reach it from CloudShell inside the VPC, through ECS Exec and port forwarding, and through a load balancer only you can reach.
-draft: true
 sidebar:
   order: 1
   label: 'Lab: private ECS service'
@@ -25,7 +24,7 @@ atlas:
     - title: Start a session (AWS Systems Manager)
       url: https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html
   known_limitations:
-    - The commands have not been run end to end in the hosted sandbox. This review checks the documented procedure only; the page remains unpublished and is not AWS-verified until an end-to-end run is recorded.
+    - The commands have not been run end to end in the hosted sandbox. This page is publicly available as beta guidance, but the procedure is not AWS-verified. Follow the credential check and stop if the observed behavior differs from the instructions.
   lab:
     tier: sandbox
     prerequisites:

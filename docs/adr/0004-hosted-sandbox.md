@@ -34,7 +34,7 @@ The broker code lives in `apps/sandbox-broker/`. Its current deployment is a Clo
 - There is now something to run: a Worker, a database, a Lambda function and an AWS Organization. The website itself still builds and deploys without any of it.
 - Budget data can lag by hours, so the US$20 action is a backstop, not a precise cap. Interface endpoints are billed by the hour and Fargate, public load balancers, logs, and data transfer also cost money. The two-session daily cap is intentionally conservative, but actual costs still depend on regional prices and usage. This reduces mining potential; it cannot guarantee against every form of abuse.
 - Progress isn't kept between sessions.
-- Labs written for the sandbox stay in draft until they've been run end to end in it.
+- Sandbox lab instructions may be published as beta guidance after documentation review. They remain marked conceptual and not AWS-verified until they have been run end to end in the hosted sandbox.
 - The AWS broker tables use provisioned capacity. DynamoDB's free allowance is account-wide and usage beyond that allowance is billed; sandbox compute, endpoints and logging remain separately billable.
 
 ## Amendment: existing Organizations

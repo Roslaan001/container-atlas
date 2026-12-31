@@ -309,7 +309,7 @@ Resources:
             Version: '2012-10-17'
             Statement:
               - Effect: Allow
-                Action: sts:AssumeRole
+                Action: ['sts:AssumeRole', 'sts:SetSourceIdentity']
                 Resource: ['arn:aws:iam::*:role/AtlasLearner', 'arn:aws:iam::*:role/AtlasBroker', 'arn:aws:iam::*:role/AtlasLearner-eu-west-2', 'arn:aws:iam::*:role/AtlasBroker-eu-west-2']
                 Condition:
                   StringEquals:
