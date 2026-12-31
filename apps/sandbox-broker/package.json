@@ -14,7 +14,7 @@
 		"@aws-sdk/client-dynamodb": "^3.1194.0",
 		"@aws-sdk/client-ec2": "^3.1194.0",
 		"@aws-sdk/client-iam": "^3.1194.0",
-		"@aws-sdk/client-lambda": "^3.1194.0",
+		"@aws-sdk/client-lambda": "^3.1197.0",
 		"@aws-sdk/client-sts": "^3.1194.0",
 		"@aws-sdk/lib-dynamodb": "^3.1194.0",
 		"aws4fetch": "1.0.20"
