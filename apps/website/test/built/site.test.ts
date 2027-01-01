@@ -270,7 +270,7 @@ describe('learning paths', () => {
 			assert.ok(html.includes(`href="${url}"`), `curated path does not link ${url}`);
 		}
 		assert.ok(html.includes('Success criteria'));
-		assert.ok(html.includes('Editorial status: draft'));
+		assert.ok(html.includes('Editorial status: reviewed'));
 		assert.ok(html.includes('restore v1 by updating the stack'));
 	});
 	test('curated journeys and role paths start collapsed, with direct role navigation available', () => {
