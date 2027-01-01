@@ -87,13 +87,16 @@ test('sessionsToday paginates the day index and retries UnprocessedKeys', async 
 						LastEvaluatedKey: { pk: 'LEASE#failed', sk: 'META' },
 					};
 				}
-				return { Items: [{ pk: 'LEASE#ended', sk: 'META' }] };
+				return { Items: [{ pk: 'LEASE#active', sk: 'META' }, { pk: 'LEASE#ended', sk: 'META' }] };
 			}
 			if (command.constructor.name === 'BatchGetCommand') {
 				batchCalls++;
 				const req = (command.input.RequestItems as Record<string, { Keys: Array<{ pk: string; sk: string }>; ProjectionExpression: string }>)[table];
 				assert.equal(req.ProjectionExpression, 'pk, end_reason');
+				const uniqueKeys = new Set(req.Keys.map((key) => `${key.pk}\0${key.sk}`));
+				assert.equal(uniqueKeys.size, req.Keys.length, 'BatchGetCommand must not receive duplicate keys');
 				if (batchCalls === 1) {
+					assert.equal(req.Keys.length, 3);
 					return {
 						Responses: { [table]: [{ pk: 'LEASE#active' }, { pk: 'LEASE#failed', end_reason: 'provision-failed' }] },
 						UnprocessedKeys: { [table]: { Keys: [{ pk: 'LEASE#ended', sk: 'META' }] } },
@@ -110,10 +113,16 @@ test('sessionsToday paginates the day index and retries UnprocessedKeys', async 
 	assert.equal(batchCalls, 2);
 });
 
-test('broker HTML supports system light mode and explicit light theme', async () => {
-	const html = await page('Sandbox', '<p>hi</p>', 'https://container-atlas.amplify.app').text();
+test('broker HTML supports system light mode, explicit light theme, and avoids external font requests', async () => {
+	const response = page('Sandbox', '<p>hi</p>', 'https://container-atlas.amplify.app');
+	const html = await response.text();
 	assert.match(html, /@media \(prefers-color-scheme: light\)/);
 	assert.match(html, /:root\[data-theme='light'\]/);
+	assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
+	assert.equal(
+		response.headers.get('content-security-policy'),
+		"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'",
+	);
 });
 
 test('an established GitHub user with nothing running may start', () => {

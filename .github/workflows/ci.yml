@@ -79,24 +79,29 @@ jobs:
       - name: Build the PR for the shared preview URL
         env:
           PREVIEW_URL: ${{ vars.AMPLIFY_PREVIEW_URL }}
+          ROBOTS_DISALLOW: 'true'
         run: |
           if [ -z "$PREVIEW_URL" ]; then
             echo "AMPLIFY_PREVIEW_URL repository variable is not set." >&2
             exit 1
           fi
           SITE_URL="$PREVIEW_URL" npm run build --workspace=@container-atlas/website
+      - name: Install pinned AWS CLI v2
+        env:
+          AWS_CLI_VERSION: '2.44.11'
+          AWS_CLI_SHA256: '0a301c0340efc9c099938a41205bd11c29df8e130716497551e6d69a0c41ff4b'
+        run: |
+          curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-${AWS_CLI_VERSION}.zip" -o /tmp/awscliv2.zip
+          printf '%s  /tmp/awscliv2.zip\n' "$AWS_CLI_SHA256" | sha256sum -c -
+          unzip -q /tmp/awscliv2.zip -d /tmp/awscli-install
+          /tmp/awscli-install/aws/install --install-dir /tmp/aws-cli --bin-dir /tmp/aws-bin
+          echo /tmp/aws-bin >> "$GITHUB_PATH"
+          /tmp/aws-bin/aws --version
       - name: Configure AWS credentials with GitHub OIDC
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ vars.AMPLIFY_PREVIEW_ROLE_ARN || 'arn:aws:iam::049637491884:role/ContainerAtlasSharedPreviewDeployRole' }}
           aws-region: eu-west-2
-      - name: Install current AWS CLI v2
-        run: |
-          curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
-          unzip -q /tmp/awscliv2.zip -d /tmp/awscli-install
-          /tmp/awscli-install/aws/install --install-dir /tmp/aws-cli --bin-dir /tmp/aws-bin
-          echo /tmp/aws-bin >> "$GITHUB_PATH"
-          /tmp/aws-bin/aws --version
       - name: Package the preview output, config, and migrations
         run: |
           rm -rf /tmp/container-atlas-preview-package /tmp/container-atlas-preview.zip

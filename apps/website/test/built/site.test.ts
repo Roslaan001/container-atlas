@@ -188,6 +188,9 @@ describe('roadmap', () => {
 		assert.ok(areas.length >= 10, `only ${areas.length} expandable areas were built`);
 		assert.match(areas[0][0], /data-domain="foundations"[^>]*\bopen\b/);
 		for (const area of areas.slice(1)) assert.doesNotMatch(area[2], /\bopen\b/);
+		const scripts = [...html.matchAll(/<script type="module" src="(\/[^"]+)"/g)]
+			.map(([, path]) => readFileSync(join(DIST, path), 'utf8'));
+		assert.ok(scripts.some((source) => source.includes('scrollIntoView') && source.includes('.domain')), 'roadmap client script should scroll opened domain hash targets into view');
 	});
 	test('draft-only coverage is identified as draft content', () => {
 		const draftRefs = new Set(all.filter(published).filter((p) => p.fm.atlas?.status === 'draft').flatMap((p) => p.fm.atlas?.competencies ?? []));
@@ -281,7 +284,7 @@ describe('learning paths', () => {
 		assert.match(html, /href="#developer"/);
 		const scripts = [...html.matchAll(/<script type="module" src="(\/[^"]+)"/g)]
 			.map(([, path]) => readFileSync(join(DIST, path), 'utf8'));
-		assert.ok(scripts.some((source) => source.includes('.atlas-curated-path') && source.includes('.atlas-role-path')), 'paths client script should open both curated and role disclosures on hash navigation');
+		assert.ok(scripts.some((source) => source.includes('.atlas-curated-path') && source.includes('.atlas-role-path') && source.includes('scrollIntoView')), 'paths client script should open curated/role disclosures and scroll hash targets into view');
 	});
 });
 

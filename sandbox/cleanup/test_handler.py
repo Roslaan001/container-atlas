@@ -285,6 +285,31 @@ def test_dynamodb_cleanup_reports_retry_throttled_writes(monkeypatch):
     assert len(sleeps) == 5
 
 
+def test_dynamodb_cleanup_ignores_stale_account_transition(monkeypatch):
+    class Table:
+        def __init__(self, name, item, fail_update=False):
+            self.name, self.item, self.fail_update = name, item, fail_update
+
+        def get_item(self, **kwargs):
+            return {"Item": self.item}
+
+        def update_item(self, **kwargs):
+            if self.fail_update:
+                raise handler.ClientError({"Error": {"Code": "ConditionalCheckFailedException", "Message": "stale"}}, "UpdateItem")
+
+    leases = Table("atlas-sandbox-leases", {"account_id": ACCOUNT, "github_id": 42})
+    accounts = Table("atlas-sandbox-accounts", {"status": "cleaning", "lease_id": "l1"}, fail_update=True)
+
+    class Resource:
+        def Table(self, name):
+            return {leases.name: leases, accounts.name: accounts}[name]
+
+    monkeypatch.setattr(handler.boto3, "resource", lambda *args, **kwargs: Resource())
+    monkeypatch.setattr(handler.time, "time", lambda: 1000)
+
+    handler.report_to_dynamodb("atlas-sandbox", ACCOUNT, "l1", "available", "")
+
+
 def test_watchdog_only_approves_bounded_vpc_lambda(aws):
     lam = boto3.client("lambda")
     for name, mem, timeout, vpc_config in (

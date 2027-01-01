@@ -676,9 +676,18 @@ const groups = DOMAINS.map((domain) => ({
 			return null;
 		}
 	}
-	function openDomain(target: HTMLElement | null) {
-		const domain = target?.closest<HTMLDetailsElement>('.domain');
+	function openDomain(target: HTMLElement | null, scroll = false) {
+		if (!target) return;
+		const domain = target.closest<HTMLDetailsElement>('.domain');
+		if (target.hidden || domain?.hidden) {
+			const url = new URL(location.href);
+			url.searchParams.delete('role');
+			history.replaceState(null, '', url);
+			apply('');
+		}
+		const wasClosed = domain ? !domain.open : false;
 		if (domain) domain.open = true;
+		if (scroll && (wasClosed || domain)) target.scrollIntoView({ block: 'start' });
 	}
 	document.addEventListener('click', (event) => {
 		const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
@@ -686,7 +695,7 @@ const groups = DOMAINS.map((domain) => ({
 		openDomain(hashTarget(link.hash));
 	});
 	function openDomainFromHash() {
-		openDomain(hashTarget(location.hash));
+		openDomain(hashTarget(location.hash), true);
 	}
 	apply(new URL(location.href).searchParams.get('role') ?? '');
 	openDomainFromHash();

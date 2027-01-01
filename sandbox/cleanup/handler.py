@@ -534,18 +534,22 @@ def report_to_dynamodb(prefix, account_id, lease_id, status, detail):
     if account.get("lease_id") != lease_id:
         return
     new_status = "available" if status == "available" else "quarantined"
-    with_capacity_retry(
-        accounts.update_item,
-        Key=account_key,
-        UpdateExpression="SET #status = :status, #note = :note, updated_at = :now, gsi1pk = :gsi, gsi1sk = :sort REMOVE lease_id",
-        ConditionExpression="lease_id = :lease",
-        ExpressionAttributeNames={"#status": "status", "#note": "note"},
-        ExpressionAttributeValues={
-            ":status": new_status,
-            ":note": detail if new_status == "quarantined" else (detail or None),
-            ":now": now, ":gsi": f"STATUS#{new_status}", ":sort": f"{now:013d}#{account_id}", ":lease": lease_id,
-        },
-    )
+    try:
+        with_capacity_retry(
+            accounts.update_item,
+            Key=account_key,
+            UpdateExpression="SET #status = :status, #note = :note, updated_at = :now, gsi1pk = :gsi, gsi1sk = :sort REMOVE lease_id",
+            ConditionExpression="lease_id = :lease",
+            ExpressionAttributeNames={"#status": "status", "#note": "note"},
+            ExpressionAttributeValues={
+                ":status": new_status,
+                ":note": detail if new_status == "quarantined" else (detail or None),
+                ":now": now, ":gsi": f"STATUS#{new_status}", ":sort": f"{now:013d}#{account_id}", ":lease": lease_id,
+            },
+        )
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
+            raise
 
 
 # --- Entry point -------------------------------------------------------------------------------

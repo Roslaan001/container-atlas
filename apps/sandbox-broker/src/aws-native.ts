@@ -48,7 +48,7 @@ export async function recentSessions(githubId: number, since: number) {
 
 export async function sessionsToday(now: number, client: Pick<typeof ddb, 'send'> = ddb) {
 	const date = new Date(now).toISOString().slice(0, 10);
-	const keys: Array<{ pk: string; sk: string }> = [];
+	const keyMap = new Map<string, { pk: string; sk: string }>();
 	let lastEvaluatedKey: Record<string, unknown> | undefined;
 	do {
 		const out = await client.send(new QueryCommand({
@@ -58,9 +58,14 @@ export async function sessionsToday(now: number, client: Pick<typeof ddb, 'send'
 			ProjectionExpression: 'pk, sk',
 			...(lastEvaluatedKey ? { ExclusiveStartKey: lastEvaluatedKey } : {}),
 		}));
-		keys.push(...(out.Items ?? []).map((item) => ({ pk: String(item.pk), sk: String(item.sk) })));
+		for (const item of out.Items ?? []) {
+			const pk = String(item.pk);
+			const sk = String(item.sk);
+			keyMap.set(`${pk}\0${sk}`, { pk, sk });
+		}
 		lastEvaluatedKey = out.LastEvaluatedKey;
 	} while (lastEvaluatedKey);
+	const keys = [...keyMap.values()];
 
 	let count = 0;
 	for (let i = 0; i < keys.length; i += 100) {

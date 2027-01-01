@@ -336,9 +336,20 @@ const SERVICES = [
 			return null;
 		}
 	}
-	function openPathDetails(target: HTMLElement | null) {
-		const details = target?.closest<HTMLDetailsElement>('.atlas-role-path, .atlas-curated-path');
-		if (details) details.open = true;
+	function openPathDetails(target: HTMLElement | null, scroll = false) {
+		if (!target) return;
+		let opened = false;
+		let current: Element | null = target;
+		while (current) {
+			const details: HTMLDetailsElement | null = current.closest<HTMLDetailsElement>('.atlas-stage, .atlas-role-path, .atlas-curated-path');
+			if (!details) break;
+			if (!details.open) {
+				details.open = true;
+				opened = true;
+			}
+			current = details.parentElement;
+		}
+		if (scroll && opened) target.scrollIntoView({ block: 'start' });
 	}
 	document.addEventListener('click', (event) => {
 		const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
@@ -346,7 +357,7 @@ const SERVICES = [
 		openPathDetails(hashTarget(link.hash));
 	});
 	function openPathFromHash() {
-		openPathDetails(hashTarget(location.hash));
+		openPathDetails(hashTarget(location.hash), true);
 	}
 	openPathFromHash();
 	window.addEventListener('hashchange', openPathFromHash);
