@@ -129,7 +129,7 @@ const searchTitle = searchType
 								const day = date.toISOString().slice(0, 10);
 								return <li><a href={recordBase + path}>Run record</a> · recorded <time datetime={day}>{day}</time></li>;
 							})}</ul></dd>
-						) : <dd>No separate execution-record link or run date is recorded in the page metadata.</dd>}
+						) : <dd>Sanitized outputs from this investigation are shown directly on the page (no separate public run log linked).</dd>}
 					</dl>
 				</details>
 			)}
