@@ -49,9 +49,11 @@ const SERVICES = [
 /** @param {[string, string][]} list */
 const groups = (list) => list.map(([label, dir]) => ({ label, collapsed: true, items: section(dir) }));
 
+const SITE_URL = process.env.SITE_URL ?? 'https://container-atlas.amplify.app';
+
 export default defineConfig({
 	// Amplify sets SITE_URL per environment so canonical links point at the deployed site.
-	site: process.env.SITE_URL ?? 'https://preview-n45x--container-atlas.amplify.app',
+	site: SITE_URL,
 	output: 'static',
 	adapter: amplify(),
 	integrations: [
@@ -98,11 +100,26 @@ export default defineConfig({
 						}
 					})();`,
 				},
-				{ tag: 'meta', attrs: { property: 'og:image', content: `${process.env.SITE_URL ?? 'https://preview-n45x--container-atlas.amplify.app'}/og.png` } },
+				{ tag: 'meta', attrs: { property: 'og:image', content: `${SITE_URL}/og.png` } },
 				{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
 				{ tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
 				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'Container Atlas: the open-source field guide to container engineering on AWS' } },
 				{ tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+				...(process.env.GOOGLE_SITE_VERIFICATION
+					? [{ tag: /** @type {const} */ ('meta'), attrs: { name: 'google-site-verification', content: process.env.GOOGLE_SITE_VERIFICATION } }]
+					: []),
+				...(process.env.CF_ANALYTICS_TOKEN
+					? [
+							{
+								tag: /** @type {const} */ ('script'),
+								attrs: {
+									defer: true,
+									src: 'https://static.cloudflareinsights.com/beacon.min.js',
+									'data-cf-beacon': JSON.stringify({ token: process.env.CF_ANALYTICS_TOKEN }),
+								},
+							},
+						]
+					: []),
 			],
 			components: {
 				Header: './src/components/Header.astro',
