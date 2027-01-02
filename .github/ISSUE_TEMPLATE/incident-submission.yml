@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for contributing to the Container Atlas Incident Library! Share a real AWS or container failure backed by sanitized logs, events, or API outputs — published incidents credit you by name and GitHub handle on the incident page and Contributors wall.
-        If you need help packaging a reproduction script or frontmatter, mention it in the issue and we'll help. See the [proposal review workflow](https://github.com/Roslaan001/container-atlas/blob/main/docs/community/contribution-review.md), and please redact account IDs, private hostnames, tokens, and secrets before submitting.
+        Thanks for contributing to the Container Atlas Incident Library! Real failures reproduced locally, in your own AWS account, or from a sanitized work/private environment are all welcome — you do not need to publish a private repo or full stack, just sanitized logs, events, or API outputs and the root cause.
+        Once reviewed and accepted for a focused PR (see the [proposal review workflow](https://github.com/Roslaan001/container-atlas/blob/main/docs/community/contribution-review.md)), we can also help package frontmatter or repro scripts, and published incidents credit you on the incident page and Contributors wall. Please redact account IDs, private hostnames, tokens, and secrets before submitting.
   - type: input
     id: title
     attributes:
