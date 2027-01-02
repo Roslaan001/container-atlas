@@ -128,6 +128,7 @@ export default defineConfig({
 				MarkdownContent: './src/components/MarkdownContent.astro',
 			},
 			sidebar: [
+				{ label: 'Investigate', items: [{ label: 'Incident library', slug: 'incidents' }] },
 				{
 					label: 'Start Learning',
 					items: [
@@ -155,7 +156,6 @@ export default defineConfig({
 						{ label: 'Capstones and practice guides', slug: 'practices' },
 					],
 				},
-				{ label: 'Investigate', items: [{ label: 'Incident library', slug: 'incidents' }] },
 				{
 					label: 'Reference',
 					items: [

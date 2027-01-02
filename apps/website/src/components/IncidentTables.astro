@@ -2,6 +2,7 @@
 // The Incident Library's two tables, built from each incident's `atlas` frontmatter so a new
 // incident can't be left out.
 import { getCollection } from 'astro:content';
+import { contentStatusLabel } from '../content-labels';
 import { published } from '../published';
 
 interface Props {
@@ -18,25 +19,63 @@ const LEVEL: Record<string, string> = { beginner: 'Beginner', intermediate: 'Int
 const fmt = (s: string) =>
 	s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!).replace(/`([^`]+)`/g, '<code>$1</code>');
 const href = (id: string) => `/${id}/`;
+const services = [...new Set(incidents.flatMap((i) => i.data.atlas!.services))].sort((a, b) => a.localeCompare(b));
 const bySymptom = incidents
 	.flatMap((i) => i.data.atlas!.symptoms.map((s) => ({ s, i })))
 	.sort((a, b) => a.s.replace(/`/g, '').localeCompare(b.s.replace(/`/g, ''), 'en', { sensitivity: 'base' }));
 ---
 
 {table === 'list' && (
-<table class="atlas-inc atlas-inc--list">
-	<thead><tr><th>Incident</th><th>You'll see</th><th>Services</th><th>Level</th></tr></thead>
+<div class="atlas-inc-filter" role="group" aria-label="Filter incidents by service">
+	<button type="button" class="atlas-inc-pill" data-service="all" aria-pressed="true">
+		All ({incidents.length})
+	</button>
+	{services.map((service) => (
+		<button type="button" class="atlas-inc-pill" data-service={service} aria-pressed="false">
+			{service}
+		</button>
+	))}
+</div>
+<table class="atlas-inc atlas-inc--list" data-incident-list>
+	<thead><tr><th>Incident</th><th>You'll see</th><th>Services</th><th>Status</th><th>Level</th></tr></thead>
 	<tbody>
-		{incidents.map((i) => (
-			<tr>
-				<td data-label="Incident"><a href={href(i.id)}>{i.data.title}</a></td>
-				<td data-label="You'll see" set:html={i.data.atlas!.symptoms.map(fmt).join(', ')} />
-				<td data-label="Services">{i.data.atlas!.services.join(', ')}</td>
-				<td data-label="Level">{i.data.atlas!.level ? LEVEL[i.data.atlas!.level] : ''}</td>
-			</tr>
-		))}
+		{incidents.map((i) => {
+			const status = i.data.atlas!.status;
+			return (
+				<tr data-services={i.data.atlas!.services.join('|')}>
+					<td data-label="Incident"><a href={href(i.id)}>{i.data.title}</a></td>
+					<td data-label="You'll see" set:html={i.data.atlas!.symptoms.map(fmt).join(', ')} />
+					<td data-label="Services">{i.data.atlas!.services.join(', ')}</td>
+					<td data-label="Status">
+						<span class:list={['atlas-status', `atlas-status--${status}`]}>{contentStatusLabel(status)}</span>
+					</td>
+					<td data-label="Level">{i.data.atlas!.level ? LEVEL[i.data.atlas!.level] : ''}</td>
+				</tr>
+			);
+		})}
 	</tbody>
 </table>
+<script is:inline>
+	(() => {
+		const bar = document.querySelector('.atlas-inc-filter');
+		const table = document.querySelector('table[data-incident-list]');
+		if (!bar || !table) return;
+		const buttons = Array.from(bar.querySelectorAll('button[data-service]'));
+		const rows = Array.from(table.querySelectorAll('tbody tr[data-services]'));
+		bar.addEventListener('click', (event) => {
+			const target = event.target instanceof Element ? event.target.closest('button[data-service]') : null;
+			if (!target) return;
+			const selected = target.getAttribute('data-service') || 'all';
+			for (const btn of buttons) {
+				btn.setAttribute('aria-pressed', btn === target ? 'true' : 'false');
+			}
+			for (const row of rows) {
+				const list = (row.getAttribute('data-services') || '').split('|');
+				row.hidden = selected !== 'all' && !list.includes(selected);
+			}
+		});
+	})();
+</script>
 )}
 {table === 'symptoms' && (
 <table class="atlas-inc atlas-inc--symptoms">
@@ -53,6 +92,32 @@ const bySymptom = incidents
 )}
 
 <style>
+	.atlas-inc-filter {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin-bottom: 1rem;
+	}
+	.atlas-inc-pill {
+		font: inherit;
+		font-size: var(--sl-text-xs);
+		padding: 0.25rem 0.65rem;
+		border-radius: 999px;
+		border: 1px solid var(--sl-color-gray-5);
+		background: transparent;
+		color: var(--sl-color-gray-2);
+		cursor: pointer;
+	}
+	.atlas-inc-pill:hover {
+		border-color: var(--sl-color-accent);
+		color: var(--sl-color-white);
+	}
+	.atlas-inc-pill[aria-pressed='true'] {
+		background: var(--sl-color-accent-low);
+		border-color: var(--sl-color-accent);
+		color: var(--sl-color-white);
+		font-weight: 600;
+	}
 	/* Desktop: give the incident title room so it doesn't wrap to five or six lines. */
 	.atlas-inc--list td:first-child {
 		min-width: 13rem;

@@ -16,6 +16,9 @@ atlas:
     - 'Batch jobs stuck in `RUNNABLE`'
     - 'A time-limit action that never fires'
   aws_region: eu-west-2
+  execution_evidence:
+    - path: evidence/batch-stuck-runnable/captures-2026-11-20/README.md
+      date: 2026-11-20
   tested_with:
     - AWS Batch with a managed Fargate compute environment (maxvCpus 4)
     - Job queue with jobStateTimeLimitActions (CANCEL after 600 seconds)

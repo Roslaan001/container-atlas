@@ -17,6 +17,9 @@ atlas:
     - '`ResourceInitializationError`'
     - '`ImagePullBackOff`'
   aws_region: eu-west-2
+  execution_evidence:
+    - path: evidence/image-pull-failures/README.md
+      date: 2026-11-19
   tested_with:
     - Amazon ECS on AWS Fargate, platform version 1.4.0, X86_64, 0.25 vCPU / 512 MiB tasks
     - Amazon ECR private repository
