@@ -3,16 +3,17 @@ title: Container Atlas
 description: The open-source AWS container engineering learning and practice platform. Learn, build, operate, secure, and troubleshoot AWS container workloads, with the Linux, Docker, Kubernetes, networking, and security foundations to understand them.
 template: splash
 hero:
-  tagline: "The open-source AWS container engineering learning and practice platform."
+  tagline: "The open-source AWS container engineering platform and AWS-verified Incident Library."
   actions:
+    - text: Investigate AWS incidents
+      link: /incidents/
+      icon: right-arrow
     - text: Choose an AWS container service
       link: /paths/#service-roadmaps
-      icon: right-arrow
+      variant: secondary
     - text: Practise in Forge
       link: /forge/
       variant: minimal
-    - text: Browse hands-on labs
-      link: /labs/
 atlas:
   type: meta
   status: reviewed
@@ -28,13 +29,13 @@ Learn to design, build, deploy, operate, secure, and troubleshoot workloads on A
 ## Pick a starting point
 
 <CardGrid>
+	<LinkCard title="Investigate AWS incidents" description="Work through 18 real AWS container failures backed by captured logs, events, API outputs, and reproducible evidence." href="/incidents/" />
 	<LinkCard title="Choose an AWS container service" description="Compare ECS, EKS, Fargate, ECR, AWS Batch, Lambda container images, Elastic Beanstalk, and ROSA on AWS." href="/paths/#service-roadmaps" />
 	<LinkCard title="Learn Amazon ECS" description="Follow tasks, services and deployments through the ECS engineering roadmap." href="/ecs/" />
 	<LinkCard title="Learn Amazon EKS" description="Follow the EKS roadmap from Kubernetes fundamentals to cluster operations." href="/eks/" />
 	<LinkCard title="Build your foundations" description="Use Linux, Docker, Kubernetes, networking, and security lessons that prepare you to engineer AWS container workloads." href="/paths/#no-aws-path" />
 	<LinkCard title="I want hands-on practice" description="Choose guided labs for local environments or your own AWS account, with costs and cleanup documented." href="/labs/" />
 	<LinkCard title="Use the hosted sandbox" description="Try the public beta with a temporary AWS account, then follow the ECS and Lambda container labs." href="/sandbox/" />
-	<LinkCard title="I want to troubleshoot failures" description="Investigate symptoms using evidence, then try a related Forge scenario where one exists." href="/incidents/" />
 	<LinkCard title="Check your understanding" description="Use competency-mapped questions to find topics to revisit." href="/assessments/" />
 	<LinkCard title="Build a portfolio" description="Select learning records, simulations and project links for a local export." href="/portfolio/" />
 	<LinkCard title="I want to contribute" description="Review the project’s contribution scope and propose a focused improvement through the existing GitHub workflow." href="/contribute/" />
