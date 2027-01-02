@@ -120,7 +120,7 @@ const searchTitle = searchType
 					<summary>{statusRecorded ? 'Verification and test details' : 'Test details'} · {ENV_LABEL[atlas.environment]}{atlas.aws_region ? ` · ${atlas.aws_region}` : ''}</summary>
 					<dl>
 						<dt>Environment</dt><dd>{ENV_LABEL[atlas.environment]}{atlas.aws_region && ` · AWS Region ${atlas.aws_region}`}</dd>
-						<dt>Status metadata last reviewed</dt><dd><time datetime={reviewed}>{reviewed}</time>. This is the metadata review date, not necessarily the execution date.</dd>
+						<dt>Status metadata last reviewed</dt><dd><time datetime={reviewed}>{reviewed}</time></dd>
 						<dt>Tested with</dt>
 						{atlas.tested_with.length > 0 ? <dd><ul>{atlas.tested_with.map((item) => <li>{item}</li>)}</ul></dd> : <dd>No tool or service versions are listed in the page metadata.</dd>}
 						{atlas.execution_evidence.length > 0 && (
