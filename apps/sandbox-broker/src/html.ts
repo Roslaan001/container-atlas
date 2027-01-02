@@ -20,20 +20,17 @@ export function page(title: string, body: string, siteUrl: string): Response {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <title>${esc(title)} · Container Atlas sandbox</title>
 <style>
 :root { color-scheme: dark; --fg: #e7edf2; --muted: #8b9aa8; --bg: #0b1118; --surface: #101923; --line: #263441; --accent: #65d59a; --warn: #f1bd6b; --warn-bg: #382c22; }
 @media (prefers-color-scheme: light) { :root:not([data-theme='dark']) { color-scheme: light; --fg: #1f2b34; --muted: #53636f; --bg: #f3f6f8; --surface: #fff; --line: #d6e0e6; --accent: #187647; --warn: #855900; --warn-bg: #fff1d8; } }
 :root[data-theme='light'] { color-scheme: light; --fg: #1f2b34; --muted: #53636f; --bg: #f3f6f8; --surface: #fff; --line: #d6e0e6; --accent: #187647; --warn: #855900; --warn-bg: #fff1d8; }
 * { box-sizing: border-box; }
-body { margin: 0; font: 16px/1.55 'DM Sans', Inter, system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+body { margin: 0; font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--fg); background: var(--bg); }
 main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
 header { border-bottom: 1px solid var(--line); padding: 0.75rem max(1rem, calc((100% - 42rem) / 2)); background: var(--surface); }
-header a { color: var(--fg); font: 600 1.05rem/1.2 'Space Grotesk', 'DM Sans', sans-serif; text-decoration: none; letter-spacing: -0.03em; }
-h1, h2 { font-family: 'Space Grotesk', 'DM Sans', sans-serif; }
+header a { color: var(--fg); font: 600 1.05rem/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif; text-decoration: none; letter-spacing: -0.03em; }
+h1, h2 { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
 h1 { font-size: clamp(1.9rem, 5vw, 2.5rem); line-height: 1.05; letter-spacing: -0.045em; margin: 0.5rem 0 1rem; }
 h2 { font-size: 1.15rem; margin: 1.75rem 0 0.5rem; }
 a { color: var(--accent); }
@@ -65,7 +62,7 @@ ${body}</main>
 			'cache-control': 'no-store',
 			'x-frame-options': 'DENY',
 			'referrer-policy': 'no-referrer',
-			'content-security-policy': "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'",
+			'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'",
 		},
 	});
 }
