@@ -25,7 +25,7 @@ Every incident below was reproduced in a real AWS environment with captured API 
 | [Twenty-eight seconds nobody deployed](https://container-atlas.amplify.app/incidents/eks-consolidation-timeouts/) | EKS | 28 seconds of user timeouts during a release that never went live — traced through Kubernetes events |
 | [The overnight queue that never moved](https://container-atlas.amplify.app/incidents/batch-stuck-runnable/) | Batch, Fargate | An AWS Batch job sits in `RUNNABLE` all night despite a 10-minute timeout configuration |
 
-Browse all 18 investigations in the **[Incident Library](https://container-atlas.amplify.app/incidents/)**.
+Browse all investigations in the **[Incident Library](https://container-atlas.amplify.app/incidents/)**.
 
 ## What makes it different
 
