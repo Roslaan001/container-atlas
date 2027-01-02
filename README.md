@@ -9,6 +9,8 @@ Container Atlas is a free, open-source learning and engineering platform for con
 
 **Read it at [container-atlas.amplify.app](https://container-atlas.amplify.app/).**
 
+![Container Atlas homepage, featuring AWS container service learning paths and practice links](apps/website/public/readme-homepage.png)
+
 The [source repository](https://github.com/Roslaan001/container-atlas) is the place to fork the project, report a problem, or propose an evidence-backed incident for maintainer review. If Container Atlas is useful, a GitHub star helps others find it.
 
 ## Featured AWS-Verified Incidents
