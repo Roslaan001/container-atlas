@@ -63,7 +63,7 @@ export default defineConfig({
 		starlight({
 			title: 'Container Atlas',
 			logo: { dark: './src/assets/atlas-mark.svg', light: './src/assets/atlas-mark-light.svg', alt: '' },
-			description: 'Learn, build, troubleshoot, and demonstrate container engineering skills across AWS container services and the technologies behind them.',
+			description: 'The open-source AWS container engineering learning and practice platform, with service roadmaps for ECS, EKS, Fargate, ECR, AWS Batch, Lambda container images, Elastic Beanstalk, and ROSA on AWS.',
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/Roslaan001/container-atlas' }],
 			// Entry file paths are relative to apps/website (for example ../../content/docs/…), so the
 			// base points there and the URL resolves to the file's real place in the repository.
