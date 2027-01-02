@@ -17,6 +17,9 @@ atlas:
     - '`Target.Timeout`'
     - 'Failed container health checks'
   aws_region: eu-west-2
+  execution_evidence:
+    - path: evidence/health-checks/run-2026-11-21.log
+      date: 2026-11-21
   tested_with:
     - Amazon ECS on AWS Fargate, platform version 1.4.0, behind an Application Load Balancer
     - Target groups with a 10-second interval and thresholds of 2

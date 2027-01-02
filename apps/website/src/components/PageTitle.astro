@@ -100,6 +100,16 @@ const searchTitle = searchType
 					Evidence: {EVIDENCE_LABEL[atlas.evidence_source]}
 				</a>
 			)}
+			{atlas.execution_evidence.length > 0 && (
+				<a
+					href={recordBase + atlas.execution_evidence[0].path}
+					class="atlas-chip"
+					rel="external"
+					title="Inspect the captured run record and reproduction files on GitHub"
+				>
+					View run record ↗
+				</a>
+			)}
 			<span class="atlas-reviewed">
 				{atlas.status === 'draft' ? 'Draft metadata date' : atlas.status === 'reviewed' ? 'Last reviewed' : 'Status recorded'} <time datetime={reviewed}>{reviewed}</time>
 				{verifiers.length > 0 && <> · {atlas.status === 'aws-verified' ? 'Verified in AWS' : 'Tested'} by {verifiers.map((p) => p.name).join(', ')}</>}

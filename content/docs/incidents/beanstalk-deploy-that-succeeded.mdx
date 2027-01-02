@@ -17,6 +17,9 @@ atlas:
     - '`100.0 % of the requests are failing with HTTP 5xx`'
     - 'Beanstalk health Red/Severe right after a deploy'
   aws_region: eu-west-2
+  execution_evidence:
+    - path: evidence/beanstalk-standard/captures-2026-11-20/README.md
+      date: 2026-11-20
   tested_with:
     - Elastic Beanstalk "64bit Amazon Linux 2023 v4.14.4 running Docker", load-balanced, two t3.micro instances
     - Default deployment settings (DeploymentPolicy AllAtOnce, BatchSize 100)

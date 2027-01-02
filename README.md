@@ -75,9 +75,7 @@ Check the diff before committing. If ROSA's fees changed, update `ROSA_FEES` in 
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the current contribution scope. The maintainer selectively reviews evidence-backed incident proposals. Report software or content problems through GitHub Issues; other content, lab, or feature work should be discussed with the maintainer before starting.
-
-The repository currently has one listed maintainer. Proposals are reviewed case by case, and response times depend on availability.
+Contributions are welcome — especially evidence-backed AWS container incidents, reproducible labs, and technical corrections. Pick an open [`good first issue`](https://github.com/Roslaan001/container-atlas/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or open a proposal via GitHub Issues. See [CONTRIBUTING.md](CONTRIBUTING.md) for ground rules, frontmatter schemas, and review standards.
 
 ## Licence
 

@@ -17,6 +17,9 @@ atlas:
     - '`Runtime.InvalidEntrypoint`'
     - '`CannotPullContainerError`'
   aws_region: eu-west-2
+  execution_evidence:
+    - path: evidence/exec-format-error/README.md
+      date: 2026-11-19
   tested_with:
     - Amazon ECS on AWS Fargate, platform version 1.4.0, X86_64 task, 0.25 vCPU / 512 MiB
     - AWS Lambda, x86_64 function, image built from public.ecr.aws/lambda/python:3.13

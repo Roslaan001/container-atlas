@@ -1,12 +1,12 @@
 # Contributing to Container Atlas
 
-Accuracy matters more than volume here: a clear, verified correction to an existing page or behavior is worth more than a speculative page.
+**Welcome!** Accuracy matters more than volume here: a clear, verified correction or a single real reproduced failure is worth more than ten conceptual pages.
 
-**Current scope:** the maintainer selectively reviews evidence-backed proposals for container engineering incidents and safe, reproducible hands-on labs. Focused proposals are also welcome for documentation, learning paths and curriculum, competency mapping, Forge scenarios, tests and quality automation, bug fixes, and infrastructure or CI automation. Reports of broken links and technical errors are welcome. Submit a proposal before starting substantial work; acceptance is not guaranteed.
+**Current scope:** We welcome evidence-backed container engineering incidents, safe reproducible hands-on labs, technical corrections, broken-link fixes, competency improvements, Forge scenarios, and test/CI automation. Open a proposal before starting substantial new content so we can align on scope early.
 
 ## First contribution
 
-Start an incident contribution with the [incident proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml), a lab with the [lab proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=lab-submission.yml), or another focused change with the [general contribution proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=contribution-proposal.yml). Use the existing bug report and page problem forms for straightforward defects and corrections. The repository has one listed maintainer, who decides whether a proposal fits the project and can be reviewed. An issue or pull request is a proposal, not a commitment to accept or publish it; response times depend on availability.
+Pick an open [`good first issue`](https://github.com/Roslaan001/container-atlas/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), or start a new proposal using the [incident proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=incident-submission.yml), [lab proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=lab-submission.yml), or [general contribution proposal form](https://github.com/Roslaan001/container-atlas/issues/new?template=contribution-proposal.yml). Use the bug report and page problem forms for straightforward defects and corrections. Every proposal is reviewed against the evidence, accuracy, and lab safety standards below before publication.
 
 From a local checkout, use Node.js 22.18 or later:
 

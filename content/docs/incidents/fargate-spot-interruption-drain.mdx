@@ -17,6 +17,9 @@ atlas:
     - '`Spike in HTTPCode_Target_5XX_Count on Application Load Balancer`'
     - '`ECS tasks stopped with stopCode SpotInterruption`'
     - '`Upstream clients receive connection resets (ECONNRESET) and 502 Bad Gateway`'
+  execution_evidence:
+    - path: evidence/fargate-spot-draining/run-2026-11-23.log
+      date: 2026-11-23
   tested_with:
     - Node.js v24.21.0 local simulation
     - AWS CLI 2.43.5 controlled in-flight drain check in eu-west-2 on 2026-12-22

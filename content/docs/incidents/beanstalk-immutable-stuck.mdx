@@ -17,6 +17,9 @@ atlas:
     - '`You have requested more vCPU capacity than your current vCPU limit`'
     - 'Immutable deployment never finishes'
   aws_region: eu-west-2
+  execution_evidence:
+    - path: evidence/beanstalk-standard/captures-2026-11-20/README.md
+      date: 2026-11-20
   tested_with:
     - Elastic Beanstalk "64bit Amazon Linux 2023 v4.14.4 running Docker", load-balanced, two t3.micro instances
     - EC2 quota "Running On-Demand Standard instances" of 8 vCPUs

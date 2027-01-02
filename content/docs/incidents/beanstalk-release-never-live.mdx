@@ -17,6 +17,9 @@ atlas:
     - '`Deployment failed, pending rollback`'
     - '`Target.FailedHealthChecks` during a Beanstalk deployment'
   aws_region: eu-west-2
+  execution_evidence:
+    - path: evidence/beanstalk-cluster/run4-2026-11-22.log
+      date: 2026-11-22
   tested_with:
     - Elastic Beanstalk Cluster environment on a Beanstalk-created EKS 1.36 cluster with Auto Mode
     - Two replicas, default RollingUpdate (max-surge 1, max-unavailable 0), probes off

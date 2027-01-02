@@ -16,6 +16,9 @@ atlas:
     - 'Short bursts of request timeouts with no deploy, scaling or error to explain them'
     - '`Evicted pod: Underutilized`'
   aws_region: eu-west-2
+  execution_evidence:
+    - path: evidence/eks-consolidation/README.md
+      date: 2026-11-23
   tested_with:
     - Elastic Beanstalk Cluster environment on a Beanstalk-created EKS cluster with EKS Auto Mode, two replicas
     - A synthetic check requesting the site every 2 seconds, with a 5-second timeout
