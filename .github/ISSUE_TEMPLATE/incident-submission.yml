@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Share an incident you can support with reproducible evidence. The maintainer records a triage decision on the issue: needs information, accepted for a focused PR, or declined. See the [proposal review workflow](https://github.com/Roslaan001/container-atlas/blob/main/docs/community/contribution-review.md). Acceptance is not a promise to merge or publish.
-        Remove account IDs, private hostnames, customer data, tokens, and other secrets before submitting.
+        Thanks for contributing to the Container Atlas Incident Library! Share a real AWS or container failure backed by sanitized logs, events, or API outputs — published incidents credit you by name and GitHub handle on the incident page and Contributors wall.
+        If you need help packaging a reproduction script or frontmatter, mention it in the issue and we'll help. See the [proposal review workflow](https://github.com/Roslaan001/container-atlas/blob/main/docs/community/contribution-review.md), and please redact account IDs, private hostnames, tokens, and secrets before submitting.
   - type: input
     id: title
     attributes:
