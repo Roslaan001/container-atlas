@@ -123,13 +123,15 @@ const searchTitle = searchType
 						<dt>Status metadata last reviewed</dt><dd><time datetime={reviewed}>{reviewed}</time>. This is the metadata review date, not necessarily the execution date.</dd>
 						<dt>Tested with</dt>
 						{atlas.tested_with.length > 0 ? <dd><ul>{atlas.tested_with.map((item) => <li>{item}</li>)}</ul></dd> : <dd>No tool or service versions are listed in the page metadata.</dd>}
-						<dt>Execution evidence</dt>
-						{atlas.execution_evidence.length > 0 ? (
-							<dd><ul>{atlas.execution_evidence.map(({ path, date }) => {
-								const day = date.toISOString().slice(0, 10);
-								return <li><a href={recordBase + path}>Run record</a> · recorded <time datetime={day}>{day}</time></li>;
-							})}</ul></dd>
-						) : <dd>Sanitized outputs from this investigation are shown directly on the page (no separate public run log linked).</dd>}
+						{atlas.execution_evidence.length > 0 && (
+							<>
+								<dt>Execution evidence</dt>
+								<dd><ul>{atlas.execution_evidence.map(({ path, date }) => {
+									const day = date.toISOString().slice(0, 10);
+									return <li><a href={recordBase + path}>Run record</a> · recorded <time datetime={day}>{day}</time></li>;
+								})}</ul></dd>
+							</>
+						)}
 					</dl>
 				</details>
 			)}
